@@ -95,19 +95,19 @@ output:
 | GO | GO.5 | GO.6 |
 | IN | IN.16 | IN.17 |
 | IO | IO.6 | IO.7 |
-| KERNEL | KERNEL.74 | KERNEL.75 |
+| KERNEL | KERNEL.76 | KERNEL.77 |
 | L | L17 (bare) | L18 |
 | LE | LE.10 | LE.11 |
 | LX | LX.12 | LX.13 |
 | PF | PF.6 | PF.7 |
 | PI | PI.7 | PI.8 |
-| PORT | PORT.16 | PORT.17 |
+| PORT | PORT.17 | PORT.18 |
 | S | S6 (bare) | S7 |
 | SEC | SEC.6 | SEC.7 |
 | SIG | SIG.8 | SIG.9 (SIG.6, SIG.7 reserved — see below) |
 | U | U.24 | U.25 |
 | V | V8 (bare) | V9 |
-| VLA | VLA.19 | VLA.20 |
+| VLA | VLA.20 | VLA.21 |
 
 Word-suffix families in use (next member follows the same pattern, not a
 number): `G-` (FILES/FORMAT/FORMULA/PATH/PIVOT/RENDER/ROWLOOP/SORTFILTER/
@@ -415,6 +415,15 @@ release from 0.9.2. `KERNEL.74` is next free.
 *Found*), for a cell computed alone by its program, which a build for size made call the machine
 at every cell it read where 0.13.0 read it in place, so that the chain's frame took half again its
 time in 0.14.0. `KERNEL.75` is next free.
+`KERNEL.75` and `KERNEL.76` were minted 2026-11-25 at the owner's word ("Mint the language
+requests"), from Alonzo's `CART.17`, Cycles, the first game against an opponent written in cells,
+whose first slice asked four things of the language (Alonzo's `docs/REARVIEW.md`, `CART.17`,
+"Asked of the language"; `VLA.20` and `PORT.17` are the other two). `KERNEL.75` is for a fixed
+point inside a step: a sheet the machine computes K rounds a step, each round reading the round
+before, where a cartridge at a rate unrolls the rounds as sheets, nine a wave in Cycles.
+`KERNEL.76` is for a helper's `LAMBDA` lowered once and run over its places, where `MAKEARRAY` and
+`REDUCE` call it once a place, some twenty-five times what the same wave costs as fills.
+`KERNEL.77` is next free.
 `PORT.13` was minted 2026-10-10 at the owner's word, for the
 writer's fills Excel cannot hold as one shared formula, found when Excel
 refused the Life fixture of `KERNEL.20`'s sixth slice; `PORT.14` is next
@@ -434,6 +443,15 @@ of that day (Alonzo's `docs/2030.md` §7.3, item 17), for sentences in a
 cartridge's source: a source's English lines translated by the door into the
 forms they mean before the pass, the sentence kept as a comment above them;
 `PORT.17` is next free.
+`PORT.17` was minted 2026-11-25 at the owner's word ("Mint the language
+requests"), from Alonzo's `CART.17` (the fourth of its asks of the language;
+`KERNEL.75`'s paragraph above), for DATALOG and its proofs in the language:
+the reference's fixpoint ported into `vla-lang` ahead of `PORT.9`'s other
+engines, a function of the machine's library, so that a cartridge's cells
+reason by rules and show the proof, where the engines are the core's and a
+game reaches only the language; where it lands is the owner's call, the
+question Alonzo's `docs/ALGEBRA.md` §11.1 left for `PORT.9`'s scoping;
+`PORT.18` is next free.
 
 The `VLA` family had its row in the inventory above and no sentence here
 until 2026-10-12, when the owner asked where `VLA.3` was minted. Its items
@@ -520,7 +538,13 @@ reference, the port and `each_form`; approved, built, owner-tested and
 committed 2026-11-17. `VLA.19` was minted 2026-11-17 at the owner's word
 ("Mint all three found items where they belong"), from `VLA.18`'s Found:
 the string rule's other copies, each reading a raw string by the reader's
-own rule. `VLA.20` is next free.
+own rule. `VLA.20` is next free. `VLA.20` was minted 2026-11-25 at the
+owner's word ("Mint the language requests"), from Alonzo's `CART.17` (the
+third of its asks of the language; `KERNEL.75`'s paragraph above): a word
+read before its form, a source's defines bound for the whole source, where
+a `define` binds from the next form on and Cycles' Mind keeps its names
+three hundred lines above its own section; held to the determinism wall at
+its scoping, a declaration the smaller door. `VLA.21` is next free.
 
 **`SIG.8` minted 2026-09-12 (owner), and `SIG.6`/`SIG.7` deliberately
 skipped rather than spent.** The new item is the signing certificate as a
