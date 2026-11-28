@@ -99,9 +99,18 @@ called directly as native VBA, never through reflection:
   only and writes them as `Value`, never `Formula`. A result starting
   `=`/`+`/`-`/`@` that is not a plain number is written behind an
   apostrophe, carried in the helper itself as slice 1's rule is. Formula
-  text changes only through the sentence that says `in the formulas of`,
-  which is `Range.Replace` on formula cells alone: formulas rewritten as
-  formulas, the reach `put formula … into cell …` already gives a program.
+  text changes only through the sentence that says `in the formulas of`.
+  Until `SEC.19` that was `Range.Replace` on the formula cells alone, let
+  stand as the reach `put formula … into cell …` already gave a program;
+  once `SEC.15` refused that reach by name, the sentence was a way around
+  it (`LEN` replaced by `WEBSERVICE`). The helper now works out each
+  changed formula itself, the match found as the values sentence finds it,
+  scans every one before the first is written and writes each through
+  `VlaSetFormula`, so what is scanned is what is written and a refusal
+  changes nothing. **Open as `SEC.22`:** the `Range.Replace` member itself,
+  which a raw form reaches under Interpret
+  (`(. r replace :what … :replacement …)`), is Excel's own Replace, and
+  passes neither `SEC.4`'s rule nor `SEC.15`'s scan.
   `VlaSplitColumn` writes its pieces under the same rule and never over a
   cell; `VlaFindText` and `VlaCountText` only read.
 - `NeutralizeFormulaInjection` (`SEC.4`, shipped) now guards the one
@@ -127,6 +136,22 @@ called directly as native VBA, never through reflection:
   The list is deliberately wide (the owner's standing rule for the SEC
   tranche); a program that needs one of these functions will have `SEC.7`'s
   capability as its door.
+- `VlaOpenAsByHand` (`SEC.20`) is the interpreter's one open of a
+  workbook, which `DynamicCall`'s `open` member calls after `SEC.8`'s gate.
+  A workbook opened by code opens at Excel's `AutomationSecurity`, which
+  starts at its lowest setting, so its `Workbook_Open` ran with no prompt
+  on the strength of the sentence `Open workbook …`. The helper raises the
+  setting to by-UI for the open, so that the Trust Center answers for the
+  file as it would for a person opening it by hand (a trusted workbook's
+  macros run; an untrusted one is asked about or opened with them off; one
+  marked as from the internet stays blocked), never loosens a session that
+  already stands stricter, and gives the setting back, on the failure path
+  too. `tools/check_word_automation_security.ps1` holds that the guard
+  stands before the open and that the module has no other. `SEC.8` asks
+  where the program came from, never what it opens, so it was no answer to
+  this. Still at the lowest setting, and open: the standalone export's
+  open of its own copy (`SEC.23`) and a compiled program's open
+  (`SEC.24`), both behind VBA-project trust.
 
 This tier is safe *by construction*: every reachable member is a line of
 VBA someone wrote and can audit. It is also, honestly, the smallest tier.

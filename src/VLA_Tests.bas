@@ -1,6 +1,9 @@
 Attribute VB_Name = "VLA_Tests"
 Option Explicit
-Public Const VLA_TESTS_VERSION As String = "P-PRELUDE"
+Public Const VLA_TESTS_VERSION As String = "SEC.21"
+' SEC.21: TestSec21LogKept holds VLA_IDE.VlaIdeLogKept, what the feedback
+' log may keep: an ordinary sentence and its message word for word, a
+' placeholder for each where either names a secret.
 ' P-PRELUDE, its second slice, the definitions kept: three pins. A compile that
 ' takes the prelude's definitions from the cache says what a compile reading the
 ' prelude says, through the three entry points, a refusal's words and line
@@ -806,6 +809,7 @@ Public Function VlaSelfTest() As Boolean
     TestCliConsoleResults
     TestLx13CellShapedNames
     TestU26CellText
+    TestSec21LogKept
     TestU29StatusBarBack
     TestGFormulaNamedFigures
     TestU31ReservedWords
@@ -6065,6 +6069,37 @@ Private Sub TestU26CellText()
     CheckV "u.26: an ordinary refusal is written as it is", _
            VLA_IDE.VlaIdeCellText("I understood 'put 1'"), "I understood 'put 1'"
     CheckV "u.26: nothing stays nothing", VLA_IDE.VlaIdeCellText(""), ""
+End Sub
+
+' SEC.21: VLA_IDE.VlaIdeLogKept, purely - what the feedback log may keep
+' of a sentence Check did not understand and of the message it was given.
+' An ordinary pair is kept word for word; a sentence naming a secret is
+' not kept and neither is its message, which can quote the word Check did
+' not know; and a message naming one keeps neither. The words that name a
+' secret are CLI.4's (TestCliHistoryFile holds the list).
+Private Sub TestSec21LogKept()
+    Dim keptSentence As String
+    Dim keptSaid As String
+    VLA_IDE.VlaIdeLogKept "Frobnicate the widget.", "I don't understand 'frobnicate'", keptSentence, keptSaid
+    CheckV "sec.21: an ordinary sentence is kept word for word", keptSentence, "Frobnicate the widget."
+    CheckV "sec.21: and so is what was said of it", keptSaid, "I don't understand 'frobnicate'"
+
+    VLA_IDE.VlaIdeLogKept "Frobnicate the password hunter2.", "I don't know the word 'hunter2'", keptSentence, keptSaid
+    Report "sec.21: a sentence naming a password is not kept", _
+           InStr(1, keptSentence, "hunter2", vbTextCompare) = 0 And InStr(1, keptSentence, "not kept", vbTextCompare) > 0, _
+           "kept: " & keptSentence
+    Report "sec.21: nor is the message, which can quote it", _
+           InStr(1, keptSaid, "hunter2", vbTextCompare) = 0 And InStr(1, keptSaid, "not kept", vbTextCompare) > 0, _
+           "kept: " & keptSaid
+
+    VLA_IDE.VlaIdeLogKept "Set x to 1.", "the API key 'abc123' is not a number", keptSentence, keptSaid
+    Report "sec.21: a message naming a secret keeps neither", _
+           InStr(1, keptSaid, "abc123", vbTextCompare) = 0 And keptSentence <> "Set x to 1.", _
+           "kept: " & keptSentence & " / " & keptSaid
+
+    VLA_IDE.VlaIdeLogKept "", "", keptSentence, keptSaid
+    Report "sec.21: an empty pair is kept as it is", Len(keptSentence) = 0 And Len(keptSaid) = 0, _
+           "kept: " & keptSentence & " / " & keptSaid
 End Sub
 
 ' U.29: VLA_IDE.VlaIdeStatusBarBack, purely - what a Run hands the status

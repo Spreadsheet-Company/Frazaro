@@ -181,10 +181,15 @@ function Get-RawRaiseCount([string]$path) {
 # from locals once mQuoted is restored, so that no refusal leaves a later
 # substitution reading code as a quote's datum. No new English text; nothing an
 # id could name.
+# 2026-11-24 (SEC.20): VLA_Interpreter 1->2. The second site is
+# VlaOpenAsByHand's, the same cleanup re-raise: the open's own failure (no
+# such file, a password) is caught in line so that Excel's AutomationSecurity
+# can be given back, and Excel's error is then raised again as it came, its
+# number, source and words. No new English text; nothing an id could name.
 $ceilings = @{
     'VLA'                = 14
     'VLA_SentenceEngine' = 1
-    'VLA_Interpreter'    = 1
+    'VLA_Interpreter'    = 2
     'VLA_Runtime'        = 4
     'VLA_IDE'            = 0
     'VLA_Messages'       = 4

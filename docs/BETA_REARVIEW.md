@@ -2431,6 +2431,348 @@ re-scoped, per this register's own no-duplicate-ID discipline (SD-9).
   since "what can this reach" becomes a table to read rather than a
   codebase to audit. *Depends on:* nothing. `~days`
 
+*`SEC.19`–`SEC.21` — the Microsoft Store checklist's freeze fixes, minted
+2026-11-24 at the owner's word ("Go ahead with B4, B1 with B2, and B6")
+from the terrarium audit of 2026-09-27 (`docs/inbox/`) and the checklist
+built from it the next day. Built 2026-11-24 in one sitting and tested by
+the owner that day; committed 2026-11-28 at his word.*
+
+- ✅ **SEC.19 — the formula Replace was a way around `SEC.15`.** The
+  checklist's B4, written 2026-09-28 beside `G-TEXT` slice 3 and before
+  `SEC.15` was built. **Built and owner-tested 2026-11-24; committed
+  2026-11-28 at the owner's word.**
+
+  *The defect, confirmed by reading:* `VlaReplaceInRange`'s formulas kind
+  (`VLA_Runtime.bas`, `ReplaceFormulasInArea`) called Excel's own
+  `Range.Replace` on the formula cells. `VlaFormulaEgress` had one caller,
+  `VlaSetFormula`, so a formula changed by Replace was scanned by nobody:
+  `Replace "LEN" with "WEBSERVICE" in the formulas of range A1:A2.` turned
+  `=LEN(B9)` into the formula the sink refuses. `THREAT_MODEL.md` §1.1 had
+  let the sentence stand as "the reach `put formula … into cell …` already
+  gives a program", true when `G-TEXT` slice 3 wrote it (2026-09-28) and
+  false from `SEC.15` (2026-10-06), which refused that reach and left this
+  one.
+
+  *Why the helper does the replacing itself.* Three shapes were weighed.
+  (1) Scan the two texts: no, since `X` replaced by `SERVICE` makes
+  `WEBSERVICE(` of a `WEBX(` already in the cell and an empty replacement
+  closes `WEB_SERVICE(` up, so the name need be in neither text. (2) Work
+  out what Excel's Replace would write, scan that, and let Excel write:
+  sound only while this module's matcher and Excel's agree on every text,
+  and they are two matchers. Excel reads `*`, `?` and `~` as wildcards, and
+  whether it matches a full-width letter to a half-width one is a setting
+  (`MatchByte`) the call did not pin; a text on which the two part is a
+  formula written unscanned. (3) Do the replacing here and write each
+  result through the sink, so that what is scanned is what is written and
+  there is no second matcher to agree with. Taken.
+
+  *What changed in what the sentence means (`SD-4`), each named for the
+  owner's ruling at the live test.* The match is the values sentence's,
+  `InStr` and `Replace` under `vbTextCompare`, anywhere in the formula's
+  text and in any case, so `*`, `?` and `~` are the characters they are
+  where Excel read them as wildcards; the macro's docstring ("a match
+  anywhere in a formula, in any case") already said so. The text is
+  `Formula2`'s, what the formula bar shows, read and written as the sink
+  writes it. A cell a dynamic array only spills into is passed over: it
+  reports its anchor's formula as its own, and a formula written there
+  would block the spill. Each changed cell is written singly, so a cell
+  that is one of an array formula entered over several cells fails at its
+  write in Excel's own words, as `Put formula …` does there, after the
+  cells planned before it were written.
+
+  *Built:* `VLA_Runtime.bas` above the inject boundary
+  (`VLA_RUNTIME_VERSION` "SEC.19"). `VlaReplaceInRange` plans every area
+  before it writes: `PlanFormulasInArea` reads each block's `Formula2` at
+  once through a late-bound holder, `PlanFormulaCell` works out the new
+  text, asks `IsSpilledInto` and scans; then each planned cell is written
+  through `VlaSetFormula`. `RefuseFormulaEgress` is the one refusal the
+  sink and the plan both raise, `rt-formula-egress` as it was ("the formula
+  {formula} uses {name} … Nothing was written to {cell}."), so no message
+  was added. `ReplaceFormulasInArea` is gone, and with it the runtime's
+  only call of Excel's Replace. No phrasebook, emitter or interpreter line
+  changed: both backends call the helper as before, and no golden moves.
+
+  *Pins:* `TestReplaceFormulasEgressHost` (`VLA_Tests_Host.bas`, in
+  `VlaSelfTestHost`'s list), eight on a scratch workbook, `HYPERLINK`
+  standing in for `WEBSERVICE` as `SEC.15`'s host test has it: a name whole
+  from the replacement refused with its cell and the formula as it was; a
+  name the replacement only finishes (`HYPERX`, and `X` into `LINK`), the
+  harmless formula above it unchanged; a name closed up by a character
+  taken away; `*` the character; the refusal as words through
+  `TryRuntimeHelper`'s native Case; a spilling formula changed at its own
+  cell and still spilling. `G-TEXT` slice 3's pins of the formulas kind
+  stand unchanged (`TestTextFindReplaceHost`, and the corpus's L5 and L6).
+
+  *Found, and filed at the owner's word the same day ("The Founds should
+  be handled as open items in this security review").* (a) The
+  interpreter's `Range.Replace` member, which a raw form reaches, is
+  Excel's own Replace, around `SEC.15` and `SEC.4` alike: **`SEC.22`**,
+  below, which also takes (d), that `check_no_network.ps1` does not read
+  a `Range.Replace` as a formula write. (b) A cell Excel will not write
+  stops the sentence part-way, after the cells planned before it were
+  written: **`TER-14`**, in the terrarium. (c) `english.vla`'s comment
+  over `replace-in-formulas` still says "Excel's own Replace"; a
+  phrasebook edit moves every build's stamp, so it goes with the
+  phrasebook's next edit, `G-TABS`'s in 0.16.0.
+
+  *The owner's Excel pass, 2026-11-24:* pure 2723/2723, host 348/348,
+  `VerifyReports` 371/371 on both backends, the eight pins among them and
+  slice 3's standing.
+
+  *The live test, the owner's, 2026-11-24, on the add-in built from this
+  code:* the checklist's E2, each row run alone under Interpret. `Put
+  formula "=LEN(B9)" into cell A1.` wrote it; `Put formula
+  "=WEBSERVICE(B9)" into cell A2.` stopped the run by name with A2 empty
+  (`SEC.15`'s, standing); `Replace "LEN" with "WEBSERVICE" in the formulas
+  of range A1:A2.` stopped it the same way, "the formula =WEBSERVICE(B9)
+  uses WEBSERVICE … Nothing was written to Output!A1.", with A1 still
+  `=LEN(B9)`; and `Replace "*" with "+"` over `=2*3` left `=2+3`, 5. Of
+  the wildcards he had written "I wasn't aware that they were parsed as
+  wildcards by Frazaro at all": they never were by Frazaro, only by
+  Excel's Replace under this one sentence, and he reported the step as
+  expected. Committed 2026-11-28 at the owner's word. `~hours`
+
+- ✅ **SEC.20 — a program's open ran the opened workbook's macros.** The
+  terrarium audit's `C59` ("plausible, needs live repro") and the
+  checklist's B1 and B2. **Built and owner-tested 2026-11-24; committed
+  2026-11-28 at the owner's word.**
+
+  *The defect, confirmed by reading:* `open-workbook` is `(. workbooks open
+  p)`, which under Interpret reaches `DynamicCall`'s one-argument `Case
+  "open"`: `SEC.8`'s provenance guard, then `obj.Open` and nothing else. A
+  workbook opened by code opens at `Application.AutomationSecurity`, which
+  Excel starts at `msoAutomationSecurityLow`, so the opened file's
+  `Workbook_Open` and `Auto_Open` run with no prompt, whatever the Trust
+  Center would have said to a person opening it. `SEC.13` closed the same
+  hole for Word in `ReadWordFile`, and its ratchet's header left Excel's
+  open "to `SEC.8`'s mark-of-the-web scope", which was wrong: `SEC.8` asks
+  where the program came from and says nothing of the file the program
+  opens. Microsoft Store policy 10.2 ("You will not disable any platform
+  safety … features") reads directly on it. That the macro does run is the
+  live test's to show on 0.15.0 before the fix (E1); the audit did not run
+  it.
+
+  *The setting, the owner's ruling (2026-11-24).* The first build set
+  force-disable (3) for the open, the stricter of the two and the one that
+  never stops a run on a dialog, and passed the owner's Excel pass that
+  day. He overruled it the same day: "Force-disabling all .xlsm seems
+  Draconian since users may want to run their own macros in their own
+  macro-enabled workbooks." So the open is at by-UI (2,
+  `msoAutomationSecurityByUI`): the Trust Center answers for the opened
+  file as it would for a person opening it by hand. A workbook the person
+  already trusts (in a trusted location, from a trusted publisher, or
+  enabled by them before) opens with its macros running; one Excel does
+  not trust is asked about, or opened with its macros off, as their macro
+  settings say; one marked as from the internet stays blocked. That is
+  policy 10.2 kept to the letter: Frazaro neither lowers the platform's
+  answer nor overrides it. Its cost, named: a run can wait on Excel's own
+  question about a file it does not trust. *The designs weighed:*
+  force-disable always (quiet, and refuses a person their own macros);
+  by-UI always (taken); by-UI with a second sentence that opens a
+  workbook without its macros (`SD-19`: each sentence names its
+  operation), and its mirror, force-disable with a sentence that opens
+  one with them. Either second sentence is grammar, for a pilot's
+  asking.
+
+  *Built:* `VLA_Interpreter.bas` (`VLA_INTERPRETER_VERSION` "SEC.20").
+  `VlaOpenAsByHand books, path` is the module's one open. The setting is
+  only ever raised: from Low to by-UI, and left alone where it already
+  stands at by-UI or at force-disable, so that a stricter session is never
+  loosened for an open. It is read and made before the open and outside
+  any handler, so that a failure to set it refuses the open; the open's
+  own failure is caught in line, the setting given back, and the same
+  error raised again in Excel's words; on success the setting is given
+  back the same way. `Case "open"` calls it after the provenance guard.
+
+  *The ratchet (the checklist's B2):* `tools/check_word_automation_security.ps1`
+  reads Excel's opens as well as Word's, and wants the guard on the open's
+  own application. `<recv>.Documents.Open` wants `<recv>.AutomationSecurity
+  = 3`, since a document is read for its text and nothing in it should
+  run: its first version took any receiver's, so
+  `Application.AutomationSecurity = 3` beside a Word open passed.
+  `Workbooks.Open` wants `Application.AutomationSecurity` set to 2 or 3,
+  anything above the lowest, and in a module whose receivers a program
+  hands it (the interpreter) so does any `<recv>.Open`. A comment or a string literal is no longer read as code,
+  and a site in `$baseline` with no guarded open now fails. Run on the tree
+  before the fix it failed at `VLA_Interpreter::DynamicCall`, line 3344,
+  and it passes after. Five opens are `$excused` by name, each with its
+  reason: the standalone export's (below) and four in the test modules,
+  which open workbooks the repository holds or the test has just written.
+  `tools/check_sec8_provenance_gate.ps1`'s pattern for the open learned the
+  helper's call; without that it stopped seeing the site and still passed.
+
+  *Pins:* `TestOpenAsByHandHost` (nine): the test's own workbook is made;
+  from each of the three settings it opens, and the setting is afterwards
+  what it was (given back from 1, left alone at 2, never loosened from
+  3); a file that is not there fails in Excel's words, and the setting is
+  given back after it. A host test cannot write a macro into a workbook
+  without VBA-project trust, so what the Trust Center then does with one
+  is E1's, and the guard standing before the open is the ratchet's. The
+  first build's seven pins passed the owner's pass of 2026-11-24 (host
+  348/348), and the by-UI build's nine his second the same day: pure
+  2723/2723, host 350/350, `VerifyReports` 371/371 on both backends.
+
+  *Found, and filed at the owner's word the same day.* (a) The standalone
+  export opens its own copy at Excel's lowest setting: **`SEC.23`**,
+  below. (b) A compiled program's `Workbooks.Open` is in the program's own
+  module and opens the same way: **`SEC.24`**, below. (c) The check's name
+  says Word; a rename is a replacement in the fifteen files that name it
+  and was not asked.
+
+  *The live test, the owner's, 2026-11-24, on the add-in built from this
+  code (Excel 365, macro setting "Disable VBA macros with
+  notification"):* the checklist's E1. A macro workbook Excel did not
+  trust, its `Workbook_Open` a message box, opened by `Open workbook
+  "C:\FrazaroTest\frz-open-test.xlsm".` under Interpret: it opened with
+  its macros off under Excel's own yellow bar ("SECURITY WARNING Macros
+  have been disabled. Enable Content"), no box shown, and the run went on,
+  so the cost named above did not arise at the default setting. Enable
+  Content clicked once showed the box, by hand; the file closed and the
+  sentence run again showed the box with no bar and no question, the
+  workbook now a trusted document; and `? Application.AutomationSecurity`
+  read 1 afterwards. Committed 2026-11-28 at the owner's word. `~hours`
+
+- ✅ **SEC.21 — the feedback log kept sentences that name a secret.** The
+  log's half of the terrarium audit's `C18` and the checklist's B6.
+  **Built and owner-tested 2026-11-24; committed 2026-11-28 at the owner's
+  word.**
+
+  *The defect, confirmed by reading:* `MarkErr` calls `LogParseFailure`
+  (`VLA_IDE.bas`) for every row Check marks red, and it wrote the row's
+  sentence and the message, word for word, to `VLA_Log`, a very-hidden
+  sheet of the user's own workbook that is saved and sent with it and that
+  *Copy Diagnostic Report* reads back whole. "Protect this sheet with
+  password X." is real grammar, so a sentence that comes close and fails
+  carries the password into the log. `CLI.4` had settled the rule for the
+  CLI's history file (`VlaHistoryMayKeepOnDisk`); the log never asked it.
+  The privacy policy the Store requires (policy 10.5.1) turns on what this
+  sheet holds.
+
+  *Built:* `VlaIdeLogKept sentence, said, keptSentence, keptSaid` (pure,
+  Public for the suite). Both are kept word for word only when neither
+  names a password, a secret, a token, an API key or a credential by
+  `CLI.4`'s word test; otherwise each is a placeholder in plain words, the
+  sentence's saying why. The message goes with the sentence because a
+  refusal can quote the word it did not know, which may be the secret
+  itself. The time and the row are still logged, so the report shows that
+  a sentence failed there. The outputs start as the placeholders, so that
+  under `LogParseFailure`'s `On Error Resume Next` a failure inside keeps
+  nothing rather than everything. `VLA_IDE_VERSION` "SEC.21".
+
+  *Pins:* `TestSec21LogKept` (pure, six, in `VlaSelfTest`'s list): an
+  ordinary pair kept word for word; a sentence naming a password not kept,
+  nor its message; a message naming a secret keeps neither; an empty pair
+  kept as it is.
+
+  *Not in this item (`C18`'s rest, the checklist's G6):* rows an earlier
+  version logged stay in the workbook; `EnglishIdeClearLog` exists and no
+  ribbon button reaches it; the `VLAu_*` snapshots and, since `U.32`, the
+  `VLAs_*` roster travel with the workbook too; `VLA_LoadedPhrasebooks`
+  holds full paths. A word test cannot catch a secret typed without a word
+  that names it, as `CLI.4` says of itself.
+
+  *The owner's Excel pass, 2026-11-24:* pure 2723/2723, the six pins
+  among them. *The live test, the owner's, the same day:* the checklist's
+  E4. `Frobnicate the password hunter2.` validated, and Copy Diagnostic
+  Report pasted: one line for row 1 with the time, "(not kept: this
+  sentence names a password, a secret, a token, an API key or a
+  credential)" and "(not kept either: the message can repeat the
+  sentence's words)", and the password nowhere. The test's control was
+  mine and wrong: a second row was to show an ordinary sentence kept word
+  for word, but Check stops at the first row it cannot read and logs that
+  row alone, so the second Validate logged row 1 again. The pure pins
+  hold the control; the corrected step puts the ordinary sentence on row
+  1, and run that way the same evening it logged `Frobnicate the widget.`
+  word for word with its message. Committed 2026-11-28 at the owner's
+  word. `~hours`
+
+*`SEC.22`–`SEC.24` — what building `SEC.19` and `SEC.20` found, minted
+2026-11-24 at the owner's word: "The Founds should be handled as open
+items in this security review, since we're preparing for an official
+audit." Each was read from the code, not run. The fourth, a formula
+Replace that stops part-way, is no hole and is `TER-14`, in the
+terrarium.*
+
+- ⬜ **SEC.22 — the interpreter's `Range.Replace` member is Excel's own
+  Replace.** *Found by `SEC.19`.*
+
+  *The finding, confirmed by reading:* `DynamicNamedCall`'s `Case
+  "replace"` (`VLA_Interpreter.bas`) calls `rReplace.Replace What:=…,
+  Replacement:=…` on the range a raw form names, `(. r replace :what a
+  :replacement b)` with `:lookat` and `:matchcase` optional (`G-TEXT`
+  slice 1 widened it; `THREAT_MODEL.md` §1.1 lists it as a named member).
+  Excel's Replace does two things the rest of this tier is held from. It
+  rewrites the text of formula cells, with no scan: `SEC.15`'s refusal is
+  at `VlaSetFormula`, which this never reaches. And it enters every
+  changed cell again as if typed, so a constant that comes to begin with
+  `=` becomes a live formula: `SEC.4`'s rule is at the `Value` sink, which
+  this never reaches either, the reason `G-TEXT` slice 3 took the
+  phrasebook's own sentence off it. Either way a program writes a formula
+  that reaches outside the workbook.
+
+  *Who can reach it:* any program row written in VLA rather than English,
+  which `ParseStmt` splices in with no consent asked (`SEC.2`'s gate is the
+  phrasebook loader's), and any phrasebook macro; `scripts/instructions.vla`'s
+  `replace-in` is one. `SEC.8` does not count Replace as reaching outside
+  the workbook, so a program in a workbook marked as from the internet is
+  not refused it. Interpret, the default, with no trust setting: unlike
+  `SEC.12` and `SEC.17`, this is the ordinary install's.
+
+  *Fix:* the member goes through the runtime's replace, the values kind
+  and then the formulas kind (`VlaReplaceInRange`, as `SEC.19` left it),
+  with the member's `LookAt` (a whole cell or a part) and `MatchCase`
+  honoured, so that one engine does every replace, written by `SEC.4`'s
+  rule and scanned by `SEC.15`'s list, and no shipped line calls Excel's
+  `Range.Replace`. A form that leaves `LookAt` or `MatchCase` out then
+  gets a part and any case, where Excel reused the last Find's settings;
+  `*`, `?` and `~` are the characters they are, as `SEC.19` made them.
+  `check_no_network.ps1` learns `Range.Replace` as a formula write with no
+  site allowed, and `IT_REVIEW.md` §3 drops its open line. The corpus's
+  pins of the raw form run again on both backends.
+
+  *The compiled half:* Compile writes the raw form as Excel's own call in
+  the program's module, `SEC.12`'s ground, unless the emitter is taught to
+  write the helper's call for `(. r replace …)` as `SEC.15` taught it the
+  formula sink, which moves the emitter, its port in the core and the
+  goldens. The scoping decides.
+
+  *Belongs with:* the checklist's B5 (the terrarium audit's `C6`): cell to
+  cell and array values past `SEC.4`'s guard, the same class at the value
+  sink. Until both close, "no program can write a formula that reaches the
+  network" is not true under Interpret, and no listing says it.
+  `~hours`–`~days`
+
+- ⬜ **SEC.23 — the standalone export opens its own copy at Excel's lowest
+  setting.** *Found by `SEC.20`.* `EnglishIdeExportSkeleton`
+  (`VLA_IDE.bas`) saves a copy of the host workbook beside it
+  (`SaveCopyAs`) and opens the copy with `Workbooks.Open` to write the
+  runtime and the program into it. Opened by code, the copy opens at
+  Excel's lowest setting, so its own `Workbook_Open` and `Auto_Open` run
+  with no prompt, though the person may have opened the original with its
+  macros off. *Who can reach it:* the person, by a menu command, behind
+  `VlaHasVbProjectTrust()` (`SEC.12`'s precondition); no program can
+  dispatch it. *Fix:* open the copy as `SEC.20` opens, or with its macros
+  forced off, since the export only writes modules and runs nothing; first
+  a live check that a project can be written into a workbook whose macros
+  Excel has disabled. `check_word_automation_security.ps1` excuses the
+  site by name until then, and `TestExportSkeleton` opens its copy the
+  same way. `~hours`
+
+- ⬜ **SEC.24 — a compiled program's open runs the opened workbook's
+  macros.** *Found by `SEC.20`.* `open-workbook` is `(. workbooks open
+  p)`, which Compile writes as `Workbooks.Open` in the program's own
+  module, where no interpreter stands between the sentence and Excel:
+  `SEC.20` guards Interpret alone, and a standalone workbook exported from
+  Frazaro carries the unguarded open with it. *Who can reach it:* the
+  Compile path only, behind VBA-project trust, the ground `SEC.12` and
+  `SEC.17` were accepted on; filed open rather than accepted, at the
+  owner's word. *Fix:* a runtime helper the phrasebook's macro calls
+  (above the inject boundary, with its native Case in `TryRuntimeHelper`),
+  so that both backends open one way, as `SEC.15` made one formula sink;
+  the interpreter's member keeps `VlaOpenAsByHand` for a raw form. It
+  moves the phrasebook, the goldens and every build's stamp, so it rides a
+  release that edits the phrasebook anyway: `G-TABS`, 0.16.0. `~days`
+
 ---
 
 # 🖋 SIGNATORY · PROCUREMENT
@@ -64406,6 +64748,12 @@ numbers. **Quoting a correction is not applying it.**
 ## 🛡 ADVERSARY · SECURITY
 
 - ✅ **SEC.15 — formula writes are an ungoverned egress channel.** SEC.4 guards only the `Value` sink; `set-formula` → `.Formula` accepts `WEBSERVICE`/`FILTERXML` (network via Excel), `HYPERLINK`, DDE, XLM `CALL`. A rule can plant one under an innocent sentence. *Fix:* refuse those function names in written formula text by name, and/or make formula writes a SEC.7 capability. **Scoped and built 2026-10-05, owner-tested and committed 2026-10-06** (pure 1840/1840, host 273/273, `TestDSLs` 2346, `VerifyReports` 371/371 both backends, the live tests as predicted on both backends, the page's strip naming the line and the function): one formula sink on both backends, `VlaSetFormula` in the runtime above the inject boundary (the emitter writes a call to it for exactly `(set! (. obj formula) v)`, the interpreter's `Case "formula"` calls it, `TryRuntimeHelper` has its native arm), and the same scan in `frazaro build`'s writer and so in the web page's download. The pure `VlaFormulaEgress` and the core's `egress.rs` refuse by name, before anything is written, a formula that calls `WEBSERVICE`, `FILTERXML`, `HYPERLINK`, `RTD`, `IMAGE`, `STOCKHISTORY`, `CALL`, `REGISTER`, `REGISTER.ID`, `EXEC`, `INITIATE`, `EXECUTE`, `POKE`, `REQUEST`, `SEND.MAIL`, `DDE`, Sheets' five `IMPORT*` and two `GOOGLE*`, or holds a DDE link (a `|` outside a string, a quoted name or a bracket group); any text written through the formula member is scanned, a cell handed as the text is read first, and the refusal (`rt-formula-egress` in the runtime's own catalogue, `build-formula-egress` in the one catalogue) names the function and the cell or the line and the sentence: refused, never neutralized, since an apostrophe would hide the planting under a green row. The list is data in one place per implementation, held equal and fully reached by `scripts/egress.txt` to `scripts/egress_golden.txt` (`VlaWriteEgressGolden`, 55 cases, 37 refused, written by hand as the prediction and reproduced to the byte), the core's `the_egress_golden_is_reproduced`, and `check_egress_golden.ps1`, the 48th check; `TestFormulaEgress` (63 pins) and `TestSetFormulaRefusesEgress` (6, under Interpret with `HYPERLINK` so a failing guard fetches nothing); the compile golden's eighteen formula writes are calls to the helper. No translation-time check, by decision: Check does not transpile, and a second id would part the backends; `SEC.7`'s capability stays the door for a program that needs one of the refused functions. Found on the way, for the owner to mint: under Compile and Run a value beginning `=` written into a range becomes a live formula, `SEC.4`'s apostrophe holding on Interpret only. *(more: the full entry, earlier in this file)* `~days`, taken in a day.
+
+- ✅ **SEC.19 — the formula Replace was a way around `SEC.15`.** "Replace … in the formulas of …" handed the formula cells to Excel's own `Range.Replace`, which wrote whatever the replacement made, so replacing `LEN` with `WEBSERVICE` wrote the formula `VlaSetFormula` refuses. **Built and owner-tested 2026-11-24, committed 2026-11-28 at the owner's word:** `VlaReplaceInRange` works out each changed formula itself, the match found as the values sentence finds it (so `*`, `?` and `~` are the characters they are, where they were Excel's wildcards), scans every one before the first is written and writes each through `VlaSetFormula`; a refusal changes nothing; a cell a formula only spills into is passed over. **The owner's Excel pass, 2026-11-24:** pure 2723/2723, host 348/348, `VerifyReports` 371/371 on both backends. **Owner-verified live the same day** (the checklist's E2, its four steps as written, the `*` matched as the character among them). *It found* `SEC.22` *and* `TER-14`. Ships in `0.16.0`. *(more: the full entry, earlier in this file)* `~hours`
+
+- ✅ **SEC.20 — a program's open ran the opened workbook's macros.** The terrarium audit's `C59`. "Open workbook …" reached `obj.Open` at Excel's setting for a file opened by code, which runs its `Workbook_Open` with no prompt; `SEC.8` gates where the program came from, never what it opens. **Built and owner-tested 2026-11-24, committed 2026-11-28 at the owner's word:** the interpreter opens through `VlaOpenAsByHand`, which raises Excel's `AutomationSecurity` from its starting setting to by-UI for the open and gives it back, on the failure path too, so that the Trust Center answers for the opened file as it would for a person opening it by hand: a trusted workbook's macros run, an untrusted one is asked about or opened with them off. *The owner's ruling, the same day, over the force-disable built first:* "Draconian since users may want to run their own macros in their own macro-enabled workbooks." `check_word_automation_security.ps1` reads Excel's opens as well as Word's and wants the guard on the open's own application. **The owner's Excel pass on the rebuild, 2026-11-24:** pure 2723/2723, host 350/350, `VerifyReports` 371/371 on both backends. **Owner-verified live the same day** (the checklist's E1): a macro workbook Excel did not trust opened with its macros off under Excel's own yellow bar, the run going on; after Enable Content once it opened with its macro running and no bar; the setting read back 1. *It found* `SEC.23` *and* `SEC.24`. Ships in `0.16.0`. *(more: the full entry, earlier in this file)* `~hours`
+
+- ✅ **SEC.21 — the feedback log kept sentences that name a secret.** The log's half of the terrarium audit's `C18`. Every sentence Check did not understand went word for word into the very-hidden `VLA_Log`, which travels with the workbook. **Built and owner-tested 2026-11-24, committed 2026-11-28 at the owner's word:** a sentence naming a password, a secret, a token, an API key or a credential is not kept, nor the message beside it, which can quote it, by the rule the CLI's history file keeps (`CLI.4`); the time and the row still are. `C18`'s rest stays open: the Undo snapshots, a way to clear the log from the product, phrasebook paths. **The owner's Excel pass, 2026-11-24:** as `SEC.19`'s. **Owner-verified live the same day** (the checklist's E4): the diagnostic report showed the time, the row and the two placeholders, and the password nowhere. Ships in `0.16.0`. *(more: the full entry, earlier in this file)* `~hours`
 
 ## 🔧 MACHINE · THE MIDDLE LAYER
 

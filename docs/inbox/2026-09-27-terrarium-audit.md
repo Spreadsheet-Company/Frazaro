@@ -568,7 +568,7 @@ Private Sub mApp_SheetChange(ByVal Sh As Object, ByVal Target As Range)
 - Fix direction: Hand `Sh`/`Target` to the dispatcher. Skip changes on Frazaro's own sheets (`IsFrazaroSheetName`, :2712 already exists). Run the handler against a fixed sheet: activate Output, or bind `(range ...)` to an explicit sheet the way `InterpretProgram` intends. Combine this with the EnableEvents bracket from finding 2 around every IDE write.
 - Ratchet-able?: Partly. A check can require that a `mApp_SheetChange` body forwards `Sh`. The IDE-write bracket can be ratcheted the same way as in finding 2.
 
-### C18 — Undo snapshots and the parse-failure log stay in the user's workbook as very-hidden sheets, travel with it when shared, and cannot be cleared from the product
+### C18 — Undo snapshots and the parse-failure log stay in the user's workbook as very-hidden sheets, travel with it when shared, and cannot be cleared from the product → SEC.21 (the log's sentences that name a secret; the rest open)
 
 *high · confirmed by reading · Host, IDE and build, slice finding 5*
 
@@ -1456,7 +1456,7 @@ git push origin $tag                     # exit code never read
 - Fix direction: give interpolate an escaping hole form, for example `{person:fq}`, that doubles `"` (formula-string escaping) and renders numbers with `Str$`/invariant formatting. Alternatively make `datalog-*-place` take `:text` quoted literals only. Fix the false comment either way.
 - Ratchet-able?: yes. Scan `scripts/**/*.vla` for `(interpolate "=` (a formula template) whose holes sit inside `\"`-delimited regions without an escaping marker.
 
-### C59 — check_word_automation_security.ps1 covers Word only; the interpreter's Excel `Workbooks.Open` runs the target's macros at the programmatic default
+### C59 — check_word_automation_security.ps1 covers Word only; the interpreter's Excel `Workbooks.Open` runs the target's macros at the programmatic default → SEC.20
 
 *medium · plausible, needs live repro · Tooling and supply chain, slice finding 8*
 

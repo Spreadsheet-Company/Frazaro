@@ -1,6 +1,18 @@
 Attribute VB_Name = "VLA_Tests_Host"
 Option Explicit
-Public Const VLA_TESTS_HOST_VERSION As String = "P-PRELUDE"
+Public Const VLA_TESTS_HOST_VERSION As String = "SEC.20"
+' SEC.20: TestOpenAsByHandHost opens a workbook the test has just made
+' through VLA_Interpreter.VlaOpenAsByHand, from each of the three settings
+' Excel's AutomationSecurity can stand at, and holds that the file opens
+' and the setting is afterwards what it was, after a file that is not
+' there too.
+' SEC.19: TestReplaceFormulasEgressHost runs VlaReplaceInRange's formulas
+' kind on real formula cells: a replacement that would make HYPERLINK is
+' refused by name with nothing changed, whether the name comes whole from
+' the replacement, is finished by it or is closed up by a character taken
+' away; a * is the character; the refusal arrives as words through
+' TryRuntimeHelper's native Case; and a cell a formula spills into is
+' passed over.
 ' P-PRELUDE, its first slice, the instrument: Report hands each pin's name to
 ' VLA_DevRig.VlaProfilePin and says when its line has printed; VlaSelfTests
 ' names the pure and host legs, VlaSelfTestsAll F.4's (VlaProfileLeg), and
@@ -419,6 +431,8 @@ Public Function VlaSelfTestHost() As Boolean
     TestInterpreterHostWorkbook
     TestSetFormulaSpillsWithoutImplicitIntersection
     TestSetFormulaRefusesEgress
+    TestReplaceFormulasEgressHost
+    TestOpenAsByHandHost
     TestInterpreterSheetChangeEvent
     TestInterpreterButtonClickEvent
     TestCompiledButtonClickParity
@@ -2387,6 +2401,183 @@ Private Sub TestSetFormulaRefusesEgress()
     scratchWb.Close SaveChanges:=False
     Application.DisplayAlerts = True
     priorWb.Activate
+End Sub
+
+' SEC.19: "Replace ... in the formulas of ..." cannot write a formula the
+' sink above refuses, on real formula cells in a scratch workbook
+' (VlaReplaceInRange, the runtime's, which both backends call). HYPERLINK
+' and not WEBSERVICE, for the reason above: a failing guard would plant a
+' link that does nothing until clicked, never a fetch. The name can come
+' whole from the replacement (B2), be finished by it (B5: X into LINK
+' makes HYPERLINK of HYPERX, with the harmless B4 planned before it and
+' still unchanged, since nothing is written until everything is scanned),
+' or be closed up by a character taken away (B7). Then what the helper
+' does itself now that Excel's own Replace is gone from it: a * is the
+' character and no wildcard (B9), the refusal arrives as words through
+' TryRuntimeHelper's native Case (B11), and a cell a formula only spills
+' into is passed over, the formula changed at its own cell (D1:D2).
+Private Sub TestReplaceFormulasEgressHost()
+    Dim priorWb As Workbook
+    Set priorWb = ActiveWorkbook
+    Dim scratchWb As Workbook
+    Set scratchWb = Workbooks.Add
+    Dim ws As Worksheet
+    Set ws = scratchWb.Worksheets(1)
+    ws.Activate
+
+    Dim d As String
+    ws.Range("B2").Formula = "=LEN(""a"")"
+    On Error Resume Next
+    Err.Clear
+    VlaReplaceInRange ws.Range("B2"), "len", "HYPERLINK", "formulas"
+    d = Err.Description
+    On Error GoTo 0
+    Report "sec.19: a replacement that makes HYPERLINK is refused by name, with the cell", _
+           InStr(1, d, "uses HYPERLINK", vbBinaryCompare) > 0 And InStr(1, d, "!B2", vbBinaryCompare) > 0, _
+           "got: " & d
+    CheckV "sec.19: and the formula is as it was", ws.Range("B2").Formula, "=LEN(""a"")"
+
+    ws.Range("B4").Formula = "=MAX(1,2)"
+    ws.Range("B5").Formula = "=HYPERX(""a"")"
+    d = ""
+    On Error Resume Next
+    Err.Clear
+    VlaReplaceInRange ws.Range("B4:B5"), "X", "LINK", "formulas"
+    d = Err.Description
+    On Error GoTo 0
+    Report "sec.19: a name the replacement only finishes is refused too", _
+           InStr(1, d, "uses HYPERLINK", vbBinaryCompare) > 0 And InStr(1, d, "!B5", vbBinaryCompare) > 0, _
+           "got: " & d
+    Report "sec.19: and no formula changed, the harmless one above it included", _
+           ws.Range("B4").Formula = "=MAX(1,2)" And ws.Range("B5").Formula = "=HYPERX(""a"")", _
+           "b4 " & CStr(ws.Range("B4").Formula) & ", b5 " & CStr(ws.Range("B5").Formula)
+
+    ws.Range("B7").Formula = "=HYPER_LINK(""a"")"
+    d = ""
+    On Error Resume Next
+    Err.Clear
+    VlaReplaceInRange ws.Range("B7"), "_", "", "formulas"
+    d = Err.Description
+    On Error GoTo 0
+    Report "sec.19: a name closed up by a character taken away is refused too", _
+           InStr(1, d, "uses HYPERLINK", vbBinaryCompare) > 0 And ws.Range("B7").Formula = "=HYPER_LINK(""a"")", _
+           "got: " & d & "; b7 holds: " & CStr(ws.Range("B7").Formula)
+
+    ws.Range("B9").Formula = "=2*3"
+    d = ""
+    On Error Resume Next
+    Err.Clear
+    VlaReplaceInRange ws.Range("B9"), "*", "+", "formulas"
+    d = Err.Description
+    On Error GoTo 0
+    Report "sec.19: a * is the character, not a wildcard, and a harmless formula is written", _
+           Len(d) = 0 And ws.Range("B9").Formula = "=2+3" And CStr(ws.Range("B9").Value) = "5", _
+           "error: '" & d & "'; b9 holds: " & CStr(ws.Range("B9").Formula)
+
+    ws.Range("B11").Formula = "=LEN(""a"")"
+    d = ""
+    Dim frame As Object
+    On Error Resume Next
+    Set frame = VLA_Interpreter.VlaInterpret( _
+        "(vlareplaceinrange (range ""b11"") ""LEN"" ""HYPERLINK"" ""formulas"")", scratchWb)
+    If Err.Number <> 0 Then d = Err.Description
+    On Error GoTo 0
+    Report "sec.19: the helper called by name refuses in words, through its native Case", _
+           InStr(1, d, "uses HYPERLINK", vbBinaryCompare) > 0 And ws.Range("B11").Formula = "=LEN(""a"")", _
+           "got: " & d & "; b11 holds: " & CStr(ws.Range("B11").Formula)
+
+    ws.Range("D1").Formula2 = "=SEQUENCE(2)"
+    d = ""
+    On Error Resume Next
+    Err.Clear
+    VlaReplaceInRange ws.Range("D1:D2"), "SEQUENCE(2)", "SEQUENCE(3)", "formulas"
+    d = Err.Description
+    On Error GoTo 0
+    Report "sec.19: a formula that spills is changed at its own cell and still spills", _
+           Len(d) = 0 And CStr(ws.Range("D1").Formula2) = "=SEQUENCE(3)" And CStr(ws.Range("D3").Value) = "3", _
+           "error: '" & d & "'; d1 holds: " & CStr(ws.Range("D1").Formula2) & ", d3=" & CStr(ws.Range("D3").Value)
+
+    Application.DisplayAlerts = False
+    scratchWb.Close SaveChanges:=False
+    Application.DisplayAlerts = True
+    priorWb.Activate
+End Sub
+
+' SEC.20: the interpreter's one open of a workbook, on real files
+' (VLA_Interpreter.VlaOpenAsByHand). What the Trust Center then does with
+' a macro in the opened file is the live test's to show - a test cannot
+' write one into a workbook without VBA-project trust - and that the guard
+' stands before the open is tools/check_word_automation_security.ps1's.
+' These hold the rest: the file opens, and Excel's AutomationSecurity is
+' afterwards what it was before, from each of its three settings and on
+' the failure path too. 1 is msoAutomationSecurityLow, where Excel starts
+' and which the open raises and gives back; 2 is msoAutomationSecurityByUI
+' and 3 msoAutomationSecurityForceDisable, which the open leaves alone, so
+' that a stricter session is never loosened.
+Private Sub TestOpenAsByHandHost()
+    Dim priorWb As Workbook
+    Set priorWb = ActiveWorkbook
+    Dim was As Long
+    was = Application.AutomationSecurity
+    Dim path As String
+    path = Environ$("TEMP") & Application.PathSeparator & "VlaOpenAsByHandTest.xlsx"
+
+    Dim d As String
+    Dim made As Workbook
+    On Error Resume Next
+    If Len(Dir$(path)) > 0 Then Kill path
+    Err.Clear
+    Set made = Workbooks.Add
+    Application.DisplayAlerts = False
+    made.SaveAs path, 51        ' 51 = xlOpenXMLWorkbook, a workbook that can hold no macro
+    If Err.Number <> 0 Then d = Err.Description
+    Application.DisplayAlerts = True
+    made.Close SaveChanges:=False
+    On Error GoTo 0
+    Report "sec.20: the test's own workbook is made", Len(d) = 0, "error: '" & d & "'"
+
+    If Len(d) = 0 Then
+        OpenAsByHandCase path, 1, "sec.20: from the setting Excel starts at, the workbook opens", _
+                         "sec.20: from the setting Excel starts at, the setting is given back"
+        OpenAsByHandCase path, 2, "sec.20: from the Trust Center's setting, the workbook opens", _
+                         "sec.20: from the Trust Center's setting, the setting is as it was"
+        OpenAsByHandCase path, 3, "sec.20: from force-disable, the workbook opens", _
+                         "sec.20: from force-disable, the setting is never loosened"
+
+        Application.AutomationSecurity = 1
+        d = ""
+        On Error Resume Next
+        Err.Clear
+        VLA_Interpreter.VlaOpenAsByHand Workbooks, path & ".missing"
+        d = Err.Description
+        On Error GoTo 0
+        Report "sec.20: a file that is not there still fails in Excel's words", Len(d) > 0, "no error was raised"
+        CheckV "sec.20: and the setting is given back after the failure", Application.AutomationSecurity, 1
+    End If
+
+    Application.AutomationSecurity = was
+    On Error Resume Next
+    Kill path
+    On Error GoTo 0
+    priorWb.Activate
+End Sub
+
+' One open from one setting: the file is open afterwards and the setting
+' is the one it started from. The workbook it opened is closed again.
+Private Sub OpenAsByHandCase(ByVal path As String, ByVal setting As Long, _
+                             ByVal opensName As String, ByVal backName As String)
+    Dim d As String
+    Dim opened As Workbook
+    Application.AutomationSecurity = setting
+    On Error Resume Next
+    Err.Clear
+    VLA_Interpreter.VlaOpenAsByHand Workbooks, path
+    d = Err.Description
+    Set opened = Workbooks("VlaOpenAsByHandTest.xlsx")
+    On Error GoTo 0
+    Report opensName, Len(d) = 0 And Not opened Is Nothing, "error: '" & d & "'"
+    CheckV backName, Application.AutomationSecurity, setting
+    If Not opened Is Nothing Then opened.Close SaveChanges:=False
 End Sub
 
 ' ---------------------------------------------------------------------

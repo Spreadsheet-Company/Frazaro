@@ -127,8 +127,12 @@ $exempt = @{
 # Each pattern is tied to the CALL's own shape (its argument list), not to a
 # bare member name: a bare '\.Open' would also match ADODB's st.Open in
 # VLA_Loader and VLA_Provenance, which are not external effect at all.
+# 2026-11-24, SEC.20: the interpreter's open is a call to VlaOpenAsByHand
+# on the receiver and the path (the AutomationSecurity bracket lives there),
+# so the open's shape is either spelling, and its guard is still wanted in
+# the Case.
 $effectPatterns = [ordered]@{
-    'Workbooks.Open'                 = '\.Open\s+ArgAt\('
+    'Workbooks.Open'                 = '(?:\.Open\s+|\bVlaOpenAsByHand\s+\w+\s*,\s*)ArgAt\('
     'Workbook.SaveAs'                = '\.SaveAs\s+ArgAt\('
     'Workbook.SaveCopyAs'            = '\.SaveCopyAs\s+ArgAt\('
     'Worksheet.Protect'              = '\.Protect\s+Password:='

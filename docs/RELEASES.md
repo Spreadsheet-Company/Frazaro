@@ -2,6 +2,57 @@
 
 *Newest first. `tools/release.ps1 -Version X.Y.Z` publishes the section headed `## X.Y.Z` as that release's notes and refuses to run without one, so the notes are written before the release, never after. Cadence: a `0.5.N` patch at the end of each working day, a `0.N.0` minor at the end of each week; security and safety fixes ride the patches, larger features the minors. Each section carries a short *Known open security items* block: the standing advice, what closed in that release, and a pointer to the authoritative list. It does NOT re-enumerate every open item — that list lives in `docs/BETA_REARVIEW.md` (full, with dispositions) and `README.md` (plain words), which are edited once rather than copied into every release forever. Sections written before `0.5.3` keep their longer blocks as published; they are history, not a template.*
 
+## 0.16.0
+
+### What changed
+
+- **"Replace … in the formulas of …" can no longer write a formula Frazaro
+  refuses everywhere else.** Since 0.8.0 a formula a program writes is
+  refused by name when it reaches outside the workbook on its own:
+  `WEBSERVICE`, `HYPERLINK`, a DDE link and their kin. A formula changed by
+  Replace was not, so replacing `LEN` with `WEBSERVICE` in a column of
+  formulas wrote the call. Now every formula the replacement would make is
+  checked before any cell changes, and one that reaches outside refuses the
+  whole sentence, naming the function and the cell, with every formula left
+  as it was. The sentence finds its text as the values sentence does,
+  anywhere in a formula and in any case, so `*`, `?` and `~` are the
+  characters they are, where Excel read them as wildcards. A cell a dynamic
+  array only spills into is left alone. One cell of an array formula entered over several cells
+  cannot be changed alone, and Excel says so, as it does to `Put formula …`
+  (SEC.19).
+- **A workbook a program opens is opened as you would open it by hand.**
+  Under Interpret, `Open workbook …` opened the file the way Excel opens a
+  file for code, which runs its `Workbook_Open` macro with no prompt,
+  whatever your Trust Center would have said. Now the Trust Center decides,
+  as it does when you open the file yourself: a workbook you already trust
+  (in a trusted location, from a trusted publisher, or one you have enabled
+  before) opens with its macros running; one Excel does not trust yet
+  opens with its macros off and Excel's own yellow bar offering to enable
+  them, or as your macro settings otherwise say; and one Windows marks as
+  from the internet stays blocked. Excel's own
+  setting is put back after the open, also when the open fails (SEC.20).
+- **The feedback log no longer keeps a sentence that names a secret.** A
+  sentence Check does not understand is kept on a hidden sheet of the
+  workbook, so that *Copy Diagnostic Report* can show what people tried to
+  say, and that sheet travels with the workbook. A sentence that names a
+  password, a secret, a token, an API key or a credential is no longer
+  kept, nor the message beside it, which can quote it; the report shows
+  that a sentence failed on that row and says why it is not shown. A
+  sentence an earlier version logged is still in that workbook's log
+  (SEC.21).
+
+### Known open security items
+
+**Closed this release:** SEC.19, SEC.20 and SEC.21. Standing advice
+unchanged. Opened by them, each found while closing one: SEC.22, a program
+row written in VLA rather than English can call Excel's own Replace on a
+range (`(. … replace …)`), which can rewrite a formula unchecked or turn a
+value into one; SEC.23 and SEC.24, the standalone export and a compiled
+program still open a workbook the way Excel opens one for code, both
+behind Excel's *Trust access to the VBA project object model*. The full
+list of open items is in `docs/BETA_REARVIEW.md`, in plain words in
+`README.md`.
+
 ## 0.15.0
 
 ### What changed

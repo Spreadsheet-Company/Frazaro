@@ -1,6 +1,12 @@
 Attribute VB_Name = "VLA_Interpreter"
 Option Explicit
-Public Const VLA_INTERPRETER_VERSION As String = "L-SHEET-HELPERS"
+Public Const VLA_INTERPRETER_VERSION As String = "SEC.20"
+' SEC.20: DynamicCall's "open" member opens through VlaOpenAsByHand, which
+' raises Excel's AutomationSecurity from its starting setting to by-UI for
+' the open and gives it back, on the failure path too, so that "Open
+' workbook ..." opens a file as a person opening it by hand would: the
+' Trust Center decides whether its macros run, where its Workbook_Open ran
+' with no prompt.
 ' L-SHEET-HELPERS: TryRuntimeHelper gains eight native Cases, one for each
 ' sheet helper that can raise (VlaAddSheetAt, VlaCopySheet, VlaMoveSheet,
 ' VlaRenameSheet, VlaHideSheet, VlaShowSheet, VlaClearSheet,
@@ -3339,9 +3345,12 @@ Private Sub DynamicCall(ByVal obj As Object, ByVal member As String, ByVal argVa
             ' "wait" are not external effect and must stay ungated, and
             ' a per-Case guard is what check_sec8_provenance_gate.ps1
             ' can actually verify site by site.
+            ' SEC.20: the open goes through VlaOpenAsByHand (below), which
+            ' has the Trust Center decide about the opened file's macros
+            ' and gives Excel's setting back; no open is written here.
             Case "open"
                 VLA_Provenance.VlaProvenanceGuardCaptured "open a workbook"
-                obj.Open ArgAt(argVals, 0): Exit Sub
+                VlaOpenAsByHand obj, ArgAt(argVals, 0): Exit Sub
             Case "saveas"
                 VLA_Provenance.VlaProvenanceGuardCaptured "save a workbook under a new name"
                 obj.SaveAs ArgAt(argVals, 0): Exit Sub
@@ -3356,6 +3365,57 @@ Private Sub DynamicCall(ByVal obj As Object, ByVal member As String, ByVal argVa
     ' words (LX.8's doctrine), not attempted via arbitrary late-bound
     ' dispatch. This closes THREAT_MODEL.md SS1.2's own finding.
     VLA_Messages.RaiseMsg "interp-dynamic-member-refused", "member", member
+End Sub
+
+' SEC.20: the interpreter's one open of a workbook, opened as it would be
+' by hand. A workbook opened by code opens at Excel's AutomationSecurity,
+' which starts each session at msoAutomationSecurityLow: its Workbook_Open
+' and Auto_Open run with no prompt, whatever the Trust Center would have
+' said to a person opening the same file. So "Open workbook ..." ran the
+' opened file's code on the strength of a sentence, and SEC.8's gate is no
+' answer to that: it asks where the PROGRAM came from, never what the
+' program opens. 2 is msoAutomationSecurityByUI, the literal (no Office
+' reference is checked, as SEC.13 writes Word's 3): the file gets the
+' Trust Center's own answer, the one a person opening it by hand would
+' get. A workbook the person already trusts - in a trusted location, from
+' a trusted publisher, or enabled by them before - opens with its macros
+' running, as their own macro workbooks should; one Excel does not trust
+' is asked about or opened with its macros off, as their settings say;
+' one marked as from the internet stays blocked. The owner's ruling
+' (2026-11-24) over force-disable (3), which was built first: that
+' refused a person their own macros in their own workbooks.
+'
+' The setting is only ever raised: from Low to by-UI, and left alone where
+' it already stands at by-UI or at force-disable, so that a stricter
+' session is never loosened for an open. It is read and made BEFORE the
+' open and outside any handler, so that if either fails the error goes to
+' the program and nothing is opened at Low. The open's own failure (no
+' such file, a password) is caught in line, the setting given back, and
+' the same error raised again in Excel's words; on success the setting is
+' given back the same way. Public so that the host suite can hold the
+' giving back (TestOpenAsByHandHost); what a macro in the file does is the
+' live test's to show, and tools/check_word_automation_security.ps1 holds
+' that this is the module's only open and that the guard stands before it.
+Public Sub VlaOpenAsByHand(ByVal books As Object, ByVal path As Variant)
+    Dim was As Long
+    Dim raised As Boolean
+    Dim n As Long
+    Dim src As String
+    Dim d As String
+    was = Application.AutomationSecurity
+    If was <> 2 And was <> 3 Then
+        Application.AutomationSecurity = 2
+        raised = True
+    End If
+    On Error Resume Next
+    books.Open path
+    n = Err.Number
+    src = Err.Source
+    d = Err.Description
+    Err.Clear
+    If raised Then Application.AutomationSecurity = was
+    On Error GoTo 0
+    If n <> 0 Then Err.Raise n, src, d
 End Sub
 
 ' Write position: NATIVE fast paths, not a CallByName heuristic - and,

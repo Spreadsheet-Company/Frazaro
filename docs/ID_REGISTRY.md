@@ -546,6 +546,20 @@ a `define` binds from the next form on and Cycles' Mind keeps its names
 three hundred lines above its own section; held to the determinism wall at
 its scoping, a declaration the smaller door. `VLA.21` is next free.
 
+`SEC.19`, `SEC.20` and `SEC.21` were minted 2026-11-24 at the owner's word
+("Go ahead with B4, B1 with B2, and B6"), the freeze fixes of the Microsoft
+Store checklist built from the terrarium audit of 2026-09-27: the formula
+Replace held to `SEC.15`'s list, a workbook a program opens opened as a
+person would open it by hand, the Trust Center deciding about its macros
+(the audit's `C59`), and the feedback log keeping no sentence that names a
+secret (the log's half of `C18`). `SEC.22`, `SEC.23`, `SEC.24` and `TER-14`
+were minted the same day, again at the owner's word ("The Founds should be
+handled as open items in this security review, since we're preparing for an
+official audit"), from what building those three found: the interpreter's
+`Range.Replace` member, the standalone export's open of its own copy, a
+compiled program's open, and a formula Replace that stops part-way where
+Excel will not write a cell. `SEC.25` and `TER-15` are next free.
+
 **`SIG.8` minted 2026-09-12 (owner), and `SIG.6`/`SIG.7` deliberately
 skipped rather than spent.** The new item is the signing certificate as a
 separately published artifact, so an IT department can deploy Frazaro as a

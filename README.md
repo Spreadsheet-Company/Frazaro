@@ -877,6 +877,16 @@ in Windows first (right-click the file, Properties, tick Unblock);
 Frazaro deliberately has no button of its own for this, so that a
 workbook arriving from outside cannot carry its own permission slip.
 
+**Closed in `0.16.0`**, from the whole-tree audit of 2026-09-27. SEC.19:
+`Replace … in the formulas of …` could write a formula that SEC.15 refuses
+anywhere else (replacing `LEN` with `WEBSERVICE`); every formula a
+replacement would make is now checked before any cell changes. SEC.20: a
+workbook a program opens under *Interpret* is opened as you would open it
+by hand, your Trust Center deciding whether its macros run, where its
+`Workbook_Open` macro used to run with no prompt. SEC.21: the hidden log of
+sentences Frazaro did not understand no longer keeps one that names a
+password, a secret, a token, an API key or a credential.
+
 **Open from the original threat model:**
 
 - **SEC.3 — generated code does not yet carry phrasebook provenance.**
@@ -907,6 +917,19 @@ than an exploit anyone has run. Its file, line, and fix is in
 - **SEC.10** — the "remember my consent for this workbook" record is
   stored inside the workbook, so a workbook someone sends you can arrive
   with consent already granted.
+
+**Open from the review before the Microsoft Store submission, 2026-11-24.**
+Each was found while closing one of the three above, read from the code
+rather than run as an exploit:
+
+- **SEC.22** — a program row written in VLA rather than in English can call
+  Excel's own Replace on a range. That can rewrite a formula with no check
+  (SEC.15's), or turn a value into a formula (the rule that keeps a value
+  beginning `=` as text does not reach it). It needs no trust setting.
+- **SEC.23** and **SEC.24** — the standalone export, and `Open workbook …`
+  in a *compiled* program, still open a workbook the way Excel opens one for
+  code, so its `Workbook_Open` macro runs with no prompt. Both are on the
+  *Compile* path, behind *Trust access to the VBA project object model*.
 
 **Assessed and accepted — deliberately not fixed, and why.** Each of these
 needs a precondition an ordinary install does not meet. The full reasoning,

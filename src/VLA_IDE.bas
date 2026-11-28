@@ -1,6 +1,12 @@
 Attribute VB_Name = "VLA_IDE"
 Option Explicit
-Public Const VLA_IDE_VERSION As String = "VLA.18"
+Public Const VLA_IDE_VERSION As String = "SEC.21"
+' SEC.21: the feedback log no longer keeps a sentence that names a
+' password, a secret, a token, an API key or a credential, nor the message
+' beside it, which can quote it. LogParseFailure writes what VlaIdeLogKept
+' (pure) says may be kept: the sentence and the message, or a placeholder
+' for each, by the rule the CLI's history file keeps (CLI.4).
+'
 ' VLA.18: Undo's roster reads a raw string. A raw helper row's sheet named
 ' by #"..."# is read by VLA.VlaRawStringAt, the reader's own rule, so that
 ' the sheet it changes is copied or tombstoned as a quoted name's is.
@@ -220,6 +226,11 @@ Private Const ROSTER_HEAD As String = "Frazaro.Undo:1"   ' its first line, versi
 Private Const LOG_SHEET As String = "VLA_Log"      ' deliberately not VLAu_/VLAd_:
                                                    ' the snapshot sweeper owns
                                                    ' those prefixes
+' SEC.21: what the log holds in place of a sentence it may not keep, and
+' of the message beside it (VlaIdeLogKept). Plain words, since a person
+' reads them in the diagnostic report.
+Private Const LOG_NOT_KEPT As String = "(not kept: this sentence names a password, a secret, a token, an API key or a credential)"
+Private Const LOG_SAID_NOT_KEPT As String = "(not kept either: the message can repeat the sentence's words)"
 Private Const FIRST_ROW As Long = 1   ' S3.3 (owner revision): row 1
                                       ' belongs to the program - real
                                       ' IDEs don't steal line 1. Sheet
@@ -3319,12 +3330,44 @@ Public Function VlaIdeCellText(ByVal s As String) As String
     End Select
 End Function
 
+' SEC.21: what the feedback log may keep of a sentence Check did not
+' understand, and of the message it was given. The log is a very-hidden
+' sheet that travels with the workbook to whoever it is sent to, so a
+' sentence naming a password, a secret, a token, an API key or a
+' credential is not kept, by the rule the CLI's history file already keeps
+' (VLA_Console.VlaHistoryMayKeepOnDisk, CLI.4: "Protect this sheet with
+' password X." is real grammar, and a mistyped one lands here). The
+' message is not kept with it, because a refusal can quote the word it
+' did not know, which may be the secret itself; and a message that names
+' one keeps neither. The time and the row are still logged, so the report
+' shows that a sentence failed there. Both outputs start as the
+' placeholders and become the texts only when both may be kept, so that
+' under LogParseFailure's "On Error Resume Next" a failure in here keeps
+' nothing rather than everything. Pure, and Public for the suite
+' (TestSec21LogKept). A word test, as CLI.4's is: it cannot catch a secret
+' typed without a word that names it.
+Public Sub VlaIdeLogKept(ByVal sentence As String, ByVal said As String, _
+                         ByRef keptSentence As String, ByRef keptSaid As String)
+    keptSentence = LOG_NOT_KEPT
+    keptSaid = LOG_SAID_NOT_KEPT
+    If Not VLA_Console.VlaHistoryMayKeepOnDisk(sentence) Then Exit Sub
+    If Not VLA_Console.VlaHistoryMayKeepOnDisk(said) Then Exit Sub
+    keptSentence = sentence
+    keptSaid = said
+End Sub
+
 ' Every misunderstood sentence is remembered: timestamp, row, the
 ' sentence, the message - on a very-hidden sheet in the user's own
 ' workbook. Local only; nothing is sent anywhere. Best-effort by
-' doctrine: a logging problem must never break a Check.
+' doctrine: a logging problem must never break a Check. SEC.21: the
+' sentence and the message are what VlaIdeLogKept says may be kept.
 Private Sub LogParseFailure(ws As Worksheet, ByVal r As Long, ByVal msg As String)
     On Error Resume Next
+    Dim keptSentence As String
+    Dim keptSaid As String
+    keptSentence = LOG_NOT_KEPT
+    keptSaid = LOG_SAID_NOT_KEPT
+    VlaIdeLogKept CStr(ws.Cells(r, 2).Value), msg, keptSentence, keptSaid
     Dim hb As Workbook
     Set hb = ws.Parent
     Dim lg As Worksheet
@@ -3346,8 +3389,8 @@ Private Sub LogParseFailure(ws As Worksheet, ByVal r As Long, ByVal msg As Strin
     If nr < 2 Then nr = 2
     lg.Cells(nr, 1).Value = Now
     lg.Cells(nr, 2).Value = r
-    lg.Cells(nr, 3).Value = VlaIdeCellText(CStr(ws.Cells(r, 2).Value))
-    lg.Cells(nr, 4).Value = VlaIdeCellText(msg)       ' U.26: the report reads back what was said
+    lg.Cells(nr, 3).Value = VlaIdeCellText(keptSentence)
+    lg.Cells(nr, 4).Value = VlaIdeCellText(keptSaid)  ' U.26: the report reads back what was said
     If nr > 2000 Then lg.Rows("2:1001").Delete      ' keep the newest thousand
     On Error GoTo 0
 End Sub

@@ -9,7 +9,17 @@ Option Explicit
 ' SIG.0: this notice sits INSIDE the injectable region on purpose, so
 ' it travels with the code it licenses; tools/check_spdx.ps1 fails if
 ' it ever drifts below the boundary.
-Public Const VLA_RUNTIME_VERSION As String = "U.32"
+Public Const VLA_RUNTIME_VERSION As String = "SEC.19"
+' SEC.19: VlaReplaceInRange's formulas kind no longer hands the formula
+' cells to Excel's own Replace, which was a way around SEC.15's sink
+' (LEN replaced by WEBSERVICE made the formula VlaSetFormula refuses). It
+' works out each changed formula itself, the match found in any case and
+' anywhere in the formula's text as the values kind finds it, asks
+' VlaFormulaEgress of every one before the first is written, so that one
+' reaching outside the workbook refuses the whole sentence with nothing
+' changed (rt-formula-egress, as the sink raises it: RefuseFormulaEgress
+' is the one refusal both call), and writes each through VlaSetFormula.
+' A cell a formula only spills into is passed over.
 ' U.32: VlaIsFrazaroSheetName learns the roster's prefix, VLAs_ - the Run's
 ' record of every sheet's name and visibility and of the active sheet,
 ' which Undo Last Run now puts back - so a program can never copy, move,
@@ -2567,6 +2577,24 @@ End Sub
 ' with an apostrophe stays text. A whole column or sheet is read only as
 ' far as the used range, each area in bulk, and a cell is written only if
 ' its entry changed.
+'
+' SEC.19: until then the formulas sentence handed the formula cells to
+' Excel's own Range.Replace, which wrote whatever the replacement made,
+' so it was a way around SEC.15's sink: replacing LEN with WEBSERVICE
+' made the formula VlaSetFormula refuses. No scan of the two texts can
+' tell (X into SERVICE makes the same call of WEBX(...), and so does a
+' character taken from between two halves), and a scan of what Excel's
+' Replace WOULD write holds only while this module's matcher and Excel's
+' agree on every text, wildcards and character widths included. So the
+' helper does the replacing itself: each formula cell's own text, the
+' match found in any case and anywhere in it exactly as a value's is
+' above (* ? and ~ are themselves here, where they were Excel's
+' wildcards), every changed formula scanned before the first is written,
+' and each written through VlaSetFormula, so what is scanned is what is
+' written and a refusal changes nothing. A cell a dynamic array only
+' spills into is no formula cell of its own and is passed over. One cell
+' of an array formula entered over several cells cannot be written alone:
+' Excel refuses there in its own words, as it does to "Put formula ...".
 Public Sub VlaReplaceInRange(ByVal rng As Range, ByVal what As Variant, _
                              ByVal replacement As Variant, ByVal where As String)
     If where <> "values" And where <> "formulas" Then
@@ -2581,12 +2609,26 @@ Public Sub VlaReplaceInRange(ByVal rng As Range, ByVal what As Variant, _
     Set target = Application.Intersect(rng, rng.Worksheet.UsedRange)
     If target Is Nothing Then Exit Sub
     Dim area As Range
-    For Each area In target.Areas
-        If where = "values" Then
+    If where = "values" Then
+        For Each area In target.Areas
             ReplaceValuesInArea area, w, b
-        Else
-            ReplaceFormulasInArea area, w, b
-        End If
+        Next
+        Exit Sub
+    End If
+    ' Formulas (SEC.19): every area is planned, and every formula the
+    ' replacement would make is scanned, before the first cell is written,
+    ' so a refusal leaves every formula as it was.
+    Dim planCells() As Range
+    Dim planTexts() As String
+    Dim planned As Long
+    Dim i As Long
+    ReDim planCells(0 To 15)
+    ReDim planTexts(0 To 15)
+    For Each area In target.Areas
+        PlanFormulasInArea area, w, b, planCells, planTexts, planned
+    Next
+    For i = 0 To planned - 1
+        VlaSetFormula planCells(i), planTexts(i)
     Next
 End Sub
 
@@ -2652,11 +2694,16 @@ Private Sub ReplaceInCell(ByVal cell As Range, ByVal s As String, ByVal w As Str
     End If
 End Sub
 
-' One rectangle, formulas only: Excel's own Replace, on the formula cells
-' and no others, with the settings pinned so no earlier Find leaks in.
-' (A mixed area has at least two cells, so SpecialCells reads the area
-' itself - on one cell it would read the whole sheet.)
-Private Sub ReplaceFormulasInArea(ByVal area As Range, ByVal w As String, ByVal b As String)
+' One rectangle, formulas only: its formula cells and no others, each
+' block of them read at once, and every cell whose formula holds what is
+' being replaced planned. Nothing is written here. (A mixed area has at
+' least two cells, so SpecialCells reads the area itself - on one cell it
+' would read the whole sheet.) The text is Formula2's, read through a
+' late-bound holder as VlaSetFormula writes it: what the formula bar
+' shows, and no member this module would fail to compile without.
+Private Sub PlanFormulasInArea(ByVal area As Range, ByVal w As String, ByVal b As String, _
+                               ByRef planCells() As Range, ByRef planTexts() As String, _
+                               ByRef planned As Long)
     Dim hf As Variant
     hf = area.HasFormula
     Dim formulaCells As Range
@@ -2666,9 +2713,71 @@ Private Sub ReplaceFormulasInArea(ByVal area As Range, ByVal w As String, ByVal 
     Else
         Set formulaCells = area.SpecialCells(xlCellTypeFormulas)
     End If
-    formulaCells.Replace What:=w, Replacement:=b, LookAt:=xlPart, MatchCase:=False, _
-                         SearchFormat:=False, ReplaceFormat:=False
+    Dim block As Range
+    Dim holder As Object
+    Dim f As Variant
+    Dim r As Long
+    Dim c As Long
+    For Each block In formulaCells.Areas
+        Set holder = block
+        f = holder.Formula2
+        If IsArray(f) Then
+            For r = 1 To UBound(f, 1)
+                For c = 1 To UBound(f, 2)
+                    If InStr(1, f(r, c), w, vbTextCompare) > 0 Then
+                        PlanFormulaCell block.Cells(r, c), CStr(f(r, c)), w, b, planCells, planTexts, planned
+                    End If
+                Next
+            Next
+        Else
+            PlanFormulaCell block.Cells(1, 1), CStr(f), w, b, planCells, planTexts, planned
+        End If
+    Next
 End Sub
+
+' One formula cell: its new formula worked out as a value's entry is
+' above, refused by name if it would reach outside the workbook (SEC.15's
+' list, asked before anything is written), and noted for the write. A
+' cell a formula only spills into is passed over.
+Private Sub PlanFormulaCell(ByVal cell As Range, ByVal s As String, ByVal w As String, ByVal b As String, _
+                            ByRef planCells() As Range, ByRef planTexts() As String, _
+                            ByRef planned As Long)
+    If InStr(1, s, w, vbTextCompare) = 0 Then Exit Sub
+    Dim t As String
+    t = Replace(s, w, b, 1, -1, vbTextCompare)
+    If t = s Then Exit Sub
+    If IsSpilledInto(cell) Then Exit Sub
+    RefuseFormulaEgress t, cell
+    If planned > UBound(planCells) Then
+        ReDim Preserve planCells(0 To 2 * planned - 1)
+        ReDim Preserve planTexts(0 To 2 * planned - 1)
+    End If
+    Set planCells(planned) = cell
+    planTexts(planned) = t
+    planned = planned + 1
+End Sub
+
+' Whether a cell only shows a formula that spills into it from another
+' cell: a dynamic array's range past its first cell. Such a cell reports
+' its anchor's formula as its own, and a formula written there would
+' block the spill, so it is no formula cell of its own. Late-bound, and
+' False in an Excel with no dynamic arrays.
+Private Function IsSpilledInto(ByVal cell As Range) As Boolean
+    Dim holder As Object
+    Dim anchor As Object
+    Dim spills As Boolean
+    Set holder = cell
+    On Error Resume Next
+    spills = holder.HasSpill
+    If Err.Number <> 0 Then
+        Err.Clear
+        spills = False
+    End If
+    If spills Then Set anchor = holder.SpillParent
+    On Error GoTo 0
+    If anchor Is Nothing Then Exit Function
+    IsSpilledInto = (anchor.Address <> cell.Address)
+End Function
 
 ' A text that is plainly a number and nothing more: an optional minus,
 ' digits, and at most one point with digits after it - no leading zero
@@ -3499,14 +3608,20 @@ Public Sub VlaSetFormula(ByVal target As Object, ByVal v As Variant)
     Else
         toWrite = v
     End If
-    If VarType(toWrite) = vbString Then
-        Dim found As String
-        found = VlaFormulaEgress(CStr(toWrite))
-        If Len(found) > 0 Then
-            RaiseRuntimeMsg "rt-formula-egress", "formula", EgressShown(CStr(toWrite)), "name", found, "cell", EgressCellLabel(target)
-        End If
-    End If
+    If VarType(toWrite) = vbString Then RefuseFormulaEgress CStr(toWrite), target
     target.Formula2 = toWrite
+End Sub
+
+' The refusal both callers of the scan raise: the sink above for what it
+' is about to write, and VlaReplaceInRange for every formula a replacement
+' would make, before the first is written (SEC.19). Returns when the text
+' holds nothing on the list.
+Private Sub RefuseFormulaEgress(ByVal formulaText As String, ByVal target As Object)
+    Dim found As String
+    found = VlaFormulaEgress(formulaText)
+    If Len(found) > 0 Then
+        RaiseRuntimeMsg "rt-formula-egress", "formula", EgressShown(formulaText), "name", found, "cell", EgressCellLabel(target)
+    End If
 End Sub
 
 ' The formula as the refusal shows it: whole to 80 characters, then cut.
