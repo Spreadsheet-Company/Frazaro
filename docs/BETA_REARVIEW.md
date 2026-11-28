@@ -2773,6 +2773,104 @@ terrarium.*
   moves the phrasebook, the goldens and every build's stamp, so it rides a
   release that edits the phrasebook anyway: `G-TABS`, 0.16.0. `~days`
 
+*`SEC.25` and `SEC.26` — what the owner's live tests of 2026-11-24 found,
+minted that day under the same word.*
+
+- 🟡 **SEC.25 — the diagnostic report carried whole paths off the
+  device.** *Found at the owner's live test of `SEC.21`, in the report he
+  pasted back; his question the same day: "Wouldn't it make more sense,
+  from a privacy perspective, for the Diagnostic copy to only copy the
+  files instead of the entire system paths?"* **Built 2026-11-24;
+  owner-tested 2026-11-26; committed 2026-11-28 at the owner's word.**
+
+  *The finding, in his own report:* Copy Diagnostic Report
+  (`EnglishIdeCopyFeedback`, `VLA_IDE.bas`) builds a text for the clipboard
+  that the product tells a person to paste into an email. It carried every
+  phrasebook decision this device has recorded (`SEC.9` put them there, so
+  that a decision a person cannot see is not one they cannot correct),
+  each with the file's whole path, and each program's imported file with
+  its whole path. A path on a person's device holds their Windows user
+  name and says where they keep their files; his held a downloads folder
+  and a temporary one. Whoever maintains a vocabulary needs to know which
+  phrasebooks were answered for, and needs neither.
+
+  *Built:* the report names each file and leaves its folder out.
+  `VlaPhrasebookApprovalsReport` takes `namesOnly`, which the report alone
+  passes, and says so in a line under its heading, naming the place that
+  shows the folders; each line is written by `VlaIdeApprovalLine` (pure,
+  Public for the suite); the program-file line goes through
+  `FileNameOnly`. Forget Phrasebook Approvals, on the device's own screen,
+  shows whole paths as before: two files of one name in two folders are
+  two answers, and the person the paths belong to is the one reading
+  them. The registry's place is still named, since naming it is what lets
+  a person act. `VLA_IDE_VERSION` "SEC.25".
+
+  *Pins:* `TestSec25ReportNames` (pure, four, in `VlaSelfTest`'s list): the
+  name alone in the report copied out; the whole path on the device's own
+  screen; a path written with forward slashes cut the same way; a decision
+  with no digest still saying it will not ask again.
+
+  *Not in this item:* a sentence or a message in the log is the person's
+  own words and may hold a path they typed; `VLA_LoadedPhrasebooks`, the
+  document property, still holds whole paths and travels with the workbook
+  (`C18`'s rest, the checklist's G6).
+
+  *The owner's Excel pass, 2026-11-26:* pure 2727/2727, the four pins
+  among them, host 350/350. *The live test, the owner's, the same day:*
+  the checklist's E6, on the add-in rebuilt that day. Copy Diagnostic
+  Report pasted: under "(file names only - Forget Phrasebook Approvals
+  shows each file's folder, on this device)", four lines, `granted:
+  english.vla`, `team.vla`, `instructions.txt` and `espanol.vla`, and no
+  folder or user name anywhere in the report. Forget Phrasebook Approvals
+  showed the same four by their whole paths. No program of that workbook
+  had been loaded from a file, so the report held no program-file line:
+  that line's one call of `FileNameOnly` stands on reading, and on the
+  pins of the function it calls. The pass waited two days on a setting
+  and not on the item: `VlaDevReload` stopped with "Method 'VBProject' of
+  object '_Workbook' failed", Excel's *Trust access to the VBA project
+  object model* having been off since the evening of the 24th (read from
+  the registry's `AccessVBOM` and its key's last-write time); ticked
+  again, the reload ran. Committed 2026-11-28 at the owner's word.
+  `~hours`
+
+- ⬜ **SEC.26 — a value that is a cell or a list goes past `SEC.4`'s
+  guard, and a cell handed as a value stops the run.** The interpreter's
+  half of the terrarium audit's `C6` ("confirmed in code, live effect needs
+  repro"), the checklist's B5.
+
+  *Measured live by the owner, 2026-11-24 (the checklist's E3), on the
+  add-in built that day:* `Put "=1+1" into cell A1.` and then `Put cell A1
+  into cell B1.` under Interpret. The first wrote the text (`SEC.4`'s
+  rule); the second, `(set! (range "b1") (range "a1"))`, stopped the run:
+  "Object doesn't support this property or method". `DynamicSet`'s `Case
+  "value"` hands an object to `Set obj.Value = v`, and Excel's Range
+  refuses that. So the cell-to-cell path the audit feared is no injection
+  today. It fails closed, and that is its own defect: the sentence does
+  not work at all under Interpret, the default, and stops in VBA's words
+  (`LX.8`), where Compile writes `range("b1") = range("a1")` and copies
+  the value (`SD-5`: the backends part). No pin and no line of the corpus
+  holds the sentence, which is how it stood unseen.
+
+  *Live, read from the code:* a value that is a list goes to `obj.Value`
+  with none of its strings looked at, since `NeutralizeFormulaInjection`
+  reads a single string alone, so a text beginning `=` among them lands as
+  a formula, `SEC.15`'s list never asked; and the comparison after the
+  write (`CStr` of the value) then raises Type mismatch on the array, so a
+  write that succeeded ends the run (the audit's `C38`).
+
+  *Fix:* in `DynamicSet`'s `Case "value"`, a cell or a range is read for
+  its values first, as `VlaSetFormula` reads a cell handed as the text;
+  every string of a single value or of a list is held to `SEC.4`'s rule;
+  and the log line is made safe for a list. Then the sentence works under
+  Interpret and cannot turn a text into a formula on the way. Pins for a
+  cell, a range and a list; the corpus given the sentence on both
+  backends.
+
+  *The compiled half:* Compile writes a value with no guard at all,
+  `range("a1") = "=1+1"` in the program's module, a live formula there
+  (the checklist's G5), on `SEC.12`'s ground. *Belongs with:* `SEC.22`,
+  the same class at the Replace member. `~hours`
+
 ---
 
 # 🖋 SIGNATORY · PROCUREMENT
@@ -64754,6 +64852,8 @@ numbers. **Quoting a correction is not applying it.**
 - ✅ **SEC.20 — a program's open ran the opened workbook's macros.** The terrarium audit's `C59`. "Open workbook …" reached `obj.Open` at Excel's setting for a file opened by code, which runs its `Workbook_Open` with no prompt; `SEC.8` gates where the program came from, never what it opens. **Built and owner-tested 2026-11-24, committed 2026-11-28 at the owner's word:** the interpreter opens through `VlaOpenAsByHand`, which raises Excel's `AutomationSecurity` from its starting setting to by-UI for the open and gives it back, on the failure path too, so that the Trust Center answers for the opened file as it would for a person opening it by hand: a trusted workbook's macros run, an untrusted one is asked about or opened with them off. *The owner's ruling, the same day, over the force-disable built first:* "Draconian since users may want to run their own macros in their own macro-enabled workbooks." `check_word_automation_security.ps1` reads Excel's opens as well as Word's and wants the guard on the open's own application. **The owner's Excel pass on the rebuild, 2026-11-24:** pure 2723/2723, host 350/350, `VerifyReports` 371/371 on both backends. **Owner-verified live the same day** (the checklist's E1): a macro workbook Excel did not trust opened with its macros off under Excel's own yellow bar, the run going on; after Enable Content once it opened with its macro running and no bar; the setting read back 1. *It found* `SEC.23` *and* `SEC.24`. Ships in `0.16.0`. *(more: the full entry, earlier in this file)* `~hours`
 
 - ✅ **SEC.21 — the feedback log kept sentences that name a secret.** The log's half of the terrarium audit's `C18`. Every sentence Check did not understand went word for word into the very-hidden `VLA_Log`, which travels with the workbook. **Built and owner-tested 2026-11-24, committed 2026-11-28 at the owner's word:** a sentence naming a password, a secret, a token, an API key or a credential is not kept, nor the message beside it, which can quote it, by the rule the CLI's history file keeps (`CLI.4`); the time and the row still are. `C18`'s rest stays open: the Undo snapshots, a way to clear the log from the product, phrasebook paths. **The owner's Excel pass, 2026-11-24:** as `SEC.19`'s. **Owner-verified live the same day** (the checklist's E4): the diagnostic report showed the time, the row and the two placeholders, and the password nowhere. Ships in `0.16.0`. *(more: the full entry, earlier in this file)* `~hours`
+
+- ✅ **SEC.25 — the diagnostic report carried whole paths off the device.** *Found at the owner's live test of `SEC.21`, in the report he pasted; his question the same day (2026-11-24): "Wouldn't it make more sense, from a privacy perspective, for the Diagnostic copy to only copy the files instead of the entire system paths?"* Copy Diagnostic Report puts on the clipboard, for an email, every phrasebook decision this device has recorded (`SEC.9`) and each program's imported file, each by its whole path: folders that hold the Windows user name and say where a person keeps their files. **Built 2026-11-24, owner-tested 2026-11-26, committed 2026-11-28 at the owner's word:** the report names each file and leaves its folder out, and says so in a line; Forget Phrasebook Approvals, on the device's own screen, shows whole paths as before, since two files of one name in two folders are two answers. Four pure pins. **The owner's Excel pass, 2026-11-26:** pure 2727/2727, host 350/350. **Owner-verified live the same day** (the checklist's E6): the report he pasted named four files and no folder, under the line that says so, and Forget Phrasebook Approvals showed each by its whole path; no program of that workbook had been loaded from a file, so the report held no program-file line, which stands on reading. Ships in `0.16.0`. *(more: the full entry, earlier in this file)* `~hours`
 
 ## 🔧 MACHINE · THE MIDDLE LAYER
 

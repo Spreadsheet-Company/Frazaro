@@ -1305,7 +1305,10 @@ Sometimes you wrote a perfectly reasonable sentence and Frazaro has not
 learned it yet. That is not your mistake. Every sentence Frazaro could not
 read is kept in a log inside your own workbook. **Copy Diagnostic Report**
 puts that log on the clipboard: the version, the sentences it could not
-read, and what it said about each. Paste it into an email to the address in
+read, and what it said about each. A sentence that names a password, a
+secret, a token, an API key or a credential is not kept, and the report
+names the phrasebook files this computer has answered for without the
+folders they are in. Paste it into an email to the address in
 [SUPPORT.md](../SUPPORT.md). Sentences people actually reached for are how
 the language learns new ones.
 

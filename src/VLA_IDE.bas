@@ -1,6 +1,12 @@
 Attribute VB_Name = "VLA_IDE"
 Option Explicit
-Public Const VLA_IDE_VERSION As String = "SEC.21"
+Public Const VLA_IDE_VERSION As String = "SEC.25"
+' SEC.25: Copy Diagnostic Report names each file and leaves its folder
+' out: the phrasebooks this device has answered for
+' (VlaPhrasebookApprovalsReport's namesOnly, each line written by the pure
+' VlaIdeApprovalLine) and a program's imported file. Forget Phrasebook
+' Approvals, on this device's own screen, shows whole paths as before.
+'
 ' SEC.21: the feedback log no longer keeps a sentence that names a
 ' password, a secret, a token, an API key or a credential, nor the message
 ' beside it, which can quote it. LogParseFailure writes what VlaIdeLogKept
@@ -6542,7 +6548,16 @@ End Function
 ' inventing a button for it here would be scope this item did not
 ' scope. Naming the registry location is what lets a person - or a
 ' support conversation - act on it today.
-Public Function VlaPhrasebookApprovalsReport() As String
+'
+' SEC.25: namesOnly is for the report a person copies out and sends on
+' (Copy Diagnostic Report): each file is named and its folder left out,
+' since a folder on this device holds the Windows user name and says
+' where a person keeps their files, and whoever maintains a vocabulary
+' needs neither. On this device's own screen (Forget Phrasebook
+' Approvals) the whole path is shown, as before: two files of one name in
+' two folders are two answers, and the person the path belongs to is the
+' one reading it.
+Public Function VlaPhrasebookApprovalsReport(Optional ByVal namesOnly As Boolean = False) As String
     Dim s As Variant
     On Error Resume Next
     s = GetAllSettings("Frazaro", PHRASEBOOK_CONSENT_SECTION)
@@ -6552,20 +6567,31 @@ Public Function VlaPhrasebookApprovalsReport() As String
     Dim r As String, i As Long
     r = vbCrLf & "phrasebook approvals (this device; SEC.9) - registry: " & _
         "HKCU\Software\VB and VBA Program Settings\Frazaro\" & PHRASEBOOK_CONSENT_SECTION
+    If namesOnly Then
+        r = r & vbCrLf & "  (file names only - Forget Phrasebook Approvals shows each file's folder, on this device)"
+    End If
     For i = LBound(s, 1) To UBound(s, 1)
-        Dim v As String, decision As String, bar As Long
-        v = CStr(s(i, 1))
-        bar = InStr(v, "|")
-        If bar > 0 Then decision = Mid$(v, bar + 1) Else decision = v
-        r = r & vbCrLf & "  " & decision & ": " & CStr(s(i, 0))
-        ' An empty digest means the answer was reached without reading
-        ' the file - a declined remote path, or a record left by the
-        ' pre-fix build. Those never re-ask on their own, so say so
-        ' rather than leaving a person to wonder why editing the file
-        ' changes nothing.
-        If bar <= 1 Then r = r & "   (remembered regardless of the file's contents - editing it will not re-ask)"
+        r = r & vbCrLf & VlaIdeApprovalLine(CStr(s(i, 0)), CStr(s(i, 1)), namesOnly)
     Next i
     VlaPhrasebookApprovalsReport = r
+End Function
+
+' One recorded phrasebook decision as a report shows it: the decision,
+' then the file - its whole path, or with namesOnly its name alone
+' (SEC.25). Pure, and Public for the suite (TestSec25ReportNames).
+Public Function VlaIdeApprovalLine(ByVal path As String, ByVal recorded As String, _
+                                   ByVal namesOnly As Boolean) As String
+    Dim decision As String, bar As Long, shown As String
+    bar = InStr(recorded, "|")
+    If bar > 0 Then decision = Mid$(recorded, bar + 1) Else decision = recorded
+    If namesOnly Then shown = FileNameOnly(path) Else shown = path
+    VlaIdeApprovalLine = "  " & decision & ": " & shown
+    ' An empty digest means the answer was reached without reading
+    ' the file - a declined remote path, or a record left by the
+    ' pre-fix build. Those never re-ask on their own, so say so
+    ' rather than leaving a person to wonder why editing the file
+    ' changes nothing.
+    If bar <= 1 Then VlaIdeApprovalLine = VlaIdeApprovalLine & "   (remembered regardless of the file's contents - editing it will not re-ask)"
 End Function
 
 ' SEC.9: the way back out of a "no".
@@ -6659,7 +6685,9 @@ Public Sub EnglishIdeCopyFeedback()
     Dim wsV As Variant
     For Each wsV In WorkspaceSheets(hb)
         If Len(Trim$(CStr(wsV.Cells(1, 1).Value))) > 0 Then
-            t = t & "program file (" & wsV.Name & "): " & Trim$(CStr(wsV.Cells(1, 1).Value)) & vbCrLf
+            ' SEC.25: the file's name, not its folder - this text is
+            ' copied out and sent on.
+            t = t & "program file (" & wsV.Name & "): " & FileNameOnly(Trim$(CStr(wsV.Cells(1, 1).Value))) & vbCrLf
         End If
     Next
     On Error GoTo failed
@@ -6670,8 +6698,9 @@ Public Sub EnglishIdeCopyFeedback()
     ' "'visible' is a strong word". This is the right surface for a
     ' second reason: a declined phrasebook makes sentences stop
     ' resolving, which is exactly what fills the unknown-instruction log
-    ' this report needs before it will run at all.
-    t = t & VlaPhrasebookApprovalsReport() & vbCrLf
+    ' this report needs before it will run at all. SEC.25: by name alone,
+    ' since this text leaves the device.
+    t = t & VlaPhrasebookApprovalsReport(namesOnly:=True) & vbCrLf
     t = t & "-----" & vbCrLf
     Dim i As Long
     For i = 2 To last

@@ -558,7 +558,12 @@ handled as open items in this security review, since we're preparing for an
 official audit"), from what building those three found: the interpreter's
 `Range.Replace` member, the standalone export's open of its own copy, a
 compiled program's open, and a formula Replace that stops part-way where
-Excel will not write a cell. `SEC.25` and `TER-15` are next free.
+Excel will not write a cell. `SEC.25` and `SEC.26` were minted the same
+day from the owner's live tests, under the same word: the diagnostic report
+naming files and not their folders, from the report he pasted back, and a
+value that is a cell or a list past `SEC.4`'s guard, the interpreter's half
+of the audit's `C6`, with what his test of it measured. `SEC.27` and
+`TER-15` are next free.
 
 **`SIG.8` minted 2026-09-12 (owner), and `SIG.6`/`SIG.7` deliberately
 skipped rather than spent.** The new item is the signing certificate as a

@@ -224,7 +224,7 @@ Public Sub VlaSlabWrite(ByRef arr As Variant, ByVal destRange As Range)
 - Fix direction: Use the same `IsNumericLiteralText`/`Val` pair the expand-time code already uses (per BETA_REARVIEW ~11872).
 - Ratchet-able?: Yes. Grep the modules that handle source text for `CDbl(`/`IsNumeric(` applied to a variable that holds token text. The interpreter's atom path is the obvious first entry for the list.
 
-### C6 — The SEC.4 formula-injection guard covers one shape of one sink; the compiled backend, cell-to-cell copies, array writes and Replace all skip it
+### C6 — The SEC.4 formula-injection guard covers one shape of one sink; the compiled backend, cell-to-cell copies, array writes and Replace all skip it → SEC.26 (the interpreter's cells and lists), SEC.22 (the Replace member); the compiled backend open
 
 *high · confirmed in code, live effect needs repro · Interpreter and runtime, slice finding 6*
 

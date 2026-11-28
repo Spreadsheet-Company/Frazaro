@@ -175,7 +175,9 @@ step-by-step transcript you can copy.
 **5. Afterwards.** **Undo Last Run** restores the snapshot, including
 sheets the run deleted, which Excel itself cannot do. A sentence Frazaro
 could not read is logged on your machine; **Copy Diagnostic Report**
-turns that log into a report you can paste into an email. That log is
+turns that log into a report you can paste into an email. A sentence that
+names a password or another secret is not kept, and the report names
+files, not the folders they are in. That log is
 the raw material for new sentences. **What can I say?** lists every
 sentence shape currently loaded.
 
@@ -885,7 +887,9 @@ workbook a program opens under *Interpret* is opened as you would open it
 by hand, your Trust Center deciding whether its macros run, where its
 `Workbook_Open` macro used to run with no prompt. SEC.21: the hidden log of
 sentences Frazaro did not understand no longer keeps one that names a
-password, a secret, a token, an API key or a credential.
+password, a secret, a token, an API key or a credential. SEC.25: *Copy
+Diagnostic Report* names the phrasebook files this computer has answered
+for, and a program's imported file, without the folders they are in.
 
 **Open from the original threat model:**
 
@@ -926,6 +930,10 @@ rather than run as an exploit:
   Excel's own Replace on a range. That can rewrite a formula with no check
   (SEC.15's), or turn a value into a formula (the rule that keeps a value
   beginning `=` as text does not reach it). It needs no trust setting.
+- **SEC.26** — a value that is a list of values is written without the rule
+  that keeps a text beginning `=` as text, so one of them can become a
+  formula; and under *Interpret*, `Put cell A1 into cell B1.` stops with
+  Excel's own error instead of copying the cell.
 - **SEC.23** and **SEC.24** — the standalone export, and `Open workbook …`
   in a *compiled* program, still open a workbook the way Excel opens one for
   code, so its `Workbook_Open` macro runs with no prompt. Both are on the

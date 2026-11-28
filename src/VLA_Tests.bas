@@ -1,6 +1,9 @@
 Attribute VB_Name = "VLA_Tests"
 Option Explicit
-Public Const VLA_TESTS_VERSION As String = "SEC.21"
+Public Const VLA_TESTS_VERSION As String = "SEC.25"
+' SEC.25: TestSec25ReportNames holds VLA_IDE.VlaIdeApprovalLine, a recorded
+' phrasebook decision as a report shows it: the file's name alone in the
+' report copied out, its whole path on this device's own screen.
 ' SEC.21: TestSec21LogKept holds VLA_IDE.VlaIdeLogKept, what the feedback
 ' log may keep: an ordinary sentence and its message word for word, a
 ' placeholder for each where either names a secret.
@@ -810,6 +813,7 @@ Public Function VlaSelfTest() As Boolean
     TestLx13CellShapedNames
     TestU26CellText
     TestSec21LogKept
+    TestSec25ReportNames
     TestU29StatusBarBack
     TestGFormulaNamedFigures
     TestU31ReservedWords
@@ -6100,6 +6104,26 @@ Private Sub TestSec21LogKept()
     VLA_IDE.VlaIdeLogKept "", "", keptSentence, keptSaid
     Report "sec.21: an empty pair is kept as it is", Len(keptSentence) = 0 And Len(keptSaid) = 0, _
            "kept: " & keptSentence & " / " & keptSaid
+End Sub
+
+' SEC.25: VLA_IDE.VlaIdeApprovalLine, purely - one recorded phrasebook
+' decision as a report shows it. The report a person copies out and sends
+' on names the file and leaves its folder out, whichever way the path's
+' slashes lean; this device's own screen shows the whole path, as before;
+' and a decision recorded with no digest still says it will not ask again.
+Private Sub TestSec25ReportNames()
+    CheckV "sec.25: the report copied out names the file and leaves its folder out", _
+           VLA_IDE.VlaIdeApprovalLine("c:\users\ann\downloads\english.vla", "abc123|granted", True), _
+           "  granted: english.vla"
+    CheckV "sec.25: this device's own screen shows the whole path, as before", _
+           VLA_IDE.VlaIdeApprovalLine("c:\users\ann\downloads\english.vla", "abc123|granted", False), _
+           "  granted: c:\users\ann\downloads\english.vla"
+    CheckV "sec.25: a path written with forward slashes is cut the same way", _
+           VLA_IDE.VlaIdeApprovalLine("https://example.com/books/team.vla", "abc123|denied", True), _
+           "  denied: team.vla"
+    CheckV "sec.25: a decision with no digest still says it will not ask again", _
+           VLA_IDE.VlaIdeApprovalLine("c:\x\team.vla", "|denied", True), _
+           "  denied: team.vla   (remembered regardless of the file's contents - editing it will not re-ask)"
 End Sub
 
 ' U.29: VLA_IDE.VlaIdeStatusBarBack, purely - what a Run hands the status

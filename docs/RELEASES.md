@@ -40,14 +40,22 @@
   that a sentence failed on that row and says why it is not shown. A
   sentence an earlier version logged is still in that workbook's log
   (SEC.21).
+- ***Copy Diagnostic Report* names files, not folders.** The report listed
+  every phrasebook this computer has answered for, and a program's imported
+  file, each by its whole path: your Windows user name and where you keep
+  your files, in a text meant to be pasted into an email. It now gives each
+  file's name alone. *Forget Phrasebook Approvals*, on your own screen,
+  still shows the whole path (SEC.25).
 
 ### Known open security items
 
-**Closed this release:** SEC.19, SEC.20 and SEC.21. Standing advice
+**Closed this release:** SEC.19, SEC.20, SEC.21 and SEC.25. Standing advice
 unchanged. Opened by them, each found while closing one: SEC.22, a program
 row written in VLA rather than English can call Excel's own Replace on a
 range (`(. … replace …)`), which can rewrite a formula unchecked or turn a
-value into one; SEC.23 and SEC.24, the standalone export and a compiled
+value into one; SEC.26, a list of values is written without the rule that
+keeps a text beginning `=` as text, and `Put cell A1 into cell B1.` stops
+under Interpret; SEC.23 and SEC.24, the standalone export and a compiled
 program still open a workbook the way Excel opens one for code, both
 behind Excel's *Trust access to the VBA project object model*. The full
 list of open items is in `docs/BETA_REARVIEW.md`, in plain words in
