@@ -101,7 +101,7 @@ output:
 | LX | LX.12 | LX.13 |
 | PF | PF.6 | PF.7 |
 | PI | PI.7 | PI.8 |
-| PORT | PORT.17 | PORT.18 |
+| PORT | PORT.18 | PORT.19 |
 | S | S6 (bare) | S7 |
 | SEC | SEC.6 | SEC.7 |
 | SIG | SIG.8 | SIG.9 (SIG.6, SIG.7 reserved — see below) |
@@ -452,6 +452,16 @@ reason by rules and show the proof, where the engines are the core's and a
 game reaches only the language; where it lands is the owner's call, the
 question Alonzo's `docs/ALGEBRA.md` §11.1 left for `PORT.9`'s scoping;
 `PORT.18` is next free.
+`PORT.18` was minted 2026-12-05 at the owner's word ("Go with A; mint and
+scope the Frazaro item"), from his request of that day under the heading
+"Spreadsheet Prolog" ("The time has come to port Frazaro's Prolog runtime to
+Alonzo"), for PROLOG in the language: the reference's solver ported into
+`vla-lang` ahead of `PORT.9`'s other engines, a function of the machine's
+library whose clauses are a text and whose facts are ranges, so that a
+cartridge's cells ask a question of rules and facts; A was the first of six
+designs laid before him, the language crate, which answers for this engine
+the question `PORT.17`'s paragraph above leaves open, and `PORT.17`'s fourth
+decision, whether PROLOG follows by the same door; `PORT.19` is next free.
 
 The `VLA` family had its row in the inventory above and no sentence here
 until 2026-10-12, when the owner asked where `VLA.3` was minted. Its items

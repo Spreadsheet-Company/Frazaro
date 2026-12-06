@@ -9453,6 +9453,441 @@ written against.
   `run_checks.ps1` 55 of 55, `prove.ps1` 47 passed, 0 failed, 2 not
   attempted, 1 library. `PORT.13` closes, ✅, its line moved to the closed
   ledger.
+- 🟡 **PORT.18 — PROLOG in the language: the solver of `VLA_Prolog.bas` ported
+  into `vla-lang` ahead of `PORT.9`'s other engines, a function of the
+  machine's library whose clauses are a text and whose facts are ranges, its
+  answer an array under its variables' names, so that a cartridge's cells ask
+  a question of rules and facts.** *Minted and scoped 2026-12-05 at the
+  owner's word ("Go with A; mint and scope the Frazaro item"), from his
+  request of that day under the heading "Spreadsheet Prolog": "The time has
+  come to port Frazaro's Prolog runtime to Alonzo. Scope and assess the best
+  options for implementation." Six designs were laid before him and he chose
+  the first, so where the engine lands is decided; the seven decisions below
+  were put to him with a recommendation each, and he took all seven the next
+  day ("As recommended; commit the mint and build the recorder"), so the build
+  begins with the corpus.* The item is a port and a seam. The port: what
+  `=PROLOG(clauses, tables...)` answers in Excel the same program answers in
+  the language's machine, to the cell and to a refusal's words, held by proofs
+  the reference writes. The seam: the function is one of
+  `library::language()`'s, the library Alonzo's engine makes its machine with
+  (`Alonzo/engine/src/cartridge.rs`, `Machine::new(draft,
+  library::language())`), so a cartridge reaches it by a pin and by nothing
+  else, and the door reaches it because its library begins with the
+  language's. The reason is the split's own. A game consumes `vla-lang` and
+  never `frazaro-core` (Alonzo's `docs/CHARTER.md` §4, rule 1, `AD-1`), so an
+  engine in the core, where `PORT.9` puts the four, is one no cartridge can
+  call; and everything whose output can be a golden is the language's or
+  Frazaro's (rule 4), which a bounded pure function is. `PORT.17` asked the
+  same of DATALOG on 2026-11-25 and left its fourth decision open, whether
+  PROLOG follows by the same door: this item answers that one by going first,
+  and lays the relation layer `PORT.17` then takes. Where DATALOG lands stays
+  `PORT.17`'s own first decision.
+  **The six designs, as laid before him.** Each with the cost it was given on
+  the day; the five declined are kept so that none is argued again from
+  nothing.
+  | | Design | Its cost | Why, or why not |
+  |---|---|---|---|
+  | A | a module of `vla-lang`, registered in the language's library | a release of Frazaro's crates and Alonzo's pin; `AD-1`'s "the language and nothing else" gains a clause | chosen: one implementation serves the engine, the door and `PORT.9` |
+  | B | in Alonzo's crate, registered where the engine makes its machine | no release | the door cannot compute it, and `PORT.9` ports it a second time |
+  | C | a crate of its own over the library's seam | a fourth crate to publish, `AD-5` amended, a public seam for a spill's bound | reached from A later by a move, so not first |
+  | D | rules compiled into cells by the kit | cells times groundings, which Cycles' Mind already pays (Alonzo's `CART.17`) | DATALOG's half alone: no unification, no search |
+  | E | the core's module beside the engine's on the page, called from the palette | waits on `PORT.9` | no formula can call it, so no Mind can |
+  | F | a foreign Prolog compiled to WebAssembly | megabytes and imports (*prediction*, not measured), and no budget counted in work | the only one that reads Edinburgh syntax as written, and not this runtime: none of its refusals, none of its tests |
+  **Substrate, verified: read 2026-12-05, by file and never by assumption.**
+  *The reference.* `src/VLA_Prolog.bas`, `VLA_PROLOG_VERSION` `PROLOG.30`:
+  7,960 lines, 5,089 of them comment, 216 blank and 2,655 code
+  (*measurement*). It has two doors. `PROLOG(clauses, ParamArray tables())` is
+  the worksheet function: it makes each table's rows facts, in the arguments'
+  order and before the text is read, and answers a refusal as the text
+  `#PROLOG! ` and the message. `PrologRun(clausesText, clauseDict, headerMap)`
+  is the engine with no workbook, which the tests call at six sites. A program
+  is VLA forms read by the VLA reader (`VLA.VlaReadForms`): `(fact ...)`,
+  `(rule ...)` and one `(query ...)`. It is not Edinburgh syntax, and a
+  variable is a symbol whose first character is a capital A to Z
+  (`VLA_Unify.IsVarAtom`). Its goals, by family: a user's predicate or a
+  table's, a table's columns named by keyed atoms where it has a header,
+  `(staffing (name X) (salary S))`; `is` over seventeen operators, binary `+`,
+  `-`, `*`, `/`, `mod`, `rem`, `//`, `min`, `max` and `**`, unary `abs`,
+  `sign`, `sqrt`, `truncate`, `round`, `ceiling` and `floor`
+  (`VLA_Relation.ArithOpArity`); six comparisons, `<`, `>`, `=<`, `>=`, `=:=`
+  and `=\=`; four goals of unification, `=`, `\=`, `==` and `\==`; ten type
+  tests, `var?`, `nonvar?`, `atom?`, `number?`, `atomic?`, `compound?`,
+  `callable?`, `is-list?`, `ground?` and `whole?`; the control forms `not`,
+  `findall`, `!`, `between`, `or` and `if`; lists, `(list ...)` over the atom
+  `nil`, with six goals, `length`, `member`, `nth`, `append`, `reverse` and
+  `sum-list`; ten text goals, `atom-length`, `atom-concat`, `sub-atom`,
+  `atom-number`, `upcase-atom`, `downcase-atom`, `atomic-list-concat`,
+  `text-starts-with`, `text-ends-with` and `text-contains`; and the names it
+  refuses for good, 39 impure spellings in five families
+  (`prolog-impure-database`, `-output`, `-state`, `-volatile` and `-outside`)
+  and ISO's spellings pointed to its own (`->` to `if`, `\+` to `not`). The
+  answer (`BuildSpilledArray`) is TRUE or FALSE where the query has no
+  variable, and otherwise an array: a header row of the variables' names, then
+  a row an answer in the order found, every cell a text, a compound in its
+  written form with its lists contracted, and a text longer than 32,767
+  characters refused by name.
+  *A leaf is a text.* The engine's one ground leaf is a string: an atom its
+  spelling, a quoted text its characters behind a marker, and a number the
+  text `VLA_Relation.InvariantNumberText` writes, `Trim$(Str$(v))`, fifteen
+  significant digits. `is` binds through it (`NumberToTerm`), and so do
+  `between`, the list goals, the text goals and a table's cell, so a number is
+  rounded to its text before the next goal reads it: `(is X (/ 1 3))` leaves
+  `0.333333333333333`, and three of it is not 1. A port that kept the double
+  would answer programs the reference does not, so the port's leaf is the
+  reference's text, its number read once and kept beside it;
+  `intrinsics::str_` and `val` are that pair already, each held to VBA's.
+  *Three budgets (`PROLOG.28`).* Depth: 120 frames of `SolveGoalList`, which
+  is a chain of 59 links, and by its own comment "exactly the stack bound this
+  engine has run under since PROLOG.5.3", VBA's stack
+  (`prolog-depth-ceiling`). Work: 100,000 units, a unit a candidate tried,
+  charged at twenty sites, thirteen in `SolveGoalList` and one each in
+  `SolveBetween`, `SolveDisjunction`, `SolveListMember`, `SolveListNth`,
+  `SolveListAppend`, `SolveAtomConcat` and `SolveSubAtom`; the whole budget
+  measured at 0.109 s in the owner's Excel (`PROLOG.28`'s live pass,
+  2026-09-11), "a time bound wearing a work number" that cannot be a time
+  bound, since the same formula would then answer on one machine and refuse on
+  a slower (`PROLOG.29`'s entry; `prolog-work-ceiling`). A list: 1,000
+  elements, since VBA releases a chain of cells recursively and broke at
+  8,000, and since it bounds what a unit does not count: `append` enumerating
+  a list's splits copies the list a split, n squared copies inside n + 1 units
+  (`PROLOG.28`'s known costs; `prolog-list-ceiling`).
+  *What the solver reaches.*
+  | Module | What it takes | In `vla-lang` today |
+  |---|---|---|
+  | `VLA.bas` | `VlaReadForms`, `VlaWriteForm` | `reader.rs`, `printer.rs` |
+  | `VLA_Identity.bas` | `Fold` | `intrinsics::fold` |
+  | `VLA_Relation.bas`, 2,181 lines | twelve procedures: `TableArgResolve`, `RangeToRows`, `RangeColumnNames`, `RaiseTableArgRefusal`; `ValueIsNumericType`, `IsInvariantNumericString`, `InvariantVal`, `InvariantNumberText`; `ArithOpArity`, `ComputeArithmetic`, `ComputeArithmeticUnary`, `CompareValues` | `intrinsics::val` and `str_`; `IsInvariantNumericString` is a rule of its own, a leading `+` read where `is_numeric_literal_text` reads none; the rest is to write |
+  | `VLA_Unify.bas`, 506 lines | `UnifyEnvClone`, `IsVarAtom`, `EnvWalkInto`, `UnifyTwoWay`, `TermsIdentical` | nothing, and nothing ported as written: the port binds in a store and undoes by a trail, where the reference clones an environment a candidate |
+  | `VLA_Runtime.bas` | `VlaDict*`, its keys compared without case | a map over `fold` |
+  | `VLA_Messages.bas` | `RaiseMsg` at 131 sites, 70 `prolog-*` ids; `prolog-occurs-check` from `VLA_Unify`; 8 `relation-*` ids | the catalogue's mechanism and none of the ids, which are in the core's half |
+  *The seam.* `vla-lang/src/calc/eval.rs`: a function of the library is one of
+  three kinds, `Strict`, `Form` or `Arrayed`, and a `Form` is the one given
+  its arguments as written (`for<'e> fn(&Ctx<'_>, &'e [Expr]) ->
+  Result<Arg<'e>, Reason>`, `register_form`). That is the kind this function
+  must be, because a defined name handed to a strict or an arrayed function
+  arrives as what it stands for (`Ctx::named`), and a table's name is its
+  predicate. `Ctx::eval` and `Ctx::area_array` read an argument's cells;
+  `Env::name` reads one defined name's text, and nothing lists the names. A
+  function's references are its formula's, so the answer is computed again
+  when a fact's cell changes, as any reader of a range is; slice 1 holds that
+  by a test and not by this sentence.
+  *A spill's bound (`KERNEL.55`).* An engine plans the cells a `dynamic`
+  formula may spill into from its text, and refuses one whose text bounds no
+  answer (`calc-spill-unbounded`). `TAKE`'s bound is its array's
+  (`calc/spill.rs:723`, with `FILTER`, `SORT` and `DROP`), so
+  `TAKE(PROLOG(...), 9, 2)` has no bound today though its text states nine
+  rows and two columns. A formula that is not `dynamic` reads one value and
+  needs none: a yes or a no, a count, one picked cell.
+  *A table's name.* The reference names a table argument three ways, in this
+  order (`VLA_Relation.TableArgResolve`): an Excel Table by its name, its
+  header naming its columns; a spill whole by the one defined name that refers
+  to its anchor's spill, its first row its header (`SpillTableName`, five
+  `relation-spill-*` refusals); a plain range by the defined name that stands
+  for it, headless; and anything else is refused, `prolog-table-needs-a-name`.
+  A row wholly blank is dropped (`RangeToRows`), so a name over more rows than
+  a tab has filled reads the filled ones. The grid keeps a `name` row, and
+  reads a `table` row to keep nothing of it (`machine/load.rs:1662`): it has
+  defined names and spills and no Excel Table, so the second and the third
+  ways need only the names listed, and the first waits (Found 1).
+  *The catalogue and the tests.* 71 `prolog-*` ids and 8 `relation-*` in
+  `VLA_Messages.bas`, exported by `tools/export_messages.ps1` into the core's
+  half, 417 ids where the language's is 290, its family list `vla`, `interp`,
+  `lint`, `view`, `calc` and `grid`; no Rust raises one of the 79 today (grep,
+  0). `VLA_Tests_Query.bas`, 14,572 lines: 31 `TestProlog*` Subs, 700 calls of
+  `VLA_Prolog.PROLOG(` and six of `PrologRun(`. None is proof data:
+  `METAPROOF.8` is open, "`test-prolog` beside `test-datalog`", and
+  `scripts/proofs/datalog.vla` is the form its proofs would take, a program,
+  its tables written as data since `METAPROOF.4`, and its rows, its answer or
+  the id it refuses by.
+  *What already writes a rule into a cell.* The English does. *Write in cell
+  H2 that a code is revenue if Accounts lists the code as Code, and the code
+  starts with "GL-4".* places the rule's text in H2 (`prolog-clause-place`),
+  and a question is the formula `={engine}(TEXTJOIN(" ",TRUE,{rules})&"
+  {question}",{tables})` (`scripts/polyglotta/english.vla:4973`,
+  `prolog-ask-place`), "so editing a rule recalculates every question over
+  it". The shipped surface is therefore a rule a cell, a fact a Table's row,
+  and a question a formula that joins them; decision 7 and Found 9 turn on it.
+  **The probe, 2026-12-05.** A throwaway and not the port, kept in no
+  repository: flat terms, atoms and variables alone, a binding store with a
+  trail, frames and choice points on vectors, no recursion of the host's
+  stack, no index, a unit a clause tried; its facts built once, no table read
+  and no text parsed. The median of 25 runs, natively and as a module of
+  29,820 bytes and no import under Node 24 (*measurement*):
+  | Run | Units of work | Native | WebAssembly | ns a unit, WebAssembly |
+  |---|---|---|---|---|
+  | a scan of 100,000 facts | 100,000 | 0.430 ms | 0.468 ms | 4.7 |
+  | a join of 316 rows with 316 | 100,172 | 0.225 ms | 0.297 ms | 3.0 |
+  | a closure over a chain of 220, 442 frames deep | 97,682 | 0.226 ms | 0.297 ms | 3.0 |
+  | a closure over a chain of 1,600, 3,202 frames deep | 5,126,402 | 11.55 ms | 15.75 ms | 3.1 |
+  | a scan of 1,000,000 facts | 1,000,000 | 8.25 ms | 6.88 ms | 6.9 |
+  | a join of 1,000 rows with 1,000 | 1,001,000 | 2.21 ms | 2.96 ms | 3.0 |
+  What it settles, and what it does not. The reference's whole budget is 0.3
+  to 0.5 ms in the module, where the reference's own took 109 ms: the first
+  assessment's guess, 2 to 10 ms and "most of a frame at rate 60", was wrong
+  by an order and is withdrawn. Depth is no budget the port needs, 3,202
+  frames standing on a vector. Size is bought by an index and not by a larger
+  number: with none, a chain of 220 links spends the whole budget and one of
+  1,600 spends 5.1 million units (`PROLOG.29`). It does not measure the port:
+  compound terms, the occurs check and a leaf's text will cost more a unit
+  (*prediction*: several times, the whole budget still under a tenth of a
+  frame at rate 60); nor what a call pays before its first unit, a table read
+  and a text parsed, which the ladder measures in slice 1 before any number is
+  leaned on.
+  **The work.** Each part named; the modules' names are the build's to settle.
+  | File | What it is | Ported, new, or decided |
+  |---|---|---|
+  | `vla-lang/src/relation.rs` | what the engines share, and no more of it than PROLOG needs, knowing no grid: a table as data, its name, its header and its rows; a cell as a leaf; the numeric text's test; arithmetic's seventeen operators and the comparison | ported from `VLA_Relation.bas`; `PORT.17` takes it |
+  | `vla-lang/src/prolog/` | the solver, knowing no grid, as `PrologRun` knows no workbook: the terms, a leaf the reference's text, interned; unification with the occurs check, bindings in a store and a trail to undo them; the program's reader over `reader.rs`, with the static refusals (`ParseProgram`, `RefuseUnknownPredicates`); resolution with backtracking and cut, frames and choice points on vectors and no recursion of the host's stack, work charged at the reference's twenty sites; the goals; the answer | ported from `VLA_Prolog.bas`; decisions 2 and 3 |
+  | `vla-lang/src/calc/` | the function, a form of `language()`: its first argument forced to a text, each further argument read as written for its name and through `Ctx` for its cells, a blank row dropped, a refusal answered as the cell's text; and the table from an argument as written, which `PORT.17` shares | new; decisions 4 and 5 |
+  | `vla-lang/src/calc/eval.rs` | `Env` gains one provided method that lists a grid's defined names with their texts, so that a range written out is its name's, as `rng.Name.Name` answers in Excel; no signature changes | new; decision 5 |
+  | `vla-lang/src/calc/spill.rs` | `TAKE`'s bound its two written counts where its array's parse gives none, and its array's as today where it gives one | new; decision 6 |
+  | `vla-lang/data/messages.vla`, `core/data/messages.vla`, `tools/export_messages.ps1`, `tools/check_data_exports.ps1` | `prolog` and `relation` join the language's families: 290 and 417 become 369 and 338, the core's floor lowered once by the move and said so | adapted |
+  | `core/src/excel.rs` | `SUBSET`'s row for `PROLOG`, its evidence the corpus | adapted |
+  | `src/VLA_Prolog.bas`, `src/VLA_Tests_Query.bas`, `scripts/proofs/prolog.vla` | the recorder, the work a run spent made readable, `TestPrologProofs` on the judge; the corpus the reference writes | the reference's, and the owner's pass; decision 1 |
+  | `vla-lang/tests/`, `vla-lang/testdata/` | the port's runner of the corpus, and the crate's copy of it | new |
+  | `core/examples/recalc.rs`, `tools/check_recalc_floors.ps1` | the ladder's rows | adapted |
+  | `conformance/README.md` | the treaty's line for an engine's proofs, stated before the port is written | adapted |
+  | `docs/BETA_REARVIEW.md`, `docs/RELEASES.md`, `docs/BETA_ROADMAP.md`, `Delta/CLAUDE.md` | the record, the note for users, the map's lines for the new modules | docs |
+  **The slices, each with its oracle.** *Before the port, the corpus*
+  (decision 1; the reference's, and the owner's one pass). A recorder in
+  `VLA_Prolog.bas`, off unless a test turns it on, keeps at each run the
+  clauses' text, each table as its name, its header and its rows, the answer
+  whole or the refusal's id, and the work the run spent, which is
+  `stepsTaken`, local to `PrologRun` today. `? VlaWritePrologProofs()` runs
+  the 31 tests with it on and writes `scripts/proofs/prolog.vla`, a
+  `test-prolog` form a run, in `datalog.vla`'s form with one clause more,
+  `(work N)`, a run made twice written once. `TestPrologProofs` then runs the
+  file on the judge inside `TestDSLs` (`ProofAnswerVerdict` "already knows
+  nothing of DATALOG"), so the reference holds its own corpus from that day.
+  Its witness is the suite, green in the run that wrote it, and a dozen proofs
+  predicted by hand before the run and compared with what was written. What no
+  recording carries stays where it is: a table argument's own refusals
+  (`prolog-table-*`, `relation-*`) are of the workbook's objects and stay the
+  reference's host tests, and the port holds its seam by tests of the machine,
+  a case each.
+  *Slice 1, the seam and the core.* The relation layer; the terms, unification
+  and the occurs check; the program's reader and its static refusals;
+  resolution with backtracking and the work budget; a table's rows as facts,
+  and a user's rules; the answer; the function registered; `TAKE`'s bound; the
+  catalogue's two families moved; `SUBSET`'s row. *Oracle:* every proof whose
+  program is facts, rules and a query alone, to its answer and its work; a
+  proof that names a goal not landed stands down by name and is counted, a
+  count that only falls and is 0 at the close. The machine's tests of the
+  seam: a named range read and a blank row dropped; a fact's cell written and
+  the answer computed again; a range no name stands for refused in the
+  reference's words; `TAKE(PROLOG(...), r, c)` planned and spilled; a yes or a
+  no in a cell that is not `dynamic`. *Measured:* the ladder, a table of 100,
+  1,000, 10,000 and 100,000 rows read, scanned, joined on a key and closed
+  over, natively and in the module, with what the read alone costs, rows of
+  `check_recalc_floors`.
+  *Slice 2, the goals.* `is` and its seventeen operators; the six comparisons;
+  the four goals of unification; the ten type tests; `between`, `not`,
+  `findall`, cut, `or` and `if`; the diagnosis after an empty answer
+  (`DiagnoseQuotedVersusBare`); the impure names and ISO's spellings, each
+  refused in the reference's words. *Oracle:* their proofs; and every family's
+  names held to the reference's by a list the reference exports, never a
+  second list kept by hand.
+  *Slice 3, lists, text and columns by name.* `(list ...)`, the six list goals
+  and the list's budget, every walker of a list a loop, a list being a chain;
+  the ten text goals with their refusals, a character outside the Basic
+  Multilingual Plane refused as the reference refuses it
+  (`prolog-text-outside-bmp`), since VBA counts a text in UTF-16 units; keyed
+  atoms over a spill's header row, the one table with a header the grid has.
+  *Oracle:* the rest of the corpus, the stand-down count 0. The item closes
+  when the port holds every proof the reference holds, but for those named in
+  its list of differences, which decisions 2 and 3 make and nothing else may.
+  **The decisions, the owner's.** *Decided 2026-12-06, all seven as
+  recommended ("As recommended; commit the mint and build the recorder"), the
+  seventh as Alonzo's owner too, for its charter to record at the pin.* Each
+  stands below as it was put: the recommendation he took, and the alternatives
+  it declines. Where the engine lands was decided the day before and is not
+  among them.
+  1. **The oracle is written by the reference, and comes first.** The recorder
+  above: `~days` and one pass of the owner's, and it holds what no assertion
+  of the suite does, every answer whole and the work spent. *Alternatives:*
+  `METAPROOF.8` as its line reads, the 700 sites transcribed to proofs by hand
+  a group at a time, `~weeks` by its own estimate, which keeps what a
+  recording loses, each assertion's intent, a recorded proof saying what the
+  reference answered and not which part mattered; a golden after
+  `expand_golden.txt`'s pattern, the same recording outside the proofs' form,
+  which the reference could not then run on its judge; or the tests
+  transcribed into Rust, a second copy by hand with no witness, declined. The
+  recorder gives `METAPROOF.8` its runner and a corpus and does not close it:
+  whether the 700 sites then retire is that item's own.
+  2. **The port carries the work's budget and the list's, and no depth.**
+  Every answer the reference gives, the port gives with the same work; the
+  port answers where the reference refuses by `prolog-depth-ceiling`, and
+  never the reverse. Depth is VBA's stack and nothing else, by the reference's
+  own comment, and the port's frames stand on a vector no longer than the work
+  spent. The list's budget stays because it bounds what a unit does not count:
+  without it a list of 50,000 is over a billion copies inside 50,001 units of
+  `append`, and the work's number would stop bounding time. It goes the day a
+  unit counts a copy, in both implementations at once. The cost, named: a rule
+  that recurses forever is refused by work, in about 0.3 ms (*probe*), in the
+  work refusal's words and not the depth's; and a program written in the grid
+  can refuse in Excel. The reference's two pins of the depth's edge (a chain
+  of 59 links answers, one more is refused) become the reference's alone, and
+  the port pins the sixtieth link answering. *Alternatives:* the reference's
+  three everywhere, identical to the refusal, a chain of 60 links refused in a
+  grid that has no stack to protect; work alone, the first assessment's
+  recommendation, withdrawn for the list's reason above; a budget the program
+  states, `(budget N)`, a grant withheld, since the reference would need it
+  too and pays 109 ms a hundred thousand, and size is `PROLOG.29`'s to buy; or
+  a solve that yields across frames (`SD-34`), an answer that depends on when
+  it is read, which is no formula's.
+  3. **A number in an answer is a number in its cell.** A leaf that is a
+  number is written as the number its text reads; a text is a text; TRUE and
+  FALSE as today. The reference spills a text for both, so the two agree in
+  what a cell reads, which is what a proof compares (`datalog.vla`: "a proof
+  pins what a person reads in the cell, not the VBA type behind it"), and
+  differ where a formula asks the type: `SUM` over an answer's column is the
+  sum in the grid and 0 in Excel. *Alternatives:* a text as the reference
+  writes it, identical, every cartridge wrapping `VALUE` round an answer or
+  summing nothing; or both typed, the reference changed too (Found 2). A
+  one-way door either way: what a cartridge's cells lean on stays, and a
+  number is what a sheet expects of a number.
+  4. **A refusal is the reference's text in the cell.** `#PROLOG! ` and the
+  catalogue's message, a text and no error value: what Excel shows today, the
+  reason where a person reads it. Its cost: `ISERROR` and `IFERROR` do not see
+  it, and a cell that adds to it is `#VALUE!`. *Alternative:* an error value,
+  the message lost or moved to a second function, a surface the reference
+  lacks. A door as well: a text becomes an error later only by breaking the
+  cells that test for the text, and the reference went through it first.
+  5. **A table's name is a defined name's, the reference's rule.** The second
+  and the third of its three ways, and a range no name stands for refused. The
+  first assessment's grant, a sheet's name as its table's, is withdrawn: a
+  tab's name is what a person reads ("Follows") and a predicate's what a rule
+  writes (`follow`), a rule of plurals would be invented to join them, and a
+  refusal can become a grant where a grant cannot be taken back. A cartridge
+  names its relations by `name` rows, which its source writes beside its tabs.
+  *Alternatives:* the sheet's name; or a name stated in the call, a text
+  before each range, a surface the reference lacks.
+  6. **A spill's bound is `TAKE`'s written counts.**
+  `=TAKE(PROLOG(rules, follow), 9, 2)`: the header and eight answers of two
+  variables, the same text Excel 365 computes. One arm of `spill.rs`, and no
+  formula's plan moves. Its cost: `TAKE` cuts without a word, the ninth answer
+  not shown and nothing saying so; a count beside it says so, `ROWS` of the
+  same call, one value in a cell of its own. *Alternatives:* a size among the
+  function's own arguments, a surface the reference lacks; or a size in the
+  query, which a plan cannot read from a text a formula joins.
+  7. **The wall: a program's text is data.** Alonzo's to rule on, and named
+  here because the first cartridge turns on it. The function takes its program
+  as a text however the text was made, written in the formula or joined from
+  cells, as the shipped question joins them. Alonzo's rule 7 (`AD-7`) refuses
+  "eval by the program, a formula computed at run time and installed". The
+  reading recommended, for its charter to record at the pin: the rule holds to
+  the letter, and so does every static it names, since no formula is made and
+  the graph is the formulas' as loaded; the function is pure, writes nothing
+  and is bounded by counted work; and its program is data to it as a
+  criterion's text is to `SUMIFS`. What the reading grants, by name: a
+  cartridge whose cells compute its rules from its state, the program writing
+  its program inside that bound. *Alternative:* Alonzo refuses at load a
+  `PROLOG` whose first argument is not written in its formula, so that a
+  cartridge's rules are its source's: the stricter wall and the reversible
+  one, since that refusal can be lifted and this grant cannot be taken back.
+  Its cost is the surface the English ships and the owner's noticing of the
+  same day (Found 9): a rule a person types in a cell reaches the function
+  only as a text a formula joins. This item builds the same function either
+  way.
+  **What stands, and is no decision.** The VBA is the reference (`SD-18`) and
+  changes by the recorder alone. The function's name and surface are the
+  reference's, `PROLOG(clauses, tables...)`. The header row is part of the
+  answer, and `DROP(..., 1)` takes it off. A text longer than 32,767
+  characters is refused in the port as in the reference, so that an answer in
+  the grid is one in Excel. No public signature of `vla-lang` changes:
+  `language()` holds one more name and `Env` one more provided method. No
+  dependency and no import. The solver is deterministic, the same answer and
+  the same work natively and in the module, with one exception known and named
+  (Found 6).
+  **Which check each part trips.**
+  - `check_data_exports`: the language's floor 290 to 369 and the core's 417
+    to 338, lowered once by the move and said so in the commit; the two tests
+    of the halves' families (`vla-lang/src/messages.rs`,
+    `core/src/messages.rs`) take `prolog` and `relation`.
+  - `check_proofs`: `prolog.vla`'s floor, in the commit that adds it.
+    `check_crate_data`: the crate's copy of the corpus.
+  - `check_recalc_floors`: the ladder's rows, both halves.
+    `check_core_imports` and `check_wasm_exports`: no import, and no export
+    added, the function being none. `check_crate_package` and the package's
+    own tests from its tarball, where an unoptimized recursive frame has
+    overflowed before: the solver recurses on no stack of the host's.
+  - The core's `the_subset_table_is_the_library_and_the_language_comes_first`:
+    `SUBSET`'s row.
+  - The owner's pass, once and before slice 1: `VlaDevReload`, Debug >
+    Compile, `? VlaWritePrologProofs()`, `? TestDSLs()`. The port changes no
+    VBA after it.
+  - Alonzo: nothing, until its pin.
+  **Size.** `~weeks` (*prediction*): the corpus `~days` and the owner's pass;
+  then about a week a slice, 2,655 lines of VBA and 131 refusal sites to port,
+  the first slice the heaviest for the seam.
+  **What the item does not do, by name.** No Edinburgh syntax: a `.prolog`
+  file is not a program this function reads. No order of terms, `sort` or
+  `setof` (`PROLOG.16`), no index (`PROLOG.29`), none of `PROLOG.25` to
+  `PROLOG.27`: an open item of the reference lands in both when it lands. No
+  proof or derivation and no DATALOG (`PORT.17`), no SQL or OPTIMIZE
+  (`PORT.9`). No Excel Table in the grid. No reading by the door of a workbook
+  Excel saved with the add-in's function (Found 5). No cartridge, no pin and
+  no change to Alonzo, whose items are its own at the owner's word, the first
+  client among them. No change to the reference but the recorder.
+  **Found, not minted.** Eleven, each the owner's to mint or to leave.
+  1. **The grid has no Excel Table.** The load reads a `table` row and keeps
+  nothing of it, so the reference's first way of naming a table waits, and
+  with it a header that names the columns of a tab's rows; a spill's header
+  row is the port's one header (slice 3). Tables in the grid would be an item
+  of the `KERNEL` line, and `PORT.17` wants them too.
+  2. **The reference's answers are all text.** Decision 3 types the port's.
+  Typing the reference's is a `PROLOG` item in the VBA with a note for users,
+  since a workbook's cells downstream would read differently.
+  3. **`PROLOG.29` is the lever for size.** A keyed question costs a unit a
+  row until first-argument indexing lands; when it does, both implementations
+  and the corpus's counts move in one commit, or the work no longer agrees.
+  4. **A reel's questions are mostly DATALOG's.** Is every response reached,
+  does an answer come after what it needs: reachability and negation, and a
+  recursion over a graph with a cycle does not end in resolution without a
+  list of the visited, which the list's budget holds to 1,000. Alonzo's sheet
+  of a reel (`CART.16`, 111 responses and 215 follows in its golden) is better
+  asked by `PORT.17`; PROLOG first is sound because it lays the seam `PORT.17`
+  takes.
+  5. **A workbook Excel saved with `=PROLOG()`.** How Excel stores the
+  add-in's function in a file, and what the door's reader makes of it, is not
+  measured; `KERNEL.15` and `PORT.9` meet it.
+  6. **The operator `**` is the language's power.** It is known to differ
+  natively and in the module in its last place on some inputs, the question of
+  the math library, deferred. A leaf's fifteen digits hide nearly all of it; a
+  proof with `**` at a rounding's edge may hold in one and not in the other
+  until it is settled.
+  7. **A table is read at every evaluation.** Its rows are interned and its
+  text parsed again each time a precedent changes. The ladder measures it, and
+  if it leads, the facts are kept while their cells stand.
+  8. **`PORT.17`'s and `PORT.9`'s lines are left as written.** This item lays
+  `PORT.17`'s relation layer and answers its fourth decision, and `PORT.9`
+  still lists PROLOG among its four. Both are the owner's to reword.
+  9. **The owner's noticing, 2026-12-05, as this scoping was written.** As a
+  reel's file maps to a spreadsheet in Alonzo's Afterlife sheet, "I think we
+  just found Spreadsheet Prolog's syntax for Frazaro spreadsheet templates.
+  Imagine the metalinguistic libraries enabled by a natural language extension
+  markdown." What holds already: a fact needs no syntax in a sheet, a table's
+  row being a fact to this function and a relation a tab; `CART.16`'s Format
+  sheet writes a tab's rows as a file's lines, a template a kind of line and a
+  hole a column; and the English writes a rule into a cell. What it lacks is a
+  rule's row. The function reads its rules as one text of forms, so a Rules
+  tab reaches it by a join (decision 7), and the Format sheet writes
+  Edinburgh's spelling where the function reads VLA's forms. It is `PORT.17`'s
+  second decision too, "the reference's one function or rules as rows of a
+  sheet". The libraries: a phrasebook's rules are relations as well, a form,
+  what it means and its proof, and G-RENDER unifies by the unifier PROLOG
+  shares (`VLA_Unify`), so a library about the language is a relation this
+  function could be asked. A horizon and no item; its sibling is Alonzo's
+  `docs/2030.md` §10.
+  10. **A number written with an exponent.** `Str$` writes `1E+15` and
+  `1E-05`, at 1E+15 and above and below 1E-4, and `IsInvariantNumericString`
+  reads no exponent, so `(is X (/ 1 100000))` binds a leaf the next goal takes
+  for an atom: read from the code and not seen live. The corpus's pass adds a
+  proof for it, and the port follows the reference whichever it is.
+  11. **Two names for one range.** `rng.Name.Name` answers one of them by an
+  order of Excel's own; a spill with two is refused
+  (`relation-spill-two-names`) and a plain range is not. Measured in the
+  corpus's pass, before the port picks.
 - *Together, and why now rather than later:* SD-18 (register, above) needed
   infrastructure to be more than a sentence — a port with no purity guarantee
   and no intrinsics reference would re-litigate both from scratch the day
