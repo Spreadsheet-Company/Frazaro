@@ -84,8 +84,14 @@ calls Excel's own Replace; all three behind Excel's *Trust access to the
 VBA project object model*. SEC.34 is a question half answered: whether
 Excel treats a text beginning with a full-width `＝` as a formula. On an
 Excel in English it does not; an Excel in an East Asian language has not
-been measured.
-The full list of open items is in
+been measured. Filed in
+this release from the whole-tree audit of 2026-09-27, none of them new in
+this version: SEC.27, what a shared workbook carries with it; SEC.28, a
+value spliced into a `=DATALOG(…)` formula; SEC.29, raw-VBA consent that
+survives a change of line breaks; SEC.31, a line break inside a text
+copied into a compiled program; SEC.32, no way back from a declined
+phrasebook without the ribbon; SEC.33, an uninstall that can leave Excel's
+add-in entry behind. The full list of open items is in
 `docs/BETA_REARVIEW.md`, in plain words in `README.md`.
 
 ## 0.15.0

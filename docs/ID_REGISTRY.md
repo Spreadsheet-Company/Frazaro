@@ -103,7 +103,7 @@ output:
 | PI | PI.7 | PI.8 |
 | PORT | PORT.18 | PORT.19 |
 | S | S6 (bare) | S7 |
-| SEC | SEC.6 | SEC.7 |
+| SEC | SEC.34 | SEC.35 |
 | SIG | SIG.8 | SIG.9 (SIG.6, SIG.7 reserved — see below) |
 | U | U.24 | U.25 |
 | V | V8 (bare) | V9 |
@@ -572,8 +572,22 @@ Excel will not write a cell. `SEC.25` and `SEC.26` were minted the same
 day from the owner's live tests, under the same word: the diagnostic report
 naming files and not their folders, from the report he pasted back, and a
 value that is a cell or a list past `SEC.4`'s guard, the interpreter's half
-of the audit's `C6`, with what his test of it measured. `SEC.27` and
-`TER-15` are next free.
+of the audit's `C6`, with what his test of it measured. `SEC.27` to
+`SEC.33` were minted 2026-11-28 at the owner's word ("mint the September
+audit's other open security candidates"), the audit's other open security
+findings, each read against the code again that day: what a shared
+workbook carries (`C18`'s rest), a value spliced into a formula Frazaro
+writes (`C58`), a raw consent that survives a change of line breaks
+(`C23`), a compiled program's value writes (`C6`'s compiled half), a line
+break inside a text reaching the compiled module (`C30`), no way back from
+a phrasebook "no" without the ribbon (`C65`), and an uninstall that can
+leave Excel's auto-load entry behind (`C53`). The first three and the last
+were named to him two days before; the other three the re-read added.
+`SEC.34` was minted the same day by the build of `SEC.26`, under the
+owner's standing word for this review that what a build finds is an open
+item: whether Excel enters a text that begins with a full-width `＝` as a
+formula, a question until it is measured. `SEC.35` and `TER-15` are next
+free.
 
 **`SIG.8` minted 2026-09-12 (owner), and `SIG.6`/`SIG.7` deliberately
 skipped rather than spent.** The new item is the signing certificate as a

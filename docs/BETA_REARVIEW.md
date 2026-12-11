@@ -3045,6 +3045,249 @@ minted that day under the same word.*
   number; no error. On 2026-11-24 the second row had stopped the run.
   Committed 2026-12-11 at the owner's word. `~hours`
 
+*`SEC.27`–`SEC.33` — the terrarium audit's other open security findings,
+minted 2026-11-28 at the owner's word: "mint the September audit's other
+open security candidates". Four were named to him on the 26th (`C18`'s
+rest, `C58`, `C23`, `C53`); the re-read for the mint added three (`C6`'s
+compiled half, `C30`, `C65`), filed under his standing word for this
+review, that what is found is an open item. Each was read against the
+code again that day, at the procedures named; none was run. Most severe
+first.*
+
+- ⬜ **SEC.27 — a shared workbook carries what Frazaro keeps in it, and
+  nothing in the product removes it.** The rest of the terrarium audit's
+  `C18` ("high for confidentiality; confirmed in code"), after `SEC.21`
+  (the log's secrets) and `SEC.25` (the report's paths).
+
+  *What the workbook holds, read 2026-11-28:* (a) A Run's snapshot.
+  `TakeRunSnapshot` (`VLA_IDE.bas`) copies each sheet the program names to
+  a very-hidden `VLAu_<tag>_<sheet>`, kept until that program runs again,
+  with the roster `VLAs_<tag>_Sheets` beside it since `U.32`. A workbook
+  whose program cleared or anonymised a sheet still holds the sheet as it
+  was, for as long as the program is not run again. (b) The feedback log,
+  `VLA_Log`: up to two thousand rows of sentences Check did not
+  understand, each word for word unless it names a secret (`SEC.21`),
+  the rows earlier versions wrote among them. `EnglishIdeClearLog`
+  deletes the sheet, and no ribbon button, menu entry or sentence reaches
+  it. (c) Whole paths. The document property `VLA_LoadedPhrasebooks`
+  (`PersistPhrasebookPath`) holds every loaded phrasebook's path, and a
+  program sheet's `A1` the path of the file it was loaded from
+  (`ImportFromPath`), which Reload Instructions reads. A path under a
+  profile folder holds the Windows user name.
+
+  *Who sees it:* whoever the workbook is sent to. The sheets are
+  very-hidden, which the VBE's project explorer, Excel's Document
+  Inspector and an unzip of the file all read. No program, sentence or
+  setting is needed, and nothing says so at a save.
+
+  *Fix, the scoping to choose among:* a command that removes Frazaro's
+  hidden sheets and clears the log, on the ribbon and the legacy menu
+  (the audit's "at minimum"); snapshots dropped, or asked about, when the
+  workbook is saved; a path kept as a file name where the file sits
+  beside the workbook. Undo Last Run needs the snapshot, so dropping it
+  at a save changes what Undo can do after one, and is the owner's call.
+  *Until then:* the privacy policy the Store requires (policy 10.5.1)
+  says what the workbook holds and how to remove it by hand. *Belongs
+  with:* `SEC.32`, since the command needs both surfaces. `~days`
+
+- ⬜ **SEC.28 — a value read at run time is spliced into a formula
+  Frazaro writes.** The terrarium audit's `C58` ("confirmed on the code
+  path; the resulting formula needs a live check").
+
+  *The finding, read 2026-11-28:* `datalog-chain-place` and
+  `datalog-filter-place` (`english.vla`) build an `=DATALOG("…", table)`
+  formula with `interpolate` and write it with `set-formula`. Two of the
+  templates' holes take an expression, `{person:expr}` and `{val:expr}`,
+  so a variable whose value was read from a cell. `EvalInterpolateCall`
+  (`VLA_Interpreter.bas`) and the emitter's `Case "interpolate"` splice
+  the value as it is. The macro's comment says of the quotes that "the
+  macro below doubles them itself"; it writes the doubled quotes around
+  the hole and never doubles one inside the value. So a value holding a
+  `"` ends the query's text early: at best a malformed formula and
+  Excel's own error at the write, at worst the rest of the value read as
+  worksheet functions, in a formula Frazaro wrote.
+
+  *What `SEC.15` already holds:* the formula goes through
+  `VlaSetFormula`, so one that comes to call a listed function,
+  `WEBSERVICE` and its kin, is refused by name on both backends. The
+  audit, written nine days before `SEC.15` closed, had this reaching the
+  network; it no longer does. What is left is a formula changed by data,
+  inside the workbook: it can read any cell and show any text.
+
+  *Fix:* a hole form of `interpolate` that writes a value as text inside
+  a formula's string (each `"` doubled, a number in the invariant
+  spelling, which also mends the comma-decimal reading the audit files
+  under `EN.*`), used by both macros; the comment corrected; a pin whose
+  value holds a quote, on both backends. It edits the phrasebook, so it
+  moves the goldens and every build's stamp and rides `G-TABS`'s edit in
+  0.16.0, as `SEC.24` does. `~hours`–`~days`
+
+- ⬜ **SEC.29 — consent to a phrasebook's raw VBA survives a change of
+  its line breaks.** The terrarium audit's `C23` ("confirmed by
+  reading").
+
+  *The finding, read 2026-11-28:* `SEC.2`'s consent and `SEC.9`'s
+  approval are both recorded against `EnglishSourceHash`
+  (`VLA_SentenceEngine.bas`), which is `VlaSha256HexSkippingWhitespace`
+  (`VLA_Digest.bas`): the file's bytes with every tab, line feed,
+  carriage return and space left out. `SEC.11` chose that stream so that
+  one phrasebook has one identity whatever its line endings. But a `raw`
+  rule's text is VBA, where a line break ends a comment: `x = 1 ' Kill …`
+  on one line is a comment, and the same bytes with the space before
+  `Kill` made a line break are a statement. The two files have one hash,
+  so the second loads on the first one's consent with no prompt. The
+  hash is also taken from a second read of the file, not from the text
+  the loader goes on to load.
+
+  *Who can reach it:* someone able to change a phrasebook file a person
+  has already consented to, on that person's device or in a shared
+  folder. No new way in; the audit's "medium".
+
+  *Fix:* the consent's hash keeps what is inside a string (a `raw`
+  payload is one) byte for byte and leaves out whitespace only between
+  forms, so that re-indenting a phrasebook still asks nothing and a
+  changed payload asks again; and it is taken from the text that is
+  loaded. A consent recorded under the old hash asks once more, as
+  `SEC.11`'s change did. The exported artifacts' `source-hash` stamp is
+  the same function, read by `check_rule_coverage.ps1` and held by
+  `check_hash_twin.ps1`, so it either keeps the old stream under its own
+  name or moves with them; the scoping decides. A pin: two texts
+  differing by one line break inside a `raw` string, two hashes.
+  `~hours`–`~days`
+
+- ⬜ **SEC.30 — a compiled program writes a value beginning `=` as a
+  formula, and calls Excel's own Replace.** The compiled half of the
+  terrarium audit's `C6` ("confirmed"), found again by `SEC.15` ("for the
+  owner to mint") and the checklist's G5; and `SEC.22`'s compiled half.
+
+  *The finding:* `EmitStmt`'s `set!` to a place writes `range("b1") = x`
+  into the program's module, with nothing between the value and Excel;
+  `scripts/instructions_golden.vba` holds the shape throughout. Excel
+  enters a text beginning `=` as a formula, so under Compile and Run `Put
+  "=1+1" into cell A1.` makes a live formula where Interpret writes the
+  text (`SEC.4`), and a value read from a cell or a file is entered the
+  same way; `SEC.15`'s list is never asked. The backends part on one
+  sentence (`SD-5`), and a workbook exported standalone carries the
+  unguarded writes with it.
+
+  *The same for a raw Replace (`SEC.22`'s compiled half, filed here the
+  day `SEC.22` was built):* `(. r replace :what a :replacement b)` is
+  written as Excel's own `r.Replace What:=…` in the program's module,
+  which rewrites a formula cell with no scan and enters a changed value
+  again as if typed. Under Interpret the member is the runtime's replace
+  since `SEC.22`.
+
+  *Who can reach it:* the Compile path only, behind VBA-project trust,
+  the ground `SEC.12` and `SEC.17` were accepted on; filed open rather
+  than accepted, as `SEC.24` was.
+
+  *Fix:* the emitter writes a call to the runtime's sinks, as `SEC.15`
+  taught it the formula sink. `SEC.26` left the value sink standing,
+  `VlaPutValue`, above the inject boundary: a `set!` whose place is a
+  range becomes its call, with a native Case for a phrasebook that names
+  it; and the Replace member becomes a call of `VlaReplaceInRange` with
+  the member's two options. It moves the emitter, its port in the core,
+  every compile golden and `prove.ps1 -Impl`. `~days`
+
+- ⬜ **SEC.31 — a line break inside a text reaches the compiled module as
+  a line break.** The terrarium audit's `C30` ("confirmed for the line
+  break; live effect needs repro"), which the audit classed 10/7.
+
+  *The finding, read 2026-11-28:* the reader keeps a line break inside a
+  `"…"` text, and `ToVbaString` (`VLA.bas`) writes the text into the
+  program's module with its quotes doubled and its line breaks as they
+  are. A VBA string cannot cross a line, so what follows the break is a
+  line of the module in its own right. At the least the module does not
+  compile, where Interpret runs the same program (`SD-5`). Whether the
+  VBE closes the first line's quote for itself, as it does for a line
+  typed by hand, is the live check: if it does, the second line is a
+  statement that runs, written by whoever wrote the text, with no `raw`
+  rule and so no consent asked (`SEC.2`). A line past the VBE's 1,023
+  characters is the audit's other half, and no security matter.
+
+  *Who can reach it:* the Compile path only, behind VBA-project trust
+  (`SEC.12`'s ground), by a program row or a phrasebook rule holding a
+  text with a line break in it.
+
+  *Fix:* `ToVbaString` writes a line break as `" & vbLf & "` (and
+  `vbCr`), so that a text is one expression whatever it holds; the core's
+  emitter the same; a pin on both that no emitted line ends inside a
+  string. A golden moves only where a corpus text holds a line break.
+  `~hours`
+
+- ⬜ **SEC.32 — without the ribbon there is no way back from a phrasebook
+  "no".** The terrarium audit's `C65` ("confirmed"), for what it does to
+  `SEC.9`.
+
+  *The finding, read 2026-11-28:* `SEC.9` records a declined phrasebook
+  for good, and gave the way back a button, Forget Phrasebook Approvals,
+  chosen over a prompt that returns every session. The button is on the
+  ribbon (`VlaRibbonXml`, `VLA_Build.bas`). The legacy menu
+  (`VlaAddinMenu`, `VLA_IDE.bas`), which is what a person has when the
+  ribbon could not be written into the add-in, has neither it nor Load
+  Phrasebook: its twenty-one entries were never held to the ribbon's,
+  and the comment beside them says the surfaces "cannot drift". There a
+  recorded "no" can be neither seen nor undone from the product, against
+  the rule `SEC.9` itself was closed on, that a gate be visible and
+  reversible.
+
+  *Fix:* both surfaces written from one table of id, caption and macro,
+  and a check that holds them to it. *Belongs with:* `SEC.27`, whose
+  command needs both surfaces too. `~hours`
+
+- ⬜ **SEC.33 — an uninstall can leave Excel loading a file that is
+  gone.** The terrarium audit's `C53` ("plausible, needs live repro"),
+  filed in this review because the installer and its uninstall are what
+  the Store submission ships.
+
+  *The finding, read 2026-11-28:* `VlaRegisterForAutoLoad` and
+  `VlaUnregisterAutoLoad` (`VLA_IDE.bas`), and their copies in
+  `installer/Frazaro.iss`, find Frazaro's entry among Excel's `OPEN`,
+  `OPEN1`, … values by comparing each with the add-in's path exactly.
+  Excel owns those values and is reported to write them again in its own
+  form when a person unticks and ticks the add-in in its Add-ins dialog
+  (the audit: in quotes, sometimes behind `/R`). If it does, registering
+  again writes a second entry and unregistering matches none: the file
+  is removed, the entry stays, and every Excel start says it cannot find
+  the add-in. A delete from the middle also leaves a gap in the
+  numbering, at which Excel is reported to stop reading, so that another
+  add-in after it would no longer load. How Excel writes the value on a
+  current build is the live check: the owner's machine held no `OPEN`
+  value on 2026-11-28 to read.
+
+  *Fix:* the compare made after the quotes and any switch are taken off
+  and without regard to case; the later entries moved down on a delete;
+  one rule in both copies, held by a check. `~hours`
+
+*`SEC.34` — what building `SEC.26` left unmeasured, minted 2026-11-28
+under the owner's standing word for this review.*
+
+- ⬜ **SEC.34 — whether Excel enters a text that begins with a
+  full-width `＝` as a formula.** *Found by `SEC.26`, a question and not
+  yet a finding; answered for an Excel in English 2026-12-11, and open
+  for one in an East Asian language.* `SEC.4`'s rule, in every place it
+  is written (`VlaValueAsWritten` and the three of `G-TEXT`'s helpers),
+  reads the first character of a text against four: `=`, `+`, `-` and
+  `@`, each the ASCII one. Excel is reported to take the full-width forms
+  of letters and digits in a formula typed where East Asian text is in
+  use; whether it also takes a full-width `＝` (U+FF1D), `＋`, `－` or `＠`
+  as the start of one, when a text is written through `Range.Value`, was
+  measured on no build when this was minted. If it does, a text beginning
+  so is entered as a formula past the rule, on both backends. *The
+  measure, one line in the Immediate window:* `Range("A1").Value =
+  ChrW(&HFF1D) & "1+1"`, then `? Range("A1").HasFormula`, on the owner's
+  Excel and, where one is to hand, on an Excel set to an East Asian
+  language.
+
+  *Measured by the owner, 2026-12-11, on his Excel, whose language is
+  English:* False. The cell and the formula bar both show the text
+  `＝1+1`. So there a full-width `＝` begins no formula, and the rule as
+  written holds. *Still unmeasured:* an Excel set to an East Asian
+  language, none being to hand; the item stays open for that reading
+  alone. *Fix, if it is one there:* the four full-width forms beside the
+  four in the rule's one place and its three copies, with a pin each.
+  *If it is not:* closed as measured. `~hours`
+
 ---
 
 # 🖋 SIGNATORY · PROCUREMENT

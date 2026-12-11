@@ -38,7 +38,7 @@ maintainer, without warranty.
 | The add-in | Standalone: one `.xlam`, anywhere. Installer: `%AppData%\Frazaro\` (`.xlam` and two `.vla` grammar files), per-user, no admin rights, uninstall entry in HKCU [3]; no services, tasks, drivers, shortcuts or `[Run]` (`installer/Frazaro.iss`) | Yes, bar a `scripts` folder a user added (the dialog says so) |
 | Excel registration | An `OPEN`/`OPENn` value under `HKCU\…\Office\<ver>\Excel\Options`, as Excel's Add-ins dialog writes | Yes (only its own) |
 | Consents | `HKCU\Software\VB and VBA Program Settings\Frazaro` [4]: raw-VBA consents, phrasebook-path approvals | **No**; delete by hand |
-| In the workbook | Program and output sheets; very-hidden Undo snapshots (`VLAu_*`) and an unrecognized-sentence log (`VLA_Log`), which keeps no sentence that names a password, a secret, a token, an API key or a credential (SEC.21); document properties. Compile only: `Frazaro_EN_Runtime`, a module per program, two `VLAt_*` names | No, by design: compiled workbooks run without Frazaro |
+| In the workbook | Program and output sheets; very-hidden Undo snapshots (`VLAu_*`) and an unrecognized-sentence log (`VLA_Log`), which keeps no sentence that names a password, a secret, a token, an API key or a credential (SEC.21); document properties, one of which holds the full paths of phrasebooks loaded. All of it travels with a workbook that is shared, and nothing in the product removes it yet (SEC.27, open). Compile only: `Frazaro_EN_Runtime`, a module per program, two `VLAt_*` names | No, by design: compiled workbooks run without Frazaro |
 | Temp file | `%TEMP%\VlaSelfDelete.ps1`, from the standalone uninstall | No |
 
 ## 3. What it can reach

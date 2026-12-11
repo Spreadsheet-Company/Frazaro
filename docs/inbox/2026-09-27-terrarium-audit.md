@@ -224,7 +224,7 @@ Public Sub VlaSlabWrite(ByRef arr As Variant, ByVal destRange As Range)
 - Fix direction: Use the same `IsNumericLiteralText`/`Val` pair the expand-time code already uses (per BETA_REARVIEW ~11872).
 - Ratchet-able?: Yes. Grep the modules that handle source text for `CDbl(`/`IsNumeric(` applied to a variable that holds token text. The interpreter's atom path is the obvious first entry for the list.
 
-### C6 — The SEC.4 formula-injection guard covers one shape of one sink; the compiled backend, cell-to-cell copies, array writes and Replace all skip it → SEC.26 (the interpreter's cells and lists), SEC.22 (the Replace member); the compiled backend open
+### C6 — The SEC.4 formula-injection guard covers one shape of one sink; the compiled backend, cell-to-cell copies, array writes and Replace all skip it → SEC.26 (the interpreter's cells and lists), SEC.22 (the Replace member), SEC.30 (the compiled backend)
 
 *high · confirmed in code, live effect needs repro · Interpreter and runtime, slice finding 6*
 
@@ -568,7 +568,7 @@ Private Sub mApp_SheetChange(ByVal Sh As Object, ByVal Target As Range)
 - Fix direction: Hand `Sh`/`Target` to the dispatcher. Skip changes on Frazaro's own sheets (`IsFrazaroSheetName`, :2712 already exists). Run the handler against a fixed sheet: activate Output, or bind `(range ...)` to an explicit sheet the way `InterpretProgram` intends. Combine this with the EnableEvents bracket from finding 2 around every IDE write.
 - Ratchet-able?: Partly. A check can require that a `mApp_SheetChange` body forwards `Sh`. The IDE-write bracket can be ratcheted the same way as in finding 2.
 
-### C18 — Undo snapshots and the parse-failure log stay in the user's workbook as very-hidden sheets, travel with it when shared, and cannot be cleared from the product → SEC.21 (the log's sentences that name a secret; the rest open)
+### C18 — Undo snapshots and the parse-failure log stay in the user's workbook as very-hidden sheets, travel with it when shared, and cannot be cleared from the product → SEC.21 (the log's sentences that name a secret), SEC.25 (the report's paths), SEC.27 (the rest)
 
 *high · confirmed by reading · Host, IDE and build, slice finding 5*
 
@@ -692,7 +692,7 @@ outVal = "{" & slotName & "}"        ' unbound: kept verbatim, no refusal
 - Fix direction: in AddPhraseRule, collect the template's `{x}`/embedded slot names (Fold-ed) and refuse any name not bound by the pattern, including the generated `-rules`/`-engine` companions. Lint-warn on pattern slots that the template never uses. Fold slot names on both sides.
 - Ratchet-able?: a load-time refusal closes the class. `check_message_slots.ps1` is the model for an offline twin over `scripts/**/*.vla`.
 
-### C23 — `raw` consent is keyed by a whitespace-blind hash, but whitespace is semantic in the VBA that `raw` injects
+### C23 — `raw` consent is keyed by a whitespace-blind hash, but whitespace is semantic in the VBA that `raw` injects → SEC.29
 
 *medium · confirmed by reading · Translator, slice finding 5*
 
@@ -841,7 +841,7 @@ Case "optional"
 - Fix direction: in `EmitParams`, accept only literals, `Const` names and operators over them (a small recursive "is-constant-expression" predicate), and refuse others in words. Or have the English layer refuse non-literal defaults at Check.
 - Ratchet-able?: a pure test over the phrasebook's parameter-default shapes. Not a text scan.
 
-### C30 — String literals are copied into VBA source without line-break or line-length safety
+### C30 — String literals are copied into VBA source without line-break or line-length safety → SEC.31 (the line break)
 
 *medium · confirmed in code, live effect needs repro · Reader and emitter, slice finding 6*
 
@@ -1293,7 +1293,7 @@ Debug.Print "VLA-Events: on:sheet-change handler failed - " & Err.Description
 - Fix direction: Unregister from `WorkbookDeactivate` plus an `Application.OnTime` check that the workbook has really gone, or check `wb.Name` liveness lazily at dispatch and drop dead entries there. Surface handler failures through a catalogue id: a StatusBar note, or a one-time VlaShowError per handler per session. When a button is clicked and no handler is registered, say "interpret this program again to arm its buttons" instead of doing nothing.
 - Ratchet-able?: A check could forbid `Debug.Print` as the only reporting inside `VLA_Events` dispatch handlers.
 
-### C53 — Auto-load registration matches OPEN slots by exact string and leaves gaps when it deletes
+### C53 — Auto-load registration matches OPEN slots by exact string and leaves gaps when it deletes → SEC.33
 
 *medium · plausible, needs live repro · Host, IDE and build, slice finding 6*
 
@@ -1427,7 +1427,7 @@ git push origin $tag                     # exit code never read
 - Fix direction: after each git call, `if ($LASTEXITCODE -ne 0) { Write-Host ...; exit 1 }`. Treat a failed fetch as a preflight failure. Better: `git push --atomic origin main $tag` after tagging locally, so main and the tag land together or not at all.
 - Ratchet-able?: partly. A scan of tools/*.ps1 for a native `git`/`gh`/`ISCC` call not followed within 1-2 lines by `$LASTEXITCODE` would catch the class.
 
-### C58 ✔ — `interpolate` splices slot values into =DATALOG formulas raw; the phrasebook's "the macro doubles the quotes" claim is false
+### C58 ✔ — `interpolate` splices slot values into =DATALOG formulas raw; the phrasebook's "the macro doubles the quotes" claim is false → SEC.28
 
 *medium · confirmed by reading · Tooling and supply chain, slice finding 7* · *re-read by the assembling session*
 
@@ -1570,7 +1570,7 @@ If UnifyArgsOnly(goals.Item(1), FreshenTerm(clauseRec.Item(1), suffix), tryN, tr
 - Fix direction: keep the environment in a binary-compare `Scripting.Dictionary`, or in arrays with doubling plus a trail and undo on backtrack, instead of cloning. Mark ground clauses at load time and skip `FreshenTerm` for them.
 - Ratchet-able?: yes. Flag `For <v> = … To <c>.Count` followed by `<c>.Item(<v>)` in `VLA_Prolog.bas`/`VLA_Unify.bas` outside an allowlist of small-arity term walks. See the pattern below.
 
-### C65 — The legacy menu has drifted from the ribbon, although the code says the three surfaces "cannot drift"
+### C65 — The legacy menu has drifted from the ribbon, although the code says the three surfaces "cannot drift" → SEC.32
 
 *low-medium · confirmed by reading · Host, IDE and build, slice finding 7*
 

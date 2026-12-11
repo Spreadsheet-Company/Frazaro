@@ -947,6 +947,35 @@ Found while closing the items above:
   Excel in English, it does not; an Excel in an East Asian language has
   not been measured.
 
+From the whole-tree audit of 2026-09-27, filed here so that the list is
+whole:
+
+- **SEC.27** — a workbook you share carries what Frazaro keeps in it:
+  very-hidden copies of the sheets a program worked on, as they were before
+  its last run; the hidden log of sentences it did not understand; and the
+  full paths of the phrasebook and program files you loaded. Nothing in
+  the product removes them yet. Until it does, when a workbook held
+  something its recipient should not see, send a copy that holds only the
+  sheets you mean to send (select their tabs, right-click, *Move or
+  Copy*, to a new book, with *Create a copy* ticked).
+- **SEC.28** — two sentences that write a `=DATALOG(…)` formula put a value
+  read from a cell into the formula's text unescaped, so a value holding a
+  quotation mark can change the formula. One that would reach outside the
+  workbook is still refused (SEC.15).
+- **SEC.29** — consent to a phrasebook's raw VBA is keyed to a fingerprint
+  that ignores spaces and line breaks, and in VBA a line break can turn a
+  comment into a statement. Someone able to edit a phrasebook you already
+  approved could change it without a new prompt.
+- **SEC.31** — a line break inside a quoted text is copied into a
+  *compiled* program as a line break. Whether that can do more than stop
+  the program compiling has not been tested. The *Compile* path.
+- **SEC.32** — if the Frazaro ribbon could not be added and you use the
+  older *Add-ins* menu, *Forget Phrasebook Approvals* is not on it, so a
+  phrasebook you declined cannot be un-declined from the product.
+- **SEC.33** — uninstalling may leave Excel trying to load the add-in at
+  every start, if Excel has rewritten the add-in's entry in its own form.
+  Not yet reproduced.
+
 **Assessed and accepted — deliberately not fixed, and why.** Each of these
 needs a precondition an ordinary install does not meet. The full reasoning,
 and the condition that would reopen each one, is in
