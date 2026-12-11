@@ -1,6 +1,11 @@
 Attribute VB_Name = "VLA_Tests"
 Option Explicit
-Public Const VLA_TESTS_VERSION As String = "SEC.25"
+Public Const VLA_TESTS_VERSION As String = "SEC.26"
+' SEC.26: TestSec26ValueAsWritten holds VLA_Runtime.VlaValueAsWritten over
+' lists, SEC.4's rule where it never reached: each text of a list that
+' begins as a formula does marked, the others and the list's shape kept.
+' TestInterpreterCsvInjectionGuard's pins of a single value hold the same
+' function, where they held VLA_Interpreter.NeutralizeFormulaInjection.
 ' SEC.25: TestSec25ReportNames holds VLA_IDE.VlaIdeApprovalLine, a recorded
 ' phrasebook decision as a report shows it: the file's name alone in the
 ' report copied out, its whole path on this device's own screen.
@@ -782,6 +787,7 @@ Public Function VlaSelfTest() As Boolean
     TestInterpreterEffectLog
     TestInterpreterDynamicHead
     TestInterpreterCsvInjectionGuard
+    TestSec26ValueAsWritten
     TestInterpreterExcelConstants
     TestInterpreterVbConstants
     TestNumberFormatCodes
@@ -11177,47 +11183,91 @@ Private Sub TestInterpreterDynamicHead()
            VLA_Runtime.VlaDictGet(frame, "x"), 42
 End Sub
 
-' SEC.4: VLA_Interpreter.NeutralizeFormulaInjection, pure - DynamicSet's
-' own "value" case only ever fires against a real Range-like object (a
-' pure test has no way to construct one), so this pins the guard's own
-' decision logic directly instead, made Public for exactly this reason.
-' Covers: all four OWASP-named trigger characters (=/+/-/@), each
-' neutralized with a leading apostrophe; an ordinary string with none of
-' them, untouched; an empty string, untouched (no Left$ crash on a
-' zero-length string); a trigger character appearing INSIDE a string but
-' not at its own start, untouched (position-specific, not a substring
-' search); every non-string VarType (a real number, a Boolean) left
-' completely alone, confirming the guard never touches genuine Excel
-' numeric/boolean types; and an object input passed through unchanged
-' via Set, not a bare assignment (this Sub's own regression pin for the
-' exact "bare Variant assignment invokes an object's own default member"
-' trap this function's own header already documents guarding against).
+' SEC.4: the rule that keeps a value a program writes from becoming a
+' formula, purely. Since SEC.26 the rule is VLA_Runtime.VlaValueAsWritten,
+' which the interpreter's value sink (VlaPutValue) writes through; these
+' pins held VLA_Interpreter.NeutralizeFormulaInjection until then, and
+' hold the same answers. Covers: all four OWASP-named trigger characters
+' (=/+/-/@), each neutralized with a leading apostrophe; an ordinary
+' string with none of them, untouched; an empty string, untouched; a
+' trigger character appearing INSIDE a string but not at its own start,
+' untouched (position-specific, not a substring search); every non-string
+' VarType (a real number, a Boolean) left completely alone; and an object
+' that holds no value of its own handed back as the same object (a cell,
+' which does hold one, is the host suite's: TestSec26ValueSinkHost).
 Private Sub TestInterpreterCsvInjectionGuard()
     CheckV "sec.4: an ordinary string is left untouched", _
-           VLA_Interpreter.NeutralizeFormulaInjection("hello"), "hello"
+           VLA_Runtime.VlaValueAsWritten("hello"), "hello"
     CheckV "sec.4: a leading = is neutralized with a leading apostrophe", _
-           VLA_Interpreter.NeutralizeFormulaInjection("=SUM(A1:A2)"), "'=SUM(A1:A2)"
+           VLA_Runtime.VlaValueAsWritten("=SUM(A1:A2)"), "'=SUM(A1:A2)"
     CheckV "sec.4: a leading + is neutralized", _
-           VLA_Interpreter.NeutralizeFormulaInjection("+1234"), "'+1234"
+           VLA_Runtime.VlaValueAsWritten("+1234"), "'+1234"
     CheckV "sec.4: a leading - is neutralized", _
-           VLA_Interpreter.NeutralizeFormulaInjection("-5 days"), "'-5 days"
+           VLA_Runtime.VlaValueAsWritten("-5 days"), "'-5 days"
     CheckV "sec.4: a leading @ is neutralized", _
-           VLA_Interpreter.NeutralizeFormulaInjection("@SUM"), "'@SUM"
+           VLA_Runtime.VlaValueAsWritten("@SUM"), "'@SUM"
     CheckV "sec.4: an empty string is left untouched, not crashed on", _
-           VLA_Interpreter.NeutralizeFormulaInjection(""), ""
+           VLA_Runtime.VlaValueAsWritten(""), ""
     CheckV "sec.4: a trigger character NOT at the string's own start is left untouched", _
-           VLA_Interpreter.NeutralizeFormulaInjection("total=5"), "total=5"
+           VLA_Runtime.VlaValueAsWritten("total=5"), "total=5"
     CheckV "sec.4: a real number is left completely untouched", _
-           VLA_Interpreter.NeutralizeFormulaInjection(CDbl(5)), 5
+           VLA_Runtime.VlaValueAsWritten(CDbl(5)), 5
     CheckV "sec.4: a real Boolean is left completely untouched", _
-           VLA_Interpreter.NeutralizeFormulaInjection(True), True
+           VLA_Runtime.VlaValueAsWritten(True), True
 
     Dim probe As New Collection
     probe.Add "marker"
     Dim resultObj As Variant
-    Set resultObj = VLA_Interpreter.NeutralizeFormulaInjection(probe)
+    Set resultObj = VLA_Runtime.VlaValueAsWritten(probe)
     Report "sec.4: an object input passes through unchanged (Set, not a bare assignment)", _
            resultObj Is probe, "expected the same object reference back"
+End Sub
+
+' SEC.26: VLA_Runtime.VlaValueAsWritten over lists, purely - SEC.4's rule
+' where it never reached. A list of one dimension, as a program makes one,
+' and of two, as a range's values are: each text that begins as a formula
+' does comes back behind an apostrophe and is counted, every other entry
+' comes back as it is, and the list keeps its shape and its bounds. A list
+' holding no such text comes back as it was. The count answers for one
+' call: it starts again at nothing each time.
+Private Sub TestSec26ValueAsWritten()
+    Dim marked As Long
+    Dim wrote As Variant
+
+    wrote = VLA_Runtime.VlaValueAsWritten(Array("=1+1", "x", 5, "-3", "@a", "+b", ""), marked)
+    CheckV "sec.26: each text of a list that begins as a formula does is marked, and no other entry", _
+           wrote(0) & "|" & wrote(1) & "|" & wrote(2) & "|" & wrote(3) & "|" & wrote(4) & "|" & wrote(5) & "|" & wrote(6), _
+           "'=1+1|x|5|'-3|'@a|'+b|"
+    CheckV "sec.26: and the texts marked are counted", marked, 4
+    Report "sec.26: a number in the list is still a number", VarType(wrote(2)) <> vbString, _
+           "its type came back as " & VarType(wrote(2))
+
+    wrote = VLA_Runtime.VlaValueAsWritten(Array("a=b", 2, "c"), marked)
+    CheckV "sec.26: a list holding no such text comes back as it was", _
+           wrote(0) & "|" & wrote(1) & "|" & wrote(2), "a=b|2|c"
+    CheckV "sec.26: and nothing is counted, the count starting again each call", marked, 0
+
+    Dim grid(1 To 2, 1 To 2) As Variant
+    grid(1, 1) = "=A1"
+    grid(1, 2) = 7
+    grid(2, 1) = "ok"
+    grid(2, 2) = "-x"
+    wrote = VLA_Runtime.VlaValueAsWritten(grid, marked)
+    CheckV "sec.26: a list of two dimensions, as a range's values are, is held to the rule entry by entry", _
+           wrote(1, 1) & "|" & wrote(1, 2) & "|" & wrote(2, 1) & "|" & wrote(2, 2), "'=A1|7|ok|'-x"
+    CheckV "sec.26: and it keeps its shape and its bounds", _
+           LBound(wrote, 1) & "-" & UBound(wrote, 1) & " by " & LBound(wrote, 2) & "-" & UBound(wrote, 2) & ", " & marked & " marked", _
+           "1-2 by 1-2, 2 marked"
+
+    Dim fromThree(3 To 4) As Variant
+    fromThree(3) = "=late"
+    fromThree(4) = "kept"
+    wrote = VLA_Runtime.VlaValueAsWritten(fromThree, marked)
+    CheckV "sec.26: a list that does not start at nothing keeps where it starts", _
+           LBound(wrote) & ":" & wrote(3) & "|" & UBound(wrote) & ":" & wrote(4), "3:'=late|4:kept"
+
+    wrote = VLA_Runtime.VlaValueAsWritten("=one", marked)
+    CheckV "sec.26: a single text marked is counted once", wrote & ", " & marked, "'=one, 1"
 End Sub
 
 ' IN2.6: Excel's named enum constants, purely - one per enum family this

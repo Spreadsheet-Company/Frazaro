@@ -9,7 +9,21 @@ Option Explicit
 ' SIG.0: this notice sits INSIDE the injectable region on purpose, so
 ' it travels with the code it licenses; tools/check_spdx.ps1 fails if
 ' it ever drifts below the boundary.
-Public Const VLA_RUNTIME_VERSION As String = "SEC.19"
+Public Const VLA_RUNTIME_VERSION As String = "SEC.26"
+' SEC.26: VlaPutValue, the value sink, beside VlaSetFormula, the formula
+' sink. A cell or a range handed as the value is read for its values, and
+' every text of a value or of a list that begins with = + - or @ is
+' written behind an apostrophe, SEC.4's rule, where a list's texts went to
+' Excel unread and one beginning with = became a formula. VlaValueAsWritten
+' is the rule, pure but for reading a cell handed to it; the interpreter's
+' Case "value" writes through the sink, and VlaSlabWrite, for-each-row's
+' write-back on both backends, holds its slab to the same rule.
+' SEC.22: VlaReplaceInRange takes a third kind, "all" (the formulas
+' planned and scanned before any cell is written, then the values, then
+' the formulas), and two options, a whole entry or a part of one and the
+' letters' case kept or not. The interpreter's Range.Replace member is
+' this helper now, where it was Excel's own Replace, which wrote formulas
+' unscanned and entered a changed value again as if typed.
 ' SEC.19: VlaReplaceInRange's formulas kind no longer hands the formula
 ' cells to Excel's own Replace, which was a way around SEC.15's sink
 ' (LEN replaced by WEBSERVICE made the formula VlaSetFormula refuses). It
@@ -1023,11 +1037,22 @@ End Function
 ' array (even a 1x1 one) to a range whose cell count matches its
 ' element count is unambiguous; only READING a single cell collapses
 ' the dimension, writing never does.
+'
+' SEC.26: the slab is held to SEC.4's rule on its way back. Excel enters
+' each text of a list as if it were typed, so a cell that held the text
+' =1+1 came back from a for-each-row as the formula, whatever the loop's
+' body did. A slab holding no such text is written as it is, the one
+' bulk write; one that holds any is written from a marked copy.
 Public Sub VlaSlabWrite(ByRef arr As Variant, ByVal destRange As Range)
     Dim nRows As Long, nCols As Long
     nRows = UBound(arr, 1) - LBound(arr, 1) + 1
     nCols = UBound(arr, 2) - LBound(arr, 2) + 1
-    destRange.Resize(nRows, nCols).Value = arr
+    If ListNeedsMarking(arr, 2) Then
+        Dim marked As Long
+        destRange.Resize(nRows, nCols).Value = ListMarked(arr, 2, marked)
+    Else
+        destRange.Resize(nRows, nCols).Value = arr
+    End If
 End Sub
 
 Public Function VlaFindRow(ByVal what As Variant, ByVal columnRef As String) As Long
@@ -2306,10 +2331,10 @@ End Function
 ' which ones need it is found by asking Excel after the write, not by
 ' predicting its reader, which differs by region. Text that begins with
 ' = + - or @ is marked before it is written at all, so upper-casing
-' "=hyperlink(...)" can never make a formula: SEC.4's rule, the one
-' VLA_Interpreter's NeutralizeFormulaInjection applies, repeated here
-' rather than called because this module must compile alone in a user's
-' workbook.
+' "=hyperlink(...)" can never make a formula: SEC.4's rule, which since
+' SEC.26 is this module's own VlaValueAsWritten for every value a program
+' hands a cell; this helper keeps its own writing of it, since it also
+' asks Excel afterwards whether the text read back as text.
 Public Sub VlaTextInRange(ByVal rng As Range, ByVal op As String)
     Dim probe As String
     probe = VlaTextOp(vbNullString, op)
@@ -2595,47 +2620,80 @@ End Sub
 ' spills into is no formula cell of its own and is passed over. One cell
 ' of an array formula entered over several cells cannot be written alone:
 ' Excel refuses there in its own words, as it does to "Put formula ...".
+'
+' SEC.22: the interpreter's Range.Replace member comes here too, where it
+' called Excel's own Replace on the range, the last call of it in what
+' ships: a raw form (. r replace :what a :replacement b) rewrote formula
+' cells with no scan and entered every changed value again as if typed.
+' Its kind is "all": the formulas are planned and scanned first, so that
+' a refusal changes nothing, a value cell included; then the values are
+' changed, then the formulas written. Its two options are Excel's own:
+' wholeOnly changes a cell whose whole entry is the text looked for and
+' no other (LookAt's xlWhole), and exactCase finds the text in its own
+' letters' case only (MatchCase). Left out, they are a part and any case,
+' as the sentences have always asked; Excel's Replace took whichever the
+' last Find had left set.
 Public Sub VlaReplaceInRange(ByVal rng As Range, ByVal what As Variant, _
-                             ByVal replacement As Variant, ByVal where As String)
-    If where <> "values" And where <> "formulas" Then
-        RaiseRuntimeMsg "rt-text-unknown-kind", "proc", "VlaReplaceInRange", "kind", where, "expected", "values or formulas"
+                             ByVal replacement As Variant, ByVal where As String, _
+                             Optional ByVal wholeOnly As Boolean = False, _
+                             Optional ByVal exactCase As Boolean = False)
+    If where <> "values" And where <> "formulas" And where <> "all" Then
+        RaiseRuntimeMsg "rt-text-unknown-kind", "proc", "VlaReplaceInRange", "kind", where, "expected", "values, formulas or all"
     End If
     Dim w As String
     Dim b As String
     w = TextOfValue(what)
     b = TextOfValue(replacement)
     If Len(w) = 0 Then RaiseRuntimeMsg "rt-text-marker-empty"
+    Dim cmp As VbCompareMethod
+    If exactCase Then cmp = vbBinaryCompare Else cmp = vbTextCompare
     Dim target As Range
     Set target = Application.Intersect(rng, rng.Worksheet.UsedRange)
     If target Is Nothing Then Exit Sub
     Dim area As Range
-    If where = "values" Then
-        For Each area In target.Areas
-            ReplaceValuesInArea area, w, b
-        Next
-        Exit Sub
-    End If
-    ' Formulas (SEC.19): every area is planned, and every formula the
-    ' replacement would make is scanned, before the first cell is written,
-    ' so a refusal leaves every formula as it was.
     Dim planCells() As Range
     Dim planTexts() As String
     Dim planned As Long
     Dim i As Long
-    ReDim planCells(0 To 15)
-    ReDim planTexts(0 To 15)
-    For Each area In target.Areas
-        PlanFormulasInArea area, w, b, planCells, planTexts, planned
-    Next
+    ' Formulas first (SEC.19): every area is planned, and every formula the
+    ' replacement would make is scanned, before any cell is written, so a
+    ' refusal leaves every cell as it was.
+    If where <> "values" Then
+        ReDim planCells(0 To 15)
+        ReDim planTexts(0 To 15)
+        For Each area In target.Areas
+            PlanFormulasInArea area, w, b, wholeOnly, cmp, planCells, planTexts, planned
+        Next
+    End If
+    If where <> "formulas" Then
+        For Each area In target.Areas
+            ReplaceValuesInArea area, w, b, wholeOnly, cmp
+        Next
+    End If
     For i = 0 To planned - 1
         VlaSetFormula planCells(i), planTexts(i)
     Next
 End Sub
 
+' What one entry becomes: itself when it holds no match. A part changes
+' every place the text looked for is found; a whole entry changes only
+' when it is that text and nothing more.
+Private Function ReplacedEntry(ByVal s As String, ByVal w As String, ByVal b As String, _
+                               ByVal wholeOnly As Boolean, ByVal cmp As VbCompareMethod) As String
+    If wholeOnly Then
+        If StrComp(s, w, cmp) = 0 Then ReplacedEntry = b Else ReplacedEntry = s
+    ElseIf InStr(1, s, w, cmp) = 0 Then
+        ReplacedEntry = s
+    Else
+        ReplacedEntry = Replace(s, w, b, 1, -1, cmp)
+    End If
+End Function
+
 ' One rectangle, values only. HasFormula answers for the whole area as
 ' in slice 1: True leaves it alone, Null means each matching cell is
 ' asked before it is changed.
-Private Sub ReplaceValuesInArea(ByVal area As Range, ByVal w As String, ByVal b As String)
+Private Sub ReplaceValuesInArea(ByVal area As Range, ByVal w As String, ByVal b As String, _
+                                ByVal wholeOnly As Boolean, ByVal cmp As VbCompareMethod)
     Dim hf As Variant
     hf = area.HasFormula
     If VarType(hf) = vbBoolean Then
@@ -2646,15 +2704,15 @@ Private Sub ReplaceValuesInArea(ByVal area As Range, ByVal w As String, ByVal b 
     Dim f As Variant
     f = area.Formula
     If Not IsArray(f) Then
-        ReplaceInCell area.Cells(1, 1), CStr(f), w, b, checkEach
+        ReplaceInCell area.Cells(1, 1), CStr(f), w, b, checkEach, wholeOnly, cmp
         Exit Sub
     End If
     Dim r As Long
     Dim c As Long
     For r = 1 To UBound(f, 1)
         For c = 1 To UBound(f, 2)
-            If InStr(1, f(r, c), w, vbTextCompare) > 0 Then
-                ReplaceInCell area.Cells(r, c), CStr(f(r, c)), w, b, checkEach
+            If InStr(1, f(r, c), w, cmp) > 0 Then
+                ReplaceInCell area.Cells(r, c), CStr(f(r, c)), w, b, checkEach, wholeOnly, cmp
             End If
         Next
     Next
@@ -2663,13 +2721,14 @@ End Sub
 ' One cell whose entry holds what is being replaced. Emptied when nothing
 ' is left, as Excel's Replace does.
 Private Sub ReplaceInCell(ByVal cell As Range, ByVal s As String, ByVal w As String, _
-                          ByVal b As String, ByVal checkFormula As Boolean)
-    If InStr(1, s, w, vbTextCompare) = 0 Then Exit Sub
+                          ByVal b As String, ByVal checkFormula As Boolean, _
+                          ByVal wholeOnly As Boolean, ByVal cmp As VbCompareMethod)
+    If InStr(1, s, w, cmp) = 0 Then Exit Sub
     If checkFormula Then
         If cell.HasFormula Then Exit Sub
     End If
     Dim t As String
-    t = Replace(s, w, b, 1, -1, vbTextCompare)
+    t = ReplacedEntry(s, w, b, wholeOnly, cmp)
     If t = s Then Exit Sub
     If Len(t) = 0 Then
         cell.Value = Empty
@@ -2702,6 +2761,7 @@ End Sub
 ' late-bound holder as VlaSetFormula writes it: what the formula bar
 ' shows, and no member this module would fail to compile without.
 Private Sub PlanFormulasInArea(ByVal area As Range, ByVal w As String, ByVal b As String, _
+                               ByVal wholeOnly As Boolean, ByVal cmp As VbCompareMethod, _
                                ByRef planCells() As Range, ByRef planTexts() As String, _
                                ByRef planned As Long)
     Dim hf As Variant
@@ -2724,13 +2784,13 @@ Private Sub PlanFormulasInArea(ByVal area As Range, ByVal w As String, ByVal b A
         If IsArray(f) Then
             For r = 1 To UBound(f, 1)
                 For c = 1 To UBound(f, 2)
-                    If InStr(1, f(r, c), w, vbTextCompare) > 0 Then
-                        PlanFormulaCell block.Cells(r, c), CStr(f(r, c)), w, b, planCells, planTexts, planned
+                    If InStr(1, f(r, c), w, cmp) > 0 Then
+                        PlanFormulaCell block.Cells(r, c), CStr(f(r, c)), w, b, wholeOnly, cmp, planCells, planTexts, planned
                     End If
                 Next
             Next
         Else
-            PlanFormulaCell block.Cells(1, 1), CStr(f), w, b, planCells, planTexts, planned
+            PlanFormulaCell block.Cells(1, 1), CStr(f), w, b, wholeOnly, cmp, planCells, planTexts, planned
         End If
     Next
 End Sub
@@ -2740,11 +2800,12 @@ End Sub
 ' list, asked before anything is written), and noted for the write. A
 ' cell a formula only spills into is passed over.
 Private Sub PlanFormulaCell(ByVal cell As Range, ByVal s As String, ByVal w As String, ByVal b As String, _
+                            ByVal wholeOnly As Boolean, ByVal cmp As VbCompareMethod, _
                             ByRef planCells() As Range, ByRef planTexts() As String, _
                             ByRef planned As Long)
-    If InStr(1, s, w, vbTextCompare) = 0 Then Exit Sub
+    If InStr(1, s, w, cmp) = 0 Then Exit Sub
     Dim t As String
-    t = Replace(s, w, b, 1, -1, vbTextCompare)
+    t = ReplacedEntry(s, w, b, wholeOnly, cmp)
     If t = s Then Exit Sub
     If IsSpilledInto(cell) Then Exit Sub
     RefuseFormulaEgress t, cell
@@ -3640,6 +3701,178 @@ Private Function EgressCellLabel(ByVal target As Object) As String
     EgressCellLabel = target.Worksheet.Name & "!" & target.Address(False, False)
     On Error GoTo 0
     If Len(EgressCellLabel) = 0 Then EgressCellLabel = "the cell"
+End Function
+
+' SEC.26: the value sink, beside the formula sink above. Whatever a
+' program hands a cell as its value is written through here, held first to
+' SEC.4's rule by VlaValueAsWritten: a value is written as it is seen and
+' is never a formula, which is VlaSetFormula's to write. The interpreter's
+' Case "value" calls it; a compiled program still writes its values itself
+' (SEC.30). The answer is how many texts were marked, for the caller's
+' log. Whatever Excel refuses of the write it refuses here in its own
+' words: a list of the wrong size, a locked cell, an object that holds no
+' value.
+Public Function VlaPutValue(ByVal target As Object, ByVal v As Variant) As Long
+    Dim marked As Long
+    target.Value = VlaValueAsWritten(v, marked)
+    VlaPutValue = marked
+End Function
+
+' SEC.4's rule, over everything a value can be. Excel enters a text that
+' begins with = + - or @ as a formula, or tries to; behind an apostrophe
+' it stays the text it is. A text is marked so. A list, of one dimension
+' or two as a range's values are, comes back as a copy with each such
+' text marked, or as it was when it holds none. A cell or a range handed
+' as the value is read for its values first, which are held to the rule
+' as a list is; an object with no value of its own is handed back as it
+' came. Every other value, a number, a date, a logical, an error, nothing,
+' comes back as it is. marked counts the texts marked. Public for the
+' interpreter's log and the suite.
+Public Function VlaValueAsWritten(ByVal v As Variant, Optional ByRef marked As Long) As Variant
+    marked = 0
+    Dim given As Variant
+    If IsObject(v) Then
+        On Error Resume Next
+        given = v.Value
+        If Err.Number <> 0 Then
+            Err.Clear
+            On Error GoTo 0
+            Set VlaValueAsWritten = v
+            Exit Function
+        End If
+        On Error GoTo 0
+    Else
+        given = v
+    End If
+    If IsArray(given) Then
+        Dim dims As Long
+        dims = ListDimensions(given)
+        If dims = 1 Or dims = 2 Then
+            If ListNeedsMarking(given, dims) Then
+                VlaValueAsWritten = ListMarked(given, dims, marked)
+                Exit Function
+            End If
+        End If
+        VlaValueAsWritten = given
+    Else
+        VlaValueAsWritten = EntryAsWritten(given, marked)
+    End If
+End Function
+
+' How many dimensions a list has, counted to three: a list made in a
+' program has one, a range's values two. A list never sized has none.
+Private Function ListDimensions(ByRef items As Variant) As Long
+    Dim n As Long
+    Dim upper As Long
+    On Error Resume Next
+    For n = 1 To 3
+        upper = UBound(items, n)
+        If Err.Number <> 0 Then
+            Err.Clear
+            Exit For
+        End If
+    Next
+    On Error GoTo 0
+    ListDimensions = n - 1
+End Function
+
+' Whether a list of one or two dimensions holds anything the rule changes:
+' a text that begins as a formula does, or an object, whose value has to
+' be read before it is written. Most lists hold neither, and are then
+' written as they are with no copy made.
+Private Function ListNeedsMarking(ByRef items As Variant, ByVal dims As Long) As Boolean
+    Dim i As Long
+    Dim j As Long
+    If dims = 1 Then
+        For i = LBound(items) To UBound(items)
+            If IsObject(items(i)) Then
+                ListNeedsMarking = True
+                Exit Function
+            ElseIf VarType(items(i)) = vbString Then
+                If BeginsAsFormula(items(i)) Then
+                    ListNeedsMarking = True
+                    Exit Function
+                End If
+            End If
+        Next
+    Else
+        For i = LBound(items, 1) To UBound(items, 1)
+            For j = LBound(items, 2) To UBound(items, 2)
+                If IsObject(items(i, j)) Then
+                    ListNeedsMarking = True
+                    Exit Function
+                ElseIf VarType(items(i, j)) = vbString Then
+                    If BeginsAsFormula(items(i, j)) Then
+                        ListNeedsMarking = True
+                        Exit Function
+                    End If
+                End If
+            Next
+        Next
+    End If
+End Function
+
+' The list as it is written: a new list of the same shape, each entry
+' read (an object's own value taken) and held to the rule. Built entry by
+' entry into a fresh list, never by changing a copy in place: an entry
+' that holds a cell would take the new value as its own, and write it
+' into that cell.
+Private Function ListMarked(ByRef items As Variant, ByVal dims As Long, ByRef marked As Long) As Variant
+    Dim out() As Variant
+    Dim entry As Variant
+    Dim i As Long
+    Dim j As Long
+    If dims = 1 Then
+        ReDim out(LBound(items) To UBound(items))
+        For i = LBound(items) To UBound(items)
+            TakeEntry items(i), entry
+            out(i) = EntryAsWritten(entry, marked)
+        Next
+    Else
+        ReDim out(LBound(items, 1) To UBound(items, 1), LBound(items, 2) To UBound(items, 2))
+        For i = LBound(items, 1) To UBound(items, 1)
+            For j = LBound(items, 2) To UBound(items, 2)
+                TakeEntry items(i, j), entry
+                out(i, j) = EntryAsWritten(entry, marked)
+            Next
+        Next
+    End If
+    ListMarked = out
+End Function
+
+' One entry of a list, read: a cell's value where the entry is a cell,
+' and otherwise the entry. taken never holds an object, so it is safe to
+' assign to again.
+Private Sub TakeEntry(ByVal held As Variant, ByRef taken As Variant)
+    If IsObject(held) Then
+        taken = held.Value
+    Else
+        taken = held
+    End If
+End Sub
+
+' One value held to the rule: a text that begins as a formula does comes
+' back behind an apostrophe and is counted, and anything else comes back
+' as it is.
+Private Function EntryAsWritten(ByRef entry As Variant, ByRef marked As Long) As Variant
+    If VarType(entry) = vbString Then
+        If BeginsAsFormula(entry) Then
+            marked = marked + 1
+            EntryAsWritten = "'" & entry
+            Exit Function
+        End If
+    End If
+    EntryAsWritten = entry
+End Function
+
+' Whether a text begins with one of the four characters Excel reads as
+' the start of a formula: = + - and @.
+Private Function BeginsAsFormula(ByRef s As Variant) As Boolean
+    If Len(s) = 0 Then Exit Function
+    Select Case AscW(s)
+        Case 61, 43, 45, 64
+            BeginsAsFormula = True
+    End Select
 End Function
 
 ' === EN_RUNTIME INJECT BOUNDARY ======================================

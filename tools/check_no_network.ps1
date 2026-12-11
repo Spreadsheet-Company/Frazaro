@@ -36,6 +36,16 @@ WHAT IS CHECKED, four properties:
      check_sec8_provenance_gate.ps1, where a new guarded site only warns),
      because this list is pinned to a document a stranger will act on: a
      reach the document does not name is the document being wrong.
+     Since SEC.22 a call of Excel's own Replace on a range counts as a
+     formula write, and no site is allowed one: it rewrites a formula cell
+     with no scan and enters a changed value again as if typed.
+  5. VALUE SINKS (SEC.26) - every site that writes a cell's value in the
+     two modules a program's values are written from, VLA_Interpreter and
+     VLA_Runtime, is in $valueSinks below with the reason it cannot make a
+     formula: Excel enters a text beginning = + - or @ as one, and SEC.4's
+     rule is what stands between a value and that. A new site fails until
+     it is reviewed and listed. The IDE's writes to its own sheets are not
+     a program's and are not read here.
 Plus the installer: installer/Frazaro.iss downloads nothing and runs no
 program ([Run]/[UninstallRun] sections, DownloadTemporaryFile,
 CreateDownloadPage, any URL literal).
@@ -52,9 +62,12 @@ WHAT IS NOT CHECKED, and SIG.1 says so rather than leaning on this script:
     a UNC share - is file I/O to the operating system, gated for
     internet-marked workbooks by SEC.8 (check_sec8_provenance_gate.ps1),
     not a network mechanism in Frazaro's code.
-  * What a formula does once written (WEBSERVICE, DDE) is Excel's - SEC.15,
-    open. The two sinks that write formulas ARE in $reach, so they stay
-    named.
+  * What a formula does once written is Excel's. The one sink that writes
+    formulas IS in $reach, so it stays named, and it refuses a formula
+    that reaches outside the workbook by name (SEC.15,
+    check_egress_golden.ps1).
+  * A compiled program's own module writes its values itself (SEC.30,
+    open, on SEC.12's ground). This script reads the engine.
 
 SCANNED SET: the SHIPPED modules, read from VLA_Build.bas's own `mods` array
 exactly as check_sec8_provenance_gate.ps1 does - the claim is about what a
@@ -143,12 +156,39 @@ $reach = @(
     'VLA_Runtime::VlaSetFormula::formula-write'         # the one formula sink, both backends; an egress call refused by name (SEC.15)
 )
 
+# 2026-11-28, SEC.22: Excel's own Replace on a range is a formula write
+# too (the second alternative). The interpreter's member was the last call
+# of it in what ships and goes through VlaReplaceInRange now, so no site
+# is listed for it and one that appears fails.
 $reachPatterns = [ordered]@{
     'Outlook'       = '"Outlook\.Application"'
     'Word'          = '"Word\.Application"'
     'process'       = '(?<!Application)\.Run\s'
     'RefreshAll'    = '\.RefreshAll\b'
-    'formula-write' = '\.Formula(2|R1C1|Local|Array)?\s*='
+    'formula-write' = '\.Formula(2|R1C1|Local|Array)?\s*=|\.Replace\b'
+}
+
+# --- 5. Value sinks: "<Module>::<Procedure>" and why it cannot make a formula ---
+# 2026-11-28, SEC.26: eight sites, all in the runtime. The interpreter has
+# none: its Case "value" writes through VlaPutValue.
+$valueModules = @('VLA_Interpreter', 'VLA_Runtime')
+$valueSinks = @{
+    'VLA_Runtime::VlaPutValue' =
+        'SEC.26: the value sink. What it writes is VlaValueAsWritten''s answer: a cell handed as the value read first, every text of a value or a list held to SEC.4''s rule.'
+    'VLA_Runtime::VlaSlabWrite' =
+        'SEC.26: for-each-row''s write-back. A slab holding a text that begins = + - or @ is written from ListMarked''s copy; one holding none is written as it is.'
+    'VLA_Runtime::VlaFillSeries' =
+        'A Double: the series'' starting number.'
+    'VLA_Runtime::RewriteTextCell' =
+        'G-TEXT slice 1: a text change''s result, written behind an apostrophe when it begins = + - or @, and again when Excel read it back as anything but text.'
+    'VLA_Runtime::ReplaceInCell' =
+        'G-TEXT slice 3: a replaced value, written behind an apostrophe when it begins = + - or @ and is no plain number.'
+    'VLA_Runtime::VlaSplitColumn' =
+        'G-TEXT slice 3: the pieces of a split, each marked by PieceValue before the one bulk write.'
+    'VLA_Runtime::KeepPieceText' =
+        'G-TEXT slice 3: a piece written again behind an apostrophe.'
+    'VLA_Runtime::WritePiece' =
+        'G-TEXT slice 3: the split column''s own cell, PieceValue''s marking.'
 }
 
 $procPattern    = '^\s*(?:Public\s+|Private\s+|Friend\s+)?(?:Static\s+)?(?:Sub|Function|Property\s+(?:Get|Let|Set))\s+([A-Za-z_][A-Za-z0-9_]*)'
@@ -160,10 +200,30 @@ function Test-IsComment([string]$line) {
     return ($t.Length -eq 0 -or $t.StartsWith("'"))
 }
 
+# Whether a line of VBA assigns to a .Value or a .Value2: a statement that
+# begins with the place written to, as `cell.Value = t` does, alone on its
+# line or after a Then, an Else or a colon. A comparison (`If cell.Value =
+# Empty Then`) begins with its keyword and is not one, and neither is a
+# read (`given = v.Value`). String literals and a trailing comment are set
+# aside first, and what stands in parentheses is taken out, so that
+# `r.Resize(n, m).Value = arr` reads as the one place it is.
+function Test-IsValueWrite([string]$line) {
+    $code = [regex]::Replace($line, '"(?:[^"]|"")*"', '""')
+    $tick = $code.IndexOf("'")
+    if ($tick -ge 0) { $code = $code.Substring(0, $tick) }
+    foreach ($stmt in [regex]::Split($code, '\bThen\b|\bElse\b|:', 'IgnoreCase')) {
+        $s = $stmt
+        while ($s -match '\([^()]*\)') { $s = [regex]::Replace($s, '\([^()]*\)', '') }
+        if ($s -match '^\s*(?:Set\s+)?[A-Za-z_][\w.]*\.Value2?\s*=') { return $true }
+    }
+    return $false
+}
+
 $failed       = New-Object System.Collections.Generic.List[string]
 $foundDeclare = New-Object System.Collections.Generic.List[string]
 $foundUrl     = New-Object System.Collections.Generic.List[string]
 $foundReach   = New-Object System.Collections.Generic.List[string]
+$foundValue   = New-Object System.Collections.Generic.List[string]
 
 Write-Output '=== NO-NETWORK PIN (SD-13, SIG.1) ==='
 Write-Output "Shipped modules scanned: $($modNames.Count) (from VLA_Build.bas's mods array)"
@@ -238,6 +298,18 @@ foreach ($name in $modNames) {
                 $failed.Add("new outward-reach site $site ($where)")
             }
         }
+
+        if (($valueModules -contains $name) -and (Test-IsValueWrite $line)) {
+            $site = "$name::$currentProc"
+            if ($foundValue -contains $site) { continue }   # one site, several lines
+            $foundValue.Add($site)
+            if ($valueSinks.ContainsKey($site)) {
+                Write-Output ("  {0,-52} line {1,5}  value      (known)" -f $site, ($i + 1))
+            } else {
+                Write-Output ("  {0,-52} line {1,5}  VALUE      (NEW)  FAIL" -f $site, ($i + 1))
+                $failed.Add("new value-write site $site ($where)")
+            }
+        }
     }
 }
 
@@ -272,6 +344,7 @@ $stale = @()
 $stale += $declares | Where-Object { $foundDeclare -notcontains $_ }
 $stale += $urls.Keys | Where-Object { $foundUrl -notcontains $_ }
 $stale += $reach | Where-Object { $foundReach -notcontains $_ }
+$stale += $valueSinks.Keys | Where-Object { $foundValue -notcontains $_ }
 if ($stale) {
     Write-Output ''
     Write-Output '=== BASELINE ENTRIES WITH NO LIVE SITE (removed or renamed - drop them above, and from docs/IT_REVIEW.md) ==='
@@ -280,10 +353,10 @@ if ($stale) {
 
 Write-Output ''
 if ($failed.Count -eq 0) {
-    Write-Output "=== CHECK: clean - no network mechanism in $($modNames.Count) shipped modules; $(@($foundDeclare | Select-Object -Unique).Count) Declare(s), $(@($foundUrl | Select-Object -Unique).Count) URL-literal site(s) and $($foundReach.Count) outward-reach site(s), every one reviewed and listed ==="
+    Write-Output "=== CHECK: clean - no network mechanism in $($modNames.Count) shipped modules; $(@($foundDeclare | Select-Object -Unique).Count) Declare(s), $(@($foundUrl | Select-Object -Unique).Count) URL-literal site(s), $($foundReach.Count) outward-reach site(s) and $($foundValue.Count) value-write site(s), every one reviewed and listed ==="
 } else {
     Write-Output "=== CHECK: $($failed.Count) problem(s) ==="
     $failed | ForEach-Object { Write-Output "  $_" }
-    Write-Output 'A network mechanism in shipped code breaks SD-13 outright - remove it, or re-litigate SD-13 first (docs/BETA_REARVIEW.md). A NEW Declare, URL literal or outward-reach site may be fine, but it changes what docs/IT_REVIEW.md tells a reviewer: review it, add it to the baseline above with its reason, and name it in IT_REVIEW.md section 3 in the same commit.'
+    Write-Output 'A network mechanism in shipped code breaks SD-13 outright - remove it, or re-litigate SD-13 first (docs/BETA_REARVIEW.md). A NEW Declare, URL literal or outward-reach site may be fine, but it changes what docs/IT_REVIEW.md tells a reviewer: review it, add it to the baseline above with its reason, and name it in IT_REVIEW.md section 3 in the same commit. A NEW value-write site must hold what it writes to SEC.4''s rule (VLA_Runtime.VlaValueAsWritten), or write something that cannot begin a formula: say which in $valueSinks.'
 }
 exit ([Math]::Min($failed.Count, 1))

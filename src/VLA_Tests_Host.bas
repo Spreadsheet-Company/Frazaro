@@ -1,6 +1,16 @@
 Attribute VB_Name = "VLA_Tests_Host"
 Option Explicit
-Public Const VLA_TESTS_HOST_VERSION As String = "SEC.20"
+Public Const VLA_TESTS_HOST_VERSION As String = "SEC.26"
+' SEC.26: TestSec26ValueSinkHost writes through the interpreter's value
+' sink on real cells: a cell, a range and a list handed as the value, each
+' text that begins as a formula does still that text afterwards, a number
+' a number and a formula the value it shows; and for-each-row's write-back
+' keeps such a text a text.
+' SEC.22: TestSec22ReplaceMemberHost runs the interpreter's Range.Replace
+' member, the runtime's own replace now: a replacement that would make
+' HYPERLINK refused by name with nothing changed, a value cell included; a
+' value that comes to begin with = written as text; values and formulas
+' both changed; LookAt and MatchCase honoured; a * the character.
 ' SEC.20: TestOpenAsByHandHost opens a workbook the test has just made
 ' through VLA_Interpreter.VlaOpenAsByHand, from each of the three settings
 ' Excel's AutomationSecurity can stand at, and holds that the file opens
@@ -433,6 +443,8 @@ Public Function VlaSelfTestHost() As Boolean
     TestSetFormulaRefusesEgress
     TestReplaceFormulasEgressHost
     TestOpenAsByHandHost
+    TestSec26ValueSinkHost
+    TestSec22ReplaceMemberHost
     TestInterpreterSheetChangeEvent
     TestInterpreterButtonClickEvent
     TestCompiledButtonClickParity
@@ -1583,6 +1595,18 @@ Private Sub TestStmtParity()
         "   (if (> cnt 1) (then (exit-for))))" & _
         " (set! (range ""A1"") (+ (. (range ""B1"") value) (. (range ""B2"") value) (. (range ""B3"") value))))", _
         90
+
+    ' SEC.26: a cell handed as the value, and a list. The compiled program
+    ' always copied the one and wrote the other (range("a1") = range("b1"),
+    ' VBA's own Let); the interpreter stopped at the first in VBA's words
+    ' and raised Type mismatch after writing the second. Both backends
+    ' give one answer now.
+    CheckStmtParity "set! a cell from a cell: its value comes across (SEC.26)", _
+        "(begin (set! (range ""B1"") 42) (set! (range ""A1"") (range ""B1"")))", 42
+    CheckStmtParity "set! a row of cells from a list, with no error after the write (SEC.26)", _
+        "(begin (set! (range ""B1:D1"") (array 1 2 3))" & _
+        " (set! (range ""A1"") (+ (. (range ""B1"") value) (. (range ""C1"") value) (. (range ""D1"") value))))", _
+        6
 End Sub
 
 ' Runs stmtVla through BOTH backends against a shared probe cell (A1
@@ -2578,6 +2602,234 @@ Private Sub OpenAsByHandCase(ByVal path As String, ByVal setting As Long, _
     Report opensName, Len(d) = 0 And Not opened Is Nothing, "error: '" & d & "'"
     CheckV backName, Application.AutomationSecurity, setting
     If Not opened Is Nothing Then opened.Close SaveChanges:=False
+End Sub
+
+' SEC.26: the value sink (VLA_Runtime.VlaPutValue, which DynamicSet's Case
+' "value" writes through) on real cells in a scratch workbook, under the
+' interpreter. A cell handed as the value is read for its value, where the
+' run stopped in VBA's own words; a text that begins as a formula does
+' stays the text it is on the way, from a cell, from a range of cells and
+' from a list made in the program; a number stays a number, and a formula
+' comes across as the value it shows. Then for-each-row's write-back, the
+' runtime's VlaSlabWrite: a cell holding such a text still holds it as
+' text after a loop whose body never touched it.
+Private Sub TestSec26ValueSinkHost()
+    Dim priorWb As Workbook
+    Set priorWb = ActiveWorkbook
+    Dim scratchWb As Workbook
+    Set scratchWb = Workbooks.Add
+    Dim ws As Worksheet
+    Set ws = scratchWb.Worksheets(1)
+    ws.Activate
+
+    Dim d As String
+    Dim frame As Object
+
+    ws.Range("A1").Value = "'=1+1"
+    On Error Resume Next
+    Set frame = VLA_Interpreter.VlaInterpret("(set! (range ""b1"") (range ""a1""))", scratchWb)
+    If Err.Number <> 0 Then d = Err.Description
+    On Error GoTo 0
+    Report "sec.26: a cell handed as the value is read for its value, and the run goes on", _
+           Len(d) = 0, "error: '" & d & "'"
+    Report "sec.26: and a text that begins as a formula does is still that text, never a formula", _
+           (Not ws.Range("B1").HasFormula) And CStr(ws.Range("B1").Value) = "=1+1", _
+           "b1 holds: " & CStr(ws.Range("B1").Formula)
+
+    ws.Range("A2").Value = 42
+    ws.Range("A3").Formula = "=2+3"
+    d = ""
+    On Error Resume Next
+    Set frame = VLA_Interpreter.VlaInterpret( _
+        "(begin (set! (range ""b2"") (range ""a2"")) (set! (range ""b3"") (range ""a3"")))", scratchWb)
+    If Err.Number <> 0 Then d = Err.Description
+    On Error GoTo 0
+    Report "sec.26: a number comes across as a number", _
+           Len(d) = 0 And VarType(ws.Range("B2").Value) = vbDouble And CStr(ws.Range("B2").Value) = "42", _
+           "error: '" & d & "'; b2=" & CStr(ws.Range("B2").Value)
+    Report "sec.26: and a formula comes across as the value it shows", _
+           (Not ws.Range("B3").HasFormula) And CStr(ws.Range("B3").Value) = "5", _
+           "b3 holds: " & CStr(ws.Range("B3").Formula)
+
+    ws.Range("A5").Value = "'=x"
+    ws.Range("A6").Value = 7
+    ws.Range("A7").Value = "plain"
+    d = ""
+    On Error Resume Next
+    Set frame = VLA_Interpreter.VlaInterpret("(set! (range ""c5:c7"") (range ""a5:a7""))", scratchWb)
+    If Err.Number <> 0 Then d = Err.Description
+    On Error GoTo 0
+    Report "sec.26: a range handed as the value is written cell for cell, its texts held to the rule", _
+           Len(d) = 0 And (Not ws.Range("C5").HasFormula) And CStr(ws.Range("C5").Value) = "=x" _
+           And CStr(ws.Range("C6").Value) = "7" And CStr(ws.Range("C7").Value) = "plain", _
+           "error: '" & d & "'; c5 holds: " & CStr(ws.Range("C5").Formula) & ", c6=" & CStr(ws.Range("C6").Value) & _
+           ", c7=" & CStr(ws.Range("C7").Value)
+
+    d = ""
+    On Error Resume Next
+    Set frame = VLA_Interpreter.VlaInterpret("(set! (range ""e1:g1"") (array ""=1+1"" 2 ""x""))", scratchWb)
+    If Err.Number <> 0 Then d = Err.Description
+    On Error GoTo 0
+    Report "sec.26: a list is written, with no error after the write", Len(d) = 0, "error: '" & d & "'"
+    Report "sec.26: and a text in it that begins as a formula does is still that text", _
+           (Not ws.Range("E1").HasFormula) And CStr(ws.Range("E1").Value) = "=1+1" _
+           And CStr(ws.Range("F1").Value) = "2" And CStr(ws.Range("G1").Value) = "x", _
+           "e1 holds: " & CStr(ws.Range("E1").Formula) & ", f1=" & CStr(ws.Range("F1").Value) & _
+           ", g1=" & CStr(ws.Range("G1").Value)
+
+    d = ""
+    On Error Resume Next
+    Set frame = VLA_Interpreter.VlaInterpret("(set! (range ""e3"") ""=SUM(1,2)"")", scratchWb)
+    If Err.Number <> 0 Then d = Err.Description
+    On Error GoTo 0
+    Report "sec.26: a single text is held to the rule as SEC.4 left it", _
+           Len(d) = 0 And (Not ws.Range("E3").HasFormula) And CStr(ws.Range("E3").Value) = "=SUM(1,2)", _
+           "error: '" & d & "'; e3 holds: " & CStr(ws.Range("E3").Formula)
+
+    ws.Range("H1").Value = "'=1+1"
+    ws.Range("I1").Value = 1
+    ws.Range("H2").Value = "k"
+    ws.Range("I2").Value = 2
+    d = ""
+    On Error Resume Next
+    Set frame = VLA_Interpreter.VlaInterpret( _
+        "(begin (dim row) (for-each-row (row (range ""h1:i2"")) (set! (row 2) (* (row 2) 10))))", scratchWb)
+    If Err.Number <> 0 Then d = Err.Description
+    On Error GoTo 0
+    Report "sec.26: a row loop writes back what its body changed", _
+           Len(d) = 0 And CStr(ws.Range("I1").Value) = "10" And CStr(ws.Range("I2").Value) = "20", _
+           "error: '" & d & "'; i1=" & CStr(ws.Range("I1").Value) & ", i2=" & CStr(ws.Range("I2").Value)
+    Report "sec.26: and a text it never touched, which begins as a formula does, is still that text", _
+           (Not ws.Range("H1").HasFormula) And CStr(ws.Range("H1").Value) = "=1+1" And CStr(ws.Range("H2").Value) = "k", _
+           "h1 holds: " & CStr(ws.Range("H1").Formula) & ", h2=" & CStr(ws.Range("H2").Value)
+
+    Application.DisplayAlerts = False
+    scratchWb.Close SaveChanges:=False
+    Application.DisplayAlerts = True
+    priorWb.Activate
+End Sub
+
+' SEC.22: the interpreter's Range.Replace member, on real cells in a
+' scratch workbook. It is the runtime's own replace now (VlaReplaceInRange,
+' its kind "all"), where it was Excel's. HYPERLINK and not WEBSERVICE, as
+' in the tests above: a failing guard would plant a link that does nothing
+' until clicked. A replacement that would make a formula reach outside is
+' refused by name, and nothing changes, a value cell planned beside it
+' included; a value that comes to begin with = stays text; values and
+' formulas are both changed where nothing is refused; and the member's
+' two options are honoured: a whole entry or a part, the letters' case
+' kept or not. A * is the character.
+Private Sub TestSec22ReplaceMemberHost()
+    Dim priorWb As Workbook
+    Set priorWb = ActiveWorkbook
+    Dim scratchWb As Workbook
+    Set scratchWb = Workbooks.Add
+    Dim ws As Worksheet
+    Set ws = scratchWb.Worksheets(1)
+    ws.Activate
+
+    Dim d As String
+    Dim frame As Object
+
+    ws.Range("B2").Formula = "=LEN(""a"")"
+    On Error Resume Next
+    Set frame = VLA_Interpreter.VlaInterpret( _
+        "(. (range ""b2"") replace :what ""LEN"" :replacement ""HYPERLINK"")", scratchWb)
+    If Err.Number <> 0 Then d = Err.Description
+    On Error GoTo 0
+    Report "sec.22: the member refuses a replacement that makes HYPERLINK, by name, with the cell", _
+           InStr(1, d, "uses HYPERLINK", vbBinaryCompare) > 0 And InStr(1, d, "!B2", vbBinaryCompare) > 0, _
+           "got: " & d
+    CheckV "sec.22: and the formula is as it was", ws.Range("B2").Formula, "=LEN(""a"")"
+
+    ws.Range("D1").Value = "len of it"
+    ws.Range("D2").Formula = "=LEN(""a"")"
+    d = ""
+    On Error Resume Next
+    Set frame = VLA_Interpreter.VlaInterpret( _
+        "(. (range ""d1:d2"") replace :what ""len"" :replacement ""HYPERLINK"")", scratchWb)
+    If Err.Number <> 0 Then d = Err.Description
+    On Error GoTo 0
+    Report "sec.22: a refusal changes nothing, the value cell beside the formula included", _
+           InStr(1, d, "uses HYPERLINK", vbBinaryCompare) > 0 And CStr(ws.Range("D1").Value) = "len of it" _
+           And ws.Range("D2").Formula = "=LEN(""a"")", _
+           "got: " & d & "; d1=" & CStr(ws.Range("D1").Value) & ", d2 holds: " & CStr(ws.Range("D2").Formula)
+
+    ws.Range("F1").Value = "Q"
+    d = ""
+    On Error Resume Next
+    Set frame = VLA_Interpreter.VlaInterpret( _
+        "(. (range ""f1"") replace :what ""Q"" :replacement ""=1+1"")", scratchWb)
+    If Err.Number <> 0 Then d = Err.Description
+    On Error GoTo 0
+    Report "sec.22: a value that comes to begin with = is written as text, never a formula", _
+           Len(d) = 0 And (Not ws.Range("F1").HasFormula) And CStr(ws.Range("F1").Value) = "=1+1", _
+           "error: '" & d & "'; f1 holds: " & CStr(ws.Range("F1").Formula)
+
+    ws.Range("H1").Value = "cat"
+    ws.Range("H2").Formula = "=LEN(""cat"")"
+    d = ""
+    On Error Resume Next
+    Set frame = VLA_Interpreter.VlaInterpret( _
+        "(. (range ""h1:h2"") replace :what ""cat"" :replacement ""horse"")", scratchWb)
+    If Err.Number <> 0 Then d = Err.Description
+    On Error GoTo 0
+    Report "sec.22: where nothing is refused, values and formulas are both changed", _
+           Len(d) = 0 And CStr(ws.Range("H1").Value) = "horse" And ws.Range("H2").Formula = "=LEN(""horse"")" _
+           And CStr(ws.Range("H2").Value) = "5", _
+           "error: '" & d & "'; h1=" & CStr(ws.Range("H1").Value) & ", h2 holds: " & CStr(ws.Range("H2").Formula)
+
+    ws.Range("J1").Value = "an"
+    ws.Range("J2").Value = "banana"
+    d = ""
+    On Error Resume Next
+    Set frame = VLA_Interpreter.VlaInterpret( _
+        "(. (range ""j1:j2"") replace :what ""an"" :replacement ""xy"" :lookat 1)", scratchWb)
+    If Err.Number <> 0 Then d = Err.Description
+    On Error GoTo 0
+    Report "sec.22: LookAt 1 changes a cell whose whole entry is the text, and no other", _
+           Len(d) = 0 And CStr(ws.Range("J1").Value) = "xy" And CStr(ws.Range("J2").Value) = "banana", _
+           "error: '" & d & "'; j1=" & CStr(ws.Range("J1").Value) & ", j2=" & CStr(ws.Range("J2").Value)
+
+    d = ""
+    On Error Resume Next
+    Set frame = VLA_Interpreter.VlaInterpret( _
+        "(. (range ""j2"") replace :what ""an"" :replacement ""xy"")", scratchWb)
+    If Err.Number <> 0 Then d = Err.Description
+    On Error GoTo 0
+    Report "sec.22: left out, a part of the entry is changed wherever it is found", _
+           Len(d) = 0 And CStr(ws.Range("J2").Value) = "bxyxya", _
+           "error: '" & d & "'; j2=" & CStr(ws.Range("J2").Value)
+
+    ws.Range("L1").Value = "Ann ann"
+    ws.Range("L2").Value = "Ann ann"
+    d = ""
+    On Error Resume Next
+    Set frame = VLA_Interpreter.VlaInterpret( _
+        "(begin (. (range ""l1"") replace :what ""ann"" :replacement ""x"" :matchcase true)" & _
+        " (. (range ""l2"") replace :what ""ann"" :replacement ""x""))", scratchWb)
+    If Err.Number <> 0 Then d = Err.Description
+    On Error GoTo 0
+    Report "sec.22: MatchCase finds the text in its own letters' case only, and left out, in any case", _
+           Len(d) = 0 And CStr(ws.Range("L1").Value) = "Ann x" And CStr(ws.Range("L2").Value) = "x x", _
+           "error: '" & d & "'; l1=" & CStr(ws.Range("L1").Value) & ", l2=" & CStr(ws.Range("L2").Value)
+
+    ws.Range("N1").Value = "a*b"
+    ws.Range("N2").Value = "axb"
+    d = ""
+    On Error Resume Next
+    Set frame = VLA_Interpreter.VlaInterpret( _
+        "(. (range ""n1:n2"") replace :what ""*"" :replacement ""+"")", scratchWb)
+    If Err.Number <> 0 Then d = Err.Description
+    On Error GoTo 0
+    Report "sec.22: a * is the character, not a wildcard", _
+           Len(d) = 0 And CStr(ws.Range("N1").Value) = "a+b" And CStr(ws.Range("N2").Value) = "axb", _
+           "error: '" & d & "'; n1=" & CStr(ws.Range("N1").Value) & ", n2=" & CStr(ws.Range("N2").Value)
+
+    Application.DisplayAlerts = False
+    scratchWb.Close SaveChanges:=False
+    Application.DisplayAlerts = True
+    priorWb.Activate
 End Sub
 
 ' ---------------------------------------------------------------------

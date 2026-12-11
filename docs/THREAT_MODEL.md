@@ -88,7 +88,10 @@ called directly as native VBA, never through reflection:
   sentence names. That helper writes `Value` itself, so it carries
   `SEC.4`'s rule itself - text that would start with `=`/`+`/`-`/`@` is
   written behind an apostrophe - because the runtime must compile alone
-  in a user's workbook and cannot call `NeutralizeFormulaInjection`.
+  in a user's workbook (since `SEC.26` the rule's general form,
+  `VlaValueAsWritten`, is the runtime's own; this helper keeps its
+  writing of it, since it also asks Excel whether the text read back as
+  text).
   Slice 2 added no member either: `VlaTextBeside` and `VlaTextPad` compute
   on values, and `VlaJoinRange` reads the cells of the range the sentence
   names (a column only as far as its used range) and writes nothing.
@@ -107,15 +110,33 @@ called directly as native VBA, never through reflection:
   changed formula itself, the match found as the values sentence finds it,
   scans every one before the first is written and writes each through
   `VlaSetFormula`, so what is scanned is what is written and a refusal
-  changes nothing. **Open as `SEC.22`:** the `Range.Replace` member itself,
-  which a raw form reaches under Interpret
-  (`(. r replace :what … :replacement …)`), is Excel's own Replace, and
-  passes neither `SEC.4`'s rule nor `SEC.15`'s scan.
+  changes nothing. The `Range.Replace` member itself, which a raw form
+  reaches under Interpret (`(. r replace :what … :replacement …)`), was
+  Excel's own Replace until `SEC.22` and passed neither `SEC.4`'s rule nor
+  `SEC.15`'s scan. It is `VlaReplaceInRange` now, its kind `"all"`: the
+  formulas planned and scanned before any cell is written, then the values
+  changed under the rule, then the formulas written, with the member's
+  `LookAt` and `MatchCase` honoured. No shipped line calls Excel's
+  Replace, and `tools/check_no_network.ps1` fails on one. A compiled
+  program still writes the raw form as Excel's call (`SEC.30`, open).
   `VlaSplitColumn` writes its pieces under the same rule and never over a
   cell; `VlaFindText` and `VlaCountText` only read.
-- `NeutralizeFormulaInjection` (`SEC.4`, shipped) now guards the one
-  member in this tier with a real injection risk (`Value`) against a
-  leading `=`/`+`/`-`/`@`.
+- `VlaPutValue` (`SEC.26`, tier 1.3) is the interpreter's value sink, as
+  `VlaSetFormula` is the formula sink: the `Value` member writes through
+  it. What it writes is `VlaValueAsWritten`'s answer, `SEC.4`'s rule over
+  everything a value can be: a text with a leading `=`/`+`/`-`/`@` is
+  written behind an apostrophe; so is each such text of a list, of one
+  dimension or two; and a cell or a range handed as the value is read for
+  its values first. Until `SEC.26` the rule (`NeutralizeFormulaInjection`,
+  in the interpreter) read a single text only: a list went to Excel
+  unread, and a cell handed as the value stopped the run. `VlaSlabWrite`,
+  for-each-row's write-back on both backends, holds its slab to the same
+  rule. `tools/check_no_network.ps1` lists every value write in the
+  interpreter and the runtime with the reason it cannot make a formula,
+  and fails on a new one. A compiled program writes its values itself
+  (`SEC.30`, open). A full-width `＝` begins no formula on an Excel in
+  English, measured 2026-12-11; on one in an East Asian language it is
+  unmeasured (`SEC.34`).
 - `VlaSetFormula` (`SEC.15`, tier 1.3) is the one formula sink on both
   backends: the emitter writes a call to it for `put formula … into …`
   where it wrote `.Formula2 =` itself, and the interpreter's `Formula`

@@ -890,6 +890,14 @@ sentences Frazaro did not understand no longer keeps one that names a
 password, a secret, a token, an API key or a credential. SEC.25: *Copy
 Diagnostic Report* names the phrasebook files this computer has answered
 for, and a program's imported file, without the folders they are in.
+SEC.26: under *Interpret*, a value copied from a cell or a range, or
+written as a list, obeys the rule that keeps a text beginning `=` as text,
+where a list's texts went to Excel unread; and `Put cell A1 into cell B1.`
+copies the value, where it stopped with Excel's own error. SEC.22: a
+program row written in VLA can no longer call Excel's own Replace on a
+range; the same call now goes through Frazaro's own replace, which checks
+every formula it would make (SEC.15's check) and keeps a changed value
+text.
 
 **Open from the original threat model:**
 
@@ -922,22 +930,22 @@ than an exploit anyone has run. Its file, line, and fix is in
   stored inside the workbook, so a workbook someone sends you can arrive
   with consent already granted.
 
-**Open from the review before the Microsoft Store submission, 2026-11-24.**
-Each was found while closing one of the three above, read from the code
-rather than run as an exploit:
+**Open from the review before the Microsoft Store submission, 2026-11-24
+to 2026-11-28.** Each was read from the code rather than run as an exploit.
+Found while closing the items above:
 
-- **SEC.22** — a program row written in VLA rather than in English can call
-  Excel's own Replace on a range. That can rewrite a formula with no check
-  (SEC.15's), or turn a value into a formula (the rule that keeps a value
-  beginning `=` as text does not reach it). It needs no trust setting.
-- **SEC.26** — a value that is a list of values is written without the rule
-  that keeps a text beginning `=` as text, so one of them can become a
-  formula; and under *Interpret*, `Put cell A1 into cell B1.` stops with
-  Excel's own error instead of copying the cell.
 - **SEC.23** and **SEC.24** — the standalone export, and `Open workbook …`
   in a *compiled* program, still open a workbook the way Excel opens one for
   code, so its `Workbook_Open` macro runs with no prompt. Both are on the
   *Compile* path, behind *Trust access to the VBA project object model*.
+- **SEC.30** — a *compiled* program writes its values itself, so a text
+  beginning `=` becomes a formula there, and a program row written in VLA
+  can still call Excel's own Replace. The same *Compile* path.
+- **SEC.34** — a question, not yet a finding: whether Excel treats a text
+  beginning with a full-width `＝` as a formula. The rule that keeps such
+  text as text reads the ordinary `=`, `+`, `-` and `@`. Measured on an
+  Excel in English, it does not; an Excel in an East Asian language has
+  not been measured.
 
 **Assessed and accepted — deliberately not fixed, and why.** Each of these
 needs a precondition an ordinary install does not meet. The full reasoning,

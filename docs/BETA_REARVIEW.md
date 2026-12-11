@@ -2693,8 +2693,10 @@ audit." Each was read from the code, not run. The fourth, a formula
 Replace that stops part-way, is no hole and is `TER-14`, in the
 terrarium.*
 
-- ⬜ **SEC.22 — the interpreter's `Range.Replace` member is Excel's own
-  Replace.** *Found by `SEC.19`.*
+- ✅ **SEC.22 — the interpreter's `Range.Replace` member is Excel's own
+  Replace.** *Found by `SEC.19`.* **Built 2026-11-28 with `SEC.26`, at the
+  owner's word ("go ahead with B5 and B8"); owner-tested and committed
+  2026-12-11.**
 
   *The finding, confirmed by reading:* `DynamicNamedCall`'s `Case
   "replace"` (`VLA_Interpreter.bas`) calls `rReplace.Replace What:=…,
@@ -2740,6 +2742,83 @@ terrarium.*
   cell and array values past `SEC.4`'s guard, the same class at the value
   sink. Until both close, "no program can write a formula that reaches the
   network" is not true under Interpret, and no listing says it.
+
+  *Built, 2026-11-28:* `DynamicNamedCall`'s `Case "replace"`
+  (`VLA_Interpreter.bas`) calls `VLA_Runtime.VlaReplaceInRange` and
+  nothing else. The helper takes a third kind, `"all"`, and two optional
+  arguments, `wholeOnly` and `exactCase`, so the phrasebook's two macros
+  call it as they did and no golden moves. In the `"all"` kind the
+  formulas are planned and scanned first, then the values are changed,
+  then the planned formulas written: a refusal therefore changes
+  nothing, a value cell in the same range included, where values first
+  would have left them changed beside formulas that were refused.
+  `ReplacedEntry` is what one entry becomes, for a value and a formula
+  alike: every place the text is found, or with `wholeOnly` the entry
+  that is that text and nothing more; by `vbTextCompare`, or with
+  `exactCase` by `vbBinaryCompare`. The member's `LookAt` is read as 1
+  for a whole entry and anything else for a part, and its `MatchCase` as
+  a logical. The refusal for an unknown kind names three kinds where it
+  named two; no message was added.
+
+  *What changed in what a raw form means (`SD-4`), each for the owner's
+  ruling at the pass.* (1) A value the replacement leaves beginning with
+  `=`, `+`, `-` or `@` is written as text, where Excel's Replace entered
+  it as a formula: the hole itself. (2) `*`, `?` and `~` are the
+  characters they are, as `SEC.19` made them in the sentence. (3) A form
+  that leaves `LookAt` or `MatchCase` out gets a part and any case, where
+  Excel reused whatever the last Find had left set; a form that named
+  them gets what it named. (4) Only the sheet's used range is read, as
+  the sentences read it. (5) What Excel's Replace did beyond a text for a
+  text (formats, `MatchByte`, a search by rows or columns) is not
+  offered; no shipped form asked for any.
+
+  *The ratchet:* `tools/check_no_network.ps1` reads a call of Excel's
+  Replace on a range (`.Replace` as a member) as a formula write, and its
+  list allows no site one, so the call cannot come back unseen. Proved
+  on a scratch copy: the call planted beside the member's own line fails
+  the check as a new formula-write site in
+  `VLA_Interpreter::DynamicNamedCall`, and the copy unchanged passes.
+
+  *Pins:* `TestSec22ReplaceMemberHost` (`VLA_Tests_Host.bas`, nine, in
+  `VlaSelfTestHost`'s list), the raw form run under the interpreter on a
+  scratch workbook, `HYPERLINK` standing in for `WEBSERVICE`: a
+  replacement that makes `HYPERLINK` refused by name with its cell, the
+  formula as it was; a refusal leaving a value cell in the same range
+  unchanged; a value that comes to begin with `=` written as text; values
+  and formulas both changed where nothing is refused; `LookAt` 1 changing
+  the whole entry and no other; a part where it is left out; `MatchCase`
+  and its absence; `*` the character. `SEC.19`'s eight pins of the
+  formulas kind and `G-TEXT` slice 3's of the values kind call the helper
+  as before and stand.
+
+  *The compiled half:* not built. Compile still writes the raw form as
+  Excel's own call in the program's module. It is filed with a compiled
+  program's value writes as `SEC.30`, the same sink-in-the-runtime work
+  on the emitter, its port and the goldens.
+
+  *Found:* `scripts/instructions.vla`, the owner's export of the corpus
+  as VLA, still carries a `replace-in` written with the member, from
+  before `G-TEXT` slice 3; no check or test runs its macros, and his next
+  export writes it again. The interpreter's table of Excel's constants knows
+  `xlpart` and not `xlwhole`, so a raw form says `:lookat 1`.
+
+  *The owner's Excel pass, reported 2026-12-11:* pure 2736/2736 and host
+  375/375 (run through `VlaProfileAll`), the nine pins among them;
+  `VerifyReports` 371/371 on both backends; `VlaGoldens` corpus and
+  interpreter PASS, no golden moved. The tree he ran also held another
+  session's uncommitted PROLOG recorder, which this item neither reads
+  nor is read by.
+
+  *The live test, the owner's, the same day, on the add-in built from
+  this code:* the checklist's E7, its three steps reported as passing,
+  each run alone under Interpret. His screenshot is of the second: the row
+  `(. (range "a1:a2") replace :what "LEN" :replacement "WEBSERVICE")`
+  stopped at line 1 with "the formula =WEBSERVICE(B9) uses WEBSERVICE,
+  which can reach outside the workbook on its own (the network, another
+  program, or a link to one), so Frazaro refuses to write it. Nothing was
+  written to Output!A1.", and the Run put the Output sheet back. What
+  changed in what a raw form means was named to him before the pass, and
+  he raised nothing against it. Committed 2026-12-11 at the owner's word.
   `~hours`–`~days`
 
 - ⬜ **SEC.23 — the standalone export opens its own copy at Excel's lowest
@@ -2833,10 +2912,12 @@ minted that day under the same word.*
   again, the reload ran. Committed 2026-11-28 at the owner's word.
   `~hours`
 
-- ⬜ **SEC.26 — a value that is a cell or a list goes past `SEC.4`'s
+- ✅ **SEC.26 — a value that is a cell or a list goes past `SEC.4`'s
   guard, and a cell handed as a value stops the run.** The interpreter's
   half of the terrarium audit's `C6` ("confirmed in code, live effect needs
-  repro"), the checklist's B5.
+  repro"), the checklist's B5. **Built 2026-11-28 with `SEC.22`, at the
+  owner's word ("go ahead with B5 and B8"); owner-tested and committed
+  2026-12-11.**
 
   *Measured live by the owner, 2026-11-24 (the checklist's E3), on the
   add-in built that day:* `Put "=1+1" into cell A1.` and then `Put cell A1
@@ -2869,7 +2950,100 @@ minted that day under the same word.*
   *The compiled half:* Compile writes a value with no guard at all,
   `range("a1") = "=1+1"` in the program's module, a live formula there
   (the checklist's G5), on `SEC.12`'s ground. *Belongs with:* `SEC.22`,
-  the same class at the Replace member. `~hours`
+  the same class at the Replace member.
+
+  *Built, 2026-11-28: one value sink, in the runtime.* `VlaPutValue
+  target, v` (`VLA_Runtime.bas`, above the inject boundary, beside
+  `VlaSetFormula`) is what the interpreter's `Case "value"` writes
+  through, as its `Case "formula"` writes through the formula sink. It
+  writes what `VlaValueAsWritten` answers: a cell or a range handed as
+  the value is read for its values (as `VlaSetFormula` reads a cell handed
+  as the text); a text that begins with `=`, `+`, `-` or `@` comes back
+  behind an apostrophe; a list of one dimension or two comes back as a
+  copy with each such text marked, or as it was when it holds none; every
+  other value as it is; an object that holds no value as it came, for
+  Excel to refuse in its own words. The marked copy is built entry by
+  entry into a fresh list and never by changing a copy in place, since an
+  entry holding a cell would take the new value as its own and write it
+  into that cell (VBA's Let to a Variant that holds an object). The sink
+  was put in the runtime and not kept in the interpreter so that the
+  compiled half (`SEC.30`) is the emitter writing a call to a helper that
+  already stands, as `SEC.15` was. `NeutralizeFormulaInjection` is gone
+  from the interpreter: the rule has one name. `LogText` shows a value in
+  the effect log by `CStr` wherever `CStr` has a text, so no line of the
+  log changes, and by what it is where `CStr` raised Type mismatch after
+  the write (`C38`: a list, a range of several cells), at the four log
+  lines of `ExecSet` and the sink's own. `VLA_RUNTIME_VERSION` and
+  `VLA_INTERPRETER_VERSION` "SEC.26".
+
+  *A third place, which the minted text did not name:* `VlaSlabWrite`,
+  for-each-row's write-back, the audit's `C2` in its second account and
+  one of `C6`'s own sites. It writes the whole slab back as a list, so a
+  cell that held the text `=1+1` came back from a row loop as the
+  formula, whatever the loop's body did, on both backends, the helper
+  being the runtime's. It is held to the same rule: a slab holding no
+  such text is written as it is, the one bulk write (`PF.4`), and one
+  holding any is written from the marked copy. What a row loop still does
+  to cells it never touched, a formula frozen to its value and a number
+  kept as text read again as a number, is `C2`'s other half, a matter of
+  correctness and not of this item.
+
+  *What changed in what a program does:* `Put cell A1 into cell B1.`, and
+  any `(set! place cell)`, copies the value under Interpret, where it
+  stopped; a text among a list's or a range's values that begins with
+  `=`, `+`, `-` or `@` lands as text, where it landed as a formula or
+  Excel refused the write; a list written to cells no longer ends the run
+  after the write. A single value is written exactly as `SEC.4` left it.
+
+  *The ratchet:* `tools/check_no_network.ps1` gains a fifth property, the
+  value sinks: every statement that assigns a `.Value` or `.Value2` in
+  `VLA_Interpreter.bas` and `VLA_Runtime.bas` is a site listed with the
+  reason it cannot make a formula, eight today and all in the runtime
+  (the sink, the slab, the series' starting number, and the five of
+  `G-TEXT`'s helpers, each with the rule written into it); a new site
+  fails. Proved on a scratch copy: `obj.Value = v` planted beside the
+  sink's call fails the check as a new site in
+  `VLA_Interpreter::DynamicSet`, and the copy unchanged passes.
+
+  *Pins:* `TestSec26ValueAsWritten` (pure, nine, in `VlaSelfTest`'s
+  list): a list's texts marked and counted, its numbers still numbers; a
+  list holding none as it was; two dimensions; shape and bounds kept; a
+  list that does not start at nothing; one text counted once.
+  `TestInterpreterCsvInjectionGuard`'s ten pins of a single value hold the
+  runtime's function where they held the interpreter's, each answer the
+  same. `TestSec26ValueSinkHost` (ten, in `VlaSelfTestHost`'s list), on a
+  scratch workbook under the interpreter: a cell handed as the value, its
+  formula-shaped text still text; a number a number and a formula the
+  value it shows; a range written cell for cell; a list written with no
+  error; a single text as before; a row loop's write-back, the text it
+  never touched still text. Two cases of `CheckStmtParity` (six pins),
+  both backends on one program: a cell from a cell, and a row of cells
+  from a list.
+
+  *Not as the minted text had it:* "the corpus given the sentence on
+  both backends" is the two parity cases and not a line of
+  `scripts/instructions.txt`: a corpus line moves the goldens and
+  `VerifyReports`' count, the corpus's main procedure stands near VBA's
+  size limit, and the sentence under Compile is unchanged code.
+
+  *Not measured at the build:* the rule reads four ASCII characters.
+  Whether Excel enters a text that begins with a full-width `＝` as a
+  formula is `SEC.34`, below.
+
+  *The owner's Excel pass, reported 2026-12-11:* pure 2736/2736 and host
+  375/375 (run through `VlaProfileAll`), as predicted, the nine pure pins,
+  the ten host pins and the two parity cases among them; `VerifyReports`
+  371/371 on both backends, every value the corpus writes under Interpret
+  now passing through the sink; `VlaGoldens` corpus and interpreter PASS,
+  no golden moved, so no line of the effect log changed.
+
+  *The live test, the owner's, the same day, on the add-in built from
+  this code:* the checklist's E3, four rows run together under Interpret.
+  `Put "=1+1" into cell A1.` and `Put cell A1 into cell B1.` left A1 and
+  B1 both showing the text =1+1, B1's formula bar reading `'=1+1`; `Put
+  42 into cell A2.` and `Put cell A2 into cell B2.` left 42 in both as a
+  number; no error. On 2026-11-24 the second row had stopped the run.
+  Committed 2026-12-11 at the owner's word. `~hours`
 
 ---
 
@@ -65289,6 +65463,10 @@ numbers. **Quoting a correction is not applying it.**
 - ✅ **SEC.21 — the feedback log kept sentences that name a secret.** The log's half of the terrarium audit's `C18`. Every sentence Check did not understand went word for word into the very-hidden `VLA_Log`, which travels with the workbook. **Built and owner-tested 2026-11-24, committed 2026-11-28 at the owner's word:** a sentence naming a password, a secret, a token, an API key or a credential is not kept, nor the message beside it, which can quote it, by the rule the CLI's history file keeps (`CLI.4`); the time and the row still are. `C18`'s rest stays open: the Undo snapshots, a way to clear the log from the product, phrasebook paths. **The owner's Excel pass, 2026-11-24:** as `SEC.19`'s. **Owner-verified live the same day** (the checklist's E4): the diagnostic report showed the time, the row and the two placeholders, and the password nowhere. Ships in `0.16.0`. *(more: the full entry, earlier in this file)* `~hours`
 
 - ✅ **SEC.25 — the diagnostic report carried whole paths off the device.** *Found at the owner's live test of `SEC.21`, in the report he pasted; his question the same day (2026-11-24): "Wouldn't it make more sense, from a privacy perspective, for the Diagnostic copy to only copy the files instead of the entire system paths?"* Copy Diagnostic Report puts on the clipboard, for an email, every phrasebook decision this device has recorded (`SEC.9`) and each program's imported file, each by its whole path: folders that hold the Windows user name and say where a person keeps their files. **Built 2026-11-24, owner-tested 2026-11-26, committed 2026-11-28 at the owner's word:** the report names each file and leaves its folder out, and says so in a line; Forget Phrasebook Approvals, on the device's own screen, shows whole paths as before, since two files of one name in two folders are two answers. Four pure pins. **The owner's Excel pass, 2026-11-26:** pure 2727/2727, host 350/350. **Owner-verified live the same day** (the checklist's E6): the report he pasted named four files and no folder, under the line that says so, and Forget Phrasebook Approvals showed each by its whole path; no program of that workbook had been loaded from a file, so the report held no program-file line, which stands on reading. Ships in `0.16.0`. *(more: the full entry, earlier in this file)* `~hours`
+
+- ✅ **SEC.22 — the interpreter's `Range.Replace` member is Excel's own Replace.** *Found by `SEC.19`.* A raw form, `(. r replace :what … :replacement …)`, reaches `DynamicNamedCall`'s `Case "replace"` and calls Excel's `Range.Replace` on the range. Excel's Replace rewrites formula cells with no scan, around `SEC.15`, and enters a changed value again as if typed, so a value that comes to begin with `=` becomes a live formula, around `SEC.4`. A program row may be raw VLA with no consent asked (`SEC.2`'s gate is the phrasebook loader's), `SEC.8` does not count Replace as reaching outside, and it needs no trust setting, so it is the default install's. **Built 2026-11-28 with `SEC.26`, owner-tested and committed 2026-12-11 at the owner's word:** the member is the runtime's own replace (`VlaReplaceInRange`, its new kind `"all"`), with the member's `LookAt` and `MatchCase` honoured: every formula the replacement would make is scanned before any cell is written, so a refusal changes nothing, a value cell included, and a changed value is written by `SEC.4`'s rule. A form that leaves the two options out gets a part and any case, where Excel reused the last Find's; `*`, `?` and `~` are the characters they are. No shipped line calls Excel's Replace, and `check_no_network.ps1` reads one as a formula write with no site allowed, proved on a planted call. Nine host pins. **The owner's Excel pass, reported 2026-12-11:** pure 2736/2736, host 375/375, `VerifyReports` 371/371 on both backends, `VlaGoldens` PASS. **Owner-verified live the same day** (the checklist's E7): the raw row that would make `=WEBSERVICE(B9)` stopped the run by name, with nothing written. A compiled program still writes the raw form as Excel's call: `SEC.30`. Ships in `0.16.0`. *(more: the full entry, earlier in this file)* `~hours`–`~days`
+
+- ✅ **SEC.26 — a value that is a cell or a list goes past `SEC.4`'s guard, and a cell handed as a value stops the run.** The interpreter's half of the terrarium audit's `C6`, the checklist's B5. *Measured live by the owner, 2026-11-24 (the checklist's E3):* `Put "=1+1" into cell A1.` and then `Put cell A1 into cell B1.` under Interpret; the second stopped the run with VBA's own "Object doesn't support this property or method". `DynamicSet`'s `Case "value"` hands a cell to `Set obj.Value = v`, which Excel refuses, so the cell-to-cell path is no injection today: it fails closed, and the sentence does not work at all under Interpret, where Compile copies the value (`SD-5`). *Live, read from the code:* a value that is a list goes to `obj.Value` with none of its strings looked at, so a text beginning `=` among them lands as a formula, and the comparison after the write then raises Type mismatch on a write that succeeded (`C38`). **Built 2026-11-28 with `SEC.22`, owner-tested and committed 2026-12-11 at the owner's word:** one value sink in the runtime, `VlaPutValue`, beside the formula sink, which the interpreter's `Case "value"` writes through: a cell or a range handed as the value is read for its values, and every text of a value or of a list that begins with `=`, `+`, `-` or `@` is written behind an apostrophe (`VlaValueAsWritten`, the rule's one name; `NeutralizeFormulaInjection` is gone). So `Put cell A1 into cell B1.` copies the value under Interpret, and a list is written with no error after it. A third place the minted text did not name is held to the rule too: `VlaSlabWrite`, for-each-row's write-back, on both backends. `check_no_network.ps1` lists every value write in the interpreter and the runtime with its reason, eight sites, and fails on a new one, proved on a planted write. Nine pure pins, ten host, and two parity cases on both backends. **The owner's Excel pass, reported 2026-12-11:** as `SEC.22`'s. **Owner-verified live the same day** (the checklist's E3): `Put cell A1 into cell B1.` copied the text =1+1 as text, B1's formula bar reading `'=1+1`, and 42 as a number, with no error. A compiled program still writes its values itself: `SEC.30`. *It found* `SEC.34`. Ships in `0.16.0`. *(more: the full entry, earlier in this file)* `~hours`
 
 ## 🔧 MACHINE · THE MIDDLE LAYER
 

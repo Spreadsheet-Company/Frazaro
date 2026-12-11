@@ -46,20 +46,47 @@
   your files, in a text meant to be pasted into an email. It now gives each
   file's name alone. *Forget Phrasebook Approvals*, on your own screen,
   still shows the whole path (SEC.25).
+- **`Put cell A1 into cell B1.` works under Interpret, and a copied or
+  listed value can no longer become a formula.** Under Interpret the
+  sentence stopped with Excel's own "Object doesn't support this property
+  or method", where Compile copied the value. It now copies the value: a
+  number as a number, a formula as the value it shows, a range cell for
+  cell. On the way, a text that begins with `=`, `+`, `-` or `@` stays the
+  text it is, by the rule a single value already obeyed; the rule did not
+  reach a value copied from a cell or written as a list, so a text
+  beginning `=` in a list became a formula. A loop over a range's rows
+  (`for-each-row`, in a program row written in VLA) no longer turns such a
+  text into a formula when it writes the rows back, under Interpret and
+  Compile alike. A list written to cells under Interpret no longer ends
+  the run with "Type mismatch" after writing it (SEC.26).
+- **A program row written in VLA can no longer call Excel's own Replace.**
+  `(. r replace :what a :replacement b)` reached Excel's Replace on the
+  range, which rewrites formulas with no check and enters a changed value
+  again as if typed. Under Interpret the same row now runs Frazaro's own
+  replace, the one behind `Replace … in …` and `… in the formulas of …`:
+  every formula it would make is checked before any cell changes, a
+  refusal changes nothing, and a value that comes to begin with `=` stays
+  text. What changes for such a row: `*`, `?` and `~` are the characters
+  they are; a row that leaves `LookAt` or `MatchCase` out gets a part of a
+  cell and any case, where Excel reused whatever the last Find had set;
+  and only a text for a text is offered, not Excel's other Replace options
+  (SEC.22).
 
 ### Known open security items
 
-**Closed this release:** SEC.19, SEC.20, SEC.21 and SEC.25. Standing advice
-unchanged. Opened by them, each found while closing one: SEC.22, a program
-row written in VLA rather than English can call Excel's own Replace on a
-range (`(. … replace …)`), which can rewrite a formula unchecked or turn a
-value into one; SEC.26, a list of values is written without the rule that
-keeps a text beginning `=` as text, and `Put cell A1 into cell B1.` stops
-under Interpret; SEC.23 and SEC.24, the standalone export and a compiled
-program still open a workbook the way Excel opens one for code, both
-behind Excel's *Trust access to the VBA project object model*. The full
-list of open items is in `docs/BETA_REARVIEW.md`, in plain words in
-`README.md`.
+**Closed this release:** SEC.19, SEC.20, SEC.21, SEC.22, SEC.25 and SEC.26.
+Standing advice unchanged. Opened by them, each found while closing one:
+SEC.23 and SEC.24, the standalone export and a compiled program still open
+a workbook the way Excel opens one for code; SEC.30, a compiled program
+writes its values itself, so the rule that keeps a text beginning `=` as
+text does not reach it, and a compiled program row written in VLA still
+calls Excel's own Replace; all three behind Excel's *Trust access to the
+VBA project object model*. SEC.34 is a question half answered: whether
+Excel treats a text beginning with a full-width `＝` as a formula. On an
+Excel in English it does not; an Excel in an East Asian language has not
+been measured.
+The full list of open items is in
+`docs/BETA_REARVIEW.md`, in plain words in `README.md`.
 
 ## 0.15.0
 

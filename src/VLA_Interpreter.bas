@@ -1,6 +1,19 @@
 Attribute VB_Name = "VLA_Interpreter"
 Option Explicit
-Public Const VLA_INTERPRETER_VERSION As String = "SEC.20"
+Public Const VLA_INTERPRETER_VERSION As String = "SEC.26"
+' SEC.26: DynamicSet's Case "value" writes through the runtime's
+' VlaPutValue, the value sink, as Case "formula" writes through
+' VlaSetFormula. A cell or a range handed as the value is read for its
+' values, where `Set obj.Value = v` stopped "Put cell A1 into cell B1." in
+' VBA's own words; and every text of a list is held to SEC.4's rule,
+' where a list went to Excel unread. NeutralizeFormulaInjection is gone:
+' the rule is the runtime's VlaValueAsWritten. LogText shows a value in a
+' log line without CStr's Type mismatch on a list (the audit's C38).
+' SEC.22: DynamicNamedCall's "replace" member is the runtime's
+' VlaReplaceInRange, its kind "all", where it was Excel's own
+' Range.Replace: every formula the replacement would make is scanned
+' before any cell is written, and a changed value is written by SEC.4's
+' rule. LookAt and MatchCase are honoured; left out, a part and any case.
 ' SEC.20: DynamicCall's "open" member opens through VlaOpenAsByHand, which
 ' raises Excel's AutomationSecurity from its starting setting to by-UI for
 ' the open and gives it back, on the failure path too, so that "Open
@@ -1015,7 +1028,7 @@ Private Sub ExecSet(lst As Collection, frame As Object)
             Set globalReceiver = ResolveGlobalReceiver(VLA_Identity.Fold(Left$(plainName, dotAt2 - 1)))
             If Not globalReceiver Is Nothing Then
                 WalkMemberSet globalReceiver, Mid$(plainName, dotAt2 + 1), v
-                LogEffect "set: " & plainName & " = " & CStr(v)
+                LogEffect "set: " & plainName & " = " & LogText(v)
                 Exit Sub
             End If
         End If
@@ -1114,7 +1127,7 @@ Private Sub ExecSet(lst As Collection, frame As Object)
         Dim memTok As String
         memTok = SymText(Nth(placeLst, 3))
         WalkMemberSet objVal, memTok, v
-        LogEffect "set: ." & memTok & " on " & TypeName(objVal) & " = " & CStr(v)
+        LogEffect "set: ." & memTok & " on " & TypeName(objVal) & " = " & LogText(v)
     ElseIf isArrayPlace Then
         Dim arrName As String
         arrName = HeadSym(placeLst)
@@ -1122,7 +1135,7 @@ Private Sub ExecSet(lst As Collection, frame As Object)
         idx = CLng(EvalExpr(Nth(placeLst, 2), frame))
         arrCandidate(idx) = v
         VLA_Runtime.VlaDictSet frame, arrName, arrCandidate
-        LogEffect "set: " & arrName & "(" & idx & ") = " & CStr(v)
+        LogEffect "set: " & arrName & "(" & idx & ") = " & LogText(v)
     Else
         ' Honest, documented simplification: a bare computed place
         ' that is NOT a '.' form - (set! (range "a1") x) - is one of
@@ -1140,7 +1153,7 @@ Private Sub ExecSet(lst As Collection, frame As Object)
             VLA_Messages.RaiseMsg "interp-set-place-not-object"
         End If
         DynamicSet placeObj, "Value", v
-        LogEffect "set: " & TypeName(placeObj) & ".Value = " & CStr(v)
+        LogEffect "set: " & TypeName(placeObj) & ".Value = " & LogText(v)
     End If
 End Sub
 
@@ -1461,6 +1474,28 @@ Private Sub LogEffect(ByVal text As String)
     If mEffectLog Is Nothing Then Set mEffectLog = New Collection
     mEffectLog.Add text
 End Sub
+
+' SEC.26: a value as a log line shows it. CStr's own text wherever CStr
+' has one, so that no line of the effect log changes: a text, a number, a
+' date, one cell's value. A list and a range of several cells have none,
+' and CStr raised Type mismatch on them after the write they were logging
+' had already been made (the terrarium audit's C38); they are shown by
+' what they are.
+Private Function LogText(ByVal v As Variant) As String
+    Dim shown As String
+    On Error Resume Next
+    shown = CStr(v)
+    If Err.Number <> 0 Then
+        Err.Clear
+        If IsArray(v) Then
+            shown = "(a list)"
+        Else
+            shown = "(" & TypeName(v) & ")"
+        End If
+    End If
+    On Error GoTo 0
+    LogText = shown
+End Function
 
 ' The interpreter's own VlaWriteGoldens: a plain-text, ordered record
 ' of everything the most recent VlaInterpret call did, formatted so a
@@ -3497,66 +3532,25 @@ End Sub
 '
 ' The neutralization itself (a leading apostrophe, forcing Excel's own
 ' "treat as text" interpretation) is the standard, widely-documented
-' fix for this exact class - but genuinely NEEDS A LIVE CONFIRMATION
-' this session cannot give itself: whether a leading apostrophe set
-' programmatically via .Value strips cleanly (matching manual cell
-' entry) or survives as a literal, visible character depends on
-' Excel/VBA behavior this session has no way to execute and observe.
-' Flagged for the owner's own live check, not assumed either way.
-' Public, not Private - the one deliberate exception to this Sub's own
-' otherwise-internal helpers, made specifically so VLA_Tests.bas can
-' pin the guard's own decision logic directly and purely: DynamicSet's
-' own "value" case only ever fires against a real Range-like object
-' (this module's own header note above, confirmed, not assumed), which
-' a pure test has no way to construct - PrologRun's own PrologRun-made-
-' Public-for-testability precedent (VLA_Prolog.bas), applied here to
-' let the injection-guard decision itself be tested with zero host
-' dependency, rather than skipped or faked through a stub object.
-Public Function NeutralizeFormulaInjection(ByVal v As Variant) As Variant
-    ' IsObject-branched before ANY assignment, never a bare `= v` first
-    ' - this codebase's own already-documented trap: this function's
-    ' own only caller today never passes an object (already excluded at
-    ' the call site), but the function's own signature (ByVal v As
-    ' Variant) invites a future caller that might, and a bare
-    ' assignment from an object Variant invokes its own default member
-    ' instead of copying the reference. Caught before this ever ran
-    ' live, not live-caught this time - the exact class this project's
-    ' own PROLOG line has hit more than once, checked for deliberately
-    ' here rather than trusted away.
-    If IsObject(v) Then
-        Set NeutralizeFormulaInjection = v
-        Exit Function
-    End If
-    NeutralizeFormulaInjection = v
-    If VarType(v) <> vbString Then Exit Function
-    Dim s As String
-    s = CStr(v)
-    If Len(s) = 0 Then Exit Function
-    Select Case Left$(s, 1)
-    Case "=", "+", "-", "@"
-        NeutralizeFormulaInjection = "'" & s
-    End Select
-End Function
-
+' fix for this exact class; the owner confirmed live that the apostrophe
+' set through .Value is Excel's mark and not a character of the text.
+'
+' SEC.26: the rule covered one shape of value, a single text. A value
+' that was a cell went to `Set obj.Value = v`, which Excel refuses, so
+' "Put cell A1 into cell B1." stopped the run in VBA's own words; and a
+' list went to .Value with none of its texts read, so one beginning with
+' = became a formula. The sink is the runtime's now, VlaPutValue, as the
+' formula sink is VlaSetFormula: a cell or a range handed as the value is
+' read for its values, and every text of a value or of a list is held to
+' the rule (VlaValueAsWritten, the rule itself, which the suite pins
+' where it pinned this module's NeutralizeFormulaInjection, now gone).
 Private Sub DynamicSet(ByVal obj As Object, ByVal member As String, ByVal v As Variant)
     Dim foldedMember As String
     foldedMember = VLA_Identity.Fold(member)
     Select Case foldedMember
         Case "value"
-            If IsObject(v) Then
-                Set obj.Value = v
-            Else
-                Dim guardedVal As Variant
-                guardedVal = NeutralizeFormulaInjection(v)
-                obj.Value = guardedVal
-                ' CStr-compared, not Variant "=" - a bare Variant "="
-                ' comparison between two Strings is fine here (never an
-                ' object on this branch, IsObject(v) already excluded
-                ' that above), but CStr keeps the comparison's own type
-                ' unambiguous rather than leaning on Variant coercion.
-                If CStr(guardedVal) <> CStr(v) Then
-                    LogEffect "sec.4: neutralized a leading formula-trigger character before writing .Value (was: " & Left$(CStr(v), 40) & ")"
-                End If
+            If VLA_Runtime.VlaPutValue(obj, v) > 0 Then
+                LogEffect "sec.4: neutralized a leading formula-trigger character before writing .Value (was: " & Left$(LogText(v), 40) & ")"
             End If
             Exit Sub
         Case "size": obj.Size = v: Exit Sub
@@ -4181,32 +4175,28 @@ Private Function DynamicNamedCall(ByVal obj As Object, ByVal member As String, k
             Set rPaste = obj
             rPaste.PasteSpecial Paste:=KwArgOptional(kwArgs, "paste", -4104), _
                                  Transpose:=KwArgOptional(kwArgs, "transpose", False)
-        ' G-TEXT: LookAt/MatchCase are optional, the sort/autofilter
-        ' widening's own shape. Excel saves both each time Find or
-        ' Replace runs and reuses them when a later call leaves them out -
-        ' the Find and Replace dialog's last settings, or VlaFindRow's own
-        ' whole-cell Find - so replace-in now always passes both. A raw
-        ' form that leaves one out still leaves it out here: the same call
-        ' the compiled backend makes from the same form.
+        ' SEC.22: the member is the runtime's own replace now, the engine
+        ' of "Replace ... in ..." and "... in the formulas of ...", where
+        ' it called Excel's Replace on the range. Excel's rewrote a formula
+        ' cell with no scan (around SEC.15) and entered every changed value
+        ' again as if typed, so that one beginning with = became a formula
+        ' (around SEC.4); a raw form reached it with no consent asked. Here
+        ' every formula the replacement would make is scanned before any
+        ' cell is written, and a changed value is written by SEC.4's rule.
+        ' LookAt and MatchCase are honoured: 1, xlWhole, changes a cell
+        ' whose whole entry is the text looked for, and anything else is a
+        ' part; left out, they are a part and any case, where Excel reused
+        ' whatever the last Find had left set. * ? and ~ are the characters
+        ' they are, as SEC.19 made them in the sentence.
         Case "replace"
             Dim rReplace As Range
             Set rReplace = obj
-            Dim replLookAt As Boolean
-            Dim replMatchCase As Boolean
-            replLookAt = KwArgHas(kwArgs, "lookat")
-            replMatchCase = KwArgHas(kwArgs, "matchcase")
-            If replLookAt And replMatchCase Then
-                rReplace.Replace What:=KwArg(kwArgs, "what"), Replacement:=KwArg(kwArgs, "replacement"), _
-                                 LookAt:=KwArg(kwArgs, "lookat"), MatchCase:=KwArg(kwArgs, "matchcase")
-            ElseIf replLookAt Then
-                rReplace.Replace What:=KwArg(kwArgs, "what"), Replacement:=KwArg(kwArgs, "replacement"), _
-                                 LookAt:=KwArg(kwArgs, "lookat")
-            ElseIf replMatchCase Then
-                rReplace.Replace What:=KwArg(kwArgs, "what"), Replacement:=KwArg(kwArgs, "replacement"), _
-                                 MatchCase:=KwArg(kwArgs, "matchcase")
-            Else
-                rReplace.Replace What:=KwArg(kwArgs, "what"), Replacement:=KwArg(kwArgs, "replacement")
-            End If
+            Dim replWhole As Boolean
+            Dim replCase As Boolean
+            If KwArgHas(kwArgs, "lookat") Then replWhole = (CLng(KwArg(kwArgs, "lookat")) = 1)
+            If KwArgHas(kwArgs, "matchcase") Then replCase = CBool(KwArg(kwArgs, "matchcase"))
+            VLA_Runtime.VlaReplaceInRange rReplace, KwArg(kwArgs, "what"), KwArg(kwArgs, "replacement"), _
+                                          "all", replWhole, replCase
         Case "removeduplicates"
             Dim rDedupe As Range
             Set rDedupe = obj
