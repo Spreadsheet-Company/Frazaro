@@ -97,7 +97,7 @@ output:
 | IO | IO.6 | IO.7 |
 | KERNEL | KERNEL.76 | KERNEL.77 |
 | L | L17 (bare) | L18 |
-| LE | LE.10 | LE.11 |
+| LE | LE.12 | LE.13 |
 | LX | LX.12 | LX.13 |
 | PF | PF.6 | PF.7 |
 | PI | PI.7 | PI.8 |
@@ -127,6 +127,17 @@ the same day; the scoping minted nothing. Its second slice, the prelude's
 definitions kept, was owner-tested and committed 2026-11-24; its third, the
 vocabulary's, was built, measured and withdrawn uncommitted the same day,
 and the item closed on its second slice.
+
+`LE.12` and `G-WORDORDER` were minted 2026-12-15 at the owner's word ("Mint
+roadmap items for the refusal reader and either-order"), from the sitting of
+that day on Constraint Grammar. `LE.12` is the refusal tutor, a refused
+sentence read a second time and answered with the sentence that works, under
+PRODUCT · LEARNABILITY. `G-WORDORDER` is either order, a sentence that ends
+in its place said with its place first, under LANGUAGE · GRAMMAR, a
+word-suffixed member of the `G-` family as rule 3 asks. What the sitting
+found beside them is under each record's *Found* and took no number. The `LE`
+row above had stood at `LE.10` since before `LE.11` was minted (2026-10-01);
+`LE.13` is next free.
 
 **`SEC` is a wholly new family, minted the same day as this second refresh's
 own `SIG` mint, both declared in the prefix inventory at the moment of

@@ -13951,6 +13951,173 @@ G-TAIL always said this about itself; it is true of the whole tranche.
   G-PIVOT verb got. Then the standard `docs/TESTING.md` Pass 1/3/4 run.
   `~days`, not `~weeks` (the old estimate assumed a Tier-2 helper had
   to be designed from scratch, which is no longer true).
+- ⬜ **G-WORDORDER — either order: a sentence that ends in its place may begin
+  with it, each such rule written once, as its act, its place and its meaning,
+  by a macro of the phrasebook that registers both orders.** *Minted
+  2026-12-15 at the owner's word ("Mint roadmap items for the refusal reader
+  and either-order"), from the sitting of that day on Constraint Grammar. He
+  had asked whether "alternate spellings and/or word orders could be vla
+  forms/trees", teaching a subset of English being "akin to teaching them a
+  new programming language". The answer given was in two halves: an order the
+  loader can prove is a rule's to grant, which is this item, and every other
+  order is the refusal's to teach, which is `LE.12` (PRODUCT · LEARNABILITY).
+  Nothing is built. The macro below was run in the door from a scratch
+  phrasebook, with a verb of its own (`jot`) where the call below says `put`,
+  since the loader refuses the rule that stands when it is written a second
+  time.*
+  **What stands.** A rule is one order of words. `Put 5 into cell B2.` said as
+  `In cell B2, put 5.` is refused, and told only "No loaded sentence starts
+  with 'in'". The pattern language takes a second order as a second rule, the
+  loader's audit of shapes (`english-rule-shadow`) holds two rules apart
+  whatever their order, the expander joins texts (`&expand`, `VLA.3`), and a
+  phrasebook's macro may write a rule and its proof (`table-property-family`).
+  So a second order asks nothing of the engine:
+
+  ```
+  (defmacro
+      (either-order act place form)
+      "one act said with its place last or with its place first"
+      (begin (english-vla
+                 (&expand act " " place)
+                 form)
+
+             (english-vla
+                 (&expand place " [,] " act)
+                 form)))
+
+  (either-order
+      "put {e:expr}"
+      "into|in cell {r:cell}"
+      (set! (range {r}) {e}))
+  ```
+
+  The call takes the place of the form that stands, and its first rule's
+  pattern is that form's, byte for byte, so its row in `GRAMMAR_SINCE.md`
+  keeps its date. The twin, `into|in cell {r:cell} [,] put {e:expr}`, is a
+  rule of its own with a row of its own: the ledger dates a row by its
+  pattern, which is why `G-TABS` slice 1 wrote two spellings as two rules. A
+  twin stands where its original stands, so the order that tries `put today`
+  before `put {e:expr}` holds for their twins. The macro's name and its parts'
+  are the owner's to settle.
+  **Measured, 2026-12-15.** In the tree's door (built 2026-12-11), under the
+  working tree's English phrasebook, `G-TABS` slice 1 in it: 264 rules. Of the
+  250 written as `english-vla` forms, 54 end in a marked place: a preposition,
+  a place's keyword (`cell`, `range`, `column`, `row`, `sheet`, `table`) and a
+  reference. A scratch phrasebook gave each of the 54 its twin, the place
+  first before an optional comma, and was loaded beside the phrasebook.
+  *Measurement*; the reference's loader was not run.
+  - The 54 twins load: the loader refuses none.
+  - The 54 rules have 81 proven sentences that end in the place. Said place
+    first, 67 translate to the form their proof names. The 14 that do not all
+    begin `To`: the statement grammar reads `To …` as an action's definition
+    before any rule is tried (`To cell C1, copy cell A1.`: "Expected ':' after
+    the action name (or its 'with' clause)"). So 44 twins can be said today
+    and ten cannot.
+  - With the twins loaded, each of the 388 proven sentences translates to the
+    form it had without them.
+  - The twins written in the phrasebook's order keep its order: `In cell B2,
+    put today.` comes to the date, the rule of `today` tried before the rule
+    of any value, as their originals are.
+  - The comma may be said or left out: `In cell B2, put 5.` and `In cell B2
+    put 5.` come to one form.
+  - One translation, the door's whole run: 35 ms with the twins and without,
+    the best of seven each.
+  | Said with | Rules | Their places | The place said first |
+  |---|---|---|---|
+  | `in`, `into` | 16 | a cell 8, a range 6, a column 2 | `In range A1:C9, replace "x" with "y".` |
+  | `from` | 7 | a cell or a range 4, a column 2, a sheet 1 | `From column A, remove extra spaces.` |
+  | `before`, `after` | 5 | a sheet 4, a column 1 | `After sheet Jan, add sheet called Notes.` |
+  | `at` | 2 | a cell 1, a row 1 | `At row 5, insert 3 rows.` |
+  | `of` | 11 | a cell or a range 4, a column 3, a sheet 2, a table 2 | translated, and not English: `Of range A1:D9, clear formatting.` |
+  | `to` | 10 | a cell or a range 6, a sheet 2, a row 1, a table 1 | none: `To` is the statement grammar's |
+  | `on`, `by`, `through` | 3 | a sheet, a column, a cell or a range | `through` in `strike through cell A1` is the verb's word |
+  Each sentence in the last column was run in both orders and came to one
+  form.
+  **The law, and why it holds.** A phrase may move when its own words say what
+  it is, and never when its position says it. English marks a place by a
+  preposition and what a verb acts on by where it stands, so `In the morning,
+  we run.` is English and an object said first is not; `into cell B2` says
+  what it is wherever it stands, and the `A1` of `Copy cell A1 to cell C1.`
+  says it only by coming first. Twenty of the 54 rules hold two slots of one
+  category, and those of their twins that can be said still mean what their
+  proofs say, because only the marked phrase moved. So the law is no free
+  order. And its limit is a reason and no count: the census finds `strike
+  through cell A1` by its shape, and `through` there is the verb's, which is
+  why the author grants the law a rule at a time.
+  **Long term: what mature systems do, and what each choice closes (`SD-4`).**
+  Inform 7 grants a second order line by line and by the author's hand:
+  `Understand "fill [an open container] with [something]" as inserting it into
+  (with nouns reversed).`, one line an order, none inferred. AppleScript lets
+  parameters with labels "be listed in any order" and excepts the direct
+  parameter, which "must directly follow the handler name": this law's own
+  line, between a phrase its label marks and one its position marks. SQL held
+  one order of clauses for decades and met the other late, as an addition:
+  DuckDB reads `FROM` first beside `SELECT` first and keeps both, an order
+  shipped being an order kept, which is `SD-4`. And the controlled languages
+  have a name for the fork, naturalness against predictability (Clark, Murray,
+  Harrison and Thompson, CNL 2009): a formalist language is deterministic and
+  has to be learned, a naturalist one reads more and promises less. Frazaro is
+  formalist by its constitution (`SD-16`, `SD-4`), and the two items of this
+  sitting divide the fork between them: this one adds an order only where the
+  loader can prove it, and `LE.12` puts every other order in the refusal,
+  where it promises nothing. What a grant closes: a twin that begins `In sheet
+  …` or `On sheet …` takes those words from what an SOP most often means by
+  them, the sheet as the scene of a whole step (Found 1), so a sheet said
+  first is left out of the first slice; and a comma made optional can never be
+  required again, where a comma required can be made optional in any release.
+  **The designs weighed.**
+  | | Design | Its cost | Why, or why not |
+  |---|---|---|---|
+  | A | a macro of the phrasebook: one call, both orders, each a rule | no change to the engine; a rule more a twin, and a phrasebook edit's cascade once a slice | recommended: data, proven at load as any rule is, a ledger row of its own, the first order's pattern unmoved |
+  | B | a mark in the pattern language for a phrase that may come first | the pattern's reader, `ExpandedSignatures` and the matcher's walk, in both implementations; a sixth metasyntax (`LE.8`) | one rule and one row of *What can I say?*; but a marked pattern is a new text, so each rule it is granted to is dated again in the ledger |
+  | C | a pass before the rules that moves a place said first to the end | small | declined, on `LX.14`'s own reasoning: a rewrite before the rules cannot tell which reading a sentence wants, and it would take `in` from every rule not yet written |
+  | D | free order: a rule's phrases in any order | shapes by the factorial, and the audit's work with them | declined: `Copy cell A1 to cell C1.` means its order. Only a marked phrase may move |
+  | E | no second order, the tutor teaching the one | nothing here; `LE.12`'s cost | sound, and what `LE.12` does for every order not granted |
+  **The decisions the scoping opens on, the owner's.**
+  1. *The law's first scope.* (a) The places a value goes into or comes out
+     of, a cell, a range or a column said with `in`, `into` or `from`: 22
+     rules, the author granting each (`set {v:var} to count of
+     {k:empty|filled} cells in range {r:range}` ends in a place its act does
+     not act on). Recommended: they are English, they hold no sheet, and they
+     are the sentences a procedure begins with a place. (b) Every twin that
+     can be said today, 44. (c) The rules said with `into|in` alone, 7.
+  2. *The comma.* Optional, as measured, two spellings a twin; required,
+     English's own way after an opening phrase, and the door that can be
+     widened later; or none. Recommended: optional, the item having been asked
+     for as freedom in order and in punctuation alike; its cost is that it is
+     never taken back.
+  3. *A twin as a rule, or a mark in the pattern language.* Designs A and B
+     above. Recommended: A.
+  4. *Where the macro lives.* `english.vla`; or the prelude, where every
+     dialect's phrasebook reaches it and an edit moves every build's stamp.
+     Decided with `DIALECT-REGEN` in view.
+  5. *The proofs.* Each twin's sentence beside its original's, the form
+     written twice as today; or `METAPROOF.11`'s `test-same` built first,
+     `~hours`, the form written once a pair. Recommended: `test-same` first.
+  **One-way doors: one.** An order granted is a spelling shipped, and `SD-4`
+  keeps it. Everything before the first release that carries a twin can be
+  undone: the macro's name, its home, rule or mark. So the first slice grants
+  the fewest orders surely wanted, and the rest wait for `LE.12`'s pairs.
+  **Found, unminted.**
+  1. *A sheet said first is a scene and no place.* `On the Data sheet, sort
+     column A.` says where a whole step happens: a prefix to any sentence, a
+     feature of the statement grammar as `If …, …` is, and `SD-19` asks which
+     of two it names, going to the sheet (`Go to sheet Data.`) or writing
+     there without going (`… of sheet Data`). *Prediction*, from how
+     procedures are written: no transcript exists (`PI.2`).
+  2. *A rule that begins `to` loads and can never be said.* The statement
+     grammar takes `To` first; the ten `to` twins loaded with no word from the
+     loader. Measured for `to` alone; the other words the statement grammar
+     takes first are a *prediction*.
+  3. *Orders this law does not reach.* A value said last (`Put into cell B2
+     5.`) and a look said first (`Make bold cell A1.`) move a phrase its
+     position marks. They are `LE.12`'s to teach.
+  4. *The dialects.* Where a language marks a role on the word, Esperanto's
+     `-n` or Latin's cases, more than a place may move by this law; the
+     demonstration phrasebooks write one order today.
+  `~days` the first slice, a phrasebook edit's cascade the most of it.
+  *Depends on:* nothing; `METAPROOF.11` first is the cheaper way. *Pays into:*
+  `LX.7`; `SD-12`, a release's grammar slice; `DIALECT-REGEN`; `LE.12`.
 - 🔒 **G9** — conjoined predicates. STAYS GATED on pilot evidence. *The
   best-formed gate in this document: it names the observation that opens it.*
 - ⬜ **G-TAIL** — charts, printing, validation, dates, email. Reordered by real
@@ -64275,6 +64442,279 @@ now carries one summary paragraph per engine and points here.*
   proof as its example. The sheet itself is a live test. **Docs:**
   `RELEASES.md` 0.8.0; the apprentice manual's *Not sure how to say
   something?*; the journeyman manual's own-phrasebook steps. `~hours`
+
+- ⬜ **LE.12 — the refusal tutor: a refused sentence read a second time, by
+  what each of its words can be, and answered with the sentence that works,
+  written out in the person's own words.** *Minted 2026-12-15 at the owner's
+  word, from the sitting of that day on Constraint Grammar. His words: "The
+  refusal is the tutor, which is arguably the most-important feature of
+  Frazaro. A tool that teaches itself to the user is categorically superior to
+  a tool that relies on the user to study external documentation. Closing the
+  pedagogical loop (REPL-like learning) should lead to swifter adoption. Mint
+  roadmap items for the refusal reader and either-order and explain how
+  exactly the constraint grammar paradigm could benefit Frazaro's refusal
+  tutor." The two items are this one and `G-WORDORDER` (LANGUAGE · GRAMMAR);
+  the explanation he asked for is this record's third, fourth and fifth parts.
+  Nothing is built.* The item is `SD-37` kept for a sentence: the commandment
+  owes every refusal "what was meant, what was wrong, and the nearest sentence
+  that works", and a refused sentence is answered today with the nearest
+  rules, as patterns. `LE.2`'s record already calls its feature "arguably the
+  single most important feature for user adoption/retention", the owner's
+  framing then as now. The loop he names is closed by two things a refusal
+  lacks today: a sentence to take, and one act that takes it (decision 3). He
+  asked for the item as "the refusal reader" and called it the tutor in the
+  same breath; it is filed as the tutor, "reader" being taken here by the
+  Lisp's reader and the files', and the name is his to change.
+  **What stands, read 2026-12-15.** The matcher tries the loaded rules in
+  order, and each rule that fails says how far it got (`NoteFail`; `note_fail`
+  in the port): the furthest word is kept, with up to three rules tied there.
+  `BuildParseError` writes the refusal, `english-parse-error`, from that one
+  place: "I understood '…' - then I expected X but found Y." where a rule made
+  progress, "Don't understand: '…'" where none did. Then `DidYouMean` (`LE.2`)
+  names up to three rules, the tied ones and then those whose first word is
+  the sentence's, each as its pattern's text; or, where no rule begins with
+  that word, "No loaded sentence starts with '…' - press What can I say? on
+  the Frazaro tab to see all 264 sentences this program understands." Three
+  things follow from the design, each measured below. It reads from the left
+  edge alone, so a sentence wrong at its first word is told nothing, however
+  right the rest. It reports the scan and not the person: a slot takes the one
+  word it stands on (`SD-16`, no lookahead), so where that word was a keyword
+  the blame falls on the word after. And it offers a rule where a sentence is
+  owed: `'put {e:expr} into|in cell {r:cell}'` is the pattern language's own
+  notation, braces, a colon and a bar, of which `LE.8` says "Five metasyntaxes
+  is four too many". One refusal already does what this item asks, for one
+  confusion. `Set A1 to 5.` is told "'a1' is shaped like a cell, so it cannot
+  be a name. To mean cell A1, write the word cell in front of it: 'Put 5 into
+  cell A1.' or 'Set total to cell A1 plus 1.'" (`LX.13`,
+  `english-cell-shaped-name`): a word read by its shape, the thing wrong
+  named, and sentences given. It was written by hand, and its sentences are
+  examples and not the person's own. The item is that lesson read off the
+  rules, for every confusion the rules can tell.
+  **Measured, 2026-12-15: near misses made from the phrasebook's own proofs.**
+  In the tree's door (`frazaro translate-vla`, built 2026-12-11), one sentence
+  a run, under the working tree's English phrasebook alone, `G-TABS` slice 1
+  in it: 264 rules, 250 of them written as `english-vla` forms with 388 proven
+  sentences, every one of which the door translates. Each proven sentence was
+  changed in one way and run again. *Measurement* throughout; the add-in was
+  not run.
+  | The near miss | Sentences | Answered today |
+  |---|---|---|
+  | the first word misspelled, two of its letters changing places (`Ptu 5 into cell B2.`) | 385 | 385 told only that no loaded sentence starts with that word |
+  | the place said first (`In cell B2, put 5.`), of the rules that end in a marked place | 81 | 67 told only that no loaded sentence starts with `in`, `into`, `from` or the like; 14, beginning `To`, read as an action's definition ("Expected ':' after the action name") |
+  | the place's keyword left out (`Put 5 in B2.`) | 81 | 80 answered with the right rule first, as a pattern to fill in; 1 accepted with another meaning |
+  Of the 547, none is answered with a sentence: 452 are told nothing of the
+  sentence meant, 14 are taught another lesson, 80 are handed the right rule
+  to fill in, and one is run as something else. Seven more, run by hand the
+  same day:
+  | Said | Answered today |
+  |---|---|
+  | `Make A1 bold.` | "I understood 'make a1' - then I expected 'look' but found 'bold'. Did you mean: 'make {a:range} look like {b:range}'  \|  'make cell {r:cell} {d:bold\|italic}'  \|  …" |
+  | `Set cell B2 to 5.` | "I understood 'set cell' - then I expected 'to' but found 'b2'. Did you mean: 'set {v:var} to {e:expr}'  \|  …" |
+  | `Put into cell B2 5.` | "I understood 'put into' - then I expected one of 'into'/'in' but found 'cell'. …" |
+  | `Put the value 5 into cell B2.` | "I understood 'put value' - then I expected one of 'into'/'in' but found '5'. …" |
+  | `Put 5 into cell B2` | "I understood 'put 5 into cell b2' - then I expected '.' to end the sentence but found the end of the sentence. Did you mean: 'put {e:expr} into\|in cell {r:cell}'  \|  …" |
+  | `Wipe cell B2.` | "Don't understand: 'wipe cell b2.' No loaded sentence starts with 'wipe' …" |
+  | `Turn of automatic calculation.` | "I understood 'turn' - then I expected 'off' but found 'of'. Did you mean: 'turn off automatic calculation'  \|  'turn on automatic calculation'  \|  'turn off screen updating'" |
+  The last is the tutor at its best today: those rules hold no slot, and a
+  pattern with no slot is a sentence.
+  **Constraint Grammar, and the one thing taken from it.** Constraint Grammar
+  (Karlsson 1990; Karlsson, Voutilainen, Heikkilä and Anttila 1995) parses by
+  taking away. A sentence comes to it with every word carrying every reading
+  its dictionary gives; rules written by hand and applied in order remove a
+  reading, or select one, by what stands around the word; no rule may remove a
+  word's last reading, so every sentence is answered, however broken; and what
+  is left when the rules have run is the analysis. It was made for
+  unrestricted text, where a grammar that builds a sentence up from its rules
+  fails on most of what people write. That is the opposite of Frazaro's
+  matcher, and on purpose: this grammar refuses what it cannot prove, and that
+  one never refuses. So nothing of it may decide what runs. What is taken is
+  its order of work, for the one moment it suits: after a refusal, when a
+  sentence is known to be wrong and the question is what the person meant. The
+  paradigm has been a tutor before. VISL, whose CG-3 is the implementation in
+  use today, stands for Visual Interactive Syntax Learning, a project begun in
+  1996 to teach grammar. Lingsoft's Swedish grammar checker, Grammatifix,
+  built on Constraint Grammar, was the checker of the Swedish Microsoft Office
+  2000 (Arppe 2000; Birn 2000); DanProof for Danish (Bick) and GramDivvun for
+  North Sámi (Wiechetek and others 2019) check grammar by it. And CG-3's rule
+  types past removing and selecting are a corrector's: `MOVE`, `ADDCOHORT`,
+  `REMCOHORT` and `SUBSTITUTE`, a word moved, added, taken out or replaced.
+  **How the paradigm serves the tutor, piece by piece.**
+  | Constraint Grammar | In the tutor | What the person gains |
+  |---|---|---|
+  | a cohort: a word with all its readings | each word of the refused sentence with all it can be under the loaded rules: a fixed word of some rule, a filler of a slot by its shape (`B2` a cell, `A1:C9` a range, `red` a color), a value the engine's own value grammar reads, a name. The dictionary is the phrasebook read by word, where the matcher reads it by rule: nothing is authored | the refusal can say what it took each word for, the first third of `SD-37`'s lesson |
+  | a reading removed or selected by its context | `cell` before a word shaped like a cell is the keyword and no name; a word no rule holds has no fixed reading; and words a rule writes side by side stay one phrase where the sentence says them side by side, so in `Into cell B2, put cell A1.` the place is B2 and the value is `cell A1`. Each constraint is read off the rules, from what a pattern writes side by side, a fixed word and the slot after it | the word blamed is the word that is wrong: `Set cell B2 to 5.` is no longer a name called `cell` |
+  | elimination: every reading stands until removed | every loaded rule is a candidate until the words cannot fill it: a word of the sentence that is neither one of its fixed words nor a filler of one of its slots, or a slot left with nothing of its shape. Order is not asked at first | a sentence wrong at its first word is read by the rest: `In cell B2, put 5.` leaves one rule, and `Ptu 5 into cell B2.` two, `put`'s and `stamp`'s, of which spelling keeps one (decision 4) |
+  | the last reading is never removed | the tutor says the most it knows and stops there: one sentence; or up to three; or what each word was read as; or the refusal as it stands | never nothing while something is known, and never one answer where two are known |
+  | sections: the surest rules first | three tiers, a later one run only on what the earlier left open: the same words in another order; then one fixed word missing or one word too many; then one word misspelled | an offer made by shape and order reads as sure, one made by spelling as likely |
+  | disambiguation before mapping: a word's readings are settled before its part in the sentence is | a word's reading is settled by the words beside it before any rule is weighed, and no later tier may go back on it: a word read as a place, a value or a text is never taken out and never read as another | `Set cell B2 to 5.` is never answered with `Set cell to 5.`, a sentence the grammar accepts and the person did not mean |
+  | CG-3's corrections | the difference between the sentence said and the sentence offered, named as one of four repairs: a phrase moved, a fixed word added, a word taken out, a word read as another | the lesson names the rule that was broken ("in this sentence the place comes last"), so the next sentence is right without the tutor: the second third of `SD-37` |
+  | a grammar grown against a corpus, a rule at a time | the near-miss corpus above, made from the proofs; and every refusal with its offer taken, a pair of what a person said and what it meant | the pairs are the sentences `SD-7` asks for, written by use: they say which orders to grant (`G-WORDORDER`) and which words a phrasebook lacks (`AXM.6`) |
+  **The second reading, on one sentence.** `In cell B2, put 5.` is refused: no
+  rule begins with `in`. (1) Readings: `in`, a fixed word of many rules;
+  `cell`, a fixed word, or a name; `B2`, a cell by its shape, or a name;
+  `put`, a fixed word, the first of twelve rules; `5`, a value; the comma,
+  which no reading needs. (2) Removed: `cell` stands before a word shaped like
+  a cell, so it is the keyword, and `B2` is its cell. (3) Every rule is a
+  candidate. `put today into|in cell {r:cell}` wants `today` and has no place
+  for `5`; `put {e:expr} into|in range {r:range}` wants `range`; `stamp
+  {e:expr} into|in cell {r:cell}` has no use for `put`; and so down the store.
+  `put {e:expr} into|in cell {r:cell}` uses every word and fills every slot,
+  in one way. (4) Its sentence is written in the rule's order with the
+  person's own words, `in` kept where the rule would also take `into`: `Put 5
+  in cell B2.` (5) The grammar is asked, as of any sentence typed: it accepts,
+  by that rule, and says the form. (6) One form and one repair, a phrase
+  moved: "In this sentence the place comes last. Did you mean: Put 5 in cell
+  B2." Sentences that come to one form are one answer, the earlier rule's:
+  `Put 5 in B2.` fills the cell's rule and the range's with one word added,
+  `Put 5 in cell B2.` and `Put 5 in range B2.` both come to `(set! (range
+  "b2") 5)` (*measurement*), and the first is shown. Sentences that come to
+  two forms are both shown, and neither alone. A sentence the grammar does not
+  accept is not offered.
+  **What it must never do.** (1) *Accept.* The second reading runs only once
+  `english-parse-error` is certain, and all it makes is words in that refusal.
+  The sentence it offers runs when the person takes it and not before, and
+  then through the grammar like any sentence typed. So `SD-4` is not touched:
+  no spelling is granted, and a rule added later may change what is offered
+  for a refused sentence, never what an accepted one means. (2) *Become a
+  second grammar.* `SD-16` forbids a matcher that finds a sentence's meaning
+  by search. The second reading finds no meaning: it names loaded rules for a
+  sentence already refused, as `DidYouMean` has since `LE.2`, and the first
+  grammar proves its offer. It is finite, a rule being a flat pattern and a
+  sentence a few words. Whether that stands inside `SD-16` is the owner's to
+  say (decision 1). (3) *Differ.* The same sentence under the same phrasebook
+  gets the same words in both implementations, held by the refusal golden; a
+  tie falls in registration order; no weight, no statistic, no model, nothing
+  fetched (`SD-13`). (4) *Offer one sentence where two meanings are left.*
+  `Turn of automatic calculation.` is a letter from `off` and a letter from
+  `on`; the two sentences come to two forms, and a single offer there turns a
+  meaning over. (5) *Lose or change what the person wrote.* An offer moves the
+  person's places, values and texts and takes none of them out; only a bare
+  word is added, taken out or respelled, and the lesson names it. `Set cell B2
+  to 5.` less its `B2` is `Set cell to 5.`, which the grammar accepts, a name
+  called `cell` given 5 (*measurement*): a sentence that works and is not the
+  one meant. The first step forbids it, `cell` having been read as B2's
+  keyword before any rule is weighed. (6) *Choose a place's keyword where the
+  word's shape does not decide.* `Clear everything from "Old Data".` is
+  accepted today as a range of that name, where `Clear everything from sheet
+  "Old Data".` clears a sheet: the one near miss of the 81 accepted with
+  another meaning, which no second reading sees, being accepted. A name in
+  quotes has no shape, so where the tutor would add its keyword it has two
+  forms and shows both sentences. (7) *Run without a bound.* A budget of work
+  is set at the scoping, and past it the refusal stands as it does today.
+  **The designs weighed.**
+  | | Design | Its cost | Why, or why not |
+  |---|---|---|---|
+  | A | the second reading, its constraints read off the rule store | a pure module in the reference and its port, some six messages, the refusal golden's lines; `~weeks` | recommended: no new surface for an author, every edition tutored by its own phrasebook, nothing to keep in step with the rules |
+  | B | wrong forms declared in the phrasebook, each with the sentence meant: a tutoring system's mal-rules (Schneider and McCoy 1998) | a rule and a proof a wrong form, an edition at a time; no change to the engine | beside A, for the few confusions no reading finds (`Set cell B2 to 5.` is another verb's frame, and not `put`'s words in another order); alone it teaches only what its author foresaw, and the paper reports what such rules cost a parser |
+  | C | a Constraint Grammar engine, its rules written by hand | a rule language and its interpreter twice over, `~quarter` (*prediction*), then rules by the hundred an edition | declined: a second formalism in the house, and a phrasebook's author is no linguist of it. A controlled language's dictionary is its rules, so its constraints can be read off |
+  | D | the nearest pattern by edit distance, with no readings | small, some 150 lines a side (*prediction*) | A's third tier and no more: a phrase moved is as far by letters as another sentence, a value of four words lines up with nothing, and at one letter `of` is `off` and `on` alike |
+  | E | a predictive editor, the literature's other answer (`LE.3`; Kuhn 2013 names three: error messages, conceptual authoring, predictive editors) | `LE.3`'s `~weeks`, and a surface a worksheet's cell does not give | beside A and never in its place: it guides a sentence while it is typed, and an SOP arrives pasted (PATIENT · SOP IMPORT), where the refusal is the only tutor it meets |
+  | F | a model that rewrites the sentence | a call to a network | refused by `SD-13` and by the wall above; `LE.7`'s loop, a model drafting and Check refusing, is served by A all the same, since its retry reads the offer |
+  **The lesson, drafted.** `SD-37`'s three parts in its own order: what was
+  meant, what was wrong, the sentence that works. The words below show the
+  parts and no more; they are `LX.8`'s and the owner's to write.
+  | Said | The lesson |
+  |---|---|
+  | `In cell B2, put 5.` | "I read 'cell B2' as a cell and '5' as a value. In this sentence the place comes last. Did you mean: Put 5 in cell B2." |
+  | `Ptu 5 into cell B2.` | "No loaded sentence starts with 'ptu', and every other word fits one sentence. Did you mean: Put 5 into cell B2." |
+  | `Make A1 bold.` | the cell's rule and the range's are left, and their sentences come to one form (*measurement*), so the first is shown: "A1 looks like a cell, and a cell is said with the word 'cell'. Did you mean: Make cell A1 bold." |
+  | `Put the value 5 into cell B2.` | the bare word may be taken out and the number may not: "The word 'value' is no part of this sentence. Did you mean: Put 5 into cell B2." |
+  | `Put 5 into cell B2` | "A sentence ends with a period. Did you mean: Put 5 into cell B2." |
+  | `Turn of automatic calculation.` | two forms are left, so both sentences are shown and neither alone: "Did you mean: Turn off automatic calculation.  \|  Turn on automatic calculation." |
+  | `Set cell B2 to 5.` | no rule holds these words in any order, so no sentence is offered; the refusal says that `Set … to …` gives a name a value and that B2 was read as a cell. The sentence meant is design B's to declare, or a rule's to add |
+  **Oracle.** The near-miss corpus, made from every phrasebook's own proofs by
+  the three changes above and by those the scoping adds (the period left out,
+  a word too many), in both implementations: every near miss the grammar
+  refuses is answered with its proven sentence, alone where one form is left,
+  and the count is a floor; the baselines are today's, none of 385, none of
+  81, none of 80. No offer the grammar does not accept, by the rule that
+  offered it. No single offer where two forms are left. Every place, value and
+  text of the refused sentence in every sentence offered. A proof of the
+  phrasebook's own, a refused sentence and the sentence it must be answered
+  with, beside `test-success` and `test-fail`, so that an author holds a
+  lesson as a rule is held. The refusal golden, whose `english-parse-error`
+  lines move, three "Don't understand" and one "I understood" today, and whose
+  programs grow by one a repair. Every `test-fail` proof still refused, 25
+  today, most of them pinning words the scan's sentence says (`then I expected
+  'to'`), which decision 2 keeps or moves.
+  **The decisions the scoping opens on, the owner's.**
+  1. *`SD-16`.* Its letter: "no DCG, no backtracking parser, and no
+     Prolog-shaped matcher ever parses a sentence". (a) A precision amendment,
+     by the test the two before it set themselves, that it "forbids nothing
+     new and permits nothing undecidable"; drafted here for him to write,
+     change or strike, and written nowhere else: *a reading made of a sentence
+     the grammar has refused is no parse: it accepts nothing, it names loaded
+     rules and never a meaning, and every sentence it offers is one the
+     grammar itself accepts.* (b) No amendment: the reading held to be
+     `DidYouMean` grown, which `LE.2` built outside the matcher with none. (c)
+     A re-litigation, if he reads it as a second matcher. Recommended: (a), a
+     wall being kept by saying where it stands.
+  2. *What a refusal says first.* (a) The scan's sentence as now and the
+     lesson after it: no pin moves, the refusal is long, and it may open on a
+     wrong diagnosis (`Make A1 bold.`: "I expected 'look'"). (b) The lesson
+     alone wherever a sentence is offered. (c) The scan's sentence where the
+     second reading names no repair, the repair's sentence in its place where
+     it does, and the offer last, as `SD-37` orders the three: recommended.
+     Its cost is counted first: the `test-fail` proofs, the golden's lines and
+     the reference's pins whose sentences gain an offer.
+  3. *How an offer is taken.* (a) Read, and typed again. (b) One act puts the
+     offered sentence in the refused row and checks it again: a button on the
+     Frazaro tab with its key; a key in the CLI window, where the offer is put
+     in the box as Ctrl+Up puts a command there; a button on the page; and the
+     door prints the offer and takes none, a batch never choosing for a
+     person. Recommended: (b), the loop's last step. Its cost in Excel, by
+     Excel's rule that a cell a macro writes is not given back by its own Undo
+     (not run here): the sentence replaced must stay where it can be put back,
+     and the log keeps every refused sentence already (`AXM.6`). The act's
+     name on the ribbon is his.
+  4. *How far a reading reaches.* One repair an offer, as filed; whether two
+     may be joined (`In B2, put 5.`, a phrase moved and a keyword added) is
+     weighed at the scoping against the corpus's count. And spelling, whether
+     a word no rule holds is read as the fixed word a rule left is missing:
+     (a) wherever it is the one word unused and the rule lacks one fixed word,
+     however far apart the two are spelled; (b) the same, and within two
+     changes of a letter, two letters changing places counted as one.
+     Recommended: (b). `Wipe cell B2.` is a word the phrasebook lacks and not
+     `Clear` misspelled, and under (a) `Ptu 5 into cell B2.` is offered
+     `Stamp` beside `Put`.
+  5. *The module.* The sentence engine's own, where the rule store is in reach
+     (`VLA_SentenceEngine.bas`, 11.2 thousand lines), or a module of its own
+     that reads the store through accessors, with a new module's cascade (the
+     two `mods` lists, `check_module_heads`, `check_devrig_mods_parity`,
+     `check_spdx`); in the port a file of `core/src/english/` either way.
+  **One-way doors: none.** No sentence's meaning moves and no spelling is
+  granted, so the lesson's words, the tiers and the reading itself can be
+  changed or removed in any release. The orders people keep typing are
+  `G-WORDORDER`'s to grant, and that item holds the one-way door.
+  **Found, unminted.** Each measured 2026-12-15 unless marked.
+  - *A sentence without its period is answered with patterns to fill in* (`Put
+    5 into cell B2`, above), where the one thing wrong is the period. The
+    second reading's first tier covers it; alone it is `~hours` in
+    `BuildParseError`.
+  - *A sentence that begins `To` is read as an action's definition before any
+    rule is tried.* `To cell C1, copy cell A1.` is told "Expected ':' after
+    the action name (or its 'with' clause)", and a range said first is told
+    that 'range' "cannot be one of your names". Fourteen of the 81.
+  - *`Set cell B2 to 5.` has no rule.* `Set` gives a name a value and `Put`
+    writes a cell. Whether `Set` takes a second frame is the owner's call, the
+    phrasebook holding one verb to one mechanism (its note on `Remember` and
+    `Store`); if it does not, the lesson is one design B writes.
+  - *A place's keyword may be a person's name, `range` alone excepted.* `Set
+    cell to 5.`, `Set column to 5.` and `Set sheet to 5.` are accepted, each a
+    name given 5; `Set range to 5.` is refused, `range` being Excel's. That a
+    name may be spelled `cell` is why `Set cell B2 to 5.` blames `B2`.
+  - *The keyword alone tells a sheet from a range where a name is in quotes*
+    (`Clear everything from "Old Data".`, above).
+  - *The refusal names the ribbon's button in every door.* The command line
+    prints "press What can I say? on the Frazaro tab", where there is no tab.
+  - *From the same sitting, before this item:* a letter outside ASCII is
+    refused by name outside quotes (`Pon la fórmula "=B2*2" en la celda B3.`:
+    "I don't understand the character 'ó'"), so a dialect is written without
+    its accents, as `espanol.vla`'s header says, and no line of the roadmap
+    names it. An edition's tutor begins there.
+  `~weeks`, both implementations. *Depends on:* nothing. *Pays into:* `SD-37`;
+  `LX.8`; `LE.7`; `AXM.6`; `G-WORDORDER`; the EDITION line, each edition
+  tutored by its own phrasebook.
 
 ---
 
