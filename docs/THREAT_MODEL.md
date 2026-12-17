@@ -157,22 +157,28 @@ called directly as native VBA, never through reflection:
   The list is deliberately wide (the owner's standing rule for the SEC
   tranche); a program that needs one of these functions will have `SEC.7`'s
   capability as its door.
-- `VlaOpenAsByHand` (`SEC.20`) is the interpreter's one open of a
-  workbook, which `DynamicCall`'s `open` member calls after `SEC.8`'s gate.
-  A workbook opened by code opens at Excel's `AutomationSecurity`, which
-  starts at its lowest setting, so its `Workbook_Open` ran with no prompt
-  on the strength of the sentence `Open workbook …`. The helper raises the
-  setting to by-UI for the open, so that the Trust Center answers for the
-  file as it would for a person opening it by hand (a trusted workbook's
-  macros run; an untrusted one is asked about or opened with them off; one
-  marked as from the internet stays blocked), never loosens a session that
-  already stands stricter, and gives the setting back, on the failure path
-  too. `tools/check_word_automation_security.ps1` holds that the guard
-  stands before the open and that the module has no other. `SEC.8` asks
-  where the program came from, never what it opens, so it was no answer to
-  this. Still at the lowest setting, and open: the standalone export's
-  open of its own copy (`SEC.23`) and a compiled program's open
-  (`SEC.24`), both behind VBA-project trust.
+- `VlaOpenWorkbook` (`SEC.20`, `SEC.24`) is a program's one open of a
+  workbook, on both backends. It is in the runtime, so a compiled program
+  and a standalone export carry it: the sentence `Open workbook …` is a
+  call of it by name, which the interpreter answers natively
+  (`TryRuntimeHelper`), and `DynamicCall`'s `open` member, a raw
+  `(. workbooks open p)`, hands it the receiver; `SEC.8`'s gate stands
+  before both in the interpreter, which opens nothing itself. A workbook
+  opened by code opens at Excel's `AutomationSecurity`, which starts at
+  its lowest setting, so its `Workbook_Open` ran with no prompt on the
+  strength of the sentence. The helper raises the setting to by-UI for
+  the open, so that the Trust Center answers for the file as it would for
+  a person opening it by hand (a trusted workbook's macros run; an
+  untrusted one is asked about or opened with them off; one marked as
+  from the internet stays blocked), never loosens a session that already
+  stands stricter, and gives the setting back, on the failure path too.
+  `tools/check_word_automation_security.ps1` holds that the guard stands
+  before the open and that neither module has another. `SEC.8` asks where
+  the program came from, never what it opens, so it was no answer to
+  this. Still at the lowest setting, and open, both behind VBA-project
+  trust: the standalone export's open of its own copy (`SEC.23`), and a
+  raw `(. workbooks open p)` in a compiled program, which is Excel's own
+  call in the program's module (`SEC.30`).
 
 This tier is safe *by construction*: every reachable member is a line of
 VBA someone wrote and can audit. It is also, honestly, the smallest tier.

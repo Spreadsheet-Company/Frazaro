@@ -9,7 +9,22 @@ Option Explicit
 ' SIG.0: this notice sits INSIDE the injectable region on purpose, so
 ' it travels with the code it licenses; tools/check_spdx.ps1 fails if
 ' it ever drifts below the boundary.
-Public Const VLA_RUNTIME_VERSION As String = "SEC.26"
+Public Const VLA_RUNTIME_VERSION As String = "G-TABS"
+' G-TABS slice 1: VlaSheetCount, what "Set n to the number of sheets."
+' reads: every worksheet but Frazaro's own and any very hidden, the two
+' kinds a sheet sentence refuses to act on. sheet-count was Excel's own
+' count, which during a Run counts the Run's roster and its Undo copies
+' too, so a workbook showing three tabs answered five or more and the
+' answer moved from one run to the next (the owner's call, 2026-12-11).
+' SEC.24: VlaOpenWorkbook, the one open of a workbook on both backends.
+' The phrasebook's open-workbook calls it where it was (. workbooks open
+' p), which Compile wrote as Excel's own Workbooks.Open in the program's
+' module, at Excel's lowest automation setting: the opened file's
+' Workbook_Open ran with no prompt. It is the interpreter's
+' VlaOpenAsByHand (SEC.20) moved here whole under the macro's name, so a
+' compiled program and a standalone export open a file as the interpreter
+' does, the Trust Center deciding about its macros; the interpreter's
+' "open" member hands it the receiver the program named.
 ' SEC.26: VlaPutValue, the value sink, beside VlaSetFormula, the formula
 ' sink. A cell or a range handed as the value is read for its values, and
 ' every text of a value or of a list that begins with = + - or @ is
@@ -1109,6 +1124,65 @@ noOutlook:
     RaiseRuntimeMsg "rt-mail-outlook-unavailable"
 End Sub
 
+' SEC.24 (SEC.20's guard, moved here from the interpreter): the one open
+' of a workbook on both backends, opened as it would be by hand. A
+' workbook opened by code opens at Excel's AutomationSecurity, which
+' starts each session at msoAutomationSecurityLow: its Workbook_Open and
+' Auto_Open run with no prompt, whatever the Trust Center would have said
+' to a person opening the same file. So "Open workbook ..." ran the opened
+' file's code on the strength of a sentence. 2 is
+' msoAutomationSecurityByUI, the literal (no Office reference is checked,
+' as SEC.13 writes Word's 3): the file gets the Trust Center's own answer,
+' the one a person opening it by hand would get. A workbook the person
+' already trusts - in a trusted location, from a trusted publisher, or
+' enabled by them before - opens with its macros running, as their own
+' macro workbooks should; one Excel does not trust is asked about or
+' opened with its macros off, as their settings say; one marked as from
+' the internet stays blocked. The owner's ruling (2026-11-24) over
+' force-disable (3), which was built first: that refused a person their
+' own macros in their own workbooks.
+'
+' The setting is only ever raised: from Low to by-UI, and left alone where
+' it already stands at by-UI or at force-disable, so that a stricter
+' session is never loosened for an open. It is read and made BEFORE the
+' open and outside any handler, so that if either fails the error goes to
+' the program and nothing is opened at Low. The open's own failure (no
+' such file, a password) is caught in line, the setting given back, and
+' the same error raised again in Excel's words; on success the setting is
+' given back the same way.
+'
+' books is the receiver a raw (. workbooks open p) names under Interpret,
+' which the interpreter's "open" member hands over; the sentence's macro
+' passes none and opens on this Excel's own Workbooks. Above the inject
+' boundary, so a compiled program and a standalone export carry it, and
+' it asks nothing of the add-in: SEC.8's question, where the program came
+' from, is the interpreter's to ask before it calls. The host suite holds
+' the giving back (TestOpenAsByHandHost); what a macro in the file does is
+' the live test's to show, and tools/check_word_automation_security.ps1
+' holds that the guard stands before this module's only open.
+Public Sub VlaOpenWorkbook(ByVal path As Variant, Optional ByVal books As Object = Nothing)
+    Dim was As Long
+    Dim raised As Boolean
+    Dim n As Long
+    Dim src As String
+    Dim d As String
+    If books Is Nothing Then Set books = Application.Workbooks
+    was = Application.AutomationSecurity
+    If was <> 2 And was <> 3 Then
+        Application.AutomationSecurity = 2
+        raised = True
+    End If
+    On Error Resume Next
+    books.Open path
+    n = Err.Number
+    src = Err.Source
+    d = Err.Description
+    Err.Clear
+    If raised Then Application.AutomationSecurity = was
+    On Error GoTo 0
+    If n <> 0 Then Err.Raise n, src, d
+End Sub
+
 ' Ensure a sheet exists (create at the end if missing) - the runtime
 ' half of "Work on sheet X.", which means "this is my workspace":
 ' create if needed, then go. (Contrast "Go to sheet X.", which fails
@@ -1188,7 +1262,7 @@ End Sub
 
 ' ---------------------------------------------------------------------
 '  L-SHEET-HELPERS (2026-10-07): the sheet helpers. G-TABS's sentences
-'  will call these; until then a raw row on the Frazaro tab can, through
+'  call these since 0.16.0, and a raw row on the Frazaro tab can, through
 '  the macros beside add-sheet-called in english.vla ((copy-sheet "Data"
 '  "after" "Data") and the rest). Every one refuses in Frazaro's words
 '  before Excel's own 1004 could reach a user (LX.8), through the
@@ -1261,6 +1335,25 @@ End Function
 ' never raises, so the interpreter reaches it through its generic tier.
 Public Function VlaSheetExists(ByVal nm As String) As Boolean
     VlaSheetExists = Not SheetByName(nm) Is Nothing
+End Function
+
+' How many sheets of the active workbook a sentence here may act on:
+' every worksheet but Frazaro's own and any very hidden, the two kinds
+' RequireUserSheet refuses (G-TABS slice 1; the owner's call,
+' 2026-12-11). A sheet hidden the ordinary way counts, since Show sheet
+' brings it back. Excel's own count is not this number: during a Run it
+' counts the Run's roster and its Undo copies, very hidden and Frazaro's,
+' so a workbook showing three tabs answered five or more, and the answer
+' moved from one run to the next. A read that never raises.
+Public Function VlaSheetCount() As Long
+    Dim ws As Worksheet
+    Dim n As Long
+    For Each ws In ActiveWorkbook.Worksheets
+        If ws.Visible <> xlSheetVeryHidden Then
+            If Not VlaIsFrazaroSheetName(ws.Name) Then n = n + 1
+        End If
+    Next
+    VlaSheetCount = n
 End Function
 
 ' Add a sheet with a given name after or before a named sheet, or last.

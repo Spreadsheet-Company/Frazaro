@@ -1,6 +1,15 @@
 Attribute VB_Name = "VLA_Tests"
 Option Explicit
-Public Const VLA_TESTS_VERSION As String = "SEC.26"
+Public Const VLA_TESTS_VERSION As String = "G-TABS"
+' G-TABS slice 1: TestUndoRoster's scan pins read a translation too
+' (VlaIdeScanTargets' second argument): the name a rename gives and a named
+' copy's name come from the helper row the sentence translates into, a
+' macro's definition is not read, and with no translation the scan is as it
+' was. TestSheetMacros holds sheet-count to the runtime's VlaSheetCount
+' and, each sheet sentence translated by the phrasebook itself, Undo's scan
+' of the sentence with its translation, the vocabulary's own macros in it.
+' SEC.24: TestSheetMacros holds open-workbook to the runtime's
+' VlaOpenWorkbook, where it compiled to Excel's own Workbooks.Open.
 ' SEC.26: TestSec26ValueAsWritten holds VLA_Runtime.VlaValueAsWritten over
 ' lists, SEC.4's rule where it never reached: each text of a list that
 ' begins as a formula does marked, the others and the list's shape kept.
@@ -3018,6 +3027,26 @@ Private Sub TestUndoRoster()
     CheckV "scan: the head is matched without case", VlaIdeScanTargets("(Rename-Sheet ""Data"" ""Archive"")"), "Data,Archive"
     CheckV "scan: an escaped quote in a name is read as the reader reads it", VlaIdeScanTargets("(clear-sheet ""Q\""1"")"), "Q""1"
     CheckV "scan: a sentence and a helper row together, one name once", VlaIdeScanTargets("Go to sheet Data." & vbLf & "(rename-sheet ""Data"" ""Archive"")"), "data,Archive"
+
+    ' G-TABS slice 1: the helper rows of a sentence's translation, which
+    ' say the name the sentence gives a sheet after "to" or "call it".
+    CheckV "scan: with no translation, a rename sentence names the old name alone", VlaIdeScanTargets("Rename sheet Jan to January."), "jan"
+    CheckV "scan: its translation names the new name too", _
+           VlaIdeScanTargets("Rename sheet Jan to January.", "(sub main ()" & vbLf & "  (rename-sheet ""jan"" ""january""))"), "jan,january"
+    CheckV "scan: a named copy's name comes from its translation", _
+           VlaIdeScanTargets("Copy sheet Jan and call it Feb.", "(sub main ()" & vbLf & "  (copy-sheet-named ""jan"" ""feb"" ""after"" ""jan""))"), "jan,feb"
+    CheckV "scan: a bare copy's translation adds nothing, the copy's name being Excel's", _
+           VlaIdeScanTargets("Copy sheet Jan.", "(sub main ()" & vbLf & "  (copy-sheet ""jan"" ""after"" ""jan""))"), "jan"
+    CheckV "scan: quoted names keep their capitals from both", _
+           VlaIdeScanTargets("Rename sheet ""Jan"" to ""January 2026"".", "(sub main ()" & vbLf & "  (rename-sheet ""Jan"" ""January 2026""))"), "Jan,January 2026"
+    CheckV "scan: a macro's definition in the translation is not read, its docstring's parentheses not the form's", _
+           VlaIdeScanTargets("Hide sheet Jan.", "(sub main ()" & vbLf & "  (hide-sheet ""jan""))" & vbLf & _
+                             "(defmacro (archive) ""copy (the report) aside"" (copy-sheet-named ""Report"" ""Archive"" ""last"" """"))"), "jan"
+    CheckV "scan: a definition over several lines is passed over whole, and a form after it is read", _
+           VlaIdeScanTargets("Log 1.", "(defmacro (archive)" & vbLf & "  ""a ) in its words""" & vbLf & "  (rename-sheet ""A"" ""B""))" & vbLf & _
+                             "(sub main ()" & vbLf & "  (clear-sheet ""Scratch""))"), "Scratch"
+    CheckV "scan: a head that only begins like defmacro is a form of the program's", _
+           VlaIdeScanTargets("Log 1.", "(defmacros-of ""x"")" & vbLf & "(clear-sheet ""Scratch"")"), "Scratch"
 End Sub
 
 ' U.32: the plan's rows joined with |, and a collection's.
@@ -12988,8 +13017,13 @@ End Sub
 ' emitter from a raw row, so the VBA each sentence will compile to is
 ' pinned before G-TABS writes the sentences: the helper each calls, its
 ' arguments in order, "" where a bare copy has no name. delete-sheet's
-' body is the guarded VlaDeleteSheet now; sheet-count and sheet-name are
-' dot-forms with no helper.
+' body is the guarded VlaDeleteSheet now; sheet-name is a dot-form with no
+' helper. G-TABS slice 1: sheet-count is the runtime's VlaSheetCount, where
+' it was Excel's own count; and with the phrasebook loaded, each sentence
+' that gives a sheet a name is translated by its own rule and Undo's scan
+' is held over the sentence and that translation, which carries every
+' macro of the vocabulary (CheckSheetSentenceScan). SEC.24: open-workbook
+' is the runtime's VlaOpenWorkbook, where it was Excel's own open.
 Private Sub TestSheetMacros()
     EnglishResetGrammar
     Dim loadErr As String
@@ -13010,10 +13044,30 @@ Private Sub TestSheetMacros()
         CheckSheetMacro "clear-sheet", "(clear-sheet ""Scratch"")", "Call vlaclearsheet(""Scratch"")"
         CheckSheetMacro "delete-sheet, guarded now", "(delete-sheet ""Old"")", "Call vladeletesheet(""Old"")"
         CheckSheetMacro "sheet-exists", "(debug-print (sheet-exists ""Data""))", "Debug.Print vlasheetexists(""Data"")"
-        CheckSheetMacro "sheet-count", "(debug-print (sheet-count))", "Debug.Print worksheets.count"
+        CheckSheetMacro "sheet-count, the sheets a sentence may act on", "(debug-print (sheet-count))", "Debug.Print vlasheetcount()"
         CheckSheetMacro "sheet-name", "(debug-print (sheet-name))", "Debug.Print activesheet.name"
+        CheckSheetMacro "open-workbook, the runtime's guarded open", "(open-workbook ""book.xlsx"")", "Call vlaopenworkbook(""book.xlsx"")"
+        CheckSheetSentenceScan "Rename sheet Jan to January.", "jan,january"
+        CheckSheetSentenceScan "Rename sheet ""Jan"" to ""January 2026"".", "Jan,January 2026"
+        CheckSheetSentenceScan "Copy sheet Jan and call it Feb.", "jan,feb"
+        CheckSheetSentenceScan "Copy sheet Jan.", "jan"
+        CheckSheetSentenceScan "Add sheet called Notes after sheet Jan.", "notes,jan"
+        CheckSheetSentenceScan "Move sheet Jan before sheet Feb.", "jan,feb"
+        CheckSheetSentenceScan "Clear everything from sheet Scratch.", "scratch"
+        CheckSheetSentenceScan "Set n to the number of sheets.", ""
     End If
     EnglishResetGrammar
+End Sub
+
+' G-TABS slice 1: one sentence translated by the loaded phrasebook
+' (EnglishToVla, the vocabulary's macros appended, as a Run's Check hands
+' it over), and Undo's scan of the sentence with that translation: the
+' targets, in order. The vocabulary's macro definitions add none.
+Private Sub CheckSheetSentenceScan(ByVal sentence As String, ByVal expected As String)
+    Dim vla As String
+    vla = TryEnglish("sheet sentences: " & sentence, sentence)
+    If Len(vla) = 0 Then Exit Sub
+    CheckV "sheet sentences: Undo's scan of '" & sentence & "' with its translation", VlaIdeScanTargets(sentence, vla), expected
 End Sub
 
 ' One raw row, translated as a program row is (EnglishToVla, the carried

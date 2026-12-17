@@ -1043,8 +1043,8 @@ Loads a phrasebook through the core's loader as Load Phrasebook loads it,
 with the door's two gates first: a required capability refuses always, and a
 `(raw ...)` form refuses unless `--allow-raw` gives the consent. Every proof
 in the phrasebook runs at load, and a failing one refuses the load with its
-words. On success the line the add-in shows: `loaded: 240 rules, 220
-macros, 460 tests (22 expected fails) from <file>`, followed by the
+words. On success the line the add-in shows: `loaded: 253 rules, 231
+macros, 482 tests (25 expected fails) from <file>`, followed by the
 grammar's lint warnings when there are any. Exit 0, or 1 on a refusal.
 
 ### `frazaro prove`

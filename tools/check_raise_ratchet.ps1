@@ -186,11 +186,17 @@ function Get-RawRaiseCount([string]$path) {
 # such file, a password) is caught in line so that Excel's AutomationSecurity
 # can be given back, and Excel's error is then raised again as it came, its
 # number, source and words. No new English text; nothing an id could name.
+# 2026-12-11 (SEC.24): VLA_Interpreter 2->1 and VLA_Runtime 4->5. SEC.20's
+# site moved, whole, with the open it belongs to: VlaOpenAsByHand left the
+# interpreter and stands in the runtime as VlaOpenWorkbook, the one open of
+# both backends, and its cleanup re-raise went with it: Excel's own error,
+# raised again as it came once the setting is given back. One site fewer
+# there, one more here; no new English text, nothing an id could name.
 $ceilings = @{
     'VLA'                = 14
     'VLA_SentenceEngine' = 1
-    'VLA_Interpreter'    = 2
-    'VLA_Runtime'        = 4
+    'VLA_Interpreter'    = 1
+    'VLA_Runtime'        = 5
     'VLA_IDE'            = 0
     'VLA_Messages'       = 4
 }

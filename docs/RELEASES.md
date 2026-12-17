@@ -6,6 +6,41 @@
 
 ### What changed
 
+- **Thirteen new sentences about sheets.** `Rename sheet Jan to January.`
+  `Copy sheet Jan.` puts a copy right after the sheet it copies, under the
+  name Excel gives it (`Jan (2)`), and `Copy sheet Jan and call it Feb.`
+  names the copy. `Move sheet Jan after sheet Dec.` and `Move sheet Jan
+  before sheet Feb.` `Add sheet called Notes after sheet Jan.` and `Add
+  sheet called Cover before sheet Jan.` `Hide sheet Workings.`, and `Show
+  sheet Workings.` or `Unhide sheet Workings.`, which mean the same.
+  `Clear everything from sheet Scratch.` `Set n to the number of sheets.`
+  and `Set here to the name of this sheet.`
+  - *Naming a sheet.* One word, or a name in quotes. One word finds the
+    sheet whatever its capitals, and a new sheet named by one word gets
+    the word in lower case: `Rename sheet Jan to January.` names it
+    `january`. Quotes keep a name as written, `Rename sheet "Jan" to
+    "January".`, and a name of two words always goes in quotes: `Copy
+    sheet "Template" and call it "March 2026".`
+  - *Where the program is.* None of these moves the program to another
+    sheet: the sentences after them go on writing where they were. `Add
+    sheet called Notes.`, with no place, still goes to its new sheet, as
+    it always has.
+  - *The number of sheets* is the number a sentence can act on: Frazaro's
+    own sheets are not counted, nor one hidden from Excel's Unhide list,
+    and a sheet you have hidden is. Excel's own count would also take in
+    the program's tab and the hidden copies *Undo Last Run* keeps.
+  - *What is refused.* A sentence aimed at one of Frazaro's own sheets, a
+    name Excel will not take, a name already in use, hiding the only
+    sheet showing or the sheet the program is working on: each stops the
+    run in words, before anything changes.
+  - *Undo Last Run* puts back the names, the tab order and what was
+    hidden, and takes away a sheet a sentence added and a copy a sentence
+    named. A copy made by `Copy sheet Jan.` alone, under Excel's name,
+    stays: delete it by hand if you do not want it.
+  - *Not yet:* the two values are read with `Set … to` and then used, so
+    `If the number of sheets is more than 3, …` is two sentences; and a
+    sheet's name is the word in the sentence, never a name the program
+    holds (G-TABS).
 - **"Replace … in the formulas of …" can no longer write a formula Frazaro
   refuses everywhere else.** Since 0.8.0 a formula a program writes is
   refused by name when it reaches outside the workbook on its own:
@@ -31,6 +66,14 @@
   them, or as your macro settings otherwise say; and one Windows marks as
   from the internet stays blocked. Excel's own
   setting is put back after the open, also when the open fails (SEC.20).
+- **The same holds under Compile.** A program run with *Compile and Run*,
+  and a standalone workbook exported from Frazaro, opened a workbook with
+  Excel's own open for code, the one described above: the opened file's
+  `Workbook_Open` ran with no prompt. `Open workbook …` now opens through
+  one helper on both backends, so the Trust Center decides there too. A
+  program row written in VLA as `(. workbooks open "…")` is opened that
+  way under Interpret, and is still Excel's own call under Compile
+  (SEC.24; the row is filed with SEC.30).
 - **The feedback log no longer keeps a sentence that names a secret.** A
   sentence Check does not understand is kept on a hidden sheet of the
   workbook, so that *Copy Diagnostic Report* can show what people tried to
@@ -74,13 +117,13 @@
 
 ### Known open security items
 
-**Closed this release:** SEC.19, SEC.20, SEC.21, SEC.22, SEC.25 and SEC.26.
-Standing advice unchanged. Opened by them, each found while closing one:
-SEC.23 and SEC.24, the standalone export and a compiled program still open
-a workbook the way Excel opens one for code; SEC.30, a compiled program
-writes its values itself, so the rule that keeps a text beginning `=` as
-text does not reach it, and a compiled program row written in VLA still
-calls Excel's own Replace; all three behind Excel's *Trust access to the
+**Closed this release:** SEC.19, SEC.20, SEC.21, SEC.22, SEC.24, SEC.25 and
+SEC.26. Standing advice unchanged. Opened by them, each found while closing
+one: SEC.23, the standalone export still opens its own copy the way Excel
+opens a workbook for code; SEC.30, a compiled program writes its values
+itself, so the rule that keeps a text beginning `=` as text does not reach
+it, and a compiled program row written in VLA still calls Excel's own
+Replace and Excel's own open; both are behind Excel's *Trust access to the
 VBA project object model*. SEC.34 is a question half answered: whether
 Excel treats a text beginning with a full-width `＝` as a formula. On an
 Excel in English it does not; an Excel in an East Asian language has not

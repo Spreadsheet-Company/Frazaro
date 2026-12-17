@@ -9,7 +9,7 @@
 | **You will be able to** | Draft sentences that pass validation, and know what to do when they do not. |
 | **Plan on** | It is a reference. Consult it; do not read it through. A model reads it through in a moment, which is the other reason it exists. |
 | **Comes after** | [Level 4](4-wizard.md), or nothing at all. |
-| **Written against** | Frazaro `0.7.0`. Sentence shapes that first work in `0.7.1` are marked `(0.7.1)`, and those that first work in `0.8.0` are marked `(0.8.0)`. |
+| **Written against** | Frazaro `0.7.0`. Sentence shapes that first work in `0.7.1` are marked `(0.7.1)`, those that first work in `0.8.0` are marked `(0.8.0)`, and those that first work in `0.16.0` are marked `(0.16.0)`. |
 
 ---
 
@@ -569,6 +569,7 @@ and no parentheses. `a or b and c` is *(a or b) and c*.
 | `{n:expr=1}` | A hole that may be left out, and is then 1. | a value, or nothing |
 | `(0.7.1)` | First works in release 0.7.1. | |
 | `(0.8.0)` | First works in release 0.8.0. | |
+| `(0.16.0)` | First works in release 0.16.0. | |
 
 Every sentence begins with a capital, by custom, and ends with a period,
 by rule.
@@ -975,22 +976,81 @@ A field whose name has a space goes in quotes. A pivot table begins with
 ```text
 {d:protect|unprotect} sheet {s:sheet} with password {p:expr}
 {d:protect|unprotect} this sheet with password {p:expr}
+add [new] sheet called {n:sheet} after sheet {s:sheet}   (0.16.0)
+add [new] sheet called {n:sheet} before sheet {s:sheet}   (0.16.0)
 add [new] sheet called {s:sheet}
+clear everything from sheet {s:sheet}   (0.16.0)
 close this workbook
 copy range {r:range} to sheet {s:sheet}
+copy sheet {s:sheet}   (0.16.0)
+copy sheet {s:sheet} and call it {n:sheet}   (0.16.0)
 delete sheet {s:sheet}
 export this sheet as pdf {p:expr}
 go to sheet {s:sheet}
+hide sheet {s:sheet}   (0.16.0)
+move sheet {s:sheet} after sheet {t:sheet}   (0.16.0)
+move sheet {s:sheet} before sheet {t:sheet}   (0.16.0)
 open workbook {p:expr}
 print this sheet
 put {e:expr} into|in cell {r:cell} of sheet {s:sheet}
 refresh everything
+rename sheet {s:sheet} to {n:sheet}   (0.16.0)
 save a copy as {p:expr}
 save this workbook
 save this workbook as {p:expr}
 set tab-color of sheet {s:sheet} to {e:expr}
+set {v:var} to name of this sheet   (0.16.0)
+set {v:var} to number of sheets   (0.16.0)
+show sheet {s:sheet}   (0.16.0)
+unhide sheet {s:sheet}   (0.16.0)
 work on sheet {s:sheet}
 ```
+
+The thirteen shapes marked `(0.16.0)` rename, copy, move, add at a place,
+hide, show and clear a whole sheet, and read two values.
+
+- **A new name is one bare word, or a name in quotes.** One bare word
+  arrives in lower case: `Rename sheet Jan to January.` names the sheet
+  *january*. Quote a name to keep its capitals, and always when it has two
+  words: `Rename sheet Jan to "January 2026".`
+- **A copy lands right after the sheet it copies.** `copy sheet` leaves it
+  the name Excel gives, *Jan (2)*. `and call it` names it.
+- **A place is always said:** `after sheet …` or `before sheet …`.
+  `Move sheet Jan to the end.` is refused.
+- **None of the thirteen takes the program to another sheet.** The
+  sentences after one go on working where they were. `add [new] sheet
+  called {s:sheet}`, with no place, still goes to its new sheet.
+- **`show sheet` and `unhide sheet` mean the same.**
+- **`clear everything from sheet`** empties every cell of the sheet,
+  values, formulas and formatting, and keeps the sheet.
+- **`number of sheets`** counts the sheets a program can act on. Frazaro's
+  own sheets are not counted. A sheet the person has hidden is.
+- **The two values are read after `set … to` and nowhere else.** They are
+  not values in the sense of R5: `If the number of sheets is more than 3,
+  …` is refused. Write `Set n to the number of sheets.`, then `If n is
+  more than 3, …`.
+- **A sheet's name is written into the sentence.** A `sheet` hole never
+  takes a name the program holds. After `Set tab-name to the name of this
+  sheet.`, the sentence `Hide sheet tab-name.` looks for a sheet called
+  *tab-name*.
+
+**What a run refuses,** and validation does not see: a program may not
+rename, copy, move, hide, show, clear or delete one of Frazaro's own
+sheets; may not hide the sheet it is working on, or the only sheet
+showing; and may not give a sheet a name another sheet has, a name Frazaro
+keeps for itself, or a name Excel will not take, such as one of more than
+31 characters or one holding any of `: \ / ? * [ ]`. The row validates,
+the run stops at it and says why, and the stop puts the sheets back.
+
+**Undo Last Run** puts back a sheet's name, its place among the tabs,
+whether it was hidden, and what was cleared from it. It removes a sheet a
+sentence added and a copy a sentence named. The copy `copy sheet` leaves
+under Excel's own name stays until someone deletes it.
+
+`open workbook` opens the file as the person would by hand (from
+`0.16.0`): whether the macros in it run is Excel's Trust Center's answer,
+by the person's own settings, on **Interpret and Run** and **Compile and
+Run** alike.
 
 ### N. The person at the keyboard, and the outside world
 
@@ -1333,6 +1393,9 @@ A model's habits from other languages are the usual cause.
 | `Set order total to 5.` | `Set order-total to 5.` |
 | `Set date to today.` | `Set run-date to today.` |
 | `Work on sheet Q1 Data.` | `Work on sheet "Q1 Data".` |
+| `Rename sheet Jan to January 2026.` | `Rename sheet Jan to "January 2026".` |
+| `Move sheet Jan to the end.` | `Move sheet Jan after sheet Dec.`, naming the last sheet. |
+| `If the number of sheets is more than 3, …` | `Set n to the number of sheets.` then `If n is more than 3, …` |
 | `Put 5 into B2.` | `Put 5 into cell B2.` |
 | `Set A1 to 5.` | `Put 5 into cell A1.` |
 | `Set total to A1 plus 1.` | `Set total to cell A1 plus 1.` |
@@ -1364,12 +1427,14 @@ A model's habits from other languages are the usual cause.
 | A blank line inside a loop | A `#` note |
 | Two sentences on one row | One row each |
 
-And three that are accepted and mean something else:
+And five that are accepted and mean something else:
 
 | You wrote | It means | You may have meant |
 |---|---|---|
 | A sentence directly under a block, with no blank line | It is inside the block. | Put a blank line first. |
 | `cell in column C row r plus 1` | The cell in row r+1. | Name the value, then add. |
+| `Rename sheet Jan to January.` | The sheet is named *january*, in lower case. | `Rename sheet Jan to "January".` |
+| `Hide sheet tab-name.` where `tab-name` holds a sheet's name | A sheet called *tab-name* is looked for. | Write the sheet's own name into the sentence. |
 | `Set x to cell B1.` after automatic calculation is turned off and a cell B1's formula reads has changed | B1's old value, from before the change. | `Recalculate this sheet.` first. |
 
 ---
@@ -1479,8 +1544,9 @@ text in the Shift column is `Night`, with that capital.
 It will happen often. The grammar is small on purpose.
 
 1. **Look again in R7** under another verb. *Highlight* is `make … yellow`.
-   *Autofit* is `fit column`. *Total* is `sum of`. *Rename* a sheet has
-   no sentence; *rename pivot* has.
+   *Autofit* is `fit column`. *Total* is `sum of`. *Duplicate* a sheet is
+   `copy sheet` (`0.16.0`). *Rename* a table has no sentence; *rename
+   pivot* has, and from `0.16.0` *rename sheet*.
 2. **Compose it from sentences that exist.** Most tasks are a loop, a
    condition and a `Put`.
 3. **If it cannot be said, do not approximate.** Write a note:
@@ -1549,7 +1615,9 @@ Use these labels exactly when telling a person what to press.
   were, the sheet you were on in front, and reaches the most recent run
   only.
 - A sheet the run created, the sheet it works on included, is removed
-  again by a stop or by Undo.
+  again by a stop or by Undo. One is not: the copy that `Copy sheet Jan.`
+  leaves under Excel's own name, *Jan (2)*, stays until someone deletes
+  it (`0.16.0`).
 - Undo does not reach a file saved, an email drafted, or another
   workbook.
 - A run that stops puts the sheets back and names the row.
@@ -1572,8 +1640,8 @@ Use these labels exactly when telling a person what to press.
    data ends.
 3. **Anything not automated**, and why.
 4. **Any sentence that reaches outside the workbook**, named.
-5. **Any shape marked `(0.7.1)`**, named, since an older copy will
-   refuse it.
+5. **Any shape marked with a release**, `(0.7.1)`, `(0.8.0)` or
+   `(0.16.0)`, named, since an older copy will refuse it.
 6. **What to do next**, in these words or near them:
 
    > Paste this into a *Frazaro* sheet, or load it with **Load
@@ -1622,6 +1690,7 @@ Use these labels exactly when telling a person what to press.
 | **Release described** | `0.7.0`: 223 sentence shapes, of which 220 are written out in the phrasebook and three are written by a generator. |
 | **Marked `(0.7.1)`** | Sixteen shapes, and the two range conditions of R6. With them R7 lists 239, which is the number **Load Phrasebook** reports as *built-in vocabulary* in a copy that has them. |
 | **Marked `(0.8.0)`** | Seven shapes: an average over the rows that match, and a sum or an average over them put into a cell; a formula put into a cell and filled down to the last filled row of a named column; automatic calculation turned off and on; and recalculating this sheet or all open workbooks. And fourteen shapes left R7 for R5, as values that fit into any sentence: a range's sum, average, largest, smallest, median and standard deviation, set and put, and a column's last filled row. Every sentence they read still reads, the same way. With them R7 lists 240. |
+| **Marked `(0.16.0)`** | Thirteen shapes, all in R7, part M: a sheet renamed, copied, copied under a name, moved after or before another, added after or before another, hidden, shown (two spellings, `show sheet` and `unhide sheet`) and cleared, and the number of sheets and the name of this sheet, each read into a name. With them R7 lists 253. |
 | **Source of R7** | The project's own dated ledger of every shape, [GRAMMAR_SINCE.md](../GRAMMAR_SINCE.md), including three shapes that a generator writes and no file spells out. |
 | **Source of R4, R5, R6, R8** | The engine's source, and the proofs the phrasebook runs every time it loads. |
 | **Source of R12** | The shipped sample procedures. Every sentence is a sample's own. |

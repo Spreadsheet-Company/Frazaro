@@ -617,19 +617,21 @@ mod tests {
         // The owner's reading of 2026-10-02: 240 rules, 220 macros, 460; L-SHEET-HELPERS
         // (2026-10-07) added eleven sheet macros, so 231 macros. 460
         // test-success and 22 test-fail proofs (EnglishVocabStats, read
-        // after EnglishLoadVocabulary).
+        // after EnglishLoadVocabulary). G-TABS slice 1 (2026-12-11) added
+        // thirteen sheet rules over those macros, with 22 test-success and
+        // 3 test-fail proofs: 253 rules, 482 and 25.
         let mut g = fresh();
         let n = load(&mut g, ENGLISH, "english.vla").unwrap_or_else(|e| panic!("{}", e.text));
-        assert_eq!(n, 240);
-        assert_eq!(g.rule_count(), 251);
+        assert_eq!(n, 253);
+        assert_eq!(g.rule_count(), 264);
         assert_eq!(g.vocab_macro_count(), 231);
-        assert_eq!(proofs(&g), (460, 22));
+        assert_eq!(proofs(&g), (482, 25));
         assert_eq!(g.fn_of_count(), 20);
         assert_eq!(g.phrases().len(), 8);
         assert_eq!(g.keyword_alias_count(), 0);
         assert_eq!(
             g.vocab_stats(),
-            "loaded: 240 rules, 231 macros, 460 tests (22 expected fails) from english.vla"
+            "loaded: 253 rules, 231 macros, 482 tests (25 expected fails) from english.vla"
         );
         assert!(g.lint_warnings().is_empty(), "{:?}", g.lint_warnings());
         // The three generators made their rules and proofs.
@@ -648,7 +650,7 @@ mod tests {
         assert!(shapes.contains(&"standard deviation of ... as sample|population"));
         assert!(shapes.contains(&"last filled row of column <column>"));
         // The expanded record is one line per real directive.
-        assert_eq!(g.expanded_blob().lines().count(), 240 + 231 + 460 + 22 + 14);
+        assert_eq!(g.expanded_blob().lines().count(), 253 + 231 + 482 + 25 + 14);
     }
 
     #[test]

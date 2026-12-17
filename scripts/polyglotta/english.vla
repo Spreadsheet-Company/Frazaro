@@ -500,6 +500,159 @@
     "Delete sheet Old."
     (delete-sheet "old"))
 
+; ---- G-TABS slice 1 (pareto.txt section 14): the sheet sentences -------
+; One rule each over the sheet macros below (L-SHEET-HELPERS): a sheet
+; renamed, copied, moved, added at a place, hidden, shown and cleared, and
+; the count of the workbook's sheets and the name of the sheet the program
+; is working on, each read into a name. A sheet is named by one word, or
+; in quotes to keep its capitals and its spaces: sheet Jan reads as "jan",
+; which finds the sheet whatever its capitals, and a NEW sheet named by a
+; bare word is named in lower case, as "Add sheet called ..." above has
+; always named it. A place is always said, "after sheet ..." or "before
+; sheet ...", except by a bare copy, which lands right after the sheet it
+; copies (the owner's call, 2026-11-24: where a copy made by hand lands,
+; and beside the sheet the sentence names). None of these moves the
+; program to another sheet: "Add sheet called X." above still goes to its
+; new sheet, as shipped (SD-4), and "Add sheet called X after sheet Y."
+; stays where it was. Frazaro's own sheets, and a sheet hidden from
+; Excel's Unhide list, are refused by name, in the helpers' words.
+(english-vla
+    "rename sheet {s:sheet} to {n:sheet}"
+    (rename-sheet {s} {n}))
+(test-success
+    "Rename sheet Jan to January."
+    (rename-sheet "jan" "january"))
+(test-success
+    "Rename sheet \"Jan\" to \"January 2026\"."
+    (rename-sheet "Jan" "January 2026"))
+(test-fail
+    "Rename sheet Jan."
+    "then I expected 'to'")
+
+(english-vla
+    "copy sheet {s:sheet}"
+    (copy-sheet {s} "after" {s}))
+(test-success
+    "Copy sheet Jan."
+    (copy-sheet "jan" "after" "jan"))
+(test-success
+    "Copy sheet \"Q1 Plan\"."
+    (copy-sheet "Q1 Plan" "after" "Q1 Plan"))
+
+(english-vla
+    "copy sheet {s:sheet} and call it {n:sheet}"
+    (copy-sheet-named {s} {n} "after" {s}))
+(test-success
+    "Copy sheet Jan and call it Feb."
+    (copy-sheet-named "jan" "feb" "after" "jan"))
+(test-success
+    "Copy sheet \"Template\" and call it \"March 2026\"."
+    (copy-sheet-named "Template" "March 2026" "after" "Template"))
+
+(english-vla
+    "move sheet {s:sheet} after sheet {t:sheet}"
+    (move-sheet {s} "after" {t}))
+(test-success
+    "Move sheet Jan after sheet Dec."
+    (move-sheet "jan" "after" "dec"))
+
+(english-vla
+    "move sheet {s:sheet} before sheet {t:sheet}"
+    (move-sheet {s} "before" {t}))
+(test-success
+    "Move sheet Jan before sheet Feb."
+    (move-sheet "jan" "before" "feb"))
+(test-success
+    "Move sheet \"Summary\" before sheet \"Jan\"."
+    (move-sheet "Summary" "before" "Jan"))
+(test-fail
+    "Move sheet Jan."
+    "then I expected 'after'")
+
+(english-vla
+    "add [new] sheet called {n:sheet} after sheet {s:sheet}"
+    (add-sheet-at {n} "after" {s}))
+(test-success
+    "Add sheet called Notes after sheet Jan."
+    (add-sheet-at "notes" "after" "jan"))
+(test-success
+    "Add new sheet called \"Notes\" after sheet \"Jan\"."
+    (add-sheet-at "Notes" "after" "Jan"))
+
+(english-vla
+    "add [new] sheet called {n:sheet} before sheet {s:sheet}"
+    (add-sheet-at {n} "before" {s}))
+(test-success
+    "Add sheet called Cover before sheet Jan."
+    (add-sheet-at "cover" "before" "jan"))
+(test-success
+    "Add a new sheet called \"Cover\" before sheet \"Jan\"."
+    (add-sheet-at "Cover" "before" "Jan"))
+
+(english-vla
+    "hide sheet {s:sheet}"
+    (hide-sheet {s}))
+(test-success
+    "Hide sheet Workings."
+    (hide-sheet "workings"))
+
+; Two spellings, one meaning (the owner's call, 2026-12-11): pareto's
+; "Show sheet ...", and "Unhide sheet ...", the word Excel's own menu
+; uses and the word columns and rows already come back by.
+(english-vla
+    "show sheet {s:sheet}"
+    (show-sheet {s}))
+(test-success
+    "Show sheet Workings."
+    (show-sheet "workings"))
+(test-success
+    "Show sheet \"Workings 2026\"."
+    (show-sheet "Workings 2026"))
+
+(english-vla
+    "unhide sheet {s:sheet}"
+    (show-sheet {s}))
+(test-success
+    "Unhide sheet Workings."
+    (show-sheet "workings"))
+
+(english-vla
+    "clear everything from sheet {s:sheet}"
+    (clear-sheet {s}))
+(test-success
+    "Clear everything from sheet Scratch."
+    (clear-sheet "scratch"))
+(test-success
+    "Clear everything from sheet \"Old Data\"."
+    (clear-sheet "Old Data"))
+
+; The count is of the sheets a sentence here may act on: every worksheet
+; but Frazaro's own and any hidden from Excel's Unhide list (the owner's
+; call, 2026-12-11; sheet-count below says why Excel's own count is not
+; it). Both values read after "Set ... to" alone: a phrase that is a
+; value with nothing after it is not something a phrasebook can declare
+; yet (LX.14's phrases each take a value), so "If the number of sheets
+; is more than 3, ..." waits for that.
+(english-vla
+    "set {v:var} to number of sheets"
+    (set! {v} (sheet-count)))
+(test-success
+    "Set n to the number of sheets."
+    (set! n (sheet-count)))
+(test-success
+    "Set how-many to number of sheets."
+    (set! how-many (sheet-count)))
+
+(english-vla
+    "set {v:var} to name of this sheet"
+    (set! {v} (sheet-name)))
+(test-success
+    "Set tab-name to the name of this sheet."
+    (set! tab-name (sheet-name)))
+(test-fail
+    "Set tab-name to the name of sheet."
+    "then I expected 'this'")
+
 (english-vla
     "save this workbook"
     (save-current-workbook))
@@ -3635,8 +3788,11 @@
 
 ; ---- replace: the whole sheet, and formulas ------------------------------
 ; The shipped sentence changes values, so formulas have a sentence of
-; their own that says so (the owner's call): Excel's own Replace, on the
-; formula cells only. "this sheet" means the sheet the program is on.
+; their own that says so (the owner's call). It is Frazaro's own replace
+; since SEC.19, on the formula cells only: every formula the change would
+; make is read first, and one that reaches outside the workbook stops the
+; sentence before any cell is written (SEC.15's rule). "this sheet" means
+; the sheet the program is on.
 (defmacro
     (replace-in-formulas a b target)
     "find and replace text inside the formulas of a range or column - a match anywhere in a formula, in any case; values are left alone"
@@ -4008,11 +4164,12 @@
     "delete a sheet without the confirmation prompt - a sheet that is not there, Frazaro's own, or the only one showing is refused in words"
     (vladeletesheet s))
 
-; L-SHEET-HELPERS (2026-10-07): the sheet helpers G-TABS's sentences will
+; L-SHEET-HELPERS (2026-10-07): the sheet helpers G-TABS's sentences
 ; call, one macro each over VLA_Runtime's own (VlaAddSheetAt and the rest,
 ; its L-SHEET-HELPERS block). A position is always explicit: "after" or
-; "before" a named sheet, or "last" with "" for the name; a bare sentence's
-; default is G-TABS's to decide. Copy and Move always pass Before or After,
+; "before" a named sheet, or "last" with "" for the name; the one bare
+; sentence, "Copy sheet X.", says "after" X itself (G-TABS slice 1, with
+; the sentences above). Copy and Move always pass Before or After,
 ; since either alone makes a new workbook. The sheet that was active stays
 ; active (add-sheet-called above keeps activating its new sheet, as
 ; shipped). Frazaro's own sheets and very-hidden sheets are refused by
@@ -4062,20 +4219,34 @@
     "whether a sheet of that name is in this workbook"
     (vlasheetexists s))
 
+; G-TABS slice 1 (the owner's call, 2026-12-11): the count is of the
+; sheets a sentence may act on, VLA_Runtime's VlaSheetCount - every
+; worksheet but Frazaro's own and any hidden from Excel's Unhide list; a
+; sheet a person hid counts. It was Excel's own count, (. worksheets
+; count), which no sentence reached: during a Run that counts the Undo
+; copies and the Run's own sheet list too, so it answered 5 in a workbook
+; showing three tabs, and moved from one run to the next.
 (defmacro
     (sheet-count)
-    "how many sheets this workbook has"
-    (. worksheets count))
+    "how many sheets this workbook has - Frazaro's own sheets, and any hidden from Excel's Unhide list, are not counted"
+    (vlasheetcount))
 
 (defmacro
     (sheet-name)
     "the name of the sheet the program is working on"
     (. activesheet name))
 
+; SEC.24: one open on both backends, VLA_Runtime's VlaOpenWorkbook, which
+; has Excel's Trust Center decide about the opened file's macros as it
+; would for a person opening the file by hand, and gives Excel's setting
+; back. It was (. workbooks open p): under Interpret that reached the
+; interpreter's guarded open (SEC.20), and under Compile it was written
+; into the program's own module as Workbooks.Open, where a workbook
+; opened by code runs its Workbook_Open with no prompt.
 (defmacro
     (open-workbook p)
-    "open a workbook file"
-    (. workbooks open p))
+    "open a workbook file - Excel decides about the file's macros as it would for a person opening it by hand"
+    (vlaopenworkbook p))
 
 (defmacro
     (save-workbook-as p)

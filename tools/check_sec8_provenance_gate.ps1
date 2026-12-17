@@ -101,7 +101,12 @@ if ($modNames -notcontains 'VLA_Provenance') {
 # DESTRUCTIVE-TO-LOCAL-DATA (Close-with-save, Protect, Unprotect - no
 # attacker-chosen path, but a password-protect an internet-sourced program
 # applies locks a person out of their own sheet).
+# 2026-12-11, SEC.24: a tenth. "Open workbook ..." is a call of the runtime's
+# VlaOpenWorkbook by name now, through TryRuntimeHelper's native Case, where
+# it reached DynamicCall's "open" member; the guard stands in both, since the
+# helper is above the inject boundary and can ask nothing of VLA_Provenance.
 $baseline = @(
+    'VLA_Interpreter::TryRuntimeHelper::Workbooks.Open'
     'VLA_Interpreter::DynamicCall::Workbooks.Open'
     'VLA_Interpreter::DynamicCall::Workbook.SaveAs'
     'VLA_Interpreter::DynamicCall::Workbook.SaveCopyAs'
@@ -127,12 +132,15 @@ $exempt = @{
 # Each pattern is tied to the CALL's own shape (its argument list), not to a
 # bare member name: a bare '\.Open' would also match ADODB's st.Open in
 # VLA_Loader and VLA_Provenance, which are not external effect at all.
-# 2026-11-24, SEC.20: the interpreter's open is a call to VlaOpenAsByHand
-# on the receiver and the path (the AutomationSecurity bracket lives there),
-# so the open's shape is either spelling, and its guard is still wanted in
-# the Case.
+# 2026-11-24, SEC.20: the interpreter's open is a call to a helper that holds
+# the AutomationSecurity bracket, so the open's shape is either spelling, and
+# its guard is still wanted in the Case.
+# 2026-12-11, SEC.24: that helper is the runtime's VlaOpenWorkbook, called
+# with the path first, from the "open" member and from the native Case of
+# its own name. The runtime's own line, books.Open path, is not a site: the
+# question of where the program came from is asked before the call.
 $effectPatterns = [ordered]@{
-    'Workbooks.Open'                 = '(?:\.Open\s+|\bVlaOpenAsByHand\s+\w+\s*,\s*)ArgAt\('
+    'Workbooks.Open'                 = '(?:\.Open\s+|\bVlaOpenWorkbook\s+)ArgAt\('
     'Workbook.SaveAs'                = '\.SaveAs\s+ArgAt\('
     'Workbook.SaveCopyAs'            = '\.SaveCopyAs\s+ArgAt\('
     'Worksheet.Protect'              = '\.Protect\s+Password:='

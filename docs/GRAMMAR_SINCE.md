@@ -292,10 +292,28 @@ of range …`, and `set … to` a range's sum, average, largest or smallest, and
 its column's last filled row. The eight median and standard-deviation rules
 of `G-FORMULA` slices 2 and 4 never reached a release, so their rows are
 removed; the phrases' own `0.8.0` rows date the same sentences.
+Then thirteen phrasebook rows marked `0.16.0` - `G-TABS`'s first slice
+(`pareto.txt` §14, the sheet sentences): a sheet renamed, copied, copied
+under a name, moved after or before another, added after or before another,
+hidden, shown (`show sheet` and `unhide sheet`, two spellings of one
+meaning) and cleared, and two values read after `set … to`, the number of
+sheets and the name of this sheet. Two core dispatch arms are new that
+release, `TryRuntimeHelper vlasheetcount`, the count's helper, and
+`TryRuntimeHelper vlaopenworkbook` (`SEC.24`), the one open of a workbook on
+both backends. The seven `TryRuntimeHelper` arms the other sentences ride
+keep their `0.8.1`, when `L-SHEET-HELPERS` made them for raw programs: the
+sentences are the new forms, not the helpers. `open workbook {p:expr}` keeps
+its `0.5.0` row: the sentence is unchanged, and what `SEC.24` changed is
+where it leads under Compile, to the guarded open, which the release notes
+say in the user's words. `add [new] sheet called {s:sheet}` keeps its
+`0.5.0` beside its two new siblings, and still goes to its new sheet, which
+they do not.
 
 ### Phrasebook rules
 
 ```
+0.16.0  add [new] sheet called {n:sheet} after sheet {s:sheet}
+0.16.0  add [new] sheet called {n:sheet} before sheet {s:sheet}
 0.5.0  add [new] sheet called {s:sheet}
 0.5.0  add a row to table {n:text}
 0.5.6  add border around cell|range {r:range}
@@ -319,6 +337,7 @@ removed; the phrases' own `0.8.0` rows date the same sentences.
 0.5.0  clear cell in column {c:column} row {n:expr}
 0.5.0  clear cell|range {r:range}
 0.5.0  clear color of cell {r:cell}
+0.16.0  clear everything from sheet {s:sheet}
 0.5.0  clear everything from {r:range}
 0.5.6  clear fill-color of cell|range {r:range}
 0.5.6  clear filter condition/s
@@ -337,6 +356,8 @@ removed; the phrases' own `0.8.0` rows date the same sentences.
 0.5.0  copy range {a:range} to {b:cell} transposed
 0.5.0  copy range {r:range} to sheet {s:sheet}
 0.5.0  copy row {r:expr} to row {n:expr}
+0.16.0  copy sheet {s:sheet}
+0.16.0  copy sheet {s:sheet} and call it {n:sheet}
 0.5.0  delete blank rows in {r:range}
 0.5.0  delete column {c:column}
 0.5.0  delete pivot {n:text}
@@ -382,6 +403,7 @@ removed; the phrases' own `0.8.0` rows date the same sentences.
 0.5.0  freeze top row
 0.5.0  go to sheet {s:sheet}
 0.5.0  group rows {a:expr} through {b:expr}
+0.16.0  hide sheet {s:sheet}
 0.5.0  hide the total row of table {n:text}
 0.5.6  indent cell|range {r:range} by {n:expr}
 0.5.0  insert column before {c:column}
@@ -405,6 +427,8 @@ removed; the phrases' own `0.8.0` rows date the same sentences.
 0.5.0  make {a:range} look like {b:range}
 0.5.0  move column {c:column} before column {d:column}
 0.5.0  move range {a:range} to {b:cell}
+0.16.0  move sheet {s:sheet} after sheet {t:sheet}
+0.16.0  move sheet {s:sheet} before sheet {t:sheet}
 0.5.0  name range {r:range} as {n:text}
 0.5.0  open workbook {p:expr}
 0.7.0  optimize cell {r:cell}
@@ -443,6 +467,7 @@ removed; the phrases' own `0.8.0` rows date the same sentences.
 0.5.6  remove {d:underline|strikethrough|borders} from cell|range {r:range}
 0.5.0  remove {f:text-list} from pivot {n:text}
 0.5.0  rename pivot {n:text} to {m:text}
+0.16.0  rename sheet {s:sheet} to {n:sheet}
 0.5.0  replace {a:expr} with {b:expr} in column {c:column}
 0.7.1  replace {a:expr} with {b:expr} in formulas of column {c:column}
 0.7.1  replace {a:expr} with {b:expr} in formulas of range {r:range}
@@ -481,6 +506,8 @@ removed; the phrases' own `0.8.0` rows date the same sentences.
 0.7.0  set {v:var} to last {n:expr} characters of {t:expr}
 0.5.0  set {v:var} to last {n:expr} letters of {t:expr}
 0.5.0  set {v:var} to lookup of {e:expr} in range {r:range} column {k:expr}
+0.16.0  set {v:var} to name of this sheet
+0.16.0  set {v:var} to number of sheets
 0.5.0  set {v:var} to position of {a:expr} in {t:expr}
 0.7.0  set {v:var} to range {r:range} as one list
 0.7.0  set {v:var} to range {r:range} as one list separated by {s:expr}
@@ -505,6 +532,7 @@ removed; the phrases' own `0.8.0` rows date the same sentences.
 0.5.0  show everyone who reports to {person:expr} directly or not in {table:text} as {alias:text} in cell {r:cell}
 0.6.0  show in cell {r:cell} {q:question} by applying the rules in {rules:range} to the data tables {t:text-list}
 0.5.0  show pivot {n:text} in {d:compact|tabular|outline} form
+0.16.0  show sheet {s:sheet}
 0.5.0  show the total row of table {n:text}
 0.5.6  sort [range] {r:range} by column {c:column} then [by] column {e:column} {h:with|without} header [row]
 0.5.6  sort [range] {r:range} by column {c:column} {d:ascending|descending} then [by] column {e:column} {f:ascending|descending} {h:with|without} header [row]
@@ -531,6 +559,7 @@ removed; the phrases' own `0.8.0` rows date the same sentences.
 0.5.0  unfreeze panes
 0.5.0  ungroup rows {a:expr} through {b:expr}
 0.5.0  unhide all rows and columns
+0.16.0  unhide sheet {s:sheet}
 0.5.0  wait {n:expr} seconds
 0.5.0  work on sheet {s:sheet}
 0.6.0  write in cell {r:cell} that {h:clause}
@@ -708,6 +737,7 @@ tag, not assumed.*
 0.7.0  TryRuntimeHelper   vlajoinrange
 0.8.1  TryRuntimeHelper   vlamovesheet
 0.5.6  TryRuntimeHelper   vlanumberformatcode
+0.16.0  TryRuntimeHelper   vlaopenworkbook
 0.7.0  TryRuntimeHelper   vlaoptimizecell
 0.5.0  TryRuntimeHelper   vlapivotaddvalues
 0.5.0  TryRuntimeHelper   vlapivotchangesource
@@ -725,6 +755,7 @@ tag, not assumed.*
 0.7.1  TryRuntimeHelper   vlareplaceinrange
 0.5.0  TryRuntimeHelper   vlasendmail
 0.8.0  TryRuntimeHelper   vlasetformula
+0.16.0  TryRuntimeHelper   vlasheetcount
 0.8.1  TryRuntimeHelper   vlashowsheet
 0.7.1  TryRuntimeHelper   vlasplitcolumn
 0.6.0  TryRuntimeHelper   vlatablearguments

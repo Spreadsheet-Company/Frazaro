@@ -1,6 +1,17 @@
 Attribute VB_Name = "VLA_IDE"
 Option Explicit
-Public Const VLA_IDE_VERSION As String = "SEC.25"
+Public Const VLA_IDE_VERSION As String = "G-TABS"
+' G-TABS slice 1: Undo's snapshot reads the translation too. A sentence
+' names the sheet it renames or copies after the word "sheet", which the
+' scan has always read, but the name it GIVES stands after "to" or "call
+' it", which it has not: "Rename sheet Jan to January." left January
+' standing beside the Jan that Undo Last Run put back, and "Copy sheet Jan
+' and call it Feb." left Feb. The helper row that says both names is in the
+' translation, in any phrasebook's language, so TakeRunSnapshot is handed
+' the translation Check made and reads its helper rows by the rule U.32
+' wrote for a raw program's (ScanRunTargets; VlaIdeScanTargets takes the
+' translation for the suite).
+'
 ' SEC.25: Copy Diagnostic Report names each file and leaves its folder
 ' out: the phrasebooks this device has answered for
 ' (VlaPhrasebookApprovalsReport's namesOnly, each line written by the pure
@@ -1256,7 +1267,9 @@ Private Sub RunProgram(ByVal wantTrace As Boolean)
     ' clear (a protected workbook, a sheet already holding a name
     ' Frazaro keeps for its copies), and the refusal says how.
     ' TakeRunSnapshot removes everything it made before it raises.
-    TakeRunSnapshot hb, progText, VlaIdeProgramTag(ws.Name), ws.Name
+    ' G-TABS slice 1: handed the translation too, whose helper rows say
+    ' the names a sentence gives a sheet (ScanRunTargets).
+    TakeRunSnapshot hb, progText, vla, VlaIdeProgramTag(ws.Name), ws.Name
 
     ' The workspace sheet: "Output" by default, or whatever the
     ' program declares with "Work on sheet <name>." U.28: made AFTER
@@ -1474,8 +1487,9 @@ Private Sub InterpretProgram(ByVal wantTrace As Boolean)
     GuardTagCollision hb, ws
 
     ' U.19: a snapshot that cannot be made stops this run too, in words,
-    ' before its first sentence - RunProgram's call says why.
-    TakeRunSnapshot hb, progText, VlaIdeProgramTag(ws.Name), ws.Name
+    ' before its first sentence - RunProgram's call says why, and why the
+    ' translation goes with the program's text.
+    TakeRunSnapshot hb, progText, vla, VlaIdeProgramTag(ws.Name), ws.Name
 
     ' U.28: the workspace sheet after the snapshot - RunProgram's says why.
     Dim outName As String
@@ -3504,7 +3518,8 @@ End Function
 ' made a moment earlier - and raised nothing, leaving the real copy
 ' visible as "<sheet> (2)" and a blank snapshot for Undo to put back. A scanned name no sheet can have is not a target at all
 ' (VlaIdeCanBeSheetName): its tombstone's rename was certain to fail.
-Private Sub TakeRunSnapshot(hb As Workbook, ByVal programText As String, ByVal tag As String, ByVal programName As String)
+Private Sub TakeRunSnapshot(hb As Workbook, ByVal programText As String, ByVal translation As String, _
+                            ByVal tag As String, ByVal programName As String)
     Dim scr As Boolean, da As Boolean
     scr = Application.ScreenUpdating
     da = Application.DisplayAlerts
@@ -3552,7 +3567,7 @@ Private Sub TakeRunSnapshot(hb As Workbook, ByVal programText As String, ByVal t
 
     Dim targets As New Collection
     AddTarget targets, OUT_SHEET
-    ScanSheetNames programText, targets
+    ScanRunTargets programText, translation, targets
 
     Dim n As Variant
     Dim priorNames As Collection
@@ -4571,9 +4586,11 @@ End Sub
 
 ' U.32: the snapshot and the put-back with a public door each, so the
 ' host suite can take a Run's snapshot on a scratch workbook and put it
-' back without a Run, a button or a dialog.
-Public Sub VlaIdeTakeRunSnapshot(hb As Workbook, ByVal programText As String, ByVal tag As String, ByVal programName As String)
-    TakeRunSnapshot hb, programText, tag, programName
+' back without a Run, a button or a dialog. G-TABS slice 1: the
+' translation, where a test has one, as a Run hands it over.
+Public Sub VlaIdeTakeRunSnapshot(hb As Workbook, ByVal programText As String, ByVal tag As String, ByVal programName As String, _
+                                 Optional ByVal translation As String = "")
+    TakeRunSnapshot hb, programText, translation, tag, programName
 End Sub
 
 Public Function VlaIdePutBackLastRun(hb As Workbook, ByVal tag As String, ByRef rep As VlaUndoReport) As String
@@ -4797,6 +4814,87 @@ Private Sub ReadHelperArgs(ByVal text As String, ByVal q As Long, ByVal wanted A
     Loop
 End Sub
 
+' G-TABS slice 1: the targets of a Run, from the text a person wrote and
+' from its translation. The text is read as ever (ScanSheetNames: the
+' names after the word "sheet", the qualified references, a raw program's
+' helper rows). The translation is read for its helper rows alone: a
+' sentence that renames a sheet or names a copy says the name it gives
+' after "to" or "call it", where no scan of the sentence looks, and after
+' other words still in another phrasebook's language, but its translation
+' is the row a raw program would hold, and says both names as quoted
+' names. The sentence's names come first, in the order the program has
+' them, then any the translation adds; a name both scans find is one
+' target. "" for a caller with no translation.
+Private Sub ScanRunTargets(ByVal programText As String, ByVal translation As String, targets As Collection)
+    ScanSheetNames programText, targets
+    If Len(translation) > 0 Then ScanHelperRows WithoutMacroDefinitions(translation), targets
+End Sub
+
+' G-TABS slice 1: a translation without its macro definitions. Check's
+' translation is the program's forms and then the vocabulary's macros,
+' each a (defmacro ...) form of its own that starts a line. A macro of
+' the phrasebook names its sheets by parameter, but nothing stops an
+' organization's from holding a quoted name, and a name read there would
+' be copied or tombstoned at every Run of every program, whether or not
+' the program calls the macro: a tombstone for a sheet the Run never
+' made. So the scan reads the program's forms alone. A definition is
+' followed to its closing parenthesis, over as many lines as it takes, a
+' string read as the reader reads it (\" and \\ being escapes), so that
+' a docstring's parentheses are not the form's; the printer writes no raw
+' string and no comment inside a form. The lines kept are joined once.
+Private Function WithoutMacroDefinitions(ByVal translation As String) As String
+    If Len(translation) = 0 Then Exit Function
+    Dim lines() As String
+    lines = Split(Replace(Replace(translation, vbCrLf, vbLf), vbCr, vbLf), vbLf)
+    Dim kept() As String
+    ReDim kept(0 To UBound(lines) - LBound(lines))
+    Dim nKept As Long
+    Dim i As Long, k As Long
+    Dim depth As Long
+    Dim inText As Boolean
+    Dim skipping As Boolean
+    Dim ln As String, c As String
+    For i = LBound(lines) To UBound(lines)
+        ln = lines(i)
+        If Not skipping Then
+            If VLA_Identity.Fold(Left$(ln, 9)) = "(defmacro" Then
+                If Len(ln) = 9 Or InStr(" " & vbTab & "(", Mid$(ln & " ", 10, 1)) > 0 Then
+                    skipping = True
+                    depth = 0
+                    inText = False
+                End If
+            End If
+        End If
+        If skipping Then
+            k = 1
+            Do While k <= Len(ln)
+                c = Mid$(ln, k, 1)
+                If inText Then
+                    If c = "\" Then
+                        k = k + 1
+                    ElseIf c = """" Then
+                        inText = False
+                    End If
+                ElseIf c = """" Then
+                    inText = True
+                ElseIf c = "(" Then
+                    depth = depth + 1
+                ElseIf c = ")" Then
+                    depth = depth - 1
+                End If
+                k = k + 1
+            Loop
+            If depth <= 0 And Not inText Then skipping = False
+        Else
+            kept(nKept) = ln
+            nKept = nKept + 1
+        End If
+    Next
+    If nKept = 0 Then Exit Function
+    ReDim Preserve kept(0 To nKept - 1)
+    WithoutMacroDefinitions = Join(kept, vbLf)
+End Function
+
 ' Comment lines are prose: drop them before the target scan. Same
 ' rule DeclaredOutputSheet has always used.
 Private Function StripCommentLines(ByVal t As String) As String
@@ -4811,10 +4909,11 @@ Private Function StripCommentLines(ByVal t As String) As String
 End Function
 
 ' V5.2: the scan, exposed pure for the self-test - the phantom
-' targets the field report surfaced are pinned through this.
-Public Function VlaIdeScanTargets(ByVal programText As String) As String
+' targets the field report surfaced are pinned through this. G-TABS
+' slice 1: with the program's translation, as a Run's snapshot reads it.
+Public Function VlaIdeScanTargets(ByVal programText As String, Optional ByVal translation As String = "") As String
     Dim c As New Collection
-    ScanSheetNames programText, c
+    ScanRunTargets programText, translation, c
     Dim v As Variant
     Dim r As String
     For Each v In c

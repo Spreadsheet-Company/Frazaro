@@ -65,10 +65,12 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 # bound a G-PROLOG clause or question slot.
 # 2026-10-02, PORT.6 slice 6e (the statement grammar, the PROLOG
 # sub-grammars, EnglishToVla): every file whole - espanol 30, english 482.
+# 2026-12-11, G-TABS slice 1: english 507, the thirteen sheet rules' 25
+# proofs with it.
 $floors = [ordered]@{
     'scripts/polyglotta/dansk.vla'     = 20
     'scripts/polyglotta/deutsche.vla'  = 20
-    'scripts/polyglotta/english.vla'   = 482
+    'scripts/polyglotta/english.vla'   = 507
     'scripts/polyglotta/espanol.vla'   = 30
     'scripts/polyglotta/esperanto.vla' = 20
     'scripts/polyglotta/francais.vla'  = 20

@@ -132,7 +132,8 @@ $baseline = @(
     'VlaHideSheet',
     'VlaShowSheet',
     'VlaClearSheet',
-    'VlaDeleteSheet'
+    'VlaDeleteSheet',
+    'VlaOpenWorkbook'        # SEC.24, 2026-12-11: raises Excel's own error again when the open fails, the setting given back first
 )
 
 $raiseRe = 'RaiseRuntimeMsg|RaiseMsg|Err\.Raise'

@@ -1,5 +1,5 @@
 <#
-check_word_automation_security.ps1 - SEC.13's and SEC.20's mechanical pin.
+check_word_automation_security.ps1 - SEC.13's, SEC.20's and SEC.24's mechanical pin.
 
 SEC.13: Word's `Application.AutomationSecurity` default under automation is
 `msoAutomationSecurityLow`, so a `Documents.Open` with no guard runs an
@@ -11,21 +11,29 @@ the menu and the ribbon -> `EnglishIdeImport` -> `ImportFromPath` ->
 SEC.20: Excel's is the same. A workbook opened by code opens at Excel's
 `AutomationSecurity`, which starts at `msoAutomationSecurityLow`, so its
 `Workbook_Open` runs with no prompt, whatever the Trust Center says of a
-workbook a person opens by hand. "Open workbook ..." reaches Excel's open
-through the interpreter's `open` member, on a receiver the program hands it,
-so the interpreter's one open is `VlaOpenAsByHand`, which raises the setting
-first: to `msoAutomationSecurityByUI` (2), so that the Trust Center answers
-for the opened file as it would for a person opening it by hand, and a
-person's own trusted macro workbooks still run their macros (the owner's
-ruling, 2026-11-24, over force-disable). SEC.8 gates where the PROGRAM came
-from; it says nothing of the file the program opens, which is why this
-check's first version was wrong to leave Excel's open to it.
+workbook a person opens by hand. So a program's one open is
+`VlaOpenWorkbook`, which raises the setting first: to
+`msoAutomationSecurityByUI` (2), so that the Trust Center answers for the
+opened file as it would for a person opening it by hand, and a person's own
+trusted macro workbooks still run their macros (the owner's ruling,
+2026-11-24, over force-disable). SEC.8 gates where the PROGRAM came from; it
+says nothing of the file the program opens, which is why this check's first
+version was wrong to leave Excel's open to it.
+
+SEC.24: that open is the runtime's, above the inject boundary, where SEC.20
+built it in the interpreter as `VlaOpenAsByHand`. "Open workbook ..." is the
+phrasebook's `open-workbook`, which calls it by name on both backends, so a
+compiled program opens through the guard too, where it used to write Excel's
+own `Workbooks.Open` into its module; and the interpreter's `open` member, a
+raw `(. workbooks open p)`, hands it the receiver the program named. The
+interpreter opens nothing itself, and stays in `$handed` below so that an
+open written back into it is read as one.
 
 WHY A STATIC SCAN AND NOT A TEST: the pure suite does no COM and cannot open
 Word at all, and a host test cannot write a macro into a workbook without
 VBA-project trust, so neither can watch a macro not run. That leaves this
 property with no automated coverage whatsoever - a future edit to
-`ReadWordFile` or `VlaOpenAsByHand`, or a SECOND opening site, would drop
+`ReadWordFile` or `VlaOpenWorkbook`, or a SECOND opening site, would drop
 the guard with nothing to notice. `SOP.1` is a filed roadmap item that adds
 more Word intake, so this is a family of call sites, not one line forever.
 
@@ -41,7 +49,7 @@ own, so Excel wants 2 (msoAutomationSecurityByUI) or 3:
                                          want  `Application.AutomationSecurity = 2` or `= 3`
   * `<recv>.Workbooks.Open`              wants `<recv>.AutomationSecurity = 2` or `= 3`
   * in a module whose receivers are handed to it by a program (`$handed`
-    below: the interpreter), ANY `<recv>.Open` wants
+    below: the interpreter and the runtime), ANY `<recv>.Open` wants
     `Application.AutomationSecurity = 2` or `= 3`, since the receiver is
     whatever the program named.
 Same-procedure and earlier-line are both deliberate: a guard set in a caller
@@ -53,14 +61,16 @@ written with no receiver (inside a `With`) cannot be matched to a guard and
 fails by name.
 
 WHAT IS NOT CHECKED: that the guard's line is reached (it may stand under an
-`If`, as `VlaOpenAsByHand`'s does so as never to loosen a stricter session),
+`If`, as `VlaOpenWorkbook`'s does so as never to loosen a stricter session),
 that the prior value is restored afterwards (a correctness property, not a
 security one - a missed restore leaves the application MORE restrictive,
-never less; `TestOpenAsByHandHost` holds the interpreter's restore, from
-each setting and on the failure path too), `Workbooks.OpenText` and its
-kin (a text file holds no macro), and what the COMPILED backend emits for a
-raw `(. workbooks open p)` form, which is the program's own module and
-SEC.12's accepted ground.
+never less; `TestOpenAsByHandHost` holds the open's restore, from each
+setting, on the failure path and by each way a program reaches it),
+`Workbooks.OpenText` and its kin (a text file holds no macro), and what the
+COMPILED backend emits for a raw `(. workbooks open p)` form, which is
+Excel's own call in the program's own module, behind VBA-project trust
+(SEC.12's precondition) and filed open with SEC.30; the sentence no longer
+compiles to that form (SEC.24).
 
 SCANNED SET: every source file under src/, NOT just the shipped modules
 `check_raise_ratchet.ps1` reads from `VLA_Build.bas`. A deliberate
@@ -92,9 +102,11 @@ $srcDir   = Join-Path $repoRoot 'src'
 # Word document; the guard landed with this baseline.
 # 2026-11-24, SEC.20: VlaOpenAsByHand, the interpreter's one open of an
 # Excel workbook, which DynamicCall's "open" member calls.
+# 2026-12-11, SEC.24: that open moved to the runtime as VlaOpenWorkbook, the
+# one open of both backends; the interpreter's entry left with it.
 $baseline = @(
     'VLA_IDE::ReadWordFile'
-    'VLA_Interpreter::VlaOpenAsByHand'
+    'VLA_Runtime::VlaOpenWorkbook'
 )
 
 # --- Excused sites: an open that stands without the guard, and why. ---
@@ -117,7 +129,11 @@ $excused = [ordered]@{
 # --- Modules whose receivers a program hands them. ---
 # The interpreter dispatches "open" on whatever object the program named, so
 # in it every <recv>.Open is an open of a workbook until shown otherwise.
-$handed = @('VLA_Interpreter')
+# SEC.24: it hands that object on to the runtime's VlaOpenWorkbook, whose
+# open is written on the receiver it was given, so the runtime is read the
+# same way; the interpreter stays listed, though it opens nothing now, so
+# that an open written back into it is still read as one.
+$handed = @('VLA_Interpreter', 'VLA_Runtime')
 
 $procPattern = '^\s*(?:Public\s+|Private\s+|Friend\s+)?(?:Static\s+)?(?:Sub|Function|Property\s+(?:Get|Let|Set))\s+([A-Za-z_][A-Za-z0-9_]*)'
 $wordOpen    = 'Documents\s*\.\s*Open\b'
@@ -164,7 +180,7 @@ $found   = New-Object System.Collections.Generic.List[string]
 $guardedSites = New-Object System.Collections.Generic.List[string]
 $excusedSeen  = New-Object System.Collections.Generic.List[string]
 
-Write-Output '=== AutomationSecurity PIN: WORD (SEC.13) AND EXCEL (SEC.20) ==='
+Write-Output '=== AutomationSecurity PIN: WORD (SEC.13) AND EXCEL (SEC.20, SEC.24) ==='
 Write-Output "Source files scanned: $($files.Count) (every .bas/.cls/.frm under src/)"
 Write-Output ''
 
@@ -286,6 +302,6 @@ if ($failed.Count -eq 0) {
 } else {
     Write-Output "=== CHECK: $($failed.Count) failure(s) ==="
     $failed | ForEach-Object { Write-Output "  $_" }
-    Write-Output 'Set "<the application>.AutomationSecurity" on a line before the open, inside the same procedure, and give it back afterwards: to 3 (msoAutomationSecurityForceDisable) for a Word document, and to 2 (msoAutomationSecurityByUI, the Trust Center''s own answer) or 3 for an Excel workbook - the literals, since Office''s object library is not a checked reference. Without it the application''s automation default is msoAutomationSecurityLow and the opened file''s AutoOpen, Document_Open or Workbook_Open macro runs silently. The interpreter opens through VLA_Interpreter.VlaOpenAsByHand alone. See SEC.13 and SEC.20 in docs/BETA_REARVIEW.md.'
+    Write-Output 'Set "<the application>.AutomationSecurity" on a line before the open, inside the same procedure, and give it back afterwards: to 3 (msoAutomationSecurityForceDisable) for a Word document, and to 2 (msoAutomationSecurityByUI, the Trust Center''s own answer) or 3 for an Excel workbook - the literals, since Office''s object library is not a checked reference. Without it the application''s automation default is msoAutomationSecurityLow and the opened file''s AutoOpen, Document_Open or Workbook_Open macro runs silently. A program opens a workbook through VLA_Runtime.VlaOpenWorkbook alone. See SEC.13, SEC.20 and SEC.24 in docs/BETA_REARVIEW.md.'
 }
 exit ([Math]::Min($failed.Count, 1))

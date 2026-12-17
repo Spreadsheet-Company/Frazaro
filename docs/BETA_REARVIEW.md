@@ -2837,20 +2837,124 @@ terrarium.*
   site by name until then, and `TestExportSkeleton` opens its copy the
   same way. `~hours`
 
-- ⬜ **SEC.24 — a compiled program's open runs the opened workbook's
-  macros.** *Found by `SEC.20`.* `open-workbook` is `(. workbooks open
-  p)`, which Compile writes as `Workbooks.Open` in the program's own
-  module, where no interpreter stands between the sentence and Excel:
-  `SEC.20` guards Interpret alone, and a standalone workbook exported from
-  Frazaro carries the unguarded open with it. *Who can reach it:* the
-  Compile path only, behind VBA-project trust, the ground `SEC.12` and
-  `SEC.17` were accepted on; filed open rather than accepted, at the
-  owner's word. *Fix:* a runtime helper the phrasebook's macro calls
-  (above the inject boundary, with its native Case in `TryRuntimeHelper`),
-  so that both backends open one way, as `SEC.15` made one formula sink;
-  the interpreter's member keeps `VlaOpenAsByHand` for a raw form. It
-  moves the phrasebook, the goldens and every build's stamp, so it rides a
-  release that edits the phrasebook anyway: `G-TABS`, 0.16.0. `~days`
+- ✅ **SEC.24 — a compiled program's open runs the opened workbook's
+  macros.** *Found by `SEC.20`.* **Built 2026-12-11 with `G-TABS`'s first
+  slice, at the owner's word ("go ahead with B7", the checklist's card,
+  which carries this item's macro as its B10); owner-verified live and
+  committed 2026-12-17.**
+
+  *As minted, 2026-11-24:* `open-workbook` is `(. workbooks open p)`,
+  which Compile writes as `Workbooks.Open` in the program's own module,
+  where no interpreter stands between the sentence and Excel: `SEC.20`
+  guards Interpret alone, and a standalone workbook exported from Frazaro
+  carries the unguarded open with it. *Who can reach it:* the Compile path
+  only, behind VBA-project trust, the ground `SEC.12` and `SEC.17` were
+  accepted on; filed open rather than accepted, at the owner's word.
+  *Fix:* a runtime helper the phrasebook's macro calls (above the inject
+  boundary, with its native Case in `TryRuntimeHelper`), so that both
+  backends open one way, as `SEC.15` made one formula sink; the
+  interpreter's member keeps `VlaOpenAsByHand` for a raw form. It moves
+  the phrasebook, the goldens and every build's stamp, so it rides a
+  release that edits the phrasebook anyway: `G-TABS`, 0.16.0.
+
+  *Built, and where it parts from the minted fix:* one helper and not
+  two. `VLA_Runtime.bas` (`VLA_RUNTIME_VERSION` "G-TABS"):
+  `VlaOpenWorkbook path, [books]`, above the inject boundary, is
+  `SEC.20`'s `VlaOpenAsByHand` moved whole, the comment that says why
+  with it: the setting raised from Low to by-UI and never loosened from
+  by-UI or force-disable, read and made before the open and outside any
+  handler, the open's own failure caught in line, the setting given back
+  and Excel's error raised again as it came. `books` is the receiver a
+  raw `(. workbooks open p)` names under Interpret; the sentence's macro
+  passes none and the helper opens on Excel's own `Workbooks`. So the
+  interpreter keeps no open of its own: the minted fix left
+  `VlaOpenAsByHand` standing beside the new helper for a raw form, two
+  copies of one guard to hold equal, and one helper with the receiver
+  optional is the same behavior with one. `VLA_Interpreter.bas`
+  (`VLA_INTERPRETER_VERSION` "G-TABS"): `TryRuntimeHelper`'s native `Case
+  "vlaopenworkbook"`, since the helper raises (`IN.15`: `Application.Run`
+  carries no error back), one argument, the path; `DynamicCall`'s `Case
+  "open"` hands the helper its receiver; `VlaOpenAsByHand` is gone.
+  `SEC.8`'s guard stands before both calls, in the interpreter, since the
+  helper is above the inject boundary where no `VLA_Provenance` is: it
+  was read that no spelling and no count of arguments reaches the helper
+  under Interpret past the guard. A wrong count leaves the native Case,
+  and the function with it, the head unresolved, which `EvalDynamicHead`
+  refuses by name; a spelling with a hyphen or an underscore, which the
+  manifest's key takes for the helper's, names no procedure of the
+  runtime, so the call fails as a call; and no `CallByName` reaches a
+  member since `SEC.1`. The
+  phrasebook's `open-workbook` is `(vlaopenworkbook p)`, its docstring
+  saying that Excel decides about the file's macros as it would for a
+  person opening it by hand. The door on a two-line program, the sentence
+  and the raw form: `Call vlaopenworkbook("C:\FrazaroTest\book.xlsx")`
+  and `Call workbooks.open("C:\FrazaroTest\raw.xlsx")`.
+
+  *What it leaves, filed with `SEC.30` the same day:* a raw `(. workbooks
+  open p)` under Compile is still Excel's own call in the program's
+  module, as a raw Replace is. Under Interpret the raw form is guarded,
+  as it has been since `SEC.20`.
+
+  *The ratchets, four:* `check_word_automation_security.ps1`, its
+  `$baseline` now `VLA_IDE::ReadWordFile` and
+  `VLA_Runtime::VlaOpenWorkbook`, and the runtime read as the interpreter
+  is, a module handed its receivers (`$handed`), the interpreter staying
+  listed so that an open written back into it is read as one.
+  `check_sec8_provenance_gate.ps1`: a tenth site,
+  `VLA_Interpreter::TryRuntimeHelper::Workbooks.Open`, and the open's
+  pattern reads the helper's call with the path first.
+  `check_runtime_raise_dispatch.ps1`: `VlaOpenWorkbook` in the list of
+  raising helpers that have a native Case. `check_raise_ratchet.ps1`:
+  `VLA_Interpreter` 2 to 1 and `VLA_Runtime` 4 to 5, the cleanup re-raise
+  moved with its open. `GRAMMAR_SINCE.md`: the arm `vlaopenworkbook`,
+  `0.16.0`; `open workbook {p:expr}` keeps its `0.5.0` row, the sentence
+  unchanged.
+
+  *Pins:* `TestOpenAsByHandHost`, eight beside `SEC.20`'s nine, which now
+  call the runtime's helper as the macro calls it: by its name through
+  the interpreter and through the interpreter's `open` member the
+  workbook opens and the setting is given back; by its name a file that
+  is not there stops the program and the setting is given back after it,
+  which is what the native Case is for; and compiled, a module holding
+  the helper's call opens the workbook and gives the setting back.
+  `TestSheetMacros` (pure, one): `open-workbook` compiles to `Call
+  vlaopenworkbook("book.xlsx")`. What a macro in the opened file then
+  does under Compile is the live test's to show, as it was E1's under
+  Interpret: a host test cannot write a macro into a workbook without
+  VBA-project trust.
+
+  *Verified here, 2026-12-11:* `run_checks`, 57 of 60, the three that
+  fail waiting on the owner's export of the phrasebook (`G-TABS`'s record
+  says which); the goldens the door writes regenerated, the two macros'
+  lines the only change in `instructions_golden.vla`; a desk check of the
+  five VBA modules against `HEAD`, the script first shown to catch a
+  broken copy, since nothing here compiles them. *Not verified then:*
+  nothing had been compiled or run in Excel.
+
+  *The owner's Excel pass, 2026-12-17, with `G-TABS`'s first slice in the
+  same tree:* pure 2753/2753 and host 400/400, both as predicted, the
+  nine pins among them; `VerifyReports` 371/371 on both backends. After
+  his exports `run_checks` is 60 of 60.
+
+  *The live test, the owner's, the same day (the checklist's E8), on the
+  add-in built from this code.* Its first run showed nothing: "ran" came
+  up where the card said no box would, because Excel's macro setting
+  stood at *Enable VBA macros* (`VBAWarnings` 1 in the registry), where
+  Excel runs every workbook's macros unasked, by hand or by program. The
+  card had not said so; it gained the setting as its first step and, as
+  its control, the same file opened by hand. Run again at *Disable VBA
+  macros with notification*, Excel's default, it passed: the compiled
+  program opened a macro workbook the owner had not trusted with its
+  macros off, and the same workbook with them running once he had
+  trusted it by hand; *Show me the VBA* reads `Call
+  vlaopenworkbook("C:\FrazaroTest\frz-open-test-2.xlsm")`. Two things
+  follow. Compile and Run works at Excel's default macro setting, with
+  *Trust access to the VBA project object model* the one box it needs, so
+  `DEPLOY.md`'s step that told a person to "enable macros" for it was
+  wrong, and at that setting neither this item nor `SEC.20` protects
+  anybody: the step now says to leave the setting where it is. And a
+  test of this kind shows something only at the default setting.
+  Committed 2026-12-17 at the owner's word. `~days`
 
 *`SEC.25` and `SEC.26` — what the owner's live tests of 2026-11-24 found,
 minted that day under the same word.*
@@ -3073,7 +3177,14 @@ first.*
   (`PersistPhrasebookPath`) holds every loaded phrasebook's path, and a
   program sheet's `A1` the path of the file it was loaded from
   (`ImportFromPath`), which Reload Instructions reads. A path under a
-  profile folder holds the Windows user name.
+  profile folder holds the Windows user name. (d) *Found 2026-12-11,
+  building `G-TABS`'s first slice, and filed here under the owner's
+  standing word for this review:* a file and not the workbook, but the
+  same paths. Export Phrasebook Test Coverage writes each rule's file
+  beside the rule by its whole path, and the copy this repository keeps,
+  `scripts/polyglotta/english_coverage.txt`, holds the author's profile
+  folder on 158 lines, in public; a person who exports the coverage of
+  their own phrasebook and shares the file shares theirs.
 
   *Who sees it:* whoever the workbook is sent to. The sheets are
   very-hidden, which the VBE's project explorer, Excel's Document
@@ -3084,8 +3195,10 @@ first.*
   hidden sheets and clears the log, on the ribbon and the legacy menu
   (the audit's "at minimum"); snapshots dropped, or asked about, when the
   workbook is saved; a path kept as a file name where the file sits
-  beside the workbook. Undo Last Run needs the snapshot, so dropping it
-  at a save changes what Undo can do after one, and is the owner's call.
+  beside the workbook, and the coverage export naming a file as `SEC.25`
+  made the diagnostic report name one. Undo Last Run needs the snapshot,
+  so dropping it at a save changes what Undo can do after one, and is the
+  owner's call.
   *Until then:* the privacy policy the Store requires (policy 10.5.1)
   says what the workbook holds and how to remove it by hand. *Belongs
   with:* `SEC.32`, since the command needs both surfaces. `~days`
@@ -3119,8 +3232,12 @@ first.*
   spelling, which also mends the comma-decimal reading the audit files
   under `EN.*`), used by both macros; the comment corrected; a pin whose
   value holds a quote, on both backends. It edits the phrasebook, so it
-  moves the goldens and every build's stamp and rides `G-TABS`'s edit in
-  0.16.0, as `SEC.24` does. `~hours`–`~days`
+  moves the goldens and every build's stamp, and was to ride `G-TABS`'s
+  edit in 0.16.0, as `SEC.24` did. *2026-12-11:* that edit, `G-TABS`'s
+  first slice, did not carry it: the slice was rules over macros that
+  existed, and this is a new hole form in the emitter, the interpreter
+  and the core's port, with pins of its own. It goes with the
+  phrasebook's next edit. `~hours`–`~days`
 
 - ⬜ **SEC.29 — consent to a phrasebook's raw VBA survives a change of
   its line breaks.** The terrarium audit's `C23` ("confirmed by
@@ -3177,6 +3294,19 @@ first.*
   again as if typed. Under Interpret the member is the runtime's replace
   since `SEC.22`.
 
+  *The same for a raw open (`SEC.24`'s rest, filed here 2026-12-11, the
+  day `SEC.24` was built, under the owner's standing word for this
+  review):* `(. workbooks open p)` is written as Excel's own
+  `workbooks.open(p)` in the program's module, which opens at Excel's
+  lowest automation setting, so the opened file's `Workbook_Open` runs
+  with no prompt. The sentence, `Open workbook …`, no longer compiles to
+  that form: since `SEC.24` it is a call of the runtime's
+  `VlaOpenWorkbook`. What is left is a row a person types as raw VLA, or
+  a macro of an organization's phrasebook written that way. Under
+  Interpret the member is the runtime's guarded open since `SEC.20`. The
+  door on the raw row, read that day: `Call
+  workbooks.open("C:\FrazaroTest\raw.xlsx")`.
+
   *Who can reach it:* the Compile path only, behind VBA-project trust,
   the ground `SEC.12` and `SEC.17` were accepted on; filed open rather
   than accepted, as `SEC.24` was.
@@ -3185,9 +3315,11 @@ first.*
   taught it the formula sink. `SEC.26` left the value sink standing,
   `VlaPutValue`, above the inject boundary: a `set!` whose place is a
   range becomes its call, with a native Case for a phrasebook that names
-  it; and the Replace member becomes a call of `VlaReplaceInRange` with
-  the member's two options. It moves the emitter, its port in the core,
-  every compile golden and `prove.ps1 -Impl`. `~days`
+  it; the Replace member becomes a call of `VlaReplaceInRange` with the
+  member's two options; and a one-argument `open` becomes a call of
+  `VlaOpenWorkbook`, handed its receiver as the interpreter's member
+  hands it. It moves the emitter, its port in the core, every compile
+  golden and `prove.ps1 -Impl`. `~days`
 
 - ⬜ **SEC.31 — a line break inside a text reaches the compiled module as
   a line break.** The terrarium audit's `C30` ("confirmed for the line
@@ -13116,7 +13248,202 @@ G-TAIL always said this about itself; it is true of the whole tranche.
   rerun self-contained, it passed.) The comma-decimal region run stays
   open as a live test, not a blocker: the 99.5 checks on the `GSortFilter`
   sheet are the ones it would read.
-- ⬜ **G-TABS** — the workhorse middle. `~weeks`
+- 🟡 **G-TABS** — sheets, `pareto.txt` §14, 18 entries, P0; the workhorse
+  middle. **✅ Slice 1, built 2026-12-11 for `0.16.0`, at the owner's word
+  ("Draft the privacy policy, then go ahead with B7", the checklist's
+  card), owner-verified live and committed 2026-12-17.** Four of §14's
+  entries shipped before
+  it (delete, protect, unprotect, tab colour, beside `add [new] sheet
+  called`, `work on` and `go to`, which §14 does not list), and
+  `L-SHEET-HELPERS` had left eleven macros over the runtime's helpers
+  with no sentence over them. The slice is the sentences that are one
+  rule over one of those macros: twelve entries, thirteen rules.
+  - *The thirteen.* `rename sheet {s} to {n}`; `copy sheet {s}`; `copy
+    sheet {s} and call it {n}`; `move sheet {s} after sheet {t}` and
+    `… before sheet {t}`; `add [new] sheet called {n} after sheet {s}` and
+    `… before sheet {s}`; `hide sheet {s}`; `show sheet {s}` and `unhide
+    sheet {s}`; `clear everything from sheet {s}`; `set {v} to number of
+    sheets`; `set {v} to name of this sheet`. Every sheet slot is the
+    grammar's `sheet`: one word, or a name in quotes to keep its capitals
+    and its spaces, where pareto wrote `{n:text}` for a new name, so that
+    a new name is said as every other sheet's is and as `add [new] sheet
+    called` has always said it. No rule alternates (`after|before`,
+    `show|unhide`): `GRAMMAR_SINCE.md` dates a row by its pattern, so two
+    spellings are two rows (`G-FORMULA`'s slice 2 says why).
+  - *A place is always said*, except by a bare copy, which lands right
+    after the sheet it copies (the owner's call, 2026-11-24). None of the
+    thirteen moves the program to another sheet: the helpers give the
+    active sheet back (`L-SHEET-HELPERS`' fourth answer), so `Add sheet
+    called Notes after sheet Jan.` stays where it was, while the shipped
+    `Add sheet called Notes.` still goes to its new sheet (`SD-4`). The
+    two read differently on that point and the phrasebook's comment says
+    so.
+  - *The owner's two decisions, 2026-12-11, each as recommended.* (1)
+    What `the number of sheets` counts: the sheets a sentence may act on,
+    every worksheet of the workbook but Frazaro's own and any hidden from
+    Excel's Unhide list, the two kinds `RequireUserSheet` refuses; a
+    sheet a person hid counts, since `Show sheet` brings it back. The
+    macro `sheet-count` was Excel's own count, `(. worksheets count)`,
+    which no sentence reached. Read from the snapshot's code and not run:
+    during a Run that count takes in the Run's roster and each Undo copy
+    or marker, and the program's own tab, so a workbook showing a Frazaro
+    tab, one sheet and Output answers 5 where the sentence now answers 2,
+    and another program's snapshot or the log moves it again. (2) `Unhide
+    sheet Jan.` beside pareto's `Show sheet Jan.`: both, since Unhide is
+    the word Excel's own menu uses and the word columns and rows already
+    come back by.
+  - *Rule order.* The matcher takes the first rule that reaches the
+    period. Each of the twenty-two sentences the proofs accept was run
+    through the door under the phrasebook at `HEAD` and under this one:
+    all twenty-two refused there (`rename` wanted `pivot`, `copy`, `move`,
+    `hide` and `unhide` wanted a cell, a column or a range, `add sheet
+    called notes` wanted its period, `show sheet` read `sheet` as a name
+    and wanted its period, `clear everything from` wanted a range, and
+    the built-in `set` stopped at `of`), all translated here. A shipped
+    sentence a new rule begins like still falls through to its own rule,
+    since the new one stops short of the period: `Show sheet.`, a name
+    called `sheet`, is `show {e:expr}` as before.
+  - *Engine.* One new helper and one moved. `VlaSheetCount` in the
+    runtime, above the inject boundary, a read that never raises, with a
+    native `Case` in `TryRuntimeHelper` so that the sentence asks nothing
+    of `Application.Run`; `sheet-count` calls it. `sheet-name` stays
+    `(. activesheet name)`. The phrasebook's edit carried `SEC.24`'s
+    macro, `open-workbook` over the runtime's `VlaOpenWorkbook` (that
+    item's record, in the security department), and the comment over
+    `replace-in-formulas`, which had said "Excel's own Replace" since
+    `SEC.19` made it Frazaro's. `SEC.28` did not ride the edit: its hole
+    form is new work in both backends.
+  - *Undo.* `U.32`'s scan reads a sentence's names after the word
+    "sheet" and a raw program's helper rows. A sentence that renames a
+    sheet or names a copy says the name it gives after `to` or `call it`,
+    where neither looks, so Undo Last Run would have put `Jan` back and
+    left `January` standing beside it. The Run's translation holds the
+    row a raw program would: `TakeRunSnapshot` is handed the translation
+    Check made and reads its helper rows by `U.32`'s rule
+    (`ScanRunTargets`), in any phrasebook's language. The translation
+    ends with every macro of the vocabulary, each a `(defmacro …)` form;
+    those are left out first (`WithoutMacroDefinitions`), since an
+    organization's macro may hold a quoted name, and a name read there
+    would be copied or marked at every Run of every program. A bare
+    copy's `Jan (2)` still stands after Undo, the owner's answer of
+    2026-10-07.
+  - *Proof.* Twenty-two `test-success` and three `test-fail` proofs in
+    the phrasebook (a rename with no `to`, a move with no place, `the
+    name of sheet` without `this`): 482 and 25 in all, the door proving
+    507 of 507. Seventeen pure pins: eight in `TestUndoRoster` (the scan
+    of a rename with no translation, the old name alone; then with one:
+    the new name, a named copy's, a bare copy's none, quoted capitals, a
+    macro's definition not read on one line or over several, a head that
+    only begins like `defmacro` read as the program's) and nine in
+    `TestSheetMacros` (`open-workbook`'s compiled line, and eight
+    sentences each translated by the loaded phrasebook and scanned with
+    that translation, the vocabulary's macros in it); `sheet-count`'s pin
+    now wants `vlasheetcount()`. Seventeen host pins,
+    `TestSheetSentencesHost`, on scratch workbooks: the count through the
+    interpreter (three sheets; one hidden, still three; one very hidden,
+    two; with `VLA_Log` beside three, three) and compiled; six sentences
+    as one program under the interpreter, the two values, the tabs
+    (`Spare,Alpha,Twin(hidden),Gamma`), the cells and the active sheet
+    read back natively; and Undo over a rename and a named copy, the
+    snapshot handed the translation: four snapshot sheets made, the two
+    sentences run, the put-back leaving `Alpha,Beta,Gamma` with their
+    cells and naming the two sheets it removed. The order of those two
+    names is Excel's placing of the markers and is pinned either way.
+  - *What moved with it.* The since-ledger: thirteen rule rows and two
+    arm rows (`vlasheetcount`, `vlaopenworkbook`), `0.16.0`. The core:
+    253 rules in the phrasebook, 264 with the eleven built in, 231
+    macros, 482 and 25 proofs (`vocab.rs`, `stmt.rs`);
+    `check_prove_floors`' English floor
+    482 to 507. The refusal golden, written by hand as the prediction:
+    three lines, "all 251 sentences" to "all 264". The goldens the door
+    writes, regenerated: the phrasebook's two copies, the two
+    `instructions_golden.vla` (the two macros' lines alone), the three
+    build goldens and the six reflect goldens that hold a build's stamp.
+    `scripts/instructions_golden.vba` did not move: `instructions.txt`
+    says neither sentence.
+  - *Verified here, 2026-12-11.* `cargo test --workspace`, every suite
+    passing; `run_checks`, 57 of 60, the three that fail
+    (`check_grammar_since`, `check_prove_floors`, `check_rule_coverage`)
+    each saying `english_expanded.vla` is stale, which is the owner's
+    export to write again; the two new arms listed by
+    `check_emitter_coverage -ListArms`; every rule of the source with its
+    ledger row; a desk check of the five VBA modules against `HEAD`,
+    clean, the script first shown to catch a broken copy; all five CR LF
+    by their bytes. *Not verified then:* nothing had been compiled or run
+    in Excel.
+  - *The owner's pass, 2026-12-17.* Pure 2753/2753 and host 400/400, both
+    as predicted; `VerifyReports` 371/371 on both backends; the refusal
+    golden his Excel wrote is the prediction, its three lines; the corpus
+    golden is the door's, byte for byte, and no other golden moved; the
+    coverage export 253 rules, 482 proofs and 25 refusals; after the two
+    exports `run_checks` 60 of 60. The first try stopped on "needs a helper
+    named 'vlasheetcount'": the computer had restarted between the reload
+    and the test, and `VLA.xlsm` came back with the code last saved, six
+    days old, under the new phrasebook. Reloaded, compiled and saved, it
+    passed.
+  - *The live test, the same day (the checklist's E9).* The fifteen-row
+    program, on each backend: the tabs `Read me`, `Jan`, `Feb`, `Jan (2)`
+    in that order, `Workings` hidden, `Sheet1` renamed `Data`; the number
+    of sheets 6 where Excel's own count answered 16; the name of this
+    sheet `Jan`. Undo Last Run gave `Sheet1` its name back and removed the
+    five sheets the program had named. `Hide sheet "Frazaro".` passed
+    Validate and stopped at the Run, refused in the helper's words.
+  - *What he asked of it, the same day.* (1) Why `Jan (2)` stays after
+    Undo, and why a Run after it left `Jan (3)` as well. Undo removes the
+    names the snapshot marked before the Run, and a bare copy's name is
+    Excel's, chosen during it, so no marker can hold it; `Jan (3)` is the
+    name Excel gives while `Jan (2)` still stands. It is the answer of
+    2026-10-07, whose reason was that Undo must never delete a sheet a
+    person made between the Run and the Undo. The helper does know the
+    name once the copy is made, so a Run could write it down for Undo and
+    keep to that reason: not built, his to ask for. (2) Why Validate
+    passes a row the Run will refuse: (4) below.
+  - *Found, each left as found, with what it would cost.* (1) The two
+    values read only after `Set … to`. A phrase that is a value with
+    nothing after it is not something a phrasebook can declare
+    (`LX.14`'s phrases each take a value), so `If the number of sheets is
+    more than 3, …` and `Put the name of this sheet into cell A1.` are
+    two sentences today, the `Set` first; a grammar feature, `~days`. (2)
+    A sheet slot takes its word as the name and never as a name the
+    program holds: `Rename sheet Jan to month-name.` names the sheet
+    `month-name`. A sheet named from a value is the same kind of feature,
+    `~days`. (3) A new sheet named by a bare word is named in lower case,
+    `Rename sheet Jan to January.` giving `january`, as `Add sheet called
+    Notes.` has always given `notes`; quotes keep the capitals, a name of
+    two words must be in them (`… to January 2026.` is refused at
+    `2026`), and the tutorial says both. Keeping a bare word's capitals
+    where a name is given is the tokenizer's, `~days` with its golden.
+    (4) Check refuses
+    a program aimed at one of Frazaro's own sheets only for `Work on
+    sheet` and `Go to sheet` (`ForbiddenSheetTarget`); the thirteen are
+    refused when their row runs, by the helpers, in words and before
+    anything changes, so Check passes a program its Run will stop.
+    `~hours`. *Seen in the live test, 2026-12-17, and more than a late
+    message:* the Run's snapshot takes every name after the word "sheet",
+    Frazaro's own with the rest, so it copied the program's own tab and,
+    when the row was refused, put that copy in the tab's place ("Put back
+    as they were before the run: Frazaro"). Read from the code and not
+    run: the copy stays until the program's next Run, so Undo Last Run
+    pressed after the instructions have been edited would put the old ones
+    back over them. No new hole: `Delete sheet "Frazaro".` has had the same
+    path since before this slice, which adds sentences that reach it. The
+    fix is both halves, Check refusing the thirteen by the rows of their
+    translation, and the snapshot leaving Frazaro's own sheets out. (5) `tab` and `spc` are not among the names
+    `IsReservedName` refuses, and by the VBA specification's list of
+    marker keywords neither are `step`, `shared` and `any`. The door
+    translates `Set tab to the name of this sheet.` with `(dim tab)`;
+    whether the VBE then refuses the module under Compile and Run is the
+    live check, not run, which is why the proof's name is `tab-name`.
+    `~hours` with that check; it moves the word tables' export. (6)
+    Undo's scan does not read a macro an organization writes over a sheet
+    helper with the names inside it: its translation is a call with no
+    quoted name. `~hours`–`~days`. (7) The coverage export names each
+    rule's file by
+    its whole path: filed with `SEC.27`. (8) A raw `(. workbooks open p)`
+    under Compile: filed with `SEC.30`.
+  **Still open:** §14's last two, `If sheet … exists, …` and `For each
+  sheet in this workbook, …`, each a grammar feature (a condition and a
+  loop) and neither a rule over a macro. `~weeks`
 - 🟡 **G-FORMULA** — formulas and calculation, `pareto.txt` §11, 16
   entries, P0; the workhorse middle. **✅ Slice 1, built, owner-verified
   live and committed 2026-09-29** (`VLA_SELF-TESTS` pure 1564/1564 and host
@@ -66510,6 +66837,8 @@ numbers. **Quoting a correction is not applying it.**
 - ✅ **SEC.22 — the interpreter's `Range.Replace` member is Excel's own Replace.** *Found by `SEC.19`.* A raw form, `(. r replace :what … :replacement …)`, reaches `DynamicNamedCall`'s `Case "replace"` and calls Excel's `Range.Replace` on the range. Excel's Replace rewrites formula cells with no scan, around `SEC.15`, and enters a changed value again as if typed, so a value that comes to begin with `=` becomes a live formula, around `SEC.4`. A program row may be raw VLA with no consent asked (`SEC.2`'s gate is the phrasebook loader's), `SEC.8` does not count Replace as reaching outside, and it needs no trust setting, so it is the default install's. **Built 2026-11-28 with `SEC.26`, owner-tested and committed 2026-12-11 at the owner's word:** the member is the runtime's own replace (`VlaReplaceInRange`, its new kind `"all"`), with the member's `LookAt` and `MatchCase` honoured: every formula the replacement would make is scanned before any cell is written, so a refusal changes nothing, a value cell included, and a changed value is written by `SEC.4`'s rule. A form that leaves the two options out gets a part and any case, where Excel reused the last Find's; `*`, `?` and `~` are the characters they are. No shipped line calls Excel's Replace, and `check_no_network.ps1` reads one as a formula write with no site allowed, proved on a planted call. Nine host pins. **The owner's Excel pass, reported 2026-12-11:** pure 2736/2736, host 375/375, `VerifyReports` 371/371 on both backends, `VlaGoldens` PASS. **Owner-verified live the same day** (the checklist's E7): the raw row that would make `=WEBSERVICE(B9)` stopped the run by name, with nothing written. A compiled program still writes the raw form as Excel's call: `SEC.30`. Ships in `0.16.0`. *(more: the full entry, earlier in this file)* `~hours`–`~days`
 
 - ✅ **SEC.26 — a value that is a cell or a list goes past `SEC.4`'s guard, and a cell handed as a value stops the run.** The interpreter's half of the terrarium audit's `C6`, the checklist's B5. *Measured live by the owner, 2026-11-24 (the checklist's E3):* `Put "=1+1" into cell A1.` and then `Put cell A1 into cell B1.` under Interpret; the second stopped the run with VBA's own "Object doesn't support this property or method". `DynamicSet`'s `Case "value"` hands a cell to `Set obj.Value = v`, which Excel refuses, so the cell-to-cell path is no injection today: it fails closed, and the sentence does not work at all under Interpret, where Compile copies the value (`SD-5`). *Live, read from the code:* a value that is a list goes to `obj.Value` with none of its strings looked at, so a text beginning `=` among them lands as a formula, and the comparison after the write then raises Type mismatch on a write that succeeded (`C38`). **Built 2026-11-28 with `SEC.22`, owner-tested and committed 2026-12-11 at the owner's word:** one value sink in the runtime, `VlaPutValue`, beside the formula sink, which the interpreter's `Case "value"` writes through: a cell or a range handed as the value is read for its values, and every text of a value or of a list that begins with `=`, `+`, `-` or `@` is written behind an apostrophe (`VlaValueAsWritten`, the rule's one name; `NeutralizeFormulaInjection` is gone). So `Put cell A1 into cell B1.` copies the value under Interpret, and a list is written with no error after it. A third place the minted text did not name is held to the rule too: `VlaSlabWrite`, for-each-row's write-back, on both backends. `check_no_network.ps1` lists every value write in the interpreter and the runtime with its reason, eight sites, and fails on a new one, proved on a planted write. Nine pure pins, ten host, and two parity cases on both backends. **The owner's Excel pass, reported 2026-12-11:** as `SEC.22`'s. **Owner-verified live the same day** (the checklist's E3): `Put cell A1 into cell B1.` copied the text =1+1 as text, B1's formula bar reading `'=1+1`, and 42 as a number, with no error. A compiled program still writes its values itself: `SEC.30`. *It found* `SEC.34`. Ships in `0.16.0`. *(more: the full entry, earlier in this file)* `~hours`
+
+- ✅ **SEC.24 — a compiled program's open runs the opened workbook's macros.** *Found by `SEC.20`.* `open-workbook` was `(. workbooks open p)`, which Compile wrote as `Workbooks.Open` in the program's own module, where no interpreter stands: `SEC.20` guarded Interpret alone. Compile path only, behind VBA-project trust, the ground `SEC.12` and `SEC.17` were accepted on. **Built 2026-12-11 with `G-TABS`'s first slice, owner-tested and committed 2026-12-17 at the owner's word:** one open on both backends, `VlaOpenWorkbook` in the runtime above the inject boundary, which is `SEC.20`'s guard moved there whole: the Trust Center decides about the opened file's macros as it would for a person opening the file by hand, and Excel's setting is given back, on the failure path too. The phrasebook's `open-workbook` calls it by name, so a compiled program and a standalone export open through it, as `SEC.15` made one formula sink; `TryRuntimeHelper` has its native Case, the interpreter's `open` member hands it the receiver a raw form names, `SEC.8`'s guard stands before both, and the interpreter opens nothing itself. Eight host pins beside `SEC.20`'s nine, one pure, four ratchets moved. *What it leaves:* a raw `(. workbooks open p)` under Compile is still Excel's own call in the program's module, filed with `SEC.30`. **The owner's Excel pass, 2026-12-17:** pure 2753/2753, host 400/400, `VerifyReports` 371/371 on both backends. **Owner-verified live the same day** (the checklist's E8), at Excel's default macro setting: the compiled program opened an untrusted macro workbook with its macros off, and the same file with them running once he had trusted it by hand. Ships in `0.16.0`. *(more: the full entry, earlier in this file)* `~days`
 
 ## 🔧 MACHINE · THE MIDDLE LAYER
 

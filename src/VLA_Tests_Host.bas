@@ -1,6 +1,18 @@
 Attribute VB_Name = "VLA_Tests_Host"
 Option Explicit
-Public Const VLA_TESTS_HOST_VERSION As String = "SEC.26"
+Public Const VLA_TESTS_HOST_VERSION As String = "G-TABS"
+' G-TABS slice 1: TestSheetSentencesHost holds what the sheet sentences
+' stand on, on scratch workbooks: the count (VLA_Runtime.VlaSheetCount)
+' under both backends, a hidden sheet counted and never one hidden from
+' Excel's Unhide list or one of Frazaro's own; six of the sentences as
+' one program through the interpreter, read back natively; and Undo over
+' two of them, its snapshot handed the program's translation as a Run
+' hands it, so that the name a rename gives and the name a copy is called
+' are removed again.
+' SEC.24: TestOpenAsByHandHost opens through VLA_Runtime.VlaOpenWorkbook,
+' where SEC.20's guarded open now stands, and holds the same giving back
+' by its name through the interpreter's native Case, through the
+' interpreter's open member, which hands it the receiver, and compiled.
 ' SEC.26: TestSec26ValueSinkHost writes through the interpreter's value
 ' sink on real cells: a cell, a range and a list handed as the value, each
 ' text that begins as a formula does still that text afterwards, a number
@@ -461,6 +473,7 @@ Public Function VlaSelfTestHost() As Boolean
     TestLx14MarkNote
     TestSheetHelpersHost
     TestUndoRosterHost
+    TestSheetSentencesHost
 
     Debug.Print "===== HOST SELF-TEST: " & mPass & " passed, " & mFail & " failed ====="
     If mFail > 0 Then
@@ -2527,17 +2540,26 @@ Private Sub TestReplaceFormulasEgressHost()
     priorWb.Activate
 End Sub
 
-' SEC.20: the interpreter's one open of a workbook, on real files
-' (VLA_Interpreter.VlaOpenAsByHand). What the Trust Center then does with
-' a macro in the opened file is the live test's to show - a test cannot
-' write one into a workbook without VBA-project trust - and that the guard
-' stands before the open is tools/check_word_automation_security.ps1's.
-' These hold the rest: the file opens, and Excel's AutomationSecurity is
-' afterwards what it was before, from each of its three settings and on
-' the failure path too. 1 is msoAutomationSecurityLow, where Excel starts
-' and which the open raises and gives back; 2 is msoAutomationSecurityByUI
-' and 3 msoAutomationSecurityForceDisable, which the open leaves alone, so
-' that a stricter session is never loosened.
+' SEC.20, SEC.24: the one open of a workbook, on real files
+' (VLA_Runtime.VlaOpenWorkbook, which was the interpreter's own
+' VlaOpenAsByHand until SEC.24 moved it under the phrasebook's macro, so
+' that a compiled program opens through it too). What the Trust Center
+' then does with a macro in the opened file is the live test's to show -
+' a test cannot write one into a workbook without VBA-project trust - and
+' that the guard stands before the open is
+' tools/check_word_automation_security.ps1's. These hold the rest: the
+' file opens, and Excel's AutomationSecurity is afterwards what it was
+' before, from each of its three settings and on the failure path too. 1
+' is msoAutomationSecurityLow, where Excel starts and which the open
+' raises and gives back; 2 is msoAutomationSecurityByUI and 3
+' msoAutomationSecurityForceDisable, which the open leaves alone, so that
+' a stricter session is never loosened. Then the three ways a program
+' reaches it, each from the setting Excel starts at: by its name through
+' the interpreter's native Case, which is where "Open workbook ..." leads
+' under Interpret and which carries a failure back as an error (IN.15);
+' through the interpreter's open member, the raw (. workbooks open p),
+' which hands the helper its receiver; and compiled, where the sentence
+' is a call of the helper in the program's own module.
 Private Sub TestOpenAsByHandHost()
     Dim priorWb As Workbook
     Set priorWb = ActiveWorkbook
@@ -2572,11 +2594,47 @@ Private Sub TestOpenAsByHandHost()
         d = ""
         On Error Resume Next
         Err.Clear
-        VLA_Interpreter.VlaOpenAsByHand Workbooks, path & ".missing"
+        VLA_Runtime.VlaOpenWorkbook path & ".missing"
         d = Err.Description
         On Error GoTo 0
         Report "sec.20: a file that is not there still fails in Excel's words", Len(d) > 0, "no error was raised"
         CheckV "sec.20: and the setting is given back after the failure", Application.AutomationSecurity, 1
+
+        ' SEC.24: the ways a program reaches the same open.
+        OpenByFormCase "(vlaopenworkbook " & VlaTextForm(path) & ")", _
+                       "sec.24: by its name through the interpreter, the workbook opens", _
+                       "sec.24: by its name through the interpreter, the setting is given back"
+        OpenByFormCase "(. workbooks open " & VlaTextForm(path) & ")", _
+                       "sec.24: through the interpreter's open member, the workbook opens", _
+                       "sec.24: through the interpreter's open member, the setting is given back"
+
+        Application.AutomationSecurity = 1
+        d = ""
+        On Error Resume Next
+        Err.Clear
+        VLA_Interpreter.VlaInterpret "(vlaopenworkbook " & VlaTextForm(path & ".missing") & ")"
+        d = Err.Description
+        On Error GoTo 0
+        Report "sec.24: by its name through the interpreter, a file that is not there stops the program", Len(d) > 0, "no error was raised"
+        CheckV "sec.24: and the setting is given back after that failure", Application.AutomationSecurity, 1
+
+        Dim opened As Workbook
+        Dim scratch As String
+        Application.AutomationSecurity = 1
+        d = ""
+        DropParityScratch "VLA_Scratch_Open"
+        On Error Resume Next
+        Err.Clear
+        scratch = VLA_DevRig.VlaTryBuild("(vlaopenworkbook " & VlaTextForm(path) & ")")
+        If Err.Number = 0 Then VLA.VlaCompileToModule scratch, "VLA_Scratch_Open", ThisWorkbook
+        If Err.Number = 0 Then Application.Run "'" & ThisWorkbook.Name & "'!VLA_Scratch_Open.vla_scratch"
+        d = Err.Description
+        Set opened = Workbooks("VlaOpenAsByHandTest.xlsx")
+        On Error GoTo 0
+        DropParityScratch "VLA_Scratch_Open"
+        Report "sec.24: compiled, the open is the runtime's and the workbook opens", Len(d) = 0 And Not opened Is Nothing, "error: '" & d & "'"
+        CheckV "sec.24: compiled, the setting is given back", Application.AutomationSecurity, 1
+        If Not opened Is Nothing Then opened.Close SaveChanges:=False
     End If
 
     Application.AutomationSecurity = was
@@ -2588,6 +2646,7 @@ End Sub
 
 ' One open from one setting: the file is open afterwards and the setting
 ' is the one it started from. The workbook it opened is closed again.
+' Called as the phrasebook's macro calls it, with no receiver.
 Private Sub OpenAsByHandCase(ByVal path As String, ByVal setting As Long, _
                              ByVal opensName As String, ByVal backName As String)
     Dim d As String
@@ -2595,7 +2654,7 @@ Private Sub OpenAsByHandCase(ByVal path As String, ByVal setting As Long, _
     Application.AutomationSecurity = setting
     On Error Resume Next
     Err.Clear
-    VLA_Interpreter.VlaOpenAsByHand Workbooks, path
+    VLA_Runtime.VlaOpenWorkbook path
     d = Err.Description
     Set opened = Workbooks("VlaOpenAsByHandTest.xlsx")
     On Error GoTo 0
@@ -2603,6 +2662,30 @@ Private Sub OpenAsByHandCase(ByVal path As String, ByVal setting As Long, _
     CheckV backName, Application.AutomationSecurity, setting
     If Not opened Is Nothing Then opened.Close SaveChanges:=False
 End Sub
+
+' SEC.24: one open by a form through the interpreter, from the setting
+' Excel starts at: the file is open afterwards and the setting is given
+' back. The workbook it opened is closed again.
+Private Sub OpenByFormCase(ByVal form As String, ByVal opensName As String, ByVal backName As String)
+    Dim d As String
+    Dim opened As Workbook
+    Application.AutomationSecurity = 1
+    On Error Resume Next
+    Err.Clear
+    VLA_Interpreter.VlaInterpret form
+    d = Err.Description
+    Set opened = Workbooks("VlaOpenAsByHandTest.xlsx")
+    On Error GoTo 0
+    Report opensName, Len(d) = 0 And Not opened Is Nothing, "error: '" & d & "'"
+    CheckV backName, Application.AutomationSecurity, 1
+    If Not opened Is Nothing Then opened.Close SaveChanges:=False
+End Sub
+
+' A text written as a VLA string, the reader's two escapes written out: a
+' file path's backslashes, and a quote.
+Private Function VlaTextForm(ByVal s As String) As String
+    VlaTextForm = """" & Replace(Replace(s, "\", "\\"), """", "\""") & """"
+End Function
 
 ' SEC.26: the value sink (VLA_Runtime.VlaPutValue, which DynamicSet's Case
 ' "value" writes through) on real cells in a scratch workbook, under the
@@ -5799,4 +5882,165 @@ Private Function UndoReportText(ByRef rep As VlaUndoReport) As String
     UndoReportText = "restored=" & rep.restored & ";removed=" & rep.removed & ";shown=" & rep.shown & ";hidden=" & rep.hidden & _
                      ";moved=" & rep.moved & ";activated=" & rep.activated & ";missing=" & rep.missing & ";problem=" & rep.rosterProblem & _
                      ";roster=" & rep.hadRoster
+End Function
+
+' ---------------------------------------------------------------------
+'  G-TABS slice 1: what the sheet sentences stand on, on scratch
+'  workbooks. The count (VLA_Runtime.VlaSheetCount) through the
+'  interpreter's native Case and compiled: a workbook's sheets, one a
+'  person hid among them, never one hidden from Excel's Unhide list and
+'  never one of Frazaro's own (VLA_Log and not a "Frazaro" tab, as
+'  TestSheetHelpersHost has it). Then six of the sentences as one
+'  program through the interpreter, translated as Interpret translates
+'  them, with the tabs, the cells, the active sheet and the two values
+'  read back natively. Then Undo over a rename and a named copy: the
+'  snapshot is handed the program's translation, as a Run hands it, so
+'  the name the rename gives and the name the copy is called are marked
+'  and the put-back removes both, where a scan of the sentences alone
+'  read neither name and left both sheets standing. The sheets are named
+'  in quotes, since a bare word names a sheet in lower case. AS.6-guarded,
+'  as TestSheetHelpersHost is.
+' ---------------------------------------------------------------------
+Private Sub TestSheetSentencesHost()
+    Dim priorWb As Workbook
+    Set priorWb = ActiveWorkbook
+    Dim wb As Workbook, wb2 As Workbook
+    Dim d As String
+    Dim frame As Object
+    Dim vlaSrc As String
+    Dim sentences As String
+    Dim scratch As String
+    Dim compiled As Variant
+    Dim rep As VlaUndoReport
+    On Error GoTo failed
+
+    ' --- the count, under both backends ----------------------------------
+    Set wb = SheetScratchWorkbook()
+    CheckV "sheet sentences: the count is the workbook's sheets", SheetCountSays(wb), "3"
+    SheetSetVisible wb, "Gamma", xlSheetHidden
+    CheckV "sheet sentences: a hidden sheet is counted, since Show sheet brings it back", SheetCountSays(wb), "3"
+    SheetSetVisible wb, "Gamma", xlSheetVeryHidden
+    CheckV "sheet sentences: a sheet hidden from Excel's Unhide list is not counted", SheetCountSays(wb), "2"
+    SheetSetVisible wb, "Gamma", xlSheetVisible
+    SheetAddNamed wb, "VLA_Log"
+    CheckV "sheet sentences: one of Frazaro's own sheets is not counted", SheetCountSays(wb), "3"
+
+    DropParityScratch "VLA_Scratch_Tabs"
+    scratch = VLA_DevRig.VlaTryValueBuild("(vlasheetcount)")
+    VLA.VlaCompileToModule scratch, "VLA_Scratch_Tabs", ThisWorkbook
+    wb.Activate
+    compiled = Application.Run("'" & ThisWorkbook.Name & "'!VLA_Scratch_Tabs.vla_scratch_value")
+    DropParityScratch "VLA_Scratch_Tabs"
+    CheckV "sheet sentences: compiled, the count is the same number", CStr(compiled), "3"
+    SheetRemove wb, "VLA_Log"
+
+    ' --- six sentences as one program, through the interpreter -----------
+    sentences = "Set n to the number of sheets." & vbCrLf & _
+                "Set here to the name of this sheet." & vbCrLf & _
+                "Rename sheet ""Beta"" to ""Twin""." & vbCrLf & _
+                "Copy sheet ""Gamma"" and call it ""Spare""." & vbCrLf & _
+                "Move sheet ""Spare"" before sheet ""Alpha""." & vbCrLf & _
+                "Hide sheet ""Twin""."
+    vlaSrc = SheetSentencesVla(sentences, d)
+    Report "sheet sentences: six of the sentences translate as one program", Len(d) = 0, d
+    Set frame = SheetAct(wb, vlaSrc, d)
+    Report "sheet sentences: and run under the interpreter", Len(d) = 0, d
+    CheckV "sheet sentences: the count and the sheet's name are read into their names", _
+           SheetFrameText(frame, "n") & "," & SheetFrameText(frame, "here"), "3,Alpha"
+    CheckV "sheet sentences: a rename, a named copy beside its sheet, a move and a hide leave the tabs as the sentences say", _
+           SheetOrder(wb), "Spare,Alpha,Twin(hidden),Gamma"
+    CheckV "sheet sentences: the renamed sheet and the copy hold their cells", _
+           SheetCellText(wb, "Twin", "A1") & "," & SheetCellText(wb, "Spare", "A1"), "beta,gamma"
+    CheckV "sheet sentences: none of them moves the program to another sheet", SheetActiveName(wb), "Alpha"
+
+    ' --- Undo over a rename and a named copy ------------------------------
+    Set wb2 = SheetScratchWorkbook()
+    sentences = "Rename sheet ""Beta"" to ""Twin""." & vbCrLf & _
+                "Copy sheet ""Gamma"" and call it ""Spare""."
+    vlaSrc = SheetSentencesVla(sentences, d)
+    VLA_IDE.VlaIdeTakeRunSnapshot wb2, sentences, "TABS", "Frazaro (TABS)", vlaSrc
+    Report "sheet sentences: the snapshot copies the two sheets the sentences change and marks the two names they give, read off the translation", _
+           UndoSheetVis(wb2, "VLAu_TABS_Beta") = xlSheetVeryHidden And UndoSheetVis(wb2, "VLAu_TABS_Gamma") = xlSheetVeryHidden _
+           And UndoSheetVis(wb2, "VLAd_TABS_Twin") = xlSheetVeryHidden And UndoSheetVis(wb2, "VLAd_TABS_Spare") = xlSheetVeryHidden, _
+           d & " order: " & SheetOrder(wb2)
+    SheetAct wb2, vlaSrc, d
+    CheckV "sheet sentences: the two sentences run, their snapshot standing", d & "|" & UndoUserOrder(wb2), "|Alpha,Twin,Gamma,Spare"
+    d = VLA_IDE.VlaIdePutBackLastRun(wb2, "TABS", rep)
+    CheckV "sheet sentences: Undo finishes", d, ""
+    CheckV "sheet sentences: Undo takes away the new name and the named copy, and the tabs are as they were", _
+           UndoUserOrder(wb2), "Alpha,Beta,Gamma"
+    CheckV "sheet sentences: the renamed sheet's cells are back under its old name, the copied sheet's where they were", _
+           SheetCellText(wb2, "Beta", "A1") & "," & SheetCellText(wb2, "Gamma", "A1"), "beta,gamma"
+    ' The two names in the order their markers stand in the tabs, which is
+    ' Excel's placing and not this item's to hold.
+    Report "sheet sentences: and Undo names the two sheets it removed", _
+           rep.removed = "Twin, Spare" Or rep.removed = "Spare, Twin", "removed: '" & rep.removed & "'"
+
+    SheetCloseAll wb, wb2, Nothing, priorWb
+    Exit Sub
+failed:
+    d = Err.Description
+    Report "sheet sentences: unexpected error", False, d
+    On Error Resume Next
+    DropParityScratch "VLA_Scratch_Tabs"
+    SheetCloseAll wb, wb2, Nothing, priorWb
+    On Error GoTo 0
+End Sub
+
+' (vlasheetcount) through the interpreter's native Case on a scratch
+' workbook, which it makes active first, as text: the number, or the
+' error's words.
+Private Function SheetCountSays(ByVal wb As Workbook) As String
+    Dim v As Variant
+    wb.Activate
+    On Error Resume Next
+    v = VLA_Interpreter.VlaEvalExpression("(vlasheetcount)")
+    If Err.Number <> 0 Then
+        SheetCountSays = "error: " & Err.Description
+    Else
+        SheetCountSays = CStr(v)
+    End If
+    On Error GoTo 0
+End Function
+
+' A program of sentences translated as Interpret translates it: step
+' tracking off and the line marks on. The sheet sentences are the
+' phrasebook's, which TestCompiledButtonClickParity leaves loaded; it is
+' loaded here only when they are not understood, so that this test stands
+' on its own and a whole run pays for no second load. "" comes back, with
+' the refusal's words in d, when they still do not translate.
+Private Function SheetSentencesVla(ByVal sentences As String, ByRef d As String) As String
+    Dim attempt As Long
+    For attempt = 1 To 2
+        d = ""
+        On Error Resume Next
+        EnglishStepTracking False
+        EnglishLineMarks True
+        SheetSentencesVla = EnglishToVla(sentences)
+        If Err.Number <> 0 Then d = Err.Description
+        EnglishLineMarks False
+        EnglishStepTracking True
+        On Error GoTo 0
+        If Len(d) = 0 Then Exit Function
+        SheetSentencesVla = ""
+        If attempt = 1 Then
+            On Error Resume Next
+            EnglishResetGrammar
+            EnglishLoadVocabulary VLA_Tests.FindDevFile("english.vla")
+            On Error GoTo 0
+        End If
+    Next
+End Function
+
+' A name's value in a run's frame, as text; the error's words when the
+' frame holds none, and a word for a run that gave no frame.
+Private Function SheetFrameText(ByVal frame As Object, ByVal key As String) As String
+    If frame Is Nothing Then
+        SheetFrameText = "(no frame)"
+        Exit Function
+    End If
+    On Error Resume Next
+    SheetFrameText = CStr(VLA_Runtime.VlaDictGet(frame, key))
+    If Err.Number <> 0 Then SheetFrameText = "error: " & Err.Description
+    On Error GoTo 0
 End Function

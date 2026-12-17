@@ -9,7 +9,7 @@
 | **You will be able to** | Load a procedure, check it, run it, take the run back, write one of your own, and read a refusal without alarm. |
 | **Plan on** | An afternoon, with the sample workbook open beside this page. |
 | **Comes after** | [Level 0](0-introduction.md), which is optional. |
-| **Written against** | Frazaro `0.7.0`. Sentences that arrive in `0.7.1` or `0.8.0` are marked. |
+| **Written against** | Frazaro `0.7.0`. Sentences that arrive in `0.7.1`, `0.8.0` or `0.16.0` are marked. |
 
 ---
 
@@ -203,7 +203,11 @@ sheet called **Output**, which Frazaro makes for it.
 |---|---|
 | `Work on sheet "Sales".` | Goes to the sheet, creating it first if need be. Safe to run twice. |
 | `Go to sheet Data.` | Goes to the sheet. If it does not exist, the run stops and says so. |
-| `Add sheet called "Report".` | Makes a new sheet. If one by that name exists, the run stops and says so. |
+| `Add sheet called "Report".` | Makes a new sheet and goes to it. If one by that name exists, the run stops and says so. |
+
+**From `0.16.0`**, `Add sheet called "Notes" after sheet Sales.` makes a
+sheet at a place you choose and stays where it was. Lesson 9 has it, with
+the other sentences that arrange sheets.
 
 While a program runs, its own *Frazaro* sheet is protected, so a program
 cannot overwrite its own sentences. For the same reason a program may not
@@ -668,6 +672,72 @@ everything from` removes both. The sentence names which, as before.
 > date, an amount and no receipt is a row with a blank in it. Name the one
 > column that decides: `Delete blank rows in A2:A50.`
 
+### Arranging the sheets
+
+**From `0.16.0`**, a program can do to a sheet what you do by
+right-clicking its tab:
+
+```text
+Rename sheet Jan to "January 2026".
+Copy sheet "Template".
+Copy sheet "Template" and call it "March 2026".
+Move sheet Summary before sheet Jan.
+Move sheet Notes after sheet Summary.
+Add sheet called "Cover" before sheet Jan.
+Hide sheet Workings.
+Show sheet Workings.
+Clear everything from sheet Scratch.
+```
+
+Five things to know.
+
+- **Quote a new name to keep its capitals.** A sheet is named by one word
+  or in quotes, as everywhere. One word finds the sheet whatever its
+  capitals, so `sheet Jan` finds *Jan*. A *new* name written as one word
+  arrives in lower case: `Rename sheet Jan to January.` names the sheet
+  *january*. Write `Rename sheet Jan to "January".` instead. A name of two
+  words always goes in quotes.
+- **A copy lands right after the sheet it copies.** `Copy sheet
+  "Template".` leaves it the name Excel gives, *Template (2)*. `… and call
+  it …` names it.
+- **`Move` and this `Add` say where:** `after sheet …` or `before sheet
+  …`, naming a sheet.
+- **None of these takes the program to another sheet.** The sentences
+  after one go on working where they were. `Add sheet called "Report".`,
+  with no place, still goes to its new sheet, as in Lesson 4.
+- **`Unhide sheet Workings.` means the same as `Show sheet Workings.`**
+  And `Clear everything from sheet Scratch.` empties every cell of the
+  sheet, formatting included, and keeps the sheet.
+
+Two more read something about the sheets into a name:
+
+```text
+Set n to the number of sheets.
+Set tab-name to the name of this sheet.
+Put n into cell A1.
+Put tab-name into cell A2.
+```
+
+The number is of the sheets a program can act on. A sheet you have hidden
+counts. The sheets Frazaro keeps for itself do not, the *Frazaro* sheet
+among them. Both are read with `Set … to` and used by name afterwards:
+`Put the number of sheets into cell A1.` is not a sentence yet.
+
+A program may not rename, copy, move, hide, show or clear one of
+Frazaro's own sheets. The run stops there and says why:
+
+> the sheet "Frazaro" is Frazaro's own - a program tab, its log, or an
+> Undo copy - so a program can't hide it.
+
+Nor may it hide the sheet it is working on, or the only sheet showing, or
+give a sheet a name that another sheet already has.
+
+**Undo Last Run** puts back the names, the order of the tabs, what was
+hidden and what was cleared, and removes a sheet a sentence added and a
+copy a sentence named. One thing stays: the copy that `Copy sheet
+"Template".` leaves under Excel's own name. Delete it by hand if you do
+not want it.
+
 ### Sentences that reach outside the workbook
 
 ```text
@@ -680,13 +750,16 @@ Print this sheet.
 Email "boss@co.com" with subject "Report" and message "Attached.".
 ```
 
-Four things to know.
+Five things to know.
 
 - **A file path goes in quotes.** File names contain periods, and a period
   ends a sentence.
 - **`Email` never sends.** It opens a draft in your own Outlook, for you to
   read and send.
 - **`Print this sheet` opens the print preview.**
+- **`Open workbook` opens the file as you would by hand** (from `0.16.0`).
+  If the file holds macros, whether they run is the answer of Excel's
+  Trust Center, by your own settings, as when you open the file yourself.
 - **Undo does not reach these.** A saved file stays saved.
 
 If Windows has marked a workbook as having come from the internet, Frazaro

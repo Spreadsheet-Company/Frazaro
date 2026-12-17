@@ -897,7 +897,10 @@ copies the value, where it stopped with Excel's own error. SEC.22: a
 program row written in VLA can no longer call Excel's own Replace on a
 range; the same call now goes through Frazaro's own replace, which checks
 every formula it would make (SEC.15's check) and keeps a changed value
-text.
+text. SEC.24: `Open workbook …` in a *compiled* program, and in a
+standalone workbook exported from Frazaro, opens the file the same way as
+under *Interpret*, your Trust Center deciding, where it ran the opened
+workbook's `Workbook_Open` macro with no prompt.
 
 **Open from the original threat model:**
 
@@ -934,13 +937,14 @@ than an exploit anyone has run. Its file, line, and fix is in
 to 2026-11-28.** Each was read from the code rather than run as an exploit.
 Found while closing the items above:
 
-- **SEC.23** and **SEC.24** — the standalone export, and `Open workbook …`
-  in a *compiled* program, still open a workbook the way Excel opens one for
-  code, so its `Workbook_Open` macro runs with no prompt. Both are on the
-  *Compile* path, behind *Trust access to the VBA project object model*.
+- **SEC.23** — the standalone export still opens its own copy of your
+  workbook the way Excel opens one for code, so that copy's `Workbook_Open`
+  macro runs with no prompt. It is on the *Compile* path, behind *Trust
+  access to the VBA project object model*.
 - **SEC.30** — a *compiled* program writes its values itself, so a text
   beginning `=` becomes a formula there, and a program row written in VLA
-  can still call Excel's own Replace. The same *Compile* path.
+  can still call Excel's own Replace and Excel's own open for code. The
+  same *Compile* path.
 - **SEC.34** — a question, not yet a finding: whether Excel treats a text
   beginning with a full-width `＝` as a formula. The rule that keeps such
   text as text reads the ordinary `=`, `+`, `-` and `@`. Measured on an
