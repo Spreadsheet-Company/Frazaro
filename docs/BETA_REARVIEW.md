@@ -6002,6 +6002,56 @@ least urgent work at the front.
   never touched, because `LX.10` tested vocabulary, not chrome. `~days` to
   scope, `~weeks` to build — a second, UI-shaped catalogue, the same
   `VLA_Messages` shape `LX.2` already proved out.
+- ⬜ **LX.16 — a letter outside ASCII in a sentence: a dialect written as its
+  speakers write it.** *Minted 2026-12-17 at the owner's word ("Mint, fold,
+  and kill the items you suggested in line with SD-17"), from the review of
+  2026-12-15. Not scoped: this says what stands and what a scoping must
+  settle.*
+  **What stands**, asked of the tree's door that day with the Spanish
+  phrasebook loaded:
+
+  ```text
+  Pon la formula "=B2*2" en la celda B3.    accepted, (set-formula (range "b3") "=B2*2")
+  Pon la fórmula "=B2*2" en la celda B3.    I don't understand the character 'ó' - remove it, or put it inside "quotes" if it is part of a text value (line 1)
+  ```
+
+  The second is the correct Spanish. A word's characters are `[A-Za-z0-9_-]`
+  in the reference (`IsWordChar`, `VLA_SentenceEngine.bas`) and in the port
+  (`is_word_char`, `core/src/english/tokenize.rs`). The eight dialects beside
+  English in `scripts/polyglotta` hold no byte outside ASCII, counted that
+  day, and `espanol.vla`'s header says its accents are left out as a practical
+  choice. The limit reads as a detail in Spanish or Danish and is the whole
+  language in Greek or Russian, whose phrasebooks cannot be written.
+  **What it contradicts.** `LX.6`, closed, decided that a name's letters
+  outside ASCII are transliterated on the way to VBA, "an accented word is
+  still the user's word, degraded gracefully, not rejected". Its table stands
+  in the emitter and is sound; the tokenizer refuses the letter before any
+  sentence reaches it. So the emitted half is done, and the reading half is
+  this item.
+  **What a scoping must settle:**
+  - *How far the table reaches.* Latin's letters first, since every dialect
+    shipped needs only those; Greek and Cyrillic by the same table when a
+    phrasebook asks for them (`SD-7`). A language that puts no space between
+    its words needs another tokenizer and is not this item.
+  - *Sameness.* `Fold` (`SD-8`) lowers ASCII alone, so `Fórmula` and `FÓRMULA`
+    would be two words. The table carries the case pairs, and no locale is
+    asked, or one workbook would read two ways on two machines (Turkish has
+    two letters i).
+  - *One spelling.* A letter such as `é` is one character or two, `e` and a
+    mark, and a file pasted from a Mac often holds the two. Both must read as
+    one word.
+  - *The plain spelling kept.* Programs written without accents must stay
+    valid. Either each rule lists both spellings, which is data and can be
+    wrong a word at a time, or the matcher compares fixed words without their
+    accents, which makes `ano` and `año` one word. Recommended: the first, as
+    aliases in the phrasebook.
+  - *A word of two alphabets.* A Cyrillic `а` looks like a Latin `a`, so a
+    sheet's name could be written to look like another's. Recommended: refused
+    in words, a check the threat model then names.
+  **The one-way door** is each letter accepted: a program may be written with
+  it from that day. *Depends on:* nothing. *Pays into:* `LE.12`; the EDITION
+  line; `LX.6`, its promise kept. `~days` for Latin's letters, both
+  implementations.
 
 ## Part B — target-neutrality: the interpreter as the runtime
 
@@ -10314,6 +10364,220 @@ written against.
   substrate hedge that costs nothing sitting unused), a future `PORT.4`+
   tranche (the actual port, gated on a real reason to build it — SD-7's own
   doctrine, not scheduled here).
+- ⬜ **PORT.11 — the doors, amended: the desktop shell struck, a door for
+  agents folded in.** *2026-12-17, at the owner's word ("Mint, fold, and kill
+  the items you suggested in line with SD-17"), from the review of 2026-12-15.
+  The item is otherwise as the roadmap has it.*
+  - ⛔ **The Tauri desktop shell.** It was to hold the page in a window of its
+    own, with file dialogs and a signed installer. *Why struck:* it is a third
+    program to sign, update and support, beside the add-in's installer and the
+    command line's archive, and the two doors that remain reach the same
+    people, the page with no install and the task pane with Excel's own grid.
+    *What it gives up, said plainly:* a project folder on disk in Firefox and
+    Safari, whose pages can read a picked file and download a result and no
+    more; in Chrome and Edge the page opens and saves in place. *What would
+    bring it back:* people of those two browsers asking for a folder, or an
+    organization that forbids the page and the add-ins alike and would allow a
+    signed program. `KERNEL.14`, `KERNEL.19` and `web/CALLOSUM.md` are brought
+    into line the same day; `HORIZON.md`'s mentions are a dated vision and
+    stand.
+  - **A door for agents.** A language model asked to fill a workbook writes
+    code no accountant can read. Asked for sentences, it can be held to them:
+    the door reads what it wrote, and a refusal says in words what is not a
+    sentence, which a model can act on as a person does. *The work:* the
+    commands that exist, offered as tools over standard input and output by
+    the protocol agents share (the Model Context Protocol), JSON-RPC read by
+    hand as `PORT.15`'s scoping has it for editors, so that one reader serves
+    both. No dependency, no socket, no call out (`SD-13`): the agent starts
+    the program, and the program answers. *What its scoping must settle:*
+    whether a tool may write a file, and recommended, that `build` writes only
+    to a path the person named when they set it up; and that no tool runs
+    anything in Excel. *Depends on:* nothing; after `LE.12` it is worth more,
+    since a refusal then carries the sentence that works. `~days`
+- ⬜ **PORT.19 — git reads a workbook: `frazaro` as the differ a repository
+  asks what changed in a workbook, an inserted row one row of the answer, so
+  that a workbook's history is rows a question can be asked of.** *Minted and
+  scoped 2026-12-17 at the owner's word: "scope the 'git diff for workbooks'
+  idea you pointed out. That's a genuinely powerful concept that could be
+  composed upon later when asking questions about the changes between two
+  versions instead of simply questions about each workbook version's
+  contents." Every figure below was measured that day on git 2.55 for Windows
+  with the tree's door, 0.15.0, unless another is named; nothing is built.*
+  **What stands.** Git keeps a workbook as bytes and says only that they
+  differ ("Bin 9175 -> 9169 bytes"). It has two places for a reader. A *text
+  conversion* turns each version into text, which git then compares by line. A
+  *differ* is handed both versions and prints what it likes. `frazaro reflect`
+  is the first as it stands, deterministic and one row a fact, and two lines
+  of settings make it so (`cli/README.md`, "Workbooks under git"). With them,
+  and no code:
+  | Asked | Answered |
+  |---|---|
+  | `git diff`, `git log -p`, `git show --textconv` | the rows that changed: values, formulas, what each formula refers to, names, Tables, sheets and their hiding. A workbook Frazaro built shows its changed sentences beside its changed cells, which is `SD-26`'s "two versions read as a diff of sentences" |
+  | `git blame` | who last changed each formula and each value, and when |
+  | `git log -S"=B4-B3"` | the commits where a formula's text came or went |
+  | `git grep --textconv` | where a formula stands at any commit |
+  Others make git read a workbook: Git XL, xlgit, py-xlsx-textconv,
+  git_diff_xlsx, as their own pages describe them, none run. Git XL reads the
+  VBA modules, which this door does not. None was found that gives a formula's
+  references as rows or reads an OpenDocument file. Excel's own Show Changes
+  keeps 60 days, for a file kept in OneDrive or SharePoint.
+  **What stops it or misleads:**
+  - *One bad file ends the answer.* A workbook the door refuses, a locked one
+    or a file that only has the name, makes `git diff` stop: "fatal: unable to
+    read files to diff". Every other file's answer is lost with it.
+  - *An inserted row reads as a rewrite.* One row inserted at row 11 of a list
+    of 200, with its total: 580 `changed` rows from `frazaro diff`, 585 lines
+    added and 578 removed from `git diff`, the same under its three
+    algorithms. Aligned first by a throwaway script: one row inserted, one
+    total changed.
+  - *The door's own `diff` does not answer git.* Named as the differ it prints
+    the right rows, `(changed "Output!B3" (formula "=B1-B2" 400) (formula
+    "=B1-B2-B4" 450))`, and no file's name; at an added file git hands it the
+    null file, it refuses, and git dies.
+  - *A line is not a fact.* `git diff` shows `800` and `800.0` as a change,
+    two writers' spellings of one number, which `frazaro diff` rightly does
+    not.
+  - *A changed look is silent.* A column widened: git says the bytes moved and
+    the rows say nothing. `--looks` would show it, and git puts the file's
+    name last, where `reflect` wants it first.
+  - *A text reaches the terminal raw.* A cell may hold the character that
+    begins a terminal's commands, or one that turns a line's direction.
+    `reflect` prints both as they are, and a text with a line's break over two
+    lines. Under git the reader runs on any workbook a person pulls.
+  - *Settings do not travel.* A clone carries which files are workbooks and
+    not the command that reads them, git's own rule, since a command that
+    arrived with a clone would run unasked. Each person sets it once.
+  **What git hands a differ**, each case tried, since slice 1 reads exactly
+  this: seven arguments for a change, the path and then for each side a file,
+  its content's id and its mode; the null file and `.` for a side that is not
+  there; nine for a rename, the new path and a note after the seven; zeros for
+  the id of a file not committed yet; and no call at all for a merge's
+  conflict.
+  **The history as rows, the piece to compose upon.** With a stand-in of 20
+  lines that reads those arguments and answers an added file, git alone
+  printed four versions of a workbook as one stream (one commit, the sentence
+  rows, the build's stamp and some cells left out here):
+
+  ```text
+  git log -p --ext-diff --reverse --format='(commit "%h" "%as")' -- close.xlsx
+
+  (commit "9089671" "2026-08-31")
+  (file "close.xlsx" "." "110a810471")
+  (workbook-added)
+  (commit "fda8030" "2026-09-15")
+  (file "close.xlsx" "110a810471" "f316123cb0")
+  (changed "Output!B2" 12 13)
+  (changed "Output!B5" (formula "=B4-B3" 400) (formula "=B4-B3" 500))
+  (commit "d86f40b" "2026-09-30")
+  (file "close.xlsx" "6b85848a9c" "afa858cecb")
+  (changed "Output!B5" (formula "=B4-B3" 500) (formula "=B4-B3-B6" 450))
+  (changed "Output!B6" blank 50)
+  ```
+
+  So the door never runs git and no history command is needed. An author is
+  `%an` in the same format, where nothing escapes a quote inside a name. The
+  ids are the join: they name the two versions whose `refers` rows explain the
+  change. Those rows were then asked questions, SWI-Prolog standing in for the
+  engines, by Stage 3.2's three rules as written:
+  | The question | The answer that day |
+  |---|---|
+  | When did the margin move? | 2026-09-15, Grace, 400 to 500; 2026-09-30, Barbara, 500 to 450 |
+  | Which inputs changed that it depends on? | the price, 12 to 13; the freight, blank to 50 |
+  | Which formula on the way was edited? | the margin's own, by Barbara. The three rules do not ask this: a fourth was written |
+  | Which inputs changed that `=SUM(B2:B3)` depends on? | none found, and the price had (*Found*, 1) |
+  That is `AXM.11` with a fourth source beside the Undo snapshot, the saved
+  copy and another file, and the only one of the four with a date and an
+  author to every change. It is also the "snapshot series, one per close" that
+  Stage 3.4 asks for. The questions stay there and in `AXM.9` and `PORT.9`;
+  this item gives them rows.
+  **The designs, weighed:**
+  | | What a person gets | Cost and catch |
+  |---|---|---|
+  | A | The settings alone, written in the reference | Nothing to build, done with this mint. Keeps every fault above |
+  | B | The door answers git (`--git`) | `cli/` alone, `~days`. The history comes with it. An inserted row still reads as a rewrite |
+  | C | Rows and columns aligned before they are compared | The core's `reflect/diff.rs`, `~days`; moves the treaty's ninth oracle. Right for `frazaro diff` with no git at all |
+  | D | A command that walks a repository, `frazaro history` | The door would run another program, which it never does, to print what git prints |
+  | E | A difference written as sentences that turn one version into the other, and a merge by them | `SD-22`'s shortest program for two workbooks; months, and B and C first |
+  Recommended: B as slice 1, then C as slice 2. D is declined. E is left
+  unminted.
+  **Slice 1, the door answers git.** `frazaro diff --git` and `frazaro reflect
+  --git`, which git calls with its own arguments after them. Each file begins
+  with `(file "<path>" "<old id>" "<new id>")`, a path as git gave it and
+  never the temporary copy's. A side that is not there is one row,
+  `(workbook-added)` or `(workbook-removed)`. A refusal is a row and the exit
+  is 0. Nothing changes for a person who types either command without the
+  word.
+  **Slice 2, rows aligned.** Each row of a sheet is reduced to what it holds,
+  its formulas written relative to it, as the reference reader already renders
+  one (R1C1, `refers.rs`). A row found once in each version, and alike, is
+  matched first, then the runs between those, then the same for columns. What
+  is left over is inserted or deleted. The old version's formulas are then
+  rewritten as Excel rewrites them when a row is inserted, and only a formula
+  that still differs is a `changed` row, its key the new version's address,
+  since that is what the new version's `refers` rows join. Where too little
+  matches, a sheet sorted or replaced, it compares by address, as today. *The
+  measure that decides it:* the list of 200 gives two rows, not 580; the pairs
+  the repository holds give what they give now; and `chain` and `lookups`,
+  compared today in 0.64 and 2.9 s (the tests' build), stay within twice that.
+  **The decisions, the owner's:**
+  1. *Which rows a plain `git diff` prints.* Both readers may be set at once:
+     git then uses the differ for `git diff`, and the line reader for `blame`,
+     `log -S`, `grep` and `log -p`. Recommended: both, so that `git diff`
+     prints what changed as facts and the others keep their lines.
+  2. *How the door is told.* A word, `--git`; or seven arguments taken for
+     git's; or a command of its own. Recommended: the word, which can be read
+     in a person's settings and cannot be met by accident.
+  3. *A workbook the door refuses.* `(refused "<path>" "<the refusal>")` and
+     exit 0, so that every other file is still answered. Recommended; the exit
+     stays 1 without `--git`, where a script counts on it.
+  4. *Only a look changed.* Silence; or the looks read and compared, a larger
+     item; or one row that says the files differ in something not compared
+     here. Recommended: the one row, since silence beside moved bytes reads as
+     "nothing changed".
+  5. *A control character.* Recommended: as the workbook's own file spells it,
+     `_x001B_`, a line's break too, so that one fact is one line. Under
+     `--git` alone: without it `reflect` is read back by programs, and what it
+     prints would change.
+  6. *Aligned by default, or asked for.* Recommended: by default, with
+     `--by-address` for the old answer, because 580 changes is the wrong
+     answer to anyone who inserted a row.
+  7. *The names.* `row-added`, `row-removed`, `column-added` and
+     `column-removed`, beside `sheet-added` and `sheet-removed`, which stand;
+     and `file`, `refused` and slice 1's others. Recommended as written.
+  **The one-way door** is decision 7. A row's name and its arguments are what
+  `AXM.11`'s rules, a person's script and a template will join on. Everything
+  else here can be reworded in any release.
+  **The oracle.** The comparison has no reference in VBA (the treaty's ninth
+  oracle is the core's own goldens, blessed by the owner reading both files in
+  Excel), so the amendment comes first: a pair of workbooks one row apart and
+  a pair one column apart, inserted in Excel by the owner, their goldens, and
+  every pair that stands unchanged. For slice 1 a check that makes a scratch
+  repository, sets the two readers and asks for each case above, with a
+  control that breaks each.
+  **Found, not minted:**
+  - *1, cause does not see into a range.* `=SUM(B2:B3)` refers to the range
+    `Output!B2:B3`, one row of `refers`, and nothing says that cell `B2` is in
+    it, so Stage 3.2's rules answer "none" when the price changes. It needs a
+    relation of a cell and the ranges that hold it. `AXM.11`'s to take, and
+    the first thing its scoping should read.
+  - *2, cause by inputs alone.* A formula a person edited moves a result and
+    is no input. The fourth rule above, also `AXM.11`'s.
+  - *3, a hostile text in a plain terminal.* `frazaro reflect` typed by a
+    person on a stranger's workbook prints its control characters raw, git or
+    no git.
+  - *4, the build's stamp in every answer.* `Frazaro.Build` changes with every
+    sentence, so a built workbook's difference begins with a row of 900
+    characters.
+  - *5, a word `reflect` does not know is ignored.* `frazaro reflect
+    model.xlsx --look` prints the rows and no complaint, where `diff` refuses.
+  - *6, this repository first.* It keeps 62 workbooks and 56 commits that
+    changed one, each a golden whose move had to be explained by hand.
+    `.gitattributes` calls them `binary`, which turns a reader off; `*.xlsx
+    diff=workbook` on a later line turns it on here.
+  *Depends on:* nothing. *Pays into:* `AXM.11`; Stage 3.4; `AXM.9` and
+  `PORT.9`; `KERNEL.13`'s review of two versions; `PORT.11`'s GitHub Action,
+  which could write what changed in a workbook on the request that changes it.
+  `~days` each slice.
 
 ## Part C — the dialect (the style guide)
 
@@ -11362,6 +11626,18 @@ re-derive the connection.
   described as "a curated dialect plus a corpus of tested phrasings"; at
   122 rules that claim is currently unmeasured, and this is the instrument
   that would measure it, the same family as `AS.1`/`AS.2`/`AS.8`. `~days`
+  *Folded in 2026-12-17 at the owner's word, from the review of 2026-12-15:*
+  two public collections of sentences people wrote to ask for a spreadsheet's
+  change, to sample beside the sources above. Microsoft's
+  [InstructExcel](https://github.com/microsoft/InstructExcel) keeps its
+  instructions in one JSON file, `instruct_excel_benchmark.json`; the
+  repository is under the MIT license and its page says nothing of the data's
+  own terms, and the spreadsheets are links, some of them gone, so the
+  sentences alone are the sample. SpreadsheetBench is the second, its license
+  not read yet. Neither is copied into this repository before its terms are
+  settled: a script reads a person's own copy and prints counts. They are
+  requests and not procedures, so their rate is reported apart from the
+  procedures'. What a refused sentence is answered with is `LE.12`'s half.
 
 - ✅ **VLA.1 — the language tests itself: its fixtures travel with the
   crate, its laws hold on generated programs, and text a stranger wrote is
@@ -25524,8 +25800,9 @@ those days and not new floors.
   completion from the pattern table, the refusal's nearest sentence
   (`SD-37`), the opening example (`SD-33`). *The catch:* the File System
   Access API is Chromium's; the item ships the fallback first and the
-  richer path where it exists, and the Tauri door (`KERNEL.19`) has real
-  files regardless. `~weeks` and `~weeks`
+  richer path where it exists (the Tauri door, which had real files in any
+  browser's place, was struck from `PORT.11` 2026-12-17). `~weeks` and
+  `~weeks`
 - **`KERNEL.15` — the engines live in the pane.** *The work:* after
   `PORT.9`, `AXM.2` and `AXM.9` exist, the wiring: a `?` row's answer as a
   spill from column C of the pane, controls colouring cells through the
@@ -25553,8 +25830,9 @@ those days and not new floors.
   printing the same. *Oracle:* a describe golden for `english`. `~days`
 - **`KERNEL.19` — the pane in the other doors.** *The work:* after
   `PORT.11`, the shared pane script in the Office.js task pane with Excel as
-  the grid (writes through `setValues` and `formulas`), and in the Tauri
-  shell with the viewport; the host profile per door. *The catch:* the
+  the grid (writes through `setValues` and `formulas`; a second door, the
+  Tauri shell, was struck from `PORT.11` 2026-12-17); the host profile per
+  door. *The catch:* the
   Excel door has live recalculation and the page has `KERNEL.7`'s subset,
   so the same program can show a value in one and `not computed here` in
   the other; the profile says so in words. `~days` each
@@ -64263,6 +64541,36 @@ now carries one summary paragraph per engine and points here.*
   `tools/run_checks.ps1`'s floor 30 → 32 (it had not risen with `U.29`'s
   check). *Pays into:* `LX.14`, whose masking of one-word heads (call 2)
   waited on this. *Depends on:* nothing. `~hours`
+- ⬜ **U.33 — a procedure that says when it is performed: what is due is said
+  when its workbook opens, and the machine's own scheduler may run it with no
+  Excel.** *Minted 2026-12-17 at the owner's word ("Mint, fold, and kill the
+  items you suggested in line with SD-17"), from the review of 2026-12-15. Not
+  scoped: this says what stands and what a scoping must settle.*
+  **What stands.** A standard operating procedure says when it is performed,
+  the README's sample in its second line ("Owner: Accounts Payable. Performed
+  every Friday afternoon."), and Frazaro reads only what is between the tags.
+  Inside them the sentence is refused, asked of the tree's door that day:
+  "Don't understand: 'performed every friday afternoon.' No loaded sentence
+  starts with 'performed'". Nothing in the add-in happens at a time:
+  `Application.OnTime` is called once, to close the workbook an uninstall is
+  run from (`VLA_IDE.bas`). Microsoft's own scripts for Excel have a scheduler
+  beside them, Power Automate, which is why a buyer asks.
+  **The designs, weighed:**
+  | | What happens on Friday | Cost and catch |
+  |---|---|---|
+  | A | The workbook, opened, says what is due and when it was last performed; a person presses Run | Nothing runs unseen. Needs the date of the last Run, which `U.18`'s log would hold. Says nothing to a person who does not open the workbook |
+  | B | Excel, if open, runs it at the hour (`Application.OnTime`) | A Run starts while a person types in the same workbook, and Undo is theirs a moment later |
+  | C | Windows starts Excel and runs it (a task the add-in writes) | What malicious macros do to stay on a machine, and it needs Excel started by a task, which Microsoft does not support unattended |
+  | D | The machine's own scheduler runs `frazaro run` on the file, no Excel | `PORT.10` first, and only the effects it can do; the schedule is written by the person, in the tool they already have |
+  Recommended: A, then D when `PORT.10` ships. B and C are declined, and the
+  product never writes a task into the machine.
+  **What a scoping must settle:** the sentence and its calendar (a weekday, a
+  day of the month, the last working day of it, which needs the holidays of a
+  place); where "last performed" is kept, in the workbook, where a colleague
+  sees it, or on the machine; and the rule that what is due is said and never
+  run without a press. *Depends on:* `U.18`; `PORT.10` for D. *Pays into:*
+  `AXM.8`'s `ran(program, row, addr, when)`, whose `when` is this date.
+  `~days` for A.
 
 ---
 
@@ -65024,6 +65332,58 @@ of the reason IN.9 went the way it did.*
   enterprises block the trust it needs and quarantine the `.xlsm` it produces,
   while small unmanaged shops want exactly that file in exactly that email.
   `~weeks`
+- ⬜ **DI.6 — the trust chain: the macro project signed by a script in every
+  edition, and every release run once under Defender's rules for Office.**
+  *Minted 2026-12-17 at the owner's word ("Mint, fold, and kill the items you
+  suggested in line with SD-17"), from the review of 2026-12-15. Not scoped,
+  and nothing here has been tried: what Microsoft's pages say was read that
+  day, what the code holds was read in the tree.*
+  **The signature.** `docs/DEPLOY.md` says the `.xlam` "has no registered
+  Authenticode Subject Interface Package on Windows" and that the project is
+  signed by hand at every release, once an edition. Windows ships none;
+  Microsoft offers one to install: [*Microsoft Office Subject Interface
+  Packages for Digitally Signing VBA
+  Projects*](https://www.microsoft.com/en-us/download/details.aspx?id=56617),
+  version 16.0.19416.43425 of 2025-10-21, which "enable the digital signing
+  and signature verification of Visual Basic for Applications projects within
+  most Microsoft Office file formats that support VBA macros", one package for
+  "the Open Office XML file formats", and which "do[es] not require an
+  existing Office install to function". An `.xlam` is of that family; the page
+  does not name it. *First step, an hour:* a copy of one edition signed by
+  SignTool with the package on the release machine, opened in Excel, the
+  publisher read in the dialog. If it holds, a release's signing is one script
+  for every edition, and `DEPLOY.md`'s sentence is corrected.
+  **The certificate.** The signing service weighed for the installer does not
+  sign a macro project, by one person's report on Microsoft's forum, not
+  checked here. If that holds, the certificate is this item's decision: one
+  bought from a certificate authority, which may sign both, or one for each.
+  **Defender's rules.** An IT department that manages its machines may turn on
+  attack surface reduction rules, and Microsoft's
+  [reference](https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-rules-reference)
+  lists five about Office applications and one about programs few people run.
+  None is in the set Microsoft turns on first ("standard protection"), so a
+  machine meets them by its administrator's choice. What each would meet here,
+  read in the code and not run:
+  | Rule, as Microsoft names it | What of Frazaro's it would meet |
+  |---|---|
+  | Block Win32 API calls from Office macros | four `Declare`s in `frmCLI.frm`, the CLI window; since they stand in the project, whether the project opens at all is the first question |
+  | Block all Office applications from creating child processes | the uninstall, which starts the installer's uninstaller, or a hidden PowerShell that deletes the add-in once Excel closes |
+  | Block Office applications from creating executable content | that PowerShell script, written to a file; the modules exported by the rig, which is not shipped |
+  | Block executable files from running unless they meet a prevalence, age, or trusted list criterion | the installer, new at every release, and `frazaro.exe` |
+  The reference says nothing about macros that are signed, so a signature is
+  not known to lift any of them.
+  **How it is run.** Each rule has an audit mode, set by `Add-MpPreference`
+  from an administrator's prompt, which records event 1122 in Defender's log
+  where a block would be 1121. The rules are there on Windows 11 Home, so the
+  owner's machine serves. The owner sets them and takes them off, since they
+  are that machine's security settings, and no script of ours touches them. A
+  control comes first, a throwaway macro that calls a Win32 function, so that
+  a silent log means nothing was met and not that nothing was watching.
+  **What may follow, unsized:** the four `Declare`s removed if the window can
+  do without them; the uninstall told to a person in place of a hidden
+  process. `SIG.8` keeps the published certificate, its expiry and the fleet's
+  deployment. *Pays into:* `SIG.8`, whose steps for IT can then say which
+  rules Frazaro passes; `IT_REVIEW.md`; the Store's review. `~days`
 
 ---
 

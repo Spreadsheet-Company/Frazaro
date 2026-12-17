@@ -86,7 +86,7 @@ output:
 | AS | AS.10 | AS.11 |
 | AXM | AXM.13 | AXM.14 |
 | CO | CO.5 | CO.6 |
-| DI | DI.5 | DI.6 |
+| DI | DI.6 | DI.7 |
 | DO | DO.6 | DO.7 |
 | DR | DR2 (bare) | DR3 |
 | EN | EN.8 | EN.9 |
@@ -98,14 +98,14 @@ output:
 | KERNEL | KERNEL.76 | KERNEL.77 |
 | L | L17 (bare) | L18 |
 | LE | LE.12 | LE.13 |
-| LX | LX.12 | LX.13 |
+| LX | LX.16 | LX.17 |
 | PF | PF.6 | PF.7 |
 | PI | PI.7 | PI.8 |
-| PORT | PORT.18 | PORT.19 |
+| PORT | PORT.19 | PORT.20 |
 | S | S6 (bare) | S7 |
 | SEC | SEC.34 | SEC.35 |
 | SIG | SIG.8 | SIG.9 (SIG.6, SIG.7 reserved — see below) |
-| U | U.24 | U.25 |
+| U | U.33 | U.34 |
 | V | V8 (bare) | V9 |
 | VLA | VLA.20 | VLA.21 |
 
@@ -138,6 +138,24 @@ word-suffixed member of the `G-` family as rule 3 asks. What the sitting
 found beside them is under each record's *Found* and took no number. The `LE`
 row above had stood at `LE.10` since before `LE.11` was minted (2026-10-01);
 `LE.13` is next free.
+
+`DI.6`, `LX.16`, `U.33` and `PORT.19` were minted 2026-12-17 at the owner's
+word ("Mint, fold, and kill the items you suggested in line with SD-17, then
+scope the 'git diff for workbooks' idea"), from the outside review of
+2026-12-15, held before the Store: a panel of buyers, two companies'
+executives weighing the purchase of this one. `SD-17`'s list of seats has an
+executive among those used; this one sat as a buyer, and the next review
+takes another seat. `DI.6` is the trust chain, the macro project signed by a
+script and a release run under Defender's rules, under PRODUCT ·
+DISTRIBUTION; `LX.16` a letter outside ASCII in a sentence, under Part A;
+`U.33` a procedure that says when it is performed, under PRODUCT ·
+INTERFACE; `PORT.19` git reading a workbook, under Part B. The same word
+folded a door for agents into `PORT.11` and the public corpora into `AS.9`,
+and struck the Tauri desktop shell from `PORT.11`, a slice and not an ID, so
+nothing is retired. What the scoping of `PORT.19` found beside it is under
+its record's *Found* and took no number. The rows above for `LX` and `U` had
+stood at `LX.12` and `U.24` since before `LX.15` and `U.32`; `DI.7`,
+`LX.17`, `PORT.20` and `U.34` are next free.
 
 **`SEC` is a wholly new family, minted the same day as this second refresh's
 own `SIG` mint, both declared in the prefix inventory at the moment of

@@ -659,6 +659,71 @@ Refusals, exit 1, are the reader's (under `reflect`, above), raised for
 whichever file raised them; the rows printed before one stand. Two files
 are read and nothing is written.
 
+### Workbooks under git
+
+Git keeps a workbook as bytes and can say only that two versions differ. Two
+settings make it read one through `frazaro reflect`, so that its own commands
+answer in rows. The first is a file in the repository, `.gitattributes`,
+saying which files are workbooks:
+
+```text
+*.xlsx diff=workbook
+*.xlsm diff=workbook
+*.ods  diff=workbook
+```
+
+The second each person types once, with `frazaro` on the path. Git never
+takes a command from a repository it cloned:
+
+```text
+git config --global diff.workbook.textconv "frazaro reflect"
+```
+
+With the two files compared under `frazaro diff`, above, as two commits of
+`close.xlsx`, this is one part of what `git diff -U0 HEAD~1` prints, a
+formula typed over by a constant and a result that moved:
+
+```diff
+@@ -49,5 +50,2 @@
+-(cell "Model" "B3" 400)
+-(formula "Model" "B3" "=B1-B2")
+-(refers "Model!B3" "Model!B1")
+-(refers "Model!B3" "Model!B2")
+-(cell "Model" "C3" 800)
++(cell "Model" "B3" 500)
++(cell "Model" "C3" 1000)
+```
+
+The rest of git reads the same rows:
+
+| Asked | Answered |
+|---|---|
+| `git blame --date=short close.xlsx` | who last changed each formula and each value, and when |
+| `git log -S"=B1-B2" -- close.xlsx` | the commits where a formula's text came or went |
+| `git log -p -- close.xlsx` | the history, each commit's changed rows under it |
+| `git grep --textconv "=B1" HEAD~1` | where a formula stands at a commit |
+| `git show --textconv HEAD~1:close.xlsx` | the whole workbook as it was |
+
+What to know before relying on it:
+
+- Git compares lines. A row inserted in a sheet moves every cell below it, and
+  each is shown; `800` and `800.0` are two lines, where `frazaro diff` knows
+  one number.
+- A changed look (a color, a column's width) shows no row. `git diff --stat`
+  still says that the bytes moved.
+- A workbook `reflect` refuses, one with a password for example, stops the
+  whole command: `fatal: unable to read files to diff`. Set it aside by name
+  on a later line of `.gitattributes`, `locked.xlsx -diff`.
+- A repository that says `*.xlsx binary` has turned the reader off. Say
+  `*.xlsx diff=workbook` on a later line.
+- Git can keep each reading, which is worth it for large workbooks: `git
+  config --global diff.workbook.cachetextconv true`. It keeps them past an
+  update of `frazaro`, so after one, type `git update-ref -d
+  refs/notes/textconv/workbook` in the repository.
+- VBA modules are not read.
+- A cell's text is printed as the file holds it, so a workbook from a stranger
+  can send control characters to a terminal.
+
 ### `frazaro audit`
 
 ```text
