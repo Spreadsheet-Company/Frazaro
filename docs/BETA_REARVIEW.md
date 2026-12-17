@@ -10804,7 +10804,11 @@ written against.
   Excel's own removal leaves them and every other part as Excel wrote it,
   which is the rule `KERNEL.58`'s *Found* 8 made for a tracked workbook.
   *Found, 7, not minted:* `scripts/recalc/lambda_saved.xlsx`, saved two weeks
-  after that rule, carries both still, and no check asks.
+  after that rule, carried both still, and the name a second time as the
+  workbook's creator. All three were taken out the same day at the owner's
+  word, the save's other fourteen parts as Excel wrote them and every reading
+  of it what it was. No check asks yet, so the rule is held by whoever
+  commits a save.
 
 ## Part C — the dialect (the style guide)
 
