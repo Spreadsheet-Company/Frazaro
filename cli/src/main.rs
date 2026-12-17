@@ -7,7 +7,12 @@
 //! conformance/README.md: an oracle this version does not attempt exits 3,
 //! a refusal writes its words to stderr and exits 1.
 
+use std::io::Write;
 use std::process::ExitCode;
+
+use frazaro_core::reflect::{print, ArrayKind, Record, Row, Sink, Value};
+
+mod git;
 
 const USAGE: &str = "\
 frazaro - a compiler from sentences to spreadsheets
@@ -63,7 +68,7 @@ usage:
                          the files given, the build done again and compared
                          whole: one line, yes (exit 0) or no with why (exit
                          1); a file that is not a build is refused (slice 7c)
-  frazaro reflect <file.xlsx|.ods> [--looks] [--counts] [--functions] [--cone <Sheet!A1> ...]
+  frazaro reflect <file.xlsx|.ods> [--looks] [--git] [--counts] [--functions] [--cone <Sheet!A1> ...]
                          the reader (PORT.8, slices 8a and 8b; an
                          OpenDocument .ods file reads the same from slice
                          8e, its formulas spelled as the formula bar shows
@@ -96,18 +101,30 @@ usage:
                          cannot hold is left out and said on stderr, and
                          --looks --counts counts it (an .ods file's looks
                          read from its styles, its data styles and its
-                         settings, as a package's); a file that is not a
+                         settings, as a package's); with --git (PORT.19), as
+                         git's text conversion wants them: each row one line
+                         whatever its text holds, a file that does not read
+                         a row that says so, exit 0; a file that is not a
                          workbook, a part with a DOCTYPE, or a shape this
                          version does not read is refused by name
-  frazaro diff <old.xlsx|.ods> <new.xlsx|.ods> [--counts]
+  frazaro diff <old.xlsx|.ods> <new.xlsx|.ods> [--by-address] [--counts]
+  frazaro diff [--by-address] --git <git's own arguments>
                          the difference between two workbooks (PORT.8, slice
                          8c), read as reflect reads them: the sheets in one
                          file alone, then the names and Tables that differ,
-                         then cell by cell on the matched sheets what
-                         changed, old and new side by side - a value, a
-                         formula with its cached value, or blank - one form
-                         a line in a fixed order, nothing when the two hold
-                         the same; with --counts, the counts and times alone
+                         then on each matched sheet the rows and columns
+                         removed and added, and cell by cell what changed,
+                         old and new side by side - a value, a formula with
+                         its cached value, or blank - one form a line in a
+                         fixed order, nothing when the two hold the same;
+                         what only moved with a row or a column is no change
+                         (PORT.19), and --by-address compares each cell with
+                         the one at its own address instead; with --counts,
+                         the counts and times alone; with --git, the last
+                         word of git's setting diff.<name>.command, the same
+                         rows for git: the file and the ids of its two
+                         versions first, a file that does not read a row
+                         that says so, each row one line, exit 0
   frazaro audit <file.xlsx|.ods> [--counts]
                          the audit list (PORT.8, slice 8d): where a
                          workbook's risks are, read from the file - a
@@ -933,29 +950,51 @@ fn ms_since(since: std::time::Instant) -> f64 {
 /// line gains its looks' counts. A refusal goes to stderr with exit 1; the
 /// rows printed before it stand, since the read streams.
 fn reflect(args: &[String]) -> ExitCode {
-    const USAGE_LINE: &str = "usage: frazaro reflect <file.xlsx|.ods> [--looks] [--counts] [--functions] [--cone <Sheet!A1> ...]";
-    let Some(file) = args.first() else {
+    const USAGE_LINE: &str = "usage: frazaro reflect <file.xlsx|.ods> [--looks] [--git] [--counts] [--functions] [--cone <Sheet!A1> ...]";
+    let usage = || {
         eprintln!("{USAGE_LINE}");
-        return ExitCode::from(2);
+        ExitCode::from(2)
     };
-    let counts = args.iter().any(|a| a == "--counts");
-    let functions = args.iter().any(|a| a == "--functions");
-    let looks = args.iter().any(|a| a == "--looks");
+    let (mut counts, mut functions, mut looks) = (false, false, false);
     let mut cones: Vec<String> = Vec::new();
-    let mut at = 1;
-    while at < args.len() {
-        if args[at] == "--cone" {
-            match args.get(at + 1) {
-                Some(root) => cones.push(root.clone()),
-                None => {
-                    eprintln!("{USAGE_LINE}");
-                    return ExitCode::from(2);
+    let mut files: Vec<&String> = Vec::new();
+    // Under --git the file is the last word, which git wrote, whatever it
+    // looks like; a word this version does not know is refused and never
+    // passed over (PORT.19).
+    let git = args.iter().any(|a| a == "--git");
+    let words = args.len() - usize::from(git);
+    let mut at = 0;
+    while at < words {
+        match args[at].as_str() {
+            "--counts" => counts = true,
+            "--functions" => functions = true,
+            "--looks" => looks = true,
+            "--git" => {}
+            "--cone" => {
+                at += 1;
+                match args[..words].get(at) {
+                    Some(root) => cones.push(root.clone()),
+                    None => return usage(),
                 }
             }
-            at += 2;
-        } else {
-            at += 1;
+            word if word.starts_with("--") => return usage(),
+            _ => files.push(&args[at]),
         }
+        at += 1;
+    }
+    if git {
+        files.extend(args.last().filter(|a| *a != "--git"));
+    }
+    let [file] = files[..] else {
+        return usage();
+    };
+    if git {
+        if counts || functions || !cones.is_empty() {
+            eprintln!("{USAGE_LINE}");
+            eprintln!("frazaro: --git prints the rows, with --looks their looks; it goes with no other word");
+            return ExitCode::from(2);
+        }
+        return reflect_for_git(file, looks);
     }
     // The looks are the record's rows; a cone or a histogram reads none.
     if looks && (functions || !cones.is_empty()) {
@@ -1100,60 +1139,10 @@ fn reflect(args: &[String]) -> ExitCode {
         }
         return ExitCode::SUCCESS;
     }
-    use frazaro_core::reflect::{print, ArrayKind, Record, Row, Sink, Value};
-    use std::io::Write;
-    /// The rows to stdout, each held until the next, so that an array
-    /// formula's kind, told right after its formula row, writes its word into
-    /// it (KERNEL.55).
-    struct Lines<W: Write> {
-        out: W,
-        last: Option<String>,
-    }
-    impl<W: Write> Lines<W> {
-        fn put(&mut self, line: String) {
-            if let Some(held) = self.last.replace(line) {
-                let _ = writeln!(self.out, "{held}");
-            }
-        }
-
-        fn flush(&mut self) -> std::io::Result<()> {
-            if let Some(held) = self.last.take() {
-                writeln!(self.out, "{held}")?;
-            }
-            self.out.flush()
-        }
-    }
-    impl<W: Write> Sink for Lines<W> {
-        fn row(&mut self, row: &Row<'_>) {
-            self.put(print::line(row));
-        }
-
-        fn record(&mut self, record: &Record<'_>) {
-            self.put(print::record_line(record));
-        }
-
-        fn array(&mut self, sheet: &str, addr: &str, kind: ArrayKind) {
-            let head = format!("(formula {} {} ", print::quoted(sheet), print::quoted(addr));
-            if let Some(held) = self.last.as_mut().filter(|l| l.starts_with(&head)) {
-                let word = match kind {
-                    ArrayKind::Dynamic => " dynamic",
-                    ArrayKind::Legacy => " array",
-                };
-                held.insert_str(held.len() - 1, word);
-            }
-        }
-
-        fn spilled(&mut self, sheet: &str, addr: &str, value: &Value) {
-            self.record(&Record::Value {
-                sheet,
-                addr,
-                value: &print::datum(value),
-            });
-        }
-    }
     let mut out = Lines {
         out: std::io::BufWriter::new(std::io::stdout().lock()),
         last: None,
+        one_line: false,
     };
     package.header_rows(&mut out);
     let mut book_distinct: std::collections::HashSet<String> = std::collections::HashSet::new();
@@ -1183,18 +1172,145 @@ fn reflect(args: &[String]) -> ExitCode {
     ExitCode::SUCCESS
 }
 
+/// The rows to stdout, each held until the next, so that an array
+/// formula's kind, told right after its formula row, writes its word into
+/// it (KERNEL.55); each one line whatever its text holds, where git asks
+/// (PORT.19).
+struct Lines<W: Write> {
+    out: W,
+    last: Option<String>,
+    one_line: bool,
+}
+impl<W: Write> Lines<W> {
+    fn put(&mut self, line: String) {
+        let line = if self.one_line {
+            print::one_line(&line)
+        } else {
+            line
+        };
+        if let Some(held) = self.last.replace(line) {
+            let _ = writeln!(self.out, "{held}");
+        }
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        if let Some(held) = self.last.take() {
+            writeln!(self.out, "{held}")?;
+        }
+        self.out.flush()
+    }
+}
+impl<W: Write> Sink for Lines<W> {
+    fn row(&mut self, row: &Row<'_>) {
+        self.put(print::line(row));
+    }
+
+    fn record(&mut self, record: &Record<'_>) {
+        self.put(print::record_line(record));
+    }
+
+    fn array(&mut self, sheet: &str, addr: &str, kind: ArrayKind) {
+        let head = format!("(formula {} {} ", print::quoted(sheet), print::quoted(addr));
+        if let Some(held) = self.last.as_mut().filter(|l| l.starts_with(&head)) {
+            let word = match kind {
+                ArrayKind::Dynamic => " dynamic",
+                ArrayKind::Legacy => " array",
+            };
+            held.insert_str(held.len() - 1, word);
+        }
+    }
+
+    fn spilled(&mut self, sheet: &str, addr: &str, value: &Value) {
+        self.record(&Record::Value {
+            sheet,
+            addr,
+            value: &print::datum(value),
+        });
+    }
+}
+
+/// `frazaro reflect --git <file>` (PORT.19): the rows for git's text
+/// conversion, which git compares, searches and blames by the line. Each fact
+/// is one line. A file that does not read is a row that says so, by the
+/// file's own name and not the folder of the copy git made, and the exit is
+/// 0: any other ends git's whole command.
+fn reflect_for_git(file: &str, looks: bool) -> ExitCode {
+    let name = std::path::Path::new(file)
+        .file_name()
+        .map_or(file.into(), |n| n.to_string_lossy());
+    let mut out = Lines {
+        out: std::io::BufWriter::new(std::io::stdout().lock()),
+        last: None,
+        one_line: true,
+    };
+    let walked = std::fs::read(file)
+        .map_err(|e| format!("{name} could not be read: {e}"))
+        .and_then(|bytes| {
+            let package = frazaro_core::reflect::open(&bytes, &name).map_err(|r| r.text)?;
+            package.header_rows(&mut out);
+            let mut distinct = std::collections::HashSet::new();
+            for i in 0..package.sheets().len() {
+                let walked = if looks {
+                    package
+                        .walk_sheet_looks(i, &mut out, &mut distinct)
+                        .map(|_| ())
+                } else {
+                    package.walk_sheet(i, &mut out).map(|_| ())
+                };
+                walked.map_err(|r| r.text)?;
+            }
+            Ok(())
+        });
+    if let Err(words) = walked {
+        out.put(format!(
+            "(refused {} {})",
+            print::quoted(&name),
+            print::quoted(&words)
+        ));
+    }
+    // A pager closed early is no failure of the file's.
+    let _ = out.flush();
+    ExitCode::SUCCESS
+}
+
 /// `frazaro diff <old.xlsx> <new.xlsx> [--counts]` (PORT.8, slice 8c): both
 /// files opened as `reflect` opens them, the difference streamed one row a
 /// line in the fixed order, or with `--counts` one line of counts and times.
 /// Exit 0 whenever the comparison ran, rows or none; a refusal exits 1 and
 /// the rows before it stand; a usage error or an unreadable file exits 2.
+/// Rows and columns that moved are found first and say one row each, unless
+/// `--by-address` (PORT.19, slice 2); `--git` answers git, which writes its
+/// own arguments after the word (slice 1, `git.rs`).
 fn diff(args: &[String]) -> ExitCode {
-    const USAGE_LINE: &str = "usage: frazaro diff <old.xlsx|.ods> <new.xlsx|.ods> [--counts]";
+    const USAGE_LINE: &str = "usage: frazaro diff <old.xlsx|.ods> <new.xlsx|.ods> [--by-address] [--counts]\n       frazaro diff [--by-address] --git <git's own arguments>";
+    if let Some(at) = args.iter().position(|a| a == "--git") {
+        let by_address = match &args[..at] {
+            [] => false,
+            [word] if word == "--by-address" => true,
+            _ => {
+                eprintln!("{USAGE_LINE}");
+                return ExitCode::from(2);
+            }
+        };
+        let Some(asked) = git::asked(&args[at + 1..]) else {
+            eprintln!("{USAGE_LINE}");
+            eprintln!("frazaro: --git is the last word of git's setting, diff.<name>.command; git writes the rest");
+            return ExitCode::from(2);
+        };
+        let mut out = std::io::BufWriter::new(std::io::stdout().lock());
+        git::answer(&asked, by_address, &mut out);
+        // A pager closed early is no failure of the file's.
+        let _ = out.flush();
+        return ExitCode::SUCCESS;
+    }
     let mut files: Vec<&str> = Vec::new();
     let mut counts = false;
+    let mut by_address = false;
     for a in args {
         if a == "--counts" {
             counts = true;
+        } else if a == "--by-address" {
+            by_address = true;
         } else if a.starts_with("--") || files.len() == 2 {
             eprintln!("{USAGE_LINE}");
             return ExitCode::from(2);
@@ -1233,9 +1349,14 @@ fn diff(args: &[String]) -> ExitCode {
     let open_ms = ms_since(opened);
     let (old, new) = (packages[0].as_ref(), packages[1].as_ref());
     use frazaro_core::reflect::diff::{self as d, ChangeSink};
+    let compare = if by_address {
+        d::diff_by_address
+    } else {
+        d::diff
+    };
     if counts {
         let started = std::time::Instant::now();
-        return match d::diff(old, new, &mut d::Discard) {
+        return match compare(old, new, &mut d::Discard) {
             Ok(stats) => {
                 println!(
                     "diff: {} open {open_ms:.1} ms compared {:.1} ms",
@@ -1250,7 +1371,6 @@ fn diff(args: &[String]) -> ExitCode {
             }
         };
     }
-    use std::io::Write;
     struct Changes<W: Write>(W);
     impl<W: Write> ChangeSink for Changes<W> {
         fn change(&mut self, change: &d::Change<'_>) {
@@ -1258,7 +1378,7 @@ fn diff(args: &[String]) -> ExitCode {
         }
     }
     let mut out = Changes(std::io::BufWriter::new(std::io::stdout().lock()));
-    if let Err(refusal) = d::diff(old, new, &mut out) {
+    if let Err(refusal) = compare(old, new, &mut out) {
         let _ = out.0.flush();
         eprintln!("{refusal}");
         return ExitCode::from(1);

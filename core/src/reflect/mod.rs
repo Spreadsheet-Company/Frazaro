@@ -55,6 +55,7 @@
 //! the readers share: the colors, Excel's built-in number formats, a
 //! format's record and the counts of what the record cannot hold.
 
+pub mod align;
 pub mod audit;
 pub mod calc;
 pub mod cone;

@@ -26,20 +26,44 @@
 //! alone, removed (the old file's tab order) then added (the new file's),
 //! then the matched sheets whose state changed, in the new file's tab order;
 //! then the names and Tables sorted by key without case; then sheet by sheet
-//! in the new file's tab order, cell by cell in document order. The reader
-//! streams one pair of sheets at a time: both sheets' cells are held while
-//! they are compared and dropped before the next pair, so what is held is
-//! two sheets, never two workbooks.
+//! in the new file's tab order, its rows removed and added, its columns
+//! removed and added, and cell by cell in document order.
+//!
+//! Rows and columns are found before they are compared (PORT.19, slice 2;
+//! `align.rs`): a row inserted is `(row-added "<sheet>" <row>)`, its number the
+//! new file's, a row deleted `(row-removed "<sheet>" <row>)`, its number the
+//! old file's, a column the same by its letters. What an added one holds
+//! follows in its places among the sheet's cells, each a `changed` row from
+//! `blank`, since it is what a person typed; what a removed one held is not
+//! listed, because no address of the new file names it, and the old file's
+//! relations have it. What moved with it is no change: a cell
+//! is compared with the one it was, its key the new file's address, and an
+//! old formula, name or Table is read, and printed, as Excel would have
+//! rewritten it. So two texts that differ are an edit, a formula left alone
+//! whose result moved is one text with two values, and one that a program
+//! left behind when it put a row in shows the text it should have had. Only
+//! a formula that named something deleted is printed as the old file holds
+//! it, since `#REF!` would not say what went. A sheet is compared so only
+//! where that says less than comparing it by address, a row or column in one
+//! file alone weighed as the cells it holds and one more, so that an answer
+//! never wins by leaving out what a person typed or deleted; a sheet sorted
+//! or replaced is compared by address.
+//!
+//! The reader streams one pair of sheets at a time: both sheets' cells are
+//! held while they are compared and dropped before the next pair, so what is
+//! held is two sheets and, between finding the rows and comparing them, at
+//! most `HELD` cells more.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
+use super::align::{self, Axis, Moves};
 use super::print::datum;
 use super::{sheet_prefix, Row, Sink, Source, Value, Visibility};
 use crate::form::Form;
 use crate::intrinsics::fold;
 use crate::messages::Refusal;
 use crate::printer::write_datum;
-use crate::sheet::{cell_ref, parse_a1_range};
+use crate::sheet::{cell_ref, column_letters, parse_a1_range, MAX_COLUMN, MAX_ROW};
 
 fn quoted(s: &str) -> String {
     write_datum(&Form::string(s))
@@ -58,6 +82,16 @@ pub enum Change<'r> {
         old: Visibility,
         new: Visibility,
     },
+    /// `(row-removed "<sheet>" <row>)`: a row of the old file's sheet with no
+    /// row of the new file's, by its number in the old.
+    RowRemoved { sheet: &'r str, row: u32 },
+    /// `(row-added "<sheet>" <row>)`: a row of the new file's sheet above
+    /// which, or below which, the old file's moved, by its number in the new.
+    RowAdded { sheet: &'r str, row: u32 },
+    /// `(column-removed "<sheet>" "<letters>")`, as a row.
+    ColumnRemoved { sheet: &'r str, column: u32 },
+    /// `(column-added "<sheet>" "<letters>")`, as a row.
+    ColumnAdded { sheet: &'r str, column: u32 },
     /// `(changed "<key>" <old> <new>)`: a cell, a name or a Table, each side
     /// already spelled as its datum.
     Changed {
@@ -107,6 +141,18 @@ pub fn line(change: &Change<'_>) -> String {
             old.word(),
             new.word()
         ),
+        Change::RowRemoved { sheet, row } => format!("(row-removed {} {row})", quoted(sheet)),
+        Change::RowAdded { sheet, row } => format!("(row-added {} {row})", quoted(sheet)),
+        Change::ColumnRemoved { sheet, column } => format!(
+            "(column-removed {} {})",
+            quoted(sheet),
+            quoted(&column_letters(*column))
+        ),
+        Change::ColumnAdded { sheet, column } => format!(
+            "(column-added {} {})",
+            quoted(sheet),
+            quoted(&column_letters(*column))
+        ),
         Change::Changed { key, old, new } => format!("(changed {} {} {})", quoted(key), old, new),
     }
 }
@@ -121,9 +167,17 @@ pub struct DiffStats {
     pub names: u64,
     /// Tables whose sheet or range differs, or in one file alone.
     pub tables: u64,
-    /// Cells of matched sheets whose formula or value differs.
+    /// Rows of matched sheets in the old file alone, and in the new alone.
+    pub rows_removed: u64,
+    pub rows_added: u64,
+    /// Columns, the same.
+    pub columns_removed: u64,
+    pub columns_added: u64,
+    /// Cells of matched sheets whose formula or value differs, those of an
+    /// added row or column among them.
     pub cells: u64,
-    /// Addresses compared: the cells either file holds on the matched sheets.
+    /// Cells compared: those either file holds on the matched sheets, but
+    /// for the rows and columns the old file holds alone.
     pub compared: u64,
 }
 
@@ -131,12 +185,16 @@ impl DiffStats {
     /// The counts a door prints with `--counts`, before its times.
     pub fn line(&self) -> String {
         format!(
-            "sheets-removed {} sheets-added {} sheets-changed {} names {} tables {} cells {} compared {}",
+            "sheets-removed {} sheets-added {} sheets-changed {} names {} tables {} rows-removed {} rows-added {} columns-removed {} columns-added {} cells {} compared {}",
             self.sheets_removed,
             self.sheets_added,
             self.sheets_changed,
             self.names,
             self.tables,
+            self.rows_removed,
+            self.rows_added,
+            self.columns_removed,
+            self.columns_added,
             self.cells,
             self.compared
         )
@@ -149,6 +207,10 @@ impl DiffStats {
             + self.sheets_changed
             + self.names
             + self.tables
+            + self.rows_removed
+            + self.rows_added
+            + self.columns_removed
+            + self.columns_added
             + self.cells
             > 0
     }
@@ -198,18 +260,184 @@ fn same_value(a: &Value, b: &Value) -> bool {
     }
 }
 
-fn same_cell(a: Option<&CellState>, b: Option<&CellState>) -> bool {
+fn same_held(a: &Option<Value>, b: &Option<Value>) -> bool {
+    match (a, b) {
+        (None, None) => true,
+        (Some(x), Some(y)) => same_value(x, y),
+        _ => false,
+    }
+}
+
+/// Which sheets' rows or columns moved, by their name without case.
+type Moved<'m> = HashMap<String, &'m Moves>;
+
+/// An old formula's text as it reads once the rows and columns have moved;
+/// `None` where nothing it names did.
+fn formula_moved(text: &str, home: Option<&Moves>, moved: &Moved<'_>) -> Option<String> {
+    if home.is_none() && (moved.is_empty() || !text.contains('!')) {
+        return None;
+    }
+    align::moved_formula(text, |sheet| {
+        if sheet.is_empty() {
+            home
+        } else {
+            moved.get(&fold(sheet)).copied()
+        }
+    })
+}
+
+/// Whether a cell holds what it held: `home` is its own sheet's moves,
+/// `None` where the sheet is still.
+fn same_cell(
+    a: Option<&CellState>,
+    b: Option<&CellState>,
+    home: Option<&Moves>,
+    moved: &Moved<'_>,
+) -> bool {
     match (a, b) {
         (None, None) => true,
         (Some(a), Some(b)) => {
-            a.formula == b.formula
-                && match (&a.value, &b.value) {
+            same_held(&a.value, &b.value)
+                && match (&a.formula, &b.formula) {
+                    (Some(x), Some(y)) => match formula_moved(x, home, moved) {
+                        Some(x) => x == *y,
+                        None => x == y,
+                    },
                     (None, None) => true,
-                    (Some(x), Some(y)) => same_value(x, y),
                     _ => false,
                 }
         }
         _ => false,
+    }
+}
+
+/// An old text as a row prints it: as it reads once the rows and columns
+/// have moved, but as the old file holds it where what it named was deleted.
+fn told(text: &str, home: Option<&Moves>, moved: &Moved<'_>) -> Option<String> {
+    let broken = |s: &str| s.matches("#REF!").count();
+    formula_moved(text, home, moved).filter(|m| broken(m) == broken(text))
+}
+
+/// A cell of either version by where it stands in the new, and what each
+/// holds there.
+type Pair<'c> = ((u32, u32), Option<&'c CellState>, Option<&'c CellState>);
+
+/// Two versions of a sheet cell by cell in document order, each old cell
+/// beside the one it became; a cell of a row or column put in stands beside
+/// nothing, and those of one taken out are passed over.
+fn each_pair<'c>(
+    before: &'c SheetCells,
+    after: &'c SheetCells,
+    moves: &'c Moves,
+) -> impl Iterator<Item = Pair<'c>> {
+    // Rows and columns keep their order, so both run in document order.
+    let mut old = before
+        .cells
+        .iter()
+        .filter_map(|(&(r, c), s)| moves.cell(r, c).map(|at| (at, s)))
+        .peekable();
+    let mut new = after.cells.iter().map(|(&at, s)| (at, s)).peekable();
+    std::iter::from_fn(move || {
+        let at = match (old.peek(), new.peek()) {
+            (None, None) => return None,
+            (Some(a), None) => a.0,
+            (None, Some(b)) => b.0,
+            (Some(a), Some(b)) => a.0.min(b.0),
+        };
+        Some((
+            at,
+            old.next_if(|a| a.0 == at).map(|a| a.1),
+            new.next_if(|b| b.0 == at).map(|b| b.1),
+        ))
+    })
+}
+
+/// How much an answer has to say of a sheet: a row for each cell changed,
+/// those of a row or column put in among them, and for each one taken out the
+/// cells it held, and one more for each put in or taken out.
+fn weight(before: &SheetCells, after: &SheetCells, moves: &Moves, own: &str) -> usize {
+    let home = (!moves.is_still()).then_some(moves);
+    let moved: Moved<'_> = home.map(|m| (fold(own), m)).into_iter().collect();
+    let changed = each_pair(before, after, moves)
+        .filter(|(_, a, b)| !same_cell(*a, *b, home, &moved))
+        .count();
+    let alone = if moves.is_still() {
+        0
+    } else {
+        moves.rows.removed().len()
+            + moves.rows.added().len()
+            + moves.columns.removed().len()
+            + moves.columns.added().len()
+            + before
+                .cells
+                .keys()
+                .filter(|&&(r, c)| moves.cell(r, c).is_none())
+                .count()
+    };
+    changed + alone
+}
+
+/// Where a sheet's rows and columns went, found where that says less than
+/// comparing by address does, and still everywhere else.
+fn moves_between(before: &SheetCells, after: &SheetCells, own: &str) -> Moves {
+    let still = Moves::still();
+    let none = Moved::new();
+    // What a person changed, and not what recalculation did: one such cell
+    // or none, and no row moved.
+    let edits = each_pair(before, after, &still)
+        .filter(|(_, a, b)| {
+            let recalculated = matches!((a, b), (Some(CellState { formula: Some(x), .. }),
+                Some(CellState { formula: Some(y), .. })) if x == y);
+            !recalculated && !same_cell(*a, *b, None, &none)
+        })
+        .take(2)
+        .count();
+    if edits < 2 {
+        return still;
+    }
+    let held = |s: &SheetCells| -> Vec<(u32, u32, u64)> {
+        s.cells
+            .iter()
+            .map(|(&(r, c), cell)| (r, c, content(cell)))
+            .collect()
+    };
+    let (old, new) = (held(before), held(after));
+    let both = align::align(&old, &new);
+    let mut ways = Vec::new();
+    if !both.rows.is_still() && !both.columns.is_still() {
+        ways.push(Moves {
+            rows: align::align_rows(&old, &new),
+            columns: Axis::still(MAX_COLUMN),
+        });
+        ways.push(Moves {
+            rows: Axis::still(MAX_ROW),
+            columns: both.columns.clone(),
+        });
+    }
+    ways.push(both);
+    let mut best = (weight(before, after, &still, own), still);
+    for way in ways {
+        if !way.is_still() {
+            let w = weight(before, after, &way, own);
+            if w < best.0 {
+                best = (w, way);
+            }
+        }
+    }
+    best.1
+}
+
+/// A number standing for what a cell holds that an insertion leaves alone:
+/// a formula's text less its references, or the constant.
+fn content(cell: &CellState) -> u64 {
+    match (&cell.formula, &cell.value) {
+        (Some(text), _) => align::hash_of(&(0u8, align::skeleton(text))),
+        (None, Some(Value::Number(n))) => match n.parse::<f64>() {
+            // 0 and -0 are one value, as they compare.
+            Ok(x) => align::hash_of(&(1u8, (x + 0.0).to_bits())),
+            Err(_) => align::hash_of(&(2u8, n)),
+        },
+        (None, v) => align::hash_of(&(3u8, v.as_ref().map(datum))),
     }
 }
 
@@ -258,6 +486,43 @@ pub fn diff(
     new: &dyn Source,
     sink: &mut dyn ChangeSink,
 ) -> Result<DiffStats, Refusal> {
+    compare(old, new, false, sink)
+}
+
+/// The same with every cell compared with the one at its own address, no
+/// row or column looked for: what `diff` answered before PORT.19.
+pub fn diff_by_address(
+    old: &dyn Source,
+    new: &dyn Source,
+    sink: &mut dyn ChangeSink,
+) -> Result<DiffStats, Refusal> {
+    compare(old, new, true, sink)
+}
+
+/// How many cells of sheets already read are kept for the comparison, both
+/// files' together: a pair of sheets past it is read again.
+const HELD: usize = 1 << 20;
+
+/// The two versions of one sheet, read.
+fn read_pair(
+    old: &dyn Source,
+    i: usize,
+    new: &dyn Source,
+    j: usize,
+) -> Result<(SheetCells, SheetCells), Refusal> {
+    let mut before = SheetCells::default();
+    old.walk_sheet(i, &mut before)?;
+    let mut after = SheetCells::default();
+    new.walk_sheet(j, &mut after)?;
+    Ok((before, after))
+}
+
+fn compare(
+    old: &dyn Source,
+    new: &dyn Source,
+    by_address: bool,
+    sink: &mut dyn ChangeSink,
+) -> Result<DiffStats, Refusal> {
     let mut stats = DiffStats::default();
     let old_sheets = old.sheets();
     let new_sheets = new.sheets();
@@ -299,6 +564,37 @@ pub fn diff(
             }
         }
     }
+    // Where the rows and columns of each matched sheet went, every sheet
+    // before the first row that depends on one: a name, or another sheet's
+    // formula, may refer to a sheet that moved. A sheet that does not read
+    // ends the search and nothing moved; the comparison below meets the same
+    // refusal after the rows that stand before it.
+    let mut moves: Vec<Moves> = new_sheets.iter().map(|_| Moves::still()).collect();
+    let mut read: Vec<Option<(SheetCells, SheetCells)>> = new_sheets.iter().map(|_| None).collect();
+    let mut held = 0;
+    if !by_address {
+        for (j, s) in new_sheets.iter().enumerate() {
+            let Some(i) = matched[j] else {
+                continue;
+            };
+            let Ok(pair) = read_pair(old, i, new, j) else {
+                moves.iter_mut().for_each(|m| *m = Moves::still());
+                break;
+            };
+            moves[j] = moves_between(&pair.0, &pair.1, &s.name);
+            let cells = pair.0.cells.len() + pair.1.cells.len();
+            if held + cells <= HELD {
+                held += cells;
+                read[j] = Some(pair);
+            }
+        }
+    }
+    let moved: Moved<'_> = new_sheets
+        .iter()
+        .zip(&moves)
+        .filter(|(_, m)| !m.is_still())
+        .map(|(s, m)| (fold(&s.name), m))
+        .collect();
     // Names and Tables: one namespace, keyed by name without case; the old
     // file first, so that the new file's spelling of a key wins.
     let mut keyed: BTreeMap<String, Sides> = BTreeMap::new();
@@ -330,15 +626,23 @@ pub fn diff(
         }
     }
     for sides in keyed.values() {
-        if sides.old != sides.new {
+        let as_moved = sides
+            .old
+            .as_deref()
+            .and_then(|text| formula_moved(text, None, &moved));
+        if as_moved.as_deref().or(sides.old.as_deref()) != sides.new.as_deref() {
             if sides.table {
                 stats.tables += 1;
             } else {
                 stats.names += 1;
             }
+            let as_told = sides
+                .old
+                .as_deref()
+                .and_then(|text| told(text, None, &moved));
             sink.change(&Change::Changed {
                 key: &sides.key,
-                old: &text_side(sides.old.as_deref()),
+                old: &text_side(as_told.as_deref().or(sides.old.as_deref())),
                 new: &text_side(sides.new.as_deref()),
             });
         }
@@ -348,31 +652,48 @@ pub fn diff(
         let Some(i) = matched[j] else {
             continue;
         };
-        let mut before = SheetCells::default();
-        old.walk_sheet(i, &mut before)?;
-        let mut after = SheetCells::default();
-        new.walk_sheet(j, &mut after)?;
+        let (before, after) = match read[j].take() {
+            Some(pair) => pair,
+            None => read_pair(old, i, new, j)?,
+        };
+        let home = Some(&moves[j]).filter(|m| !m.is_still());
+        if let Some(m) = home {
+            let sheet = &s.name;
+            for row in m.rows.removed() {
+                stats.rows_removed += 1;
+                sink.change(&Change::RowRemoved { sheet, row });
+            }
+            for row in m.rows.added() {
+                stats.rows_added += 1;
+                sink.change(&Change::RowAdded { sheet, row });
+            }
+            for column in m.columns.removed() {
+                stats.columns_removed += 1;
+                sink.change(&Change::ColumnRemoved { sheet, column });
+            }
+            for column in m.columns.added() {
+                stats.columns_added += 1;
+                sink.change(&Change::ColumnAdded { sheet, column });
+            }
+        }
         let prefix = sheet_prefix(&s.name);
-        let mut at: Vec<(u32, u32)> = before
-            .cells
-            .keys()
-            .chain(after.cells.keys())
-            .copied()
-            .collect();
-        at.sort_unstable();
-        at.dedup();
-        stats.compared += at.len() as u64;
-        for (row, col) in at {
-            let a = before.cells.get(&(row, col));
-            let b = after.cells.get(&(row, col));
-            if same_cell(a, b) {
+        for ((row, col), a, b) in each_pair(&before, &after, &moves[j]) {
+            stats.compared += 1;
+            if same_cell(a, b, home, &moved) {
                 continue;
             }
             stats.cells += 1;
             let key = format!("{prefix}!{}", cell_ref(row, col));
+            let as_told = a.and_then(|a| {
+                let formula = told(a.formula.as_deref()?, home, &moved)?;
+                Some(CellState {
+                    value: a.value.clone(),
+                    formula: Some(formula),
+                })
+            });
             sink.change(&Change::Changed {
                 key: &key,
-                old: &side(a),
+                old: &side(as_told.as_ref().or(a)),
                 new: &side(b),
             });
         }
@@ -508,12 +829,13 @@ mod tests {
                 tables: 1,
                 cells: 8,
                 compared: 9,
+                ..DiffStats::default()
             }
         );
         assert!(stats.differ());
         assert_eq!(
             stats.line(),
-            "sheets-removed 1 sheets-added 1 sheets-changed 1 names 3 tables 1 cells 8 compared 9"
+            "sheets-removed 1 sheets-added 1 sheets-changed 1 names 3 tables 1 rows-removed 0 rows-added 0 columns-removed 0 columns-added 0 cells 8 compared 9"
         );
     }
 
@@ -576,6 +898,34 @@ mod tests {
             }),
             "(changed \"'Q1 Data'!B2\" blank (formula \"=1/0\" (error \"#DIV/0!\")))"
         );
+        assert_eq!(
+            line(&Change::RowAdded {
+                sheet: "Q1 Data",
+                row: 11
+            }),
+            "(row-added \"Q1 Data\" 11)"
+        );
+        assert_eq!(
+            line(&Change::RowRemoved {
+                sheet: "Model",
+                row: 14
+            }),
+            "(row-removed \"Model\" 14)"
+        );
+        assert_eq!(
+            line(&Change::ColumnAdded {
+                sheet: "Model",
+                column: 28
+            }),
+            "(column-added \"Model\" \"AB\")"
+        );
+        assert_eq!(
+            line(&Change::ColumnRemoved {
+                sheet: "Model",
+                column: 3
+            }),
+            "(column-removed \"Model\" \"C\")"
+        );
         let blank = CellState::default();
         assert_eq!(side(None), "blank");
         assert_eq!(side(Some(&blank)), "blank");
@@ -597,6 +947,239 @@ mod tests {
         assert_eq!(text_side(None), "blank");
     }
 
+    /// A workbook of a Ledger and a Summary that reads it, a name and a
+    /// Table over the Ledger, its rows given as cells of text, number or
+    /// formula with a value, `=text|value`.
+    fn ledger(rows: &[&[&str]], summary: &str, total: &str, table: &str) -> Vec<u8> {
+        let cell = |r: usize, c: usize, held: &str| {
+            let at = cell_ref(r as u32 + 1, c as u32 + 1);
+            if held.is_empty() {
+                String::new()
+            } else if let Some(f) = held.strip_prefix('=') {
+                let (f, v) = f.split_once('|').unwrap();
+                format!("<c r=\"{at}\"><f>{f}</f><v>{v}</v></c>")
+            } else if held.parse::<f64>().is_ok() {
+                format!("<c r=\"{at}\"><v>{held}</v></c>")
+            } else {
+                format!("<c r=\"{at}\" t=\"inlineStr\"><is><t>{held}</t></is></c>")
+            }
+        };
+        let data: String = rows
+            .iter()
+            .enumerate()
+            .map(|(r, cells)| {
+                let cells: String = cells
+                    .iter()
+                    .enumerate()
+                    .map(|(c, h)| cell(r, c, h))
+                    .collect();
+                format!("<row r=\"{}\">{cells}</row>", r + 1)
+            })
+            .collect();
+        let parts: Vec<(String, Vec<u8>)> = [
+            ("xl/workbook.xml", format!("<workbook {NS}><sheets><sheet name=\"Ledger\" sheetId=\"1\" r:id=\"rId1\"/><sheet name=\"Summary\" sheetId=\"2\" r:id=\"rId2\"/></sheets><definedNames><definedName name=\"Total\">{total}</definedName></definedNames></workbook>")),
+            ("xl/_rels/workbook.xml.rels", format!("<Relationships><Relationship Id=\"rId1\" Type=\"{REL}/worksheet\" Target=\"worksheets/sheet1.xml\"/><Relationship Id=\"rId2\" Type=\"{REL}/worksheet\" Target=\"worksheets/sheet2.xml\"/></Relationships>")),
+            ("xl/worksheets/sheet1.xml", format!("<worksheet {NS}><sheetData>{data}</sheetData><tableParts count=\"1\"><tablePart r:id=\"rId1\"/></tableParts></worksheet>")),
+            ("xl/worksheets/_rels/sheet1.xml.rels", format!("<Relationships><Relationship Id=\"rId1\" Type=\"{REL}/table\" Target=\"../tables/table1.xml\"/></Relationships>")),
+            ("xl/worksheets/sheet2.xml", format!("<worksheet {NS}><sheetData><row r=\"1\">{}</row></sheetData></worksheet>", cell(0, 0, summary))),
+            ("xl/tables/table1.xml", format!("<table {NS} id=\"1\" name=\"Parts\" displayName=\"Parts\" ref=\"{table}\"><tableColumns count=\"1\"><tableColumn id=\"1\" name=\"Item\"/></tableColumns></table>")),
+        ]
+        .into_iter()
+        .map(|(name, text)| (name.to_string(), text.into_bytes()))
+        .collect();
+        zip::write_stored(&parts).unwrap()
+    }
+
+    const PARTS: [&[&str]; 6] = [
+        &["Item", "Qty", "Cost"],
+        &["bolt", "4", "=B2*2|8"],
+        &["nut", "9", "=B3*2|18"],
+        &["gear", "2", "=B4*2|4"],
+        &["cam", "7", "=B5*2|14"],
+        &["Total", "", "=SUM(C2:C5)|44"],
+    ];
+
+    fn parts() -> Vec<u8> {
+        ledger(&PARTS, "=Ledger!C6|44", "Ledger!$C$6", "A1:C5")
+    }
+
+    /// The Ledger with a belt put in as row 4, as Excel writes it.
+    fn with_a_belt() -> Vec<u8> {
+        ledger(
+            &[
+                PARTS[0],
+                PARTS[1],
+                PARTS[2],
+                &["belt", "5", "=B4*2|10"],
+                &["gear", "2", "=B5*2|4"],
+                &["cam", "7", "=B6*2|14"],
+                &["Total", "", "=SUM(C2:C6)|54"],
+            ],
+            "=Ledger!C7|54",
+            "Ledger!$C$7",
+            "A1:C6",
+        )
+    }
+
+    fn rows(old: &[u8], new: &[u8]) -> String {
+        diff_text(old, "old.xlsx", new, "new.xlsx").unwrap()
+    }
+
+    #[test]
+    fn an_inserted_row_is_itself_and_what_it_holds_and_what_it_moved_is_none() {
+        // The name, the Table, the Summary's formula and every formula below
+        // moved with it; the total and its reader hold a new value.
+        assert_eq!(
+            rows(&parts(), &with_a_belt()),
+            concat!(
+                "(row-added \"Ledger\" 4)\n",
+                "(changed \"Ledger!A4\" blank \"belt\")\n",
+                "(changed \"Ledger!B4\" blank 5)\n",
+                "(changed \"Ledger!C4\" blank (formula \"=B4*2\" 10))\n",
+                "(changed \"Ledger!C7\" (formula \"=SUM(C2:C6)\" 44) (formula \"=SUM(C2:C6)\" 54))\n",
+                "(changed \"Summary!A1\" (formula \"=Ledger!C7\" 44) (formula \"=Ledger!C7\" 54))\n",
+            )
+        );
+        // Read the other way it is a row deleted, by its number in the old,
+        // and no address of the new file says what it held.
+        assert_eq!(
+            rows(&with_a_belt(), &parts()),
+            concat!(
+                "(row-removed \"Ledger\" 4)\n",
+                "(changed \"Ledger!C6\" (formula \"=SUM(C2:C5)\" 54) (formula \"=SUM(C2:C5)\" 44))\n",
+                "(changed \"Summary!A1\" (formula \"=Ledger!C6\" 54) (formula \"=Ledger!C6\" 44))\n",
+            )
+        );
+        let (old, new) = (parts(), with_a_belt());
+        let o = Package::open(&old, "o").unwrap();
+        let n = Package::open(&new, "n").unwrap();
+        let stats = diff(&o, &n, &mut Discard).unwrap();
+        assert_eq!(
+            stats,
+            DiffStats {
+                rows_added: 1,
+                cells: 5,
+                compared: 21,
+                ..DiffStats::default()
+            }
+        );
+        // By address the same pair is every cell from the fourth row down,
+        // the name and the Table.
+        let stats = diff_by_address(&o, &n, &mut Discard).unwrap();
+        assert_eq!((stats.names, stats.tables, stats.cells), (1, 1, 12));
+        assert_eq!((stats.rows_added, stats.compared), (0, 21));
+    }
+
+    #[test]
+    fn an_inserted_column_is_itself_and_what_it_holds() {
+        let taxed: Vec<Vec<&str>> = [
+            vec!["Item", "Tax", "Qty", "Cost"],
+            vec!["bolt", "1", "4", "=C2*2|8"],
+            vec!["nut", "1", "9", "=C3*2|18"],
+            vec!["gear", "2", "2", "=C4*2|4"],
+            vec!["cam", "1", "7", "=C5*2|14"],
+            vec!["Total", "", "", "=SUM(D2:D5)|44"],
+        ]
+        .to_vec();
+        let taxed: Vec<&[&str]> = taxed.iter().map(Vec::as_slice).collect();
+        let new = ledger(&taxed, "=Ledger!D6|44", "Ledger!$D$6", "A1:D5");
+        assert_eq!(
+            rows(&parts(), &new),
+            concat!(
+                "(column-added \"Ledger\" \"B\")\n",
+                "(changed \"Ledger!B1\" blank \"Tax\")\n",
+                "(changed \"Ledger!B2\" blank 1)\n",
+                "(changed \"Ledger!B3\" blank 1)\n",
+                "(changed \"Ledger!B4\" blank 2)\n",
+                "(changed \"Ledger!B5\" blank 1)\n",
+            )
+        );
+        assert_eq!(rows(&new, &parts()), "(column-removed \"Ledger\" \"B\")\n");
+    }
+
+    #[test]
+    fn a_formula_left_behind_by_an_insertion_is_a_change() {
+        // Put in by a program that does not move formulas: each still says
+        // what it said, which is now another row, and each row shows the
+        // text it should have had beside the one it has.
+        let new = ledger(
+            &[
+                PARTS[0],
+                PARTS[1],
+                PARTS[2],
+                &["belt", "5", "=B4*2|10"],
+                &["gear", "2", "=B4*2|4"],
+                &["cam", "7", "=B5*2|14"],
+                &["Total", "", "=SUM(C2:C5)|44"],
+            ],
+            "=Ledger!C6|44",
+            "Ledger!$C$6",
+            "A1:C5",
+        );
+        assert_eq!(
+            rows(&parts(), &new),
+            concat!(
+                "(changed \"Parts\" \"Ledger!A1:C6\" \"Ledger!A1:C5\")\n",
+                "(changed \"Total\" \"Ledger!$C$7\" \"Ledger!$C$6\")\n",
+                "(row-added \"Ledger\" 4)\n",
+                "(changed \"Ledger!A4\" blank \"belt\")\n",
+                "(changed \"Ledger!B4\" blank 5)\n",
+                "(changed \"Ledger!C4\" blank (formula \"=B4*2\" 10))\n",
+                "(changed \"Ledger!C5\" (formula \"=B5*2\" 4) (formula \"=B4*2\" 4))\n",
+                "(changed \"Ledger!C6\" (formula \"=B6*2\" 14) (formula \"=B5*2\" 14))\n",
+                "(changed \"Ledger!C7\" (formula \"=SUM(C2:C6)\" 44) (formula \"=SUM(C2:C5)\" 44))\n",
+                "(changed \"Summary!A1\" (formula \"=Ledger!C7\" 44) (formula \"=Ledger!C6\" 44))\n",
+            )
+        );
+    }
+
+    #[test]
+    fn a_formula_whose_row_was_deleted_shows_what_it_read() {
+        let old = ledger(&PARTS, "=Ledger!B4|2", "1", "A1:C5");
+        let new = ledger(
+            &[
+                PARTS[0],
+                PARTS[1],
+                PARTS[2],
+                &["cam", "7", "=B4*2|14"],
+                &["Total", "", "=SUM(C2:C4)|40"],
+            ],
+            "=Ledger!#REF!|0",
+            "1",
+            "A1:C4",
+        );
+        assert_eq!(
+            rows(&old, &new),
+            concat!(
+                "(row-removed \"Ledger\" 4)\n",
+                "(changed \"Ledger!C5\" (formula \"=SUM(C2:C4)\" 44) (formula \"=SUM(C2:C4)\" 40))\n",
+                "(changed \"Summary!A1\" (formula \"=Ledger!B4\" 2) (formula \"=Ledger!#REF!\" 0))\n",
+            )
+        );
+    }
+
+    #[test]
+    fn a_row_typed_under_the_last_is_cells_and_so_is_a_sorted_sheet() {
+        let typed: Vec<&[&str]> = PARTS[..5]
+            .iter()
+            .copied()
+            .chain([&["belt", "5"][..]])
+            .collect();
+        let old = ledger(&PARTS[..5], "", "1", "A1:C5");
+        let new = ledger(&typed, "", "1", "A1:C5");
+        assert_eq!(
+            rows(&old, &new),
+            "(changed \"Ledger!A6\" blank \"belt\")\n(changed \"Ledger!B6\" blank 5)\n"
+        );
+        let sorted = [PARTS[0], PARTS[4], PARTS[3], PARTS[2], PARTS[1]];
+        let new = ledger(&sorted, "", "1", "A1:C5");
+        let o = Package::open(&old, "o").unwrap();
+        let n = Package::open(&new, "n").unwrap();
+        let stats = diff(&o, &n, &mut Discard).unwrap();
+        assert_eq!((stats.rows_added, stats.rows_removed), (0, 0));
+        assert_eq!(stats, diff_by_address(&o, &n, &mut Discard).unwrap());
+    }
+
     /// The treaty's oracle 9 (conformance/README.md, the amendment of
     /// 2026-10-04 for PORT.8 slice 8c): each pair's difference is its golden
     /// whole, line endings aside. The goldens are the core's own output,
@@ -612,7 +1195,7 @@ mod tests {
             &'static [u8],
             &'static str,
         );
-        let rows: [Pair; 5] = [
+        let rows: [Pair; 7] = [
             // The twin against Excel's save of it (8e): what Excel's own
             // ODF writing changes, and nothing else.
             (
@@ -655,6 +1238,22 @@ mod tests {
                 "scripts/reflect/changed.xlsx",
                 include_bytes!("../../../scripts/reflect/changed.xlsx"),
                 include_str!("../../../scripts/reflect/fixture_changed_diff.vla"),
+            ),
+            // The ledger against a save of it with two rows put in and one
+            // taken out, and with a column put in (PORT.19, slice 2).
+            (
+                "scripts/reflect/ledger.xlsx",
+                include_bytes!("../../../scripts/reflect/ledger.xlsx"),
+                "scripts/reflect/ledger_rows.xlsx",
+                include_bytes!("../../../scripts/reflect/ledger_rows.xlsx"),
+                include_str!("../../../scripts/reflect/ledger_rows_diff.vla"),
+            ),
+            (
+                "scripts/reflect/ledger.xlsx",
+                include_bytes!("../../../scripts/reflect/ledger.xlsx"),
+                "scripts/reflect/ledger_columns.xlsx",
+                include_bytes!("../../../scripts/reflect/ledger_columns.xlsx"),
+                include_str!("../../../scripts/reflect/ledger_columns_diff.vla"),
             ),
         ];
         for (old_label, old, new_label, new, golden) in rows {

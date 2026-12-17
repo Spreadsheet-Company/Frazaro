@@ -2927,3 +2927,46 @@ Oracles 11 and 12 gain an engine's legacy array formulas (the scoping's decision
   agrees with Excel at, where 202 and 60 named. Law 18 over grids of spills and blocks, every frame `Calc` over the grid
   as it began; law 11's family over them, each cell a block lays named by the changes; and a test of each path.
 - **What it does not hold.** A format at a cell a block fills, which a load sets aside as a spill's.
+
+## Amendment of 2026-12-17: rows and columns that moved (`PORT.19`, slice 2)
+
+Oracle 9 compares what stands in the same row and column of two versions of a sheet, where it compared what stands
+at the same address. The comparison has no reference in VBA, so the rows are fixed here in words before their
+goldens, as they were at slice 8c.
+
+- **Four rows.** `(row-removed "<sheet>" <row>)`, its number the old file's; `(row-added "<sheet>" <row>)`,
+  `(column-removed "<sheet>" "<letters>")` and `(column-added "<sheet>" "<letters>")`, an added one's the new
+  file's; the sheet as the new file spells it. What one put in holds is listed, a `changed` row from `blank` for each
+  cell, since a person typed it there. What one taken out held is not: its address is another cell's in the new file,
+  or no cell's, and the old file's own relations hold it.
+- **Their place.** On each matched sheet, before its cells: rows removed, rows added, columns removed, columns added,
+  each ascending. The cells of one put in stand in their own places among the sheet's. The sheets, the names and the
+  Tables come first, as before.
+- **What a move is not.** Each formula, name and Table of the old file is read as Excel would have rewritten it when
+  those rows and columns were put in and taken out: a reference follows its cell, a range grows where a row is put in
+  inside it and shrinks where one of its own is taken out, and a reference with nothing left is `#REF!`. What then
+  reads alike is no change. A `changed` row's key is the new file's address, which the new file's `refers` rows join,
+  and its old side is the old formula so rewritten: one text with two values is a formula nobody touched, and two
+  texts are an edit. Where the reference itself was lost, the old side is the old file's own text, which says what it
+  was.
+- **Which rows moved.** Columns are matched first by what they hold, then rows, a formula counted by its text with
+  its references left out: lines equal at both ends, then lines found once in each version and alike, then, between
+  those, the pairing with the most equal cells, two lines at least half alike. The answer by address stands wherever it has
+  no more to say: the changed cells are counted both ways, a line in one version alone counting as its cells and one
+  more, and the moves are told only where that count is smaller. So a sheet sorted or replaced compares by address;
+  a row typed under the last one fills blank cells and is not a row added; a row taken out with another put in its
+  very place reads as that row changed, which it cannot be told from; and the moves are the fewest that explain the
+  two files, not a record of what a person did.
+- **The command.** `<impl> diff <old> <new>` answers so. `<impl> diff --by-address <old> <new>` answers as before this
+  amendment, no line of any sheet moved. `--counts` gains `rows-removed N rows-added N columns-removed N columns-added
+  N` before `cells`, and `compared` counts what either file holds, but for the lines the old file holds alone.
+- **The oracle.** Two pairs more, each `scripts/reflect/ledger.xlsx`, written by `tools/build_reflect_fixture.ps1
+  -Ledger`, against Excel's save of it, the owner's, edited: `ledger_rows.xlsx`, two rows put in and one taken out,
+  to `ledger_rows_diff.vla`, seventeen rows where by address there are thirty-three; and `ledger_columns.xlsx`, a
+  column put in and one number typed, to `ledger_columns_diff.vla`, seventeen where by address there are thirty-six.
+  LibreOffice's saves of the same two edits print both goldens too. The five pairs that stood are unchanged, each a
+  difference in which nothing moved.
+
+`--git`, on `diff` and on `reflect`, is a door's mode and not an oracle (`PORT.19`, slice 1): the same rows for git to
+show, each on one line whatever a text holds, with the rows that name the file. `cli/README.md` states them and
+`tools/check_git_reader.ps1` holds them, asked by git itself.

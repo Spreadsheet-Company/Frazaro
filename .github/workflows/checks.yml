@@ -144,6 +144,11 @@ jobs:
       - name: the core reproduces the diff goldens, whole (PORT.8 slice 8c, oracle 9)
         shell: pwsh
         run: pwsh -NoProfile -File tools/check_diff_golden.ps1 -Impl target/debug/frazaro
+      - name: git, asked what changed in a workbook, answers with the door's rows (PORT.19)
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -File tools/check_git_reader.ps1 -Impl target/debug/frazaro
+          pwsh -NoProfile -File tools/check_git_reader.ps1 -Control -Impl target/debug/frazaro
       - name: the core reproduces the audit goldens, whole (PORT.8 slice 8d, oracle 10)
         shell: pwsh
         run: pwsh -NoProfile -File tools/check_audit_golden.ps1 -Impl target/debug/frazaro

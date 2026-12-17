@@ -99,7 +99,7 @@ pub fn unescape(s: &str) -> String {
 
 /// `_xHHHH_` at the start of the slice: Excel's escape spelling, which a
 /// text must not be mistaken for.
-fn is_escape_spelling(rest: &[char]) -> bool {
+pub(crate) fn is_escape_spelling(rest: &[char]) -> bool {
     rest.len() >= 7
         && rest[0] == '_'
         && rest[1] == 'x'

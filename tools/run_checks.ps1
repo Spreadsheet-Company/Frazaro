@@ -150,7 +150,9 @@ $selfName = Split-Path -Leaf $PSCommandPath
 # 2026-10-22, KERNEL.57: 60 - check_looks_golden.ps1 (the looks golden,
 # Excel's reading of the core's two hand-made workbooks, each target in its
 # kind's spelling and every kind of look the reader's rules name reached).
-$expectedAtLeast = 60
+# 2026-12-17, PORT.19: 61 - check_git_reader.ps1 (git itself asked what
+# changed in a scratch repository's workbooks, each answered in rows).
+$expectedAtLeast = 61
 if ($Floor -gt 0) { $expectedAtLeast = $Floor }
 
 # --- The other verifiers, each with the arguments it needs. ---
@@ -174,6 +176,7 @@ $extras = @(
     @{ Script = 'check_formats_golden.ps1'; Args = @('-Control');   What = 'KERNEL.47 formats golden: the real set passes; a misspelt tag, a dropped case, a value echoed otherwise, an exponent and the backslashes taken out each fail' },
     @{ Script = 'check_appearance_golden.ps1'; Args = @('-Control'); What = 'KERNEL.50 appearance golden: the real set passes; a misspelt tag, a dropped case, a word of none, a default said, a taken case refused and a line not reached each fail' },
     @{ Script = 'check_looks_golden.ps1'; Args = @('-Control');     What = 'KERNEL.57 looks golden: the real golden passes; a misspelt kind, a dropped case, a word of none, a default said, an unheld word of none and a source of none each fail' },
+    @{ Script = 'check_git_reader.ps1'; Args = @('-Control');       What = 'PORT.19 git reader: the built door passes every case; a door that exits 1, one silent where a look changed, one printing a control character, one naming a temporary copy and one leaving a rename unsaid each fail' },
     @{ Script = 'run_checks.ps1';         Args = @('-Control');    What = 'AS.10 this runner: fake checks side by side and one at a time report in the order of their names; a failure and a floor not met each fail' }
 )
 

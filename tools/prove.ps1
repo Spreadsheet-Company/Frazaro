@@ -368,6 +368,12 @@ function Get-Oracles([string]$root) {
                  Input = 'scripts/reflect/opendocument_saved.ods'; Golden = 'scripts/reflect/opendocument_saved_relations.vla' })
     $list.Add(@{ Kind = 'diff'; Label = 'opendocument.ods vs opendocument_saved.ods -> opendocument_opendocument_saved_diff.vla'
                  Old = 'scripts/reflect/opendocument.ods'; New = 'scripts/reflect/opendocument_saved.ods'; Golden = 'scripts/reflect/opendocument_opendocument_saved_diff.vla' })
+    # 2026-12-17 (PORT.19, slice 2): the ledger against a save of it with rows
+    # put in and taken out, and one with a column put in.
+    $list.Add(@{ Kind = 'diff'; Label = 'ledger.xlsx vs ledger_rows.xlsx -> ledger_rows_diff.vla'
+                 Old = 'scripts/reflect/ledger.xlsx'; New = 'scripts/reflect/ledger_rows.xlsx'; Golden = 'scripts/reflect/ledger_rows_diff.vla' })
+    $list.Add(@{ Kind = 'diff'; Label = 'ledger.xlsx vs ledger_columns.xlsx -> ledger_columns_diff.vla'
+                 Old = 'scripts/reflect/ledger.xlsx'; New = 'scripts/reflect/ledger_columns.xlsx'; Golden = 'scripts/reflect/ledger_columns_diff.vla' })
     $list.Add(@{ Kind = 'audit'; Label = 'reflect/opendocument_saved.ods -> reflect/opendocument_saved_audit.vla'
                  Input = 'scripts/reflect/opendocument_saved.ods'; Golden = 'scripts/reflect/opendocument_saved_audit.vla' })
     # 2026-10-07 (KERNEL.4): the view kind, a program's window to the view

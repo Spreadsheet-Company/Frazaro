@@ -114,6 +114,27 @@
   cell and any case, where Excel reused whatever the last Find had set;
   and only a text for a text is offered, not Excel's other Replace options
   (SEC.22).
+- **Git can say what changed in a workbook.** `git diff` of an `.xlsx` says
+  only that its bytes differ. With one line in the repository saying which
+  files are workbooks and two settings each person types once, the command
+  line program answers instead, in rows: the sheets, the names, and cell by
+  cell the old beside the new. `git blame` says who last changed a formula
+  and when, and `git log` prints a workbook's whole history. A file that
+  does not open is one row that says so, where it used to stop the command,
+  and a workbook cannot send control characters to your terminal. The three
+  lines are in the command line's reference, *Workbooks under git*
+  (PORT.19).
+- **`frazaro diff` knows a row or a column that was put in or taken out.** One
+  row put in near the top of a list of 200 used to print 580 changed cells.
+  Now it prints six rows: `(row-added "Ledger" 11)`, the four cells the new
+  row holds, and the total that changed. A cell that only moved is not a
+  change, and neither is a formula Excel rewrote because of it.
+  `--by-address` compares each cell with the one at its own address, as
+  before. A script that reads this output will meet four new rows,
+  `row-added`, `row-removed`, `column-added` and `column-removed` (PORT.19).
+- **`frazaro reflect` refuses a word it does not know**, where it passed over
+  one, so `--look` typed for `--looks` no longer prints the wrong answer.
+  Its file may now stand before or after the other words (PORT.19).
 
 ### Known open security items
 

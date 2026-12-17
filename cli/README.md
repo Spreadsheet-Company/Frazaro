@@ -382,6 +382,7 @@ gap: a workbook anyone has saved is no longer the build.
 
 ```text
 frazaro reflect <file.xlsx|.ods> [--looks] [--counts] [--cone <Sheet!A1> ...]
+frazaro reflect [--looks] --git <file.xlsx|.ods>
 ```
 
 The workbook's file is read, never Excel: its sheets, names and Tables, then
@@ -607,12 +608,15 @@ does not read, named with its part and cell (`reflect-unsupported`: a
 data-table formula, a shared formula whose first cell is missing, a string
 index past the table; under `--looks`, a cell or a column naming a cell
 format past the styles part's list). The
-reader streams, so the rows printed before a refusal stand on stdout.
+reader streams, so the rows printed before a refusal stand on stdout. With
+`--git` each row is one line and a refusal is a row (*Workbooks under git*,
+below).
 
 ### `frazaro diff`
 
 ```text
-frazaro diff <old.xlsx|.ods> <new.xlsx|.ods> [--counts]
+frazaro diff <old.xlsx|.ods> <new.xlsx|.ods> [--by-address] [--counts]
+frazaro diff [--by-address] --git <git's own arguments>
 ```
 
 Two workbooks' files are read as `reflect` reads them and compared, and
@@ -650,10 +654,49 @@ text, so a text `"5"` typed over the number `5` is a change. Two files that
 hold the same sheets, names, Tables and cells print nothing. The exit code
 is 0 whenever the comparison ran, rows or none: the rows are the answer.
 
+A row or a column put in or taken out is one row, what a new one holds is
+listed with the sheet's other cells, and what only moved with it is no change.
+Two rows put in a ledger above row 6, and its row 8 taken out, print this for
+that sheet:
+
+```text
+(row-removed "Ledger" 8)
+(row-added "Ledger" 6)
+(row-added "Ledger" 7)
+(changed "Ledger!A6" blank "freight")
+(changed "Ledger!B6" blank 1)
+(changed "Ledger!C6" blank 400)
+(changed "Ledger!D6" blank (formula "=B6*C6" 400))
+(changed "Ledger!A7" blank "insurance")
+(changed "Ledger!B7" blank 1)
+(changed "Ledger!C7" blank 250)
+(changed "Ledger!D7" blank (formula "=B7*C7" 250))
+(changed "Ledger!D11" (formula "=SUM(D2:D10)" 2000) (formula "=SUM(D2:D10)" 2500))
+(changed "Ledger!D13" (formula "=D4/$D$11" 0.25) (formula "=D4/$D$11" 0.2))
+(changed "Ledger!B14" (formula "=B8" 30) (formula "=#REF!" (error "#REF!")))
+```
+
+A removed row or column is named as the old file has it, and everything else
+as the new file has it. The old side of a `changed` row reads as Excel would
+have rewritten it for the rows and columns that moved, so one text with two
+values is a formula nobody touched, and two texts are an edit, or a formula
+the edit should have moved and did not. Where a formula lost what it referred
+to, the old side is the old file's own text. What a removed row or column held
+is not listed, since its address is another cell's in the new file; `reflect`
+of the old file has it.
+
+The rows and columns that moved are worked out from the two files, the fewest
+that explain them, and are told only where that leaves less to say than
+comparing each cell with the one at its own address. So a sheet that was
+sorted, or replaced, is compared by address, a row typed under the last one
+fills blank cells, and a row taken out with another put in its very place
+reads as that row changed. `--by-address` compares by address always.
+
 With `--counts`, one line and nothing from inside either file: `diff:
-sheets-removed 1 sheets-added 1 sheets-changed 1 names 3 tables 1 cells 17
-compared 42 open 0.9 ms compared 1.8 ms`, `compared` being the addresses
-either file holds on the matched sheets.
+sheets-removed 1 sheets-added 1 sheets-changed 1 names 3 tables 1 rows-removed
+0 rows-added 0 columns-removed 0 columns-added 0 cells 17 compared 42 open 0.9
+ms compared 1.8 ms`, `compared` being the cells either file holds on the
+matched sheets, those of a removed row or column left out.
 
 Refusals, exit 1, are the reader's (under `reflect`, above), raised for
 whichever file raised them; the rows printed before one stand. Two files
@@ -661,10 +704,10 @@ are read and nothing is written.
 
 ### Workbooks under git
 
-Git keeps a workbook as bytes and can say only that two versions differ. Two
-settings make it read one through `frazaro reflect`, so that its own commands
-answer in rows. The first is a file in the repository, `.gitattributes`,
-saying which files are workbooks:
+Git keeps a workbook as bytes and can say only that two versions differ. With
+three lines of settings it answers in rows instead, for every workbook in a
+repository. The first is a file in the repository, `.gitattributes`, saying
+which files are workbooks:
 
 ```text
 *.xlsx diff=workbook
@@ -672,57 +715,78 @@ saying which files are workbooks:
 *.ods  diff=workbook
 ```
 
-The second each person types once, with `frazaro` on the path. Git never
-takes a command from a repository it cloned:
+The other two each person types once, with `frazaro` on the path, since git
+never takes a command from a repository it cloned:
 
 ```text
-git config --global diff.workbook.textconv "frazaro reflect"
+git config --global diff.workbook.command "frazaro diff --git"
+git config --global diff.workbook.textconv "frazaro reflect --git"
 ```
 
-With the two files compared under `frazaro diff`, above, as two commits of
-`close.xlsx`, this is one part of what `git diff -U0 HEAD~1` prints, a
-formula typed over by a constant and a result that moved:
+The first answers `git diff`. With the ledger above as two commits of
+`close.xlsx`, `git diff HEAD~1` prints its rows after one that names the file
+and the contents of each version, by git's own ids:
 
-```diff
-@@ -49,5 +50,2 @@
--(cell "Model" "B3" 400)
--(formula "Model" "B3" "=B1-B2")
--(refers "Model!B3" "Model!B1")
--(refers "Model!B3" "Model!B2")
--(cell "Model" "C3" 800)
-+(cell "Model" "B3" 500)
-+(cell "Model" "C3" 1000)
+```text
+(file "close.xlsx" "a942ff2f50dd6932592c334add69525a4fd7e6ac" "a89eb05a0b86a6cf5912937f44f0194d29b80d30")
+(row-removed "Ledger" 8)
+(row-added "Ledger" 6)
+(row-added "Ledger" 7)
+(changed "Ledger!A6" blank "freight")
 ```
 
-The rest of git reads the same rows:
+and so on. Beside the rows of `frazaro diff` there are these, each said under
+its file's:
+
+| Row | What happened |
+|---|---|
+| `(file "close.xlsx" "<old id>" "<new id>")` | begins each file; `.` where a version has no such file, zeros where it is not committed |
+| `(workbook-added)`, `(workbook-removed)` | the file is in one version alone; its cells are not listed |
+| `(file-renamed "old.xlsx" "close.xlsx")` | its path changed |
+| `(file-unmerged "close.xlsx")` | a merge left two versions of it, and neither is the answer |
+| `(refused "close.xlsx" "<why>")` | a version does not read, one with a password for example; every other file is still answered |
+| `(changed-elsewhere "close.xlsx")` | the two differ, and in nothing these rows say: a look, a column's width, a macro |
+
+The second setting gives git a text of each version, one fact a line, for the
+commands that compare, search and blame by the line:
 
 | Asked | Answered |
 |---|---|
 | `git blame --date=short close.xlsx` | who last changed each formula and each value, and when |
-| `git log -S"=B1-B2" -- close.xlsx` | the commits where a formula's text came or went |
-| `git log -p -- close.xlsx` | the history, each commit's changed rows under it |
-| `git grep --textconv "=B1" HEAD~1` | where a formula stands at a commit |
+| `git log -S"=SUM(D2:D9)" -- close.xlsx` | the commits where a formula's text came or went |
+| `git log -p -- close.xlsx` | the history, each commit's changed lines under it |
+| `git grep --textconv "=B8" HEAD~1` | where a formula stands at a commit |
 | `git show --textconv HEAD~1:close.xlsx` | the whole workbook as it was |
+
+For the history in the first setting's rows, add `--ext-diff` to `git log -p`
+or `git show`. With a format that is a row too, one command prints a
+workbook's history as facts, which can be kept in a file and asked questions:
+
+```text
+git log -p --ext-diff --reverse --format="(commit %x22%h%x22 %x22%as%x22)" -- close.xlsx
+```
 
 What to know before relying on it:
 
-- Git compares lines. A row inserted in a sheet moves every cell below it, and
-  each is shown; `800` and `800.0` are two lines, where `frazaro diff` knows
-  one number.
-- A changed look (a color, a column's width) shows no row. `git diff --stat`
-  still says that the bytes moved.
-- A workbook `reflect` refuses, one with a password for example, stops the
-  whole command: `fatal: unable to read files to diff`. Set it aside by name
-  on a later line of `.gitattributes`, `locked.xlsx -diff`.
-- A repository that says `*.xlsx binary` has turned the reader off. Say
+- With `--git` every fact is one line. A character that would break the line,
+  begin a terminal's command or turn the text's direction is spelled as a
+  workbook's file spells it, `_x000A_` for a line's break, so a stranger's
+  workbook cannot write to your terminal. Without the word, `diff` and
+  `reflect` print a text as the file holds it, for a program to read back.
+- A changed look is said and not shown. To see looks as lines, set
+  `diff.workbook.textconv` to `frazaro reflect --looks --git` and ask `git diff
+  --no-ext-diff`.
+- By lines, a row inserted in a sheet moves every cell below it and each is
+  shown, and `800` and `800.0` are two lines. `git diff` with the first
+  setting has neither fault.
+- A repository that says `*.xlsx binary` has turned the readers off. Say
   `*.xlsx diff=workbook` on a later line.
-- Git can keep each reading, which is worth it for large workbooks: `git
-  config --global diff.workbook.cachetextconv true`. It keeps them past an
-  update of `frazaro`, so after one, type `git update-ref -d
+- Git can keep each text, which is worth it for large workbooks: `git config
+  --global diff.workbook.cachetextconv true`. It keeps them past an update of
+  `frazaro`, so after one, type `git update-ref -d
   refs/notes/textconv/workbook` in the repository.
-- VBA modules are not read.
-- A cell's text is printed as the file holds it, so a workbook from a stranger
-  can send control characters to a terminal.
+- VBA modules are not read, and a website that shows a repository does not run
+  either setting.
 
 ### `frazaro audit`
 

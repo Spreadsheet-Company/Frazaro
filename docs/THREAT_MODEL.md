@@ -477,3 +477,14 @@ hold a formula: a load parses it and nothing runs it, so that it reads no cell a
 the writer writes it through a value's escapes, a file's attribute where a rule's formula is an element's
 text. Each is bounded as a row is: a rule of these plans nothing and answers for no cell, however wide its
 range. No capability is added, and the module's import section is still empty.
+
+*Appended 2026-12-17, `PORT.19`: the reader under git.* With two settings a person types, git runs
+`frazaro diff --git` and `frazaro reflect --git` on every workbook a command of git's shows, a
+stranger's that was just pulled among them, with nothing asked. The reader is the same, under the
+same bounds. Three things are new. A text is printed to a terminal that nobody chose to open it in,
+so under `--git` each row is one line and the characters that could command a terminal or turn a
+line's direction are spelled out (`_x001B_`); without the word they are printed as the file holds
+them, for a program. The file is named by the path git gave and a refusal never stops git's answer
+for the other files. And the settings are the person's own: a repository can say which of its files
+are workbooks and can never name the command, which is git's rule and not this door's. The door
+reads the two files git hands it, runs no program, and writes nothing.

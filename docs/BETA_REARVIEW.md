@@ -10526,15 +10526,16 @@ written against.
     to a path the person named when they set it up; and that no tool runs
     anything in Excel. *Depends on:* nothing; after `LE.12` it is worth more,
     since a refusal then carries the sentence that works. `~days`
-- ⬜ **PORT.19 — git reads a workbook: `frazaro` as the differ a repository
+- ✅ **PORT.19 — git reads a workbook: `frazaro` as the differ a repository
   asks what changed in a workbook, an inserted row one row of the answer, so
-  that a workbook's history is rows a question can be asked of.** *Minted and
-  scoped 2026-12-17 at the owner's word: "scope the 'git diff for workbooks'
-  idea you pointed out. That's a genuinely powerful concept that could be
-  composed upon later when asking questions about the changes between two
-  versions instead of simply questions about each workbook version's
-  contents." Every figure below was measured that day on git 2.55 for Windows
-  with the tree's door, 0.15.0, unless another is named; nothing is built.*
+  that a workbook's history is rows a question can be asked of.** **Built,
+  owner-tested and committed 2026-12-17.** *Minted and scoped that day at the
+  owner's word: "scope the 'git diff for workbooks' idea you pointed out.
+  That's a genuinely powerful concept that could be composed upon later when
+  asking questions about the changes between two versions instead of simply
+  questions about each workbook version's contents." Every figure below was
+  measured that day on git 2.55 for Windows with the tree's door, 0.15.0,
+  unless another is named, before anything was built.*
   **What stands.** Git keeps a workbook as bytes and says only that they
   differ ("Bin 9175 -> 9169 bytes"). It has two places for a reader. A *text
   conversion* turns each version into text, which git then compares by line. A
@@ -10710,6 +10711,100 @@ written against.
   `PORT.9`; `KERNEL.13`'s review of two versions; `PORT.11`'s GitHub Action,
   which could write what changed in a workbook on the request that changes it.
   `~days` each slice.
+
+  **Both slices, built 2026-12-17.** At the owner's word ("Yes, commit it,
+  then build PORT.19 as recommended"), the seven decisions as recommended.
+  What landed:
+  - *The alignment*, `core/src/reflect/align.rs`, new: an `Axis`, which lines
+    of one version stand in the other, a `Moves` of two of them, the matching,
+    and `moved_formula`, Excel's rewriting of a formula when rows and columns
+    are put in and taken out, over `refers.rs`'s scan. A reference to several
+    sheets at once, to another workbook, by a Table's columns or by a name is
+    left as it stands.
+  - *The comparison*, `diff.rs`: `diff` aligned and `diff_by_address` as it
+    was, `Change`'s four new kinds, and the weighing that chooses. Every caller
+    of the library has the new answer, the page's Reflect pane too.
+  - *The door*: `cli/src/git.rs`, new, git's arguments and the rows about a
+    file; `diff --by-address` and `--git`; `reflect --git`, whose words are now
+    read and an unknown one refused, the file before or after them (*Found*,
+    5); `print::one_line`, the spelling of decision 5, kept in the core.
+  - *Held by* the treaty's amendment of the day, two pairs more in oracle 9
+    (`scripts/reflect/ledger.xlsx` and its two edited copies), the order of the
+    new rows in `check_diff_golden.ps1`, and `tools/check_git_reader.ps1`, the
+    sixty-first check: git itself, asked over a scratch repository, its control
+    five doors each wrong in one way.
+  **The measure, met.**
+  | Two versions of | By address | Aligned |
+  |---|---|---|
+  | the list of 200, a row put in at 11 | 580 rows | 6 rows |
+  | a list of 100,000, a row put in halfway | 200,006 rows, 2.2 s | 6 rows, 2.6 s |
+  | the same, 50 rows put in and 50 taken out | 197,441 rows, 2.2 s | 301 rows, 2.6 s |
+  | the same, sorted | 391,039 rows, 2.4 s | the same rows, 3.1 s |
+  | `chain`, one value changed | 1 row, 0.50 s | the same, 0.50 s |
+  | `lookups`, one value changed | 1 row, 2.4 s | the same, 2.4 s |
+  The scoping asked two rows of the list of 200, the row put in and the total.
+  The other four are what that row holds (*Chosen in the building*, 3), and
+  each count here was taken again with them, the times standing.
+  The five pairs that stood in oracle 9 print what they printed. A bench sheet
+  with a row put in compares by address still (`chain` 0.56 s, `lookups` 2.6
+  s), and rightly: its every cell is computed from `ROW()`, so each value below
+  the row did change.
+  **The witness of the rewriting** is LibreOffice's over many formulas and
+  Excel's over the ledger's. Excel's saves of the ledger's two edits, the
+  owner's, print both goldens, and so do LibreOffice's, row for row. Beyond
+  those, 40 workbooks written, edited and saved by LibreOffice, 3,200
+  formulas of every kind of reference, one to three insertions and deletions
+  each. Of the 3,170 that were not deleted, 3,121 read as `moved_formula` said,
+  219 that lost a reference among them. Two did not, and both are LibreOffice's
+  own: a range shrunk to one cell written `$D18` for Excel's `$D18:$D18`, and a
+  lost reference brought back to life by a later insertion. The other 47 are in
+  the three workbooks where a line was taken out and another put in its very
+  place, below.
+  **Chosen in the building**, inside the seven decisions:
+  1. *The old side of a `changed` row reads as Excel would have rewritten it.*
+     So one text and two values is a formula nobody touched, and a formula a
+     program failed to move shows what it should have said. Where its reference
+     was deleted the old file's own text is printed, which says what was lost.
+  2. *The moves are told only where they leave less to say*: the changed cells
+     counted both ways, a line in one version alone counting as its cells and
+     one more. A person reads the shorter true answer.
+  3. *What an added row or column holds is listed*, each cell a `changed` row
+     from `blank` in its own place among the sheet's: `(changed "Ledger!A6"
+     blank "freight")`. The first build left them out, as an added sheet's are,
+     and put the question to the owner, whose word after the hand test was
+     "Yes, list the added row's cells". A reader of `(row-added "Ledger" 6)`
+     asks next what is in it, and Stage 3.2's `cause` wants the new cells among
+     what changed. With them an answer is whole: the old file's cells and the
+     rows make the new file's. A checker that shares no code with the core
+     rebuilt them so over 1,500 random pairs of one sheet of numbers, each read
+     both ways, aligned and by address, 6,000 answers. A removed row's cells
+     stay out. Their old address is another cell's in the new file, so a rule
+     that joins `changed` to `refers` would blame the wrong cell, and
+     `reflect` of the old file has them.
+  4. *The names left open*, `file-renamed`, `file-unmerged` and
+     `changed-elsewhere`; and the ids whole, as git gives them, where the
+     stand-in above cut them to ten.
+  5. *A merge's conflict.* Git's source passes a path alone, and it is answered
+     by a row; git 2.55 was not seen to ask.
+  **What it does not hold.** A row taken out and another put in its very place
+  reads as that row changed, which two files cannot tell apart, though a
+  formula that lost the old row could. A block cut and pasted elsewhere is
+  rows removed and rows added, and a sorted sheet compares by address. A
+  Table's columns and a merged range are not rewritten, and no look is
+  compared.
+  **The owner's hand test, 2026-12-17.** The two edits of the ledger made and
+  saved in Excel, and `check_diff_golden.ps1` clean over those saves; the two
+  settings typed; `git diff --no-index` over the pair, the golden's nine rows
+  under the file's; and the history of `scripts/recalc/lookups.xlsx`, four
+  commits in rows, two of them mostly the build's stamp (*Found*, 4). The
+  listed cells came after it, at the owner's word, held by the two goldens,
+  the core's tests and the checker above.
+  **What the two saves carried.** Excel writes into a save who saved it and
+  the folder it was saved in. Both were taken out before the commit, as
+  Excel's own removal leaves them and every other part as Excel wrote it,
+  which is the rule `KERNEL.58`'s *Found* 8 made for a tracked workbook.
+  *Found, 7, not minted:* `scripts/recalc/lambda_saved.xlsx`, saved two weeks
+  after that rule, carries both still, and no check asks.
 
 ## Part C — the dialect (the style guide)
 
@@ -66571,6 +66666,7 @@ numbers. **Quoting a correction is not applying it.**
 - ✅ **PORT.8 — the reader: `REFLECT` over a file.** Slice 4 of `HORIZON.md` §12, new ground with no VBA to port but `VLA_Refers.bas`, which `AXM.7` wrote first as the golden to port against (`core/src/reflect/`, `core/src/refers.rs`): `frazaro reflect model.xlsx` prints a workbook's sheets, names, Tables, cells, formulas and what each formula refers to as relations in a fixed order, read from the file with nothing installed, an `.xlsx` package or an `.ods` OpenDocument spreadsheet, a formula from either spelled as the formula bar shows it; `--counts` the counts and times alone, `AXM.1`'s second number, and `--cone <Sheet!A1>` a cell's cone sized through names and Tables and across sheets; `frazaro diff old new` what changed between two files, the sheets in one alone, the names and Tables, then the cells old and new side by side; `frazaro audit model.xlsx` Stage 2.3's audit list as six named walks, each defined in words in the treaty before its code; the C-ABI's `frazaro_reflect`, `frazaro_audit` and `frazaro_diff`, and the page's Reflect pane, a workbook picked from disk and read in the browser, sent nowhere. Oracles 8, 9 and 10: eight relations goldens, five diff pairs and five audit goldens held whole by `check_reflect_golden.ps1`, `check_diff_golden.ps1` and `check_audit_golden.ps1` (the 42nd, 44th and 45th checks), by the core's tests and by `prove.ps1`, each fixture opened by the owner in Excel, two of them Excel's own saves kept as written. Scoped 2026-10-03 at the owner's trigger (`SUBSTRATE.md` H.3, pulled by asking; three forks decided as recommended: `AXM.7` in the VBA first with a golden, `reflect`/`diff`/`audit` with `ask` waiting, ODF its own slice); built, owner-verified and closed 2026-10-05 in six slices and six commits of its own (8a to 8f), `AXM.7` closing between 8a and 8b; 212 Rust tests, the treaty amended slice by slice; Excel's reader of `.ods` taught the fixture four things on the way (a stored mimetype, no ODF 1.3 attribute, no sheet-local name, an absolute link). Deferred at the close, the owner's call: the door `ask` to `AXM.9` and `PORT.9`, the real-model counts to `AXM.13`, every other piece of work to later items. *(more: the full entry, earlier in this file)* `~weeks` as filed; three days as built.
 - ✅ **PORT.12 — the cut: `vla-lang`, the language as a crate of its own.** *Minted 2026-10-08, out of number order because it precedes `PORT.9` and `PORT.10` on this road and `KERNEL.6` and `KERNEL.7` on the KERNEL line; the boundary was decided the same day in Alonzo's sessions (`Alonzo/CHARTER.md` §4 rule 1, `AD-1`; the sitting as seen from here is in `BETA_REARVIEW.md` under the KERNEL line, and the scoping under this part).* Three crates in one dependency order. `vla-lang` is the language and nothing else: the reader, the expander, the forms and the head table, the catalogue's mechanism with the language's own refusals, the grid with its A1 coordinates and the references read out of a formula's text, the view record as the grid's projection; no English, no Excel, no clock, an empty import section. `frazaro-core` consumes it and keeps the bridges: the phrasebooks and the matcher with their proofs, the VBA and formula emitters, the OOXML and OpenDocument writer and readers, the stamp, the ABI and the treaty's oracles. Alonzo's engine consumes `vla-lang` and never `frazaro-core`. A pure move, about 5,500 of the core's 30,559 lines by the day's census with the reference reader (4,300 without it), moved and re-exported so that every path a door uses resolves as before: no behaviour changes, no refusal is added, no golden is regenerated. *Oracle:* every existing test and golden green with none regenerated; `cargo test --workspace`; `run_checks.ps1` at 52 of 52 with `check_crate_package`'s member pin at 3; `prove.ps1 -Impl` unchanged; `frazaro_core.wasm` still at zero imports and `vla_lang.wasm` at zero; `cargo tree -p frazaro-core` showing `vla-lang`. *Pays into:* `KERNEL.7` and `KERNEL.20` (the evaluator lands in `vla-lang`), `PORT.9` and `PORT.10` (Excel's functions and the engines register through its seam), the item that lands the handle and the four calls of `Alonzo/SPEC.md` §4 (a candidate, not minted), and `KERNEL.5` laid in Alonzo. *Scoped:* 2026-10-08, `BETA_REARVIEW.md` (the census re-run, the move list, nine decisions with a recommendation each, the catch, the oracle); nothing moves before the owner approves the decisions. `~days` **Built 2026-10-08, awaiting the owner's test:** `vla-lang/` is the third member, the language's files moved whole with their tests and the core re-exporting every path, so nothing a door calls moves; the catalogue in two halves from the one VBA source; 236 tests passed and 4 ignored across the two crates, 52 of 52 checks with the member pin at 3 and the include floor at 7, `prove.ps1 -Impl` unchanged, both modules at zero imports, `cargo tree -p frazaro-core` showing `vla-lang` alone; nothing under `scripts/` touched. The record is in `BETA_REARVIEW.md` under this part. *(more: the full entry, earlier in this file)* `~days` as filed; one day as built.
 - ✅ **PORT.13 — a filled formula Excel cannot hold as one shared formula, written one formula a cell.** Minted, built, owner-tested and committed 2026-10-10 to 2026-10-11 at the owner's word, from `KERNEL.20`'s sixth slice, whose Life fixture Excel refused to open. The writer (`PORT.7`) held every fill as one shared formula, and [MS-XLS] `SharedParsedFormula` forbids a shared formula a reference to another sheet or workbook, an array constant, a union, an intersection, a range operator and a `#REF!`, so since `PORT.7` a program filling a range with a formula that reads another sheet built a file Excel would not open cleanly. The renderer (`core/src/sheet/ooxml.rs`, `shares`) writes such a fill one formula a cell, each the first cell's with its references moved, the model and every reader's rows unchanged; on the safe side a table's column, a spill, a newer function and any text the parser does not read go the same way, and the shared formulas left are numbered from 0. Oracle: a new build golden, `scripts/build/sheets.txt` to `sheets_golden.xlsx`, in `check_build_golden`, the core's tests and the treaty's oracle 7, opened by the owner in Excel with no repair; the goldens before it byte for byte; six of seven mutants caught, the seventh equivalent. *(more: the full entry, Part B)*
+- ✅ **PORT.19 — git reads a workbook: `frazaro` as the differ a repository asks what changed in a workbook, an inserted row one row of the answer, so that a workbook's history is rows a question can be asked of.** Minted, scoped, built, owner-tested and committed 2026-12-17 at the owner's word ("scope the 'git diff for workbooks' idea you pointed out. That's a genuinely powerful concept that could be composed upon later when asking questions about the changes between two versions"), from the review of 2026-12-15, the seven decisions as recommended. *1, the door answers git:* `frazaro diff --git` and `frazaro reflect --git`, two settings a person types once (`cli/README.md`, "Workbooks under git"), so that `git diff` prints a workbook's changes as rows under one that names the file and the ids of its two contents; an added, a removed, a renamed, an unmerged and a refused file each a row and the exit 0; a file that differs in nothing compared here said so; each fact one line and no control character raw. `git log -p --ext-diff` with a format of one line is a workbook's whole history as facts, with no history command. *2, the rows aligned before they are compared*, in the core (`core/src/reflect/align.rs`): `(row-added "Model" 11)`, `row-removed`, `column-added`, `column-removed`, and a formula that only moved no change; what an added row holds listed as `changed` from `blank`, the owner's word after the hand test, so that the old file and the rows make the new file; `--by-address` the old answer. The list of 200 with a row put in gives 6 rows where it gave 580, and one of 100,000 gives 6 where it gave 200,006, in 2.6 s for 2.2. Excel's rewriting of a formula held to Excel's own saves of the ledger and to LibreOffice's over 3,170 formulas. *Held by* the treaty's ninth oracle, amended, with two pairs more, and `tools/check_git_reader.ps1`, the sixty-first check, git itself asked. *The one-way door,* once released, is the rows' names. *Not this item:* VBA modules, a merge of two workbooks, a difference written as sentences. *Pays into:* `AXM.11`, whose `changed` has three sources and here a fourth, the one with dates and authors; Stage 3.4's series of snapshots; `KERNEL.13`; `PORT.11`'s GitHub Action. *(more: the full entry, Part B)* `~days` each slice as filed; a day for both as built.
 - *Together:* SD-18's infrastructure — a port with no purity guarantee and no intrinsics reference would re-litigate every behavior. *(more: the full entry, earlier in this file)*
 
 ## 🔧 MACHINE · ENVIRONMENT

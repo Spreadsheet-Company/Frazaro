@@ -55,6 +55,31 @@ audit of each (fixture_audit.vla, changed_audit.vla; the treaty's oracle
 10) lists Review's B3, C3, D1 and, for the fixture alone, D2, with the
 unused names, the hidden sheets and the link each file has.
 
+WITH -Ledger it writes scripts/reflect/ledger.xlsx (PORT.19, slice 2): the
+workbook whose rows and columns a person then moves, so that the treaty's
+oracle 9 holds what `frazaro diff` says of them. Two sheets and a name:
+
+  Ledger
+    A1:D1 Item, Units, Price, Cost; eight items, rows 2 to 9 (pens, ink,
+    paper, staples, folders, labels, tape, stamps), each Cost =B2*C2 filled
+    A10 Total         D10 =SUM(D2:D9) 2000
+    A12 Paper's share D12 =D4/$D$10 0.25
+    A13 Rolls of tape B13 =B8 30
+  Q4 Plan
+    A1 Cost           B1 =Ledger!D10 2000
+    A2 Largest        B2 =MAX(Ledger!$D$2:$D$9) 500
+    A3 Labels in A    B3 =COUNTA(Ledger!A:A) 12
+    A4 With reserve   B4 =Total+100 2100
+  and the name Total = Ledger!$D$10.
+
+Its two edited copies are Excel's saves, less the saver's name and folder,
+and never this script's: ledger_rows.xlsx, two rows put in above folders
+(freight 1 400 and insurance 1 250, each with its Cost) and tape's row taken
+out; and ledger_columns.xlsx, a column put in before Price (Unit: box, bottle,
+ream, box, box, sheet, roll, sheet) and pens' units 10 to 35. What Excel did
+to every formula is the point of them, and the numbers are chosen so that
+every program spells them alike.
+
 WHY A SCRIPT: a workbook made by hand could not be rebuilt byte for byte,
 and this one is a fixture of the treaty's oracle 8 (conformance/README.md):
 its relations, read by any implementation, are fixture_relations.vla. The
@@ -68,19 +93,24 @@ PowerShell 5.1, host-free, no network.
 
 Usage:  powershell -File tools\build_reflect_fixture.ps1
         powershell -File tools\build_reflect_fixture.ps1 -Changed
+        powershell -File tools\build_reflect_fixture.ps1 -Ledger
 #>
-param([switch]$Changed)
+param([switch]$Changed, [switch]$Ledger)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression
 $root = Split-Path -Parent $PSScriptRoot
 $dir = Join-Path $root 'scripts\reflect'
 if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir | Out-Null }
-$name = if ($Changed) { 'changed.xlsx' } else { 'fixture.xlsx' }
+$name = if ($Changed) { 'changed.xlsx' } elseif ($Ledger) { 'ledger.xlsx' } else { 'fixture.xlsx' }
 $out = Join-Path $dir $name
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 $day = if ($Changed) { 4 } else { 3 }
 $stamp = New-Object DateTimeOffset(2026, 10, $day, 0, 0, 0, [TimeSpan]::Zero)
 $date = '2026-10-0' + $day + 'T00:00:00Z'
+if ($Ledger) {
+    $stamp = New-Object DateTimeOffset(2026, 12, 17, 0, 0, 0, [TimeSpan]::Zero)
+    $date = '2026-12-17T00:00:00Z'
+}
 $head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' + "`r`n"
 $ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
 $relBase = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/'
@@ -325,6 +355,52 @@ if ($Changed) {
     Edit-Part 'xl/sharedStrings.xml' 'count="10" uniqueCount="10"' 'count="12" uniqueCount="12"'
     Edit-Part 'xl/sharedStrings.xml' '<si><t>Revenue</t></si>' '<si><t>Revenues</t></si>'
     Edit-Part 'xl/sharedStrings.xml' '<si><t>do not show</t></si>' '<si><t>do not show</t></si><si><t>tape</t></si><si><t>reviewed</t></si>'
+}
+
+if ($Ledger) {
+    # The ledger (PORT.19, slice 2) is a workbook of its own: the parts every
+    # package here has are kept, and the rest written anew.
+    $kept = [ordered]@{}
+    foreach ($n in @('[Content_Types].xml', '_rels/.rels', 'xl/workbook.xml', 'xl/_rels/workbook.xml.rels', 'xl/worksheets/sheet1.xml', 'xl/worksheets/sheet2.xml', 'xl/styles.xml', 'docProps/core.xml', 'docProps/app.xml')) { $kept[$n] = $parts[$n] }
+    $parts = $kept
+    $parts['[Content_Types].xml'] = $head + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+        '<Default Extension="xml" ContentType="application/xml"/>' +
+        '<Override PartName="/xl/workbook.xml" ContentType="' + $ctBase + 'sheet.main+xml"/>' +
+        ((1..2 | ForEach-Object { '<Override PartName="/xl/worksheets/sheet' + $_ + '.xml" ContentType="' + $ctBase + 'worksheet+xml"/>' }) -join '') +
+        '<Override PartName="/xl/styles.xml" ContentType="' + $ctBase + 'styles+xml"/>' +
+        '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>' +
+        '<Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>' +
+        '</Types>'
+    $parts['xl/workbook.xml'] = $head + '<workbook ' + $ns + '>' +
+        '<workbookPr defaultThemeVersion="166925"/>' +
+        '<bookViews><workbookView xWindow="0" yWindow="0" windowWidth="28800" windowHeight="12225" activeTab="0"/></bookViews>' +
+        '<sheets><sheet name="Ledger" sheetId="1" r:id="rId1"/><sheet name="Q4 Plan" sheetId="2" r:id="rId2"/></sheets>' +
+        '<definedNames><definedName name="Total">Ledger!$D$10</definedName></definedNames>' +
+        '<calcPr calcId="191029"/></workbook>'
+    $parts['xl/_rels/workbook.xml.rels'] = $head + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        ((1..2 | ForEach-Object { '<Relationship Id="rId' + $_ + '" Type="' + $relBase + 'worksheet" Target="worksheets/sheet' + $_ + '.xml"/>' }) -join '') +
+        '<Relationship Id="rId3" Type="' + $relBase + 'styles" Target="styles.xml"/></Relationships>'
+    function Text-Cell([string]$at, [string]$text) { '<c r="' + $at + '" t="inlineStr"><is><t>' + $text + '</t></is></c>' }
+    function Number-Cell([string]$at, $n) { '<c r="' + $at + '"><v>' + $n + '</v></c>' }
+    function Formula-Cell([string]$at, [string]$f, $n) { '<c r="' + $at + '"><f>' + $f + '</f><v>' + $n + '</v></c>' }
+    $items = @(@('pens', 10, 20), @('ink', 5, 60), @('paper', 100, 5), @('staples', 20, 5), @('folders', 40, 5), @('labels', 50, 4), @('tape', 30, 5), @('stamps', 25, 14))
+    $rows = '<row r="1">' + (Text-Cell 'A1' 'Item') + (Text-Cell 'B1' 'Units') + (Text-Cell 'C1' 'Price') + (Text-Cell 'D1' 'Cost') + '</row>'
+    $r = 2; $total = 0
+    foreach ($i in $items) {
+        $rows += '<row r="' + $r + '">' + (Text-Cell "A$r" $i[0]) + (Number-Cell "B$r" $i[1]) + (Number-Cell "C$r" $i[2]) + (Formula-Cell "D$r" "B$r*C$r" ($i[1] * $i[2])) + '</row>'
+        $total += $i[1] * $i[2]; $r++
+    }
+    if ($total -ne 2000) { throw "the ledger's total is $total and not 2000" }
+    $rows += '<row r="10">' + (Text-Cell 'A10' 'Total') + (Formula-Cell 'D10' 'SUM(D2:D9)' $total) + '</row>'
+    $rows += '<row r="12">' + (Text-Cell 'A12' "Paper's share") + (Formula-Cell 'D12' 'D4/$D$10' '0.25') + '</row>'
+    $rows += '<row r="13">' + (Text-Cell 'A13' 'Rolls of tape') + (Formula-Cell 'B13' 'B8' 30) + '</row>'
+    $open = '<sheetViews><sheetView workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/><sheetData>'
+    $parts['xl/worksheets/sheet1.xml'] = $head + '<worksheet ' + $ns + '><dimension ref="A1:D13"/>' + $open + $rows + '</sheetData>' + $margins + '</worksheet>'
+    $plan = @(@('Cost', 'Ledger!D10', 2000), @('Largest', 'MAX(Ledger!$D$2:$D$9)', 500), @('Labels in A', 'COUNTA(Ledger!A:A)', 12), @('With reserve', 'Total+100', 2100))
+    $rows = ''; $r = 1
+    foreach ($i in $plan) { $rows += '<row r="' + $r + '">' + (Text-Cell "A$r" $i[0]) + (Formula-Cell "B$r" $i[1] $i[2]) + '</row>'; $r++ }
+    $parts['xl/worksheets/sheet2.xml'] = $head + '<worksheet ' + $ns + '><dimension ref="A1:B4"/>' + $open + $rows + '</sheetData>' + $margins + '</worksheet>'
 }
 
 if (Test-Path $out) { Remove-Item $out -Force }
