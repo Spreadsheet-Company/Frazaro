@@ -1,6 +1,14 @@
 Attribute VB_Name = "VLA_Messages"
 Option Explicit
-Public Const VLA_MESSAGES_VERSION As String = "KERNEL.55"
+Public Const VLA_MESSAGES_VERSION As String = "U.34"
+' U.34: Validate's refusal of a row aimed at one of Frazaro's own sheets,
+' two under VLA-IDE: ide-sheet-is-frazaros - the row would hide, rename,
+' write to ... such a sheet, the sheet and the act named - and
+' ide-sheet-name-is-frazaros - it would give a sheet a name Frazaro keeps
+' for its own. Word for word the runtime's rt-sheet-is-frazaros and
+' rt-sheet-name-is-frazaros, which a Run would stop with (the two suites
+' hold each pair alike).
+'
 ' KERNEL.55: a legacy array formula's block in an engine, one refusal under
 ' VLA-Grid: grid-write-block - a write changing part of a block, its anchor's
 ' formula written again with the word array or the whole block written aside,
@@ -506,6 +514,9 @@ Private Sub AddEntries(ByVal m As Collection)
     AddMsg m, "ide-undo-snapshot-copy-not-found", 5, "VLA-IDE", "Excel's copy could not be told apart from the other sheets: {count} new sheets appeared where one was expected"
     ' U.32 - the Run's roster could not be read; a line of the Undo dialog, the copies still put back.
     AddMsg m, "ide-undo-roster-unreadable", 5, "VLA-IDE", "The sheets' order, visibility and active sheet were not put back: the record Frazaro kept of them before the last Run, on its sheet '{sheet}', could not be read ({why}). The sheets named above were still put back. The next Run makes a new record."
+    ' U.34 - a row aimed at one of Frazaro's own sheets, refused at Validate in the words a Run would stop with (the runtime's rt-sheet-is-frazaros, rt-sheet-name-is-frazaros). {act} is the verb.
+    AddMsg m, "ide-sheet-is-frazaros", 5, "VLA-IDE", "the sheet ""{name}"" is Frazaro's own - a program tab, its log, or an Undo copy - so a program can't {act} it."
+    AddMsg m, "ide-sheet-name-is-frazaros", 5, "VLA-IDE", "the name ""{name}"" is one Frazaro keeps for its own sheets - pick another name."
     ' SEC.9 deliberately adds NO id here. Every refusal it can produce is
     ' a decision the person just made in a dialog, not a fault to report
     ' back to them - the gate skips and records rather than raising, so

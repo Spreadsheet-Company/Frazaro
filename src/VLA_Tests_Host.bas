@@ -1,6 +1,11 @@
 Attribute VB_Name = "VLA_Tests_Host"
 Option Explicit
-Public Const VLA_TESTS_HOST_VERSION As String = "G-TABS"
+Public Const VLA_TESTS_HOST_VERSION As String = "U.34"
+' U.34: TestUndoOwnTabHost, dispatched last, holds Undo off a program's own
+' tab on a scratch workbook that has one: instructions edited since the
+' Run stand after the put-back, on the sheet they were on, an older
+' Frazaro's copy of the tab included; and the runtime's refusal of an act
+' on it is Validate's, word for word.
 ' G-TABS slice 1: TestSheetSentencesHost holds what the sheet sentences
 ' stand on, on scratch workbooks: the count (VLA_Runtime.VlaSheetCount)
 ' under both backends, a hidden sheet counted and never one hidden from
@@ -474,6 +479,7 @@ Public Function VlaSelfTestHost() As Boolean
     TestSheetHelpersHost
     TestUndoRosterHost
     TestSheetSentencesHost
+    TestUndoOwnTabHost
 
     Debug.Print "===== HOST SELF-TEST: " & mPass & " passed, " & mFail & " failed ====="
     If mFail > 0 Then
@@ -5986,6 +5992,102 @@ failed:
     SheetCloseAll wb, wb2, Nothing, priorWb
     On Error GoTo 0
 End Sub
+
+' ---------------------------------------------------------------------
+'  U.34: Undo and a program's own tab, on a scratch workbook with two tabs
+'  of Frazaro's, "Frazaro" and "Frazaro (Payroll)" (the event sink acts on
+'  a workbook with a registered handler alone, so a program-shaped tab
+'  here runs nothing). A program names both after the word "sheet", one in
+'  a text, and reads its own tab by a cell reference: neither is copied or
+'  marked, and the sheet it does write to is. The instructions are edited
+'  after the snapshot and stand after the put-back, the tab the same sheet
+'  it was, so that a stopped Run can still mark its row. A copy of the tab
+'  that an older Frazaro left is not put back, and the next snapshot takes
+'  it away. Another program's tab is copied where a cell reference names
+'  it, and put back. And the runtime's refusal of an act on the tab is
+'  Validate's, word for word. AS.6-guarded, as TestSheetHelpersHost is.
+' ---------------------------------------------------------------------
+Private Sub TestUndoOwnTabHost()
+    Dim priorWb As Workbook
+    Set priorWb = ActiveWorkbook
+    Dim wb As Workbook
+    Dim d As String
+    Dim tabWas As Worksheet
+    Dim rep As VlaUndoReport
+    On Error GoTo failed
+
+    Set wb = SheetScratchWorkbook()
+    SheetAddNamed wb, "Frazaro"
+    SheetAddNamed wb, "Frazaro (Payroll)"
+    Set tabWas = wb.Worksheets("Frazaro")
+    tabWas.Range("B1").Value = "the instructions as they ran"
+    wb.Worksheets("Frazaro (Payroll)").Range("B1").Value = "payroll"
+
+    VLA_IDE.VlaIdeTakeRunSnapshot wb, "Add sheet called Notes after sheet ""Frazaro""." & vbCrLf & _
+        "Move sheet Gamma before sheet ""Frazaro (Payroll)""." & vbCrLf & _
+        "Set v to cell Frazaro!B1." & vbCrLf & _
+        "Put ""see sheet Frazaro"" into cell Beta!A1.", "Main", "Frazaro"
+    Report "own tab: no copy and no marker of either program's tab, whatever names them", _
+           UndoSheetVis(wb, "VLAu_Main_Frazaro") = -2 And UndoSheetVis(wb, "VLAd_Main_Frazaro") = -2 _
+           And UndoSheetVis(wb, "VLAu_Main_Frazaro (Payroll)") = -2 And UndoSheetVis(wb, "VLAd_Main_Frazaro (Payroll)") = -2, _
+           "order: " & SheetOrder(wb)
+    Report "own tab: the sheet the program writes to is copied, and the one it adds marked", _
+           UndoSheetVis(wb, "VLAu_Main_Beta") = xlSheetVeryHidden And UndoSheetVis(wb, "VLAd_Main_Notes") = xlSheetVeryHidden, _
+           "order: " & SheetOrder(wb)
+
+    wb.Worksheets("Beta").Range("A1").Value = "see sheet Frazaro"
+    tabWas.Range("B1").Value = "the instructions as edited since"
+    d = VLA_IDE.VlaIdePutBackLastRun(wb, "Main", rep)
+    CheckV "own tab: Undo finishes, the sheet the program wrote to back as it was", d & "|" & SheetCellText(wb, "Beta", "A1"), "|beta"
+    CheckV "own tab: and the instructions edited since the Run stand", SheetCellText(wb, "Frazaro", "B1"), "the instructions as edited since"
+    CheckV "own tab: on the sheet they were on, which a stopped Run marks its row on", SheetNameStill(tabWas), "Frazaro"
+
+    ' A copy of the tab that an older Frazaro's Run left.
+    SheetAddNamed wb, "VLAu_Main_Frazaro"
+    wb.Worksheets("VLAu_Main_Frazaro").Range("B1").Value = "the instructions as they ran"
+    SheetSetVisible wb, "VLAu_Main_Frazaro", xlSheetVeryHidden
+    Dim rep2 As VlaUndoReport
+    d = VLA_IDE.VlaIdePutBackLastRun(wb, "Main", rep2)
+    CheckV "own tab: a copy an older Frazaro left is not put back over them", _
+           d & "|" & SheetCellText(wb, "Frazaro", "B1") & "|" & SheetNameStill(tabWas), "|the instructions as edited since|Frazaro"
+    VLA_IDE.VlaIdeTakeRunSnapshot wb, "Put 5 into cell 'Frazaro (Payroll)'!B1.", "Main", "Frazaro"
+    Report "own tab: the next Run takes that copy away, and copies another program's tab where a reference names its cell", _
+           UndoSheetVis(wb, "VLAu_Main_Frazaro") = -2 And UndoSheetVis(wb, "VLAu_Main_Frazaro (Payroll)") = xlSheetVeryHidden, _
+           "order: " & SheetOrder(wb)
+    wb.Worksheets("Frazaro (Payroll)").Range("B1").Value = 5
+    Dim rep3 As VlaUndoReport
+    d = VLA_IDE.VlaIdePutBackLastRun(wb, "Main", rep3)
+    CheckV "own tab: which Undo puts back", d & "|" & SheetCellText(wb, "Frazaro (Payroll)", "B1") & "|" & rep3.restored, "|payroll|Frazaro (Payroll)"
+
+    ' The runtime's words and Validate's.
+    Dim said As String
+    wb.Activate
+    On Error Resume Next
+    VLA_Runtime.VlaHideSheet "Frazaro"
+    said = Err.Description
+    Err.Clear
+    On Error GoTo failed
+    CheckV "own tab: Validate refuses an act on it in the words a Run would stop with", _
+           VLA_IDE.VlaIdeSheetRefusal("(hide-sheet ""Frazaro"")", "Frazaro"), said
+
+    SheetCloseAll wb, Nothing, Nothing, priorWb
+    Exit Sub
+failed:
+    d = Err.Description
+    Report "own tab: unexpected error", False, d
+    On Error Resume Next
+    SheetCloseAll wb, Nothing, Nothing, priorWb
+    On Error GoTo 0
+End Sub
+
+' U.34: the name of a sheet held since before a put-back, "(gone)" when the
+' sheet itself was deleted and another stands in its place.
+Private Function SheetNameStill(ByVal ws As Worksheet) As String
+    SheetNameStill = "(gone)"
+    On Error Resume Next
+    SheetNameStill = ws.Name
+    On Error GoTo 0
+End Function
 
 ' (vlasheetcount) through the interpreter's native Case on a scratch
 ' workbook, which it makes active first, as text: the number, or the

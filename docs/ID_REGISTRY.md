@@ -105,7 +105,7 @@ output:
 | S | S6 (bare) | S7 |
 | SEC | SEC.34 | SEC.35 |
 | SIG | SIG.8 | SIG.9 (SIG.6, SIG.7 reserved — see below) |
-| U | U.33 | U.34 |
+| U | U.34 | U.35 |
 | V | V8 (bare) | V9 |
 | VLA | VLA.20 | VLA.21 |
 
@@ -155,7 +155,13 @@ and struck the Tauri desktop shell from `PORT.11`, a slice and not an ID, so
 nothing is retired. What the scoping of `PORT.19` found beside it is under
 its record's *Found* and took no number. The rows above for `LX` and `U` had
 stood at `LX.12` and `U.24` since before `LX.15` and `U.32`; `DI.7`,
-`LX.17`, `PORT.20` and `U.34` are next free.
+`LX.17` and `PORT.20` are next free.
+
+`U.34` was minted 2026-12-17 at the owner's word ("Yes, go ahead with the
+Validate and Undo fix"), from their question after the pass of `G-TABS`
+slice 1, why Validate approves hiding the Frazaro sheet. It is under PRODUCT
+· INTERFACE. What it found beside it is under its record's *Found*, and one
+part in `TER-12`'s, and took no number; `U.35` is next free.
 
 **`SEC` is a wholly new family, minted the same day as this second refresh's
 own `SIG` mint, both declared in the prefix inventory at the moment of

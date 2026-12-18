@@ -46,8 +46,8 @@ some are on hidden sheets.
 | What | Where in the workbook | What it holds |
 |---|---|---|
 | Your program and what it wrote | The program sheets (named *Frazaro* unless you name them), the *Output* sheet, and any sheet your program writes to | The sentences you wrote and the results. |
-| Undo copies | Hidden sheets whose names begin `VLAu_`, `VLAd_` and `VLAs_` | A copy of each sheet a program names, **as it was before the program last ran**; an empty sheet named after each sheet the program was about to make; and a list of the workbook's sheet names. They are replaced the next time that program runs, and kept until then. |
-| The log of sentences Frazaro did not understand | A hidden sheet named `VLA_Log` | For each such sentence: the time, its row, the sentence as you typed it, and Frazaro's message. It holds up to 2,000 entries; past that the oldest 1,000 are dropped. From version 0.16.0 a sentence that names a password, a secret, a token, an API key or a credential is not kept. A workbook used with an earlier version may still hold such a sentence. |
+| Undo copies | Hidden sheets whose names begin `VLAu_`, `VLAd_` and `VLAs_` | A copy of each sheet a program names, from version 0.16.0 its own program sheet excepted, **as it was before the program last ran**; an empty sheet named after each sheet the program was about to make; and a list of the workbook's sheet names. They are replaced the next time that program runs, and kept until then. |
+| The log of sentences Frazaro did not understand, or refused | A hidden sheet named `VLA_Log` | For each such sentence: the time, its row, the sentence as you typed it, and Frazaro's message. It holds up to 2,000 entries; past that the oldest 1,000 are dropped. From version 0.16.0 a sentence that names a password, a secret, a token, an API key or a credential is not kept. A workbook used with an earlier version may still hold such a sentence. |
 | The phrasebooks you loaded | A document property named `VLA_LoadedPhrasebooks` | The full path of each phrasebook file you loaded into this workbook. A path usually includes your Windows user name. |
 | A raw-VBA consent "for this workbook" | A document property whose name begins `SEC2RawConsentV2` | A fingerprint of the phrasebook you allowed. |
 | Where a program came from | Cell A1 of a program sheet you loaded from a file | That file's full path. |
@@ -86,8 +86,8 @@ Nothing, unless you send it or you run a program that does.
   files this computer has answered for and of the files your programs
   were loaded from (file names without their folders, from version
   0.16.0), and the log described above: the sentences Frazaro did not
-  understand and what it said about each. Read it before you paste it
-  into an email, since it holds your own sentences.
+  understand, or refused, and what it said about each. Read it before
+  you paste it into an email, since it holds your own sentences.
 - ***Export Phrasebook Test Coverage*** writes a file where you choose
   and sends it nowhere. Beside each rule it lists, it names the phrasebook
   file the rule came from by its full path, and a path usually includes

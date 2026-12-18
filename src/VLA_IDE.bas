@@ -1,6 +1,21 @@
 Attribute VB_Name = "VLA_IDE"
 Option Explicit
-Public Const VLA_IDE_VERSION As String = "G-TABS"
+Public Const VLA_IDE_VERSION As String = "U.34"
+' U.34: Frazaro's own sheets are Validate's to refuse and not Undo's to
+' copy. Validate said OK beside "Hide sheet Frazaro." and the Run stopped
+' there, the refusal being the runtime's alone. DoCheck reads the
+' translation now (VlaIdeSheetRefusal, pure) and marks the first row that
+' would change one of Frazaro's own sheets, or give a sheet one of their
+' names, in the runtime's words: a sentence, in Spanish as in English,
+' and a raw row alike. And the snapshot took a program's tab for a target
+' wherever the word "sheet" stood before its name, a place ("after sheet
+' Frazaro") or a quoted text included, so that Undo Last Run put the tab
+' back from the copy and any instructions edited since the Run were lost;
+' a stopped Run put it back too, and could no longer mark the row. The
+' word no longer makes one a target, the running program's own tab is
+' never copied, marked or put back, a copy an earlier Run left included,
+' and another program's is copied only where a cell reference names it.
+'
 ' G-TABS slice 1: Undo's snapshot reads the translation too. A sentence
 ' names the sheet it renames or copies after the word "sheet", which the
 ' scan has always read, but the name it GIVES stands after "to" or "call
@@ -2830,6 +2845,28 @@ Private Function DoCheck(ws As Worksheet, Optional ByRef vlaOut As String, _
 
     Dim r As Long
     If ok Then
+        ' U.34: a row aimed at one of Frazaro's own sheets, whatever its
+        ' sentence, which Check passed and the Run then stopped on, or did.
+        ' Marked as any refused row is, with no dialog. A "Work on sheet" or
+        ' "Go to sheet" at that row or above it is S4.3's, below, whose
+        ' dialog says where results can go.
+        Dim gRow As Long
+        Dim gName As String
+        Dim sLine As Long
+        Dim sRow As Long
+        Dim sWhy As String
+        sWhy = VlaIdeSheetRefusal(vlaOut, ws.Name, sLine)
+        If Len(sWhy) > 0 Then
+            sRow = FIRST_ROW + sLine - 1
+            If sRow < FIRST_ROW Or sRow > lastRow Then sRow = lastRow
+            If Not ForbiddenSheetTarget(ws, sRow, gRow, gName) Then
+                For r = FIRST_ROW To sRow - 1
+                    If Len(Trim$(CStr(ws.Cells(r, 2).Value))) > 0 Then MarkOK ws, r
+                Next
+                MarkErr ws, sRow, sWhy
+                Exit Function
+            End If
+        End If
         ' S4.3 (owner incident): a program may not work ON a Frazaro
         ' workspace or reserved sheet. "Work on sheet Frazaro." sent
         ' the snapshot machinery after the program sheet itself: a
@@ -2837,8 +2874,6 @@ Private Function DoCheck(ws As Worksheet, Optional ByRef vlaOut As String, _
         ' the wreckage with "Automation error". One Check-time gate
         ' ends the whole class - covering the declaration AND mid-
         ' program "Go to sheet" hops.
-        Dim gRow As Long
-        Dim gName As String
         If ForbiddenSheetTarget(ws, lastRow, gRow, gName) Then
             For r = FIRST_ROW To gRow - 1
                 If Len(Trim$(CStr(ws.Cells(r, 2).Value))) > 0 Then MarkOK ws, r
@@ -3007,6 +3042,204 @@ Private Function IsFrazaroSheetName(hb As Workbook, ByVal nm As String) As Boole
     For Each wsx In WorkspaceSheets(hb)
         If VLA_Identity.Fold(wsx.Name) = k Then IsFrazaroSheetName = True: Exit Function
     Next
+End Function
+
+' =====================================================================
+'  U.34: Frazaro's own sheets, at Validate. A program's tab, the log and
+'  Undo's copies are not a program's to change, and the runtime refuses
+'  to (rt-sheet-is-frazaros), but only once a Run has reached the row.
+'  The translation says it sooner: a sheet sentence, in any phrasebook's
+'  language, and a raw row are the same helper row, with the sheet's name
+'  an argument of it. VlaIdeSheetRefusal reads those rows and returns the
+'  words the Run would stop with, "" when there is none, and in lineOut
+'  the line of the first such row, 0 when the translation marks no line.
+'
+'  Refused: every act the runtime refuses, by the runtime's own rule
+'  (VlaIsFrazaroSheetName), and four it performs on any sheet, where the
+'  name is one only Frazaro uses (OnlyFrazaroNames): working on the sheet,
+'  writing into a cell of it, copying a range to it, and adding a sheet
+'  called that. And the program's own tab may not be unprotected: a Run
+'  protects it, which is why Undo need keep no copy of it.
+'
+'  Not refused: a sheet placed beside one of Frazaro's, a cell of one
+'  read, its tab's color, its protection, and a name the program holds in
+'  a word, which only the Run can know. Nor a macro of a phrasebook's own,
+'  (borra-hoja "Frazaro"), which is not expanded here: the Run stops it.
+'  Nor a cell reference, 'Frazaro (Payroll)'!B2, which a read and a write
+'  spell alike: the Run stops one that writes to its own tab, and Undo
+'  covers another's. Pure, for the self-test.
+' =====================================================================
+Public Function VlaIdeSheetRefusal(ByVal translation As String, ByVal programName As String, _
+                                   Optional ByRef lineOut As Long) As String
+    lineOut = 0
+    Dim text As String
+    text = WithoutMacroDefinitions(translation)
+    Dim blanks As String
+    blanks = " " & vbTab & vbCr & vbLf
+    Dim p As Long, h As Long, q As Long
+    Dim curLine As Long
+    Dim hd As String, outerHead As String
+    Dim why As String, firstWhy As String
+    p = 1
+    Do While p <= Len(text)
+        q = PastText(text, p)
+        If q > p Then
+            p = q
+        ElseIf Mid$(text, p, 1) <> "(" Then
+            p = p + 1
+        Else
+            h = p + 1
+            Do While h <= Len(text)
+                If InStr(blanks, Mid$(text, h, 1)) = 0 Then Exit Do
+                h = h + 1
+            Loop
+            q = h
+            Do While q <= Len(text)
+                If InStr(blanks & "()" & Chr$(34), Mid$(text, q, 1)) > 0 Then Exit Do
+                q = q + 1
+            Loop
+            outerHead = hd
+            hd = VLA_Identity.Fold(Mid$(text, h, q - h))
+            If hd = "at-line" Then
+                curLine = CLng(Val(Mid$(text, q, 12)))
+            Else
+                why = HelperRowRefusal(text, q, hd, outerHead, programName)
+                If Len(why) > 0 Then
+                    ' The first row, not the first form: a "To ...:" is
+                    ' translated ahead of the sentences above it.
+                    If Len(firstWhy) = 0 Or (curLine > 0 And (lineOut = 0 Or curLine < lineOut)) Then
+                        firstWhy = why
+                        lineOut = curLine
+                    End If
+                End If
+            End If
+            p = q
+        End If
+    Loop
+    VlaIdeSheetRefusal = firstWhy
+End Function
+
+' U.34: one row of the translation, from its head hd and the position q
+' after it: the words it is refused with, "" when it is not. outerHead is
+' the head read before it, for a name one form further in.
+Private Function HelperRowRefusal(ByRef text As String, ByVal q As Long, ByVal hd As String, _
+                                  ByVal outerHead As String, ByVal programName As String) As String
+    Dim acts As String
+    Dim whose As String
+    acts = SheetActsOf(hd, outerHead, whose)
+    If Len(acts) = 0 Then Exit Function
+    Dim pair As Variant
+    Dim found As Collection
+    Dim nm As String
+    Dim refused As Boolean
+    For Each pair In Split(acts, ",")
+        Set found = New Collection
+        ReadHelperArgs text, q, Left$(CStr(pair), 1), found
+        If found.Count > 0 Then
+            nm = CStr(found.Item(1))
+            Select Case whose
+                Case "frazaro"
+                    refused = VLA_Runtime.VlaIsFrazaroSheetName(nm)
+                Case "frazaro alone"
+                    refused = OnlyFrazaroNames(nm)
+                Case Else
+                    refused = (VLA_Identity.Fold(nm) = VLA_Identity.Fold(programName))
+            End Select
+            If refused Then
+                HelperRowRefusal = SheetRefusalWords(nm, Mid$(CStr(pair), 3))
+                Exit Function
+            End If
+        End If
+    Next
+End Function
+
+' U.34: what a helper row does to the sheets it names: "<argument> <act>",
+' comma-separated, an argument with no act being a name the row gives a
+' sheet; "" for any other head. The acts are the runtime's own words for
+' them (RequireUserSheet). whose is the names refused there: any of
+' Frazaro's, those Frazaro alone uses, or this program's own tab.
+Private Function SheetActsOf(ByVal hd As String, ByVal outerHead As String, ByRef whose As String) As String
+    whose = "frazaro"
+    Select Case hd
+        Case "copy-sheet": SheetActsOf = "1 copy"
+        Case "copy-sheet-named": SheetActsOf = "1 copy,2"
+        Case "vlacopysheet": SheetActsOf = "1 copy,4"
+        Case "rename-sheet", "vlarenamesheet": SheetActsOf = "1 rename,2"
+        Case "move-sheet", "vlamovesheet": SheetActsOf = "1 move"
+        Case "hide-sheet", "vlahidesheet": SheetActsOf = "1 hide"
+        Case "show-sheet", "vlashowsheet": SheetActsOf = "1 show"
+        Case "clear-sheet", "vlaclearsheet": SheetActsOf = "1 clear"
+        Case "delete-sheet", "vladeletesheet": SheetActsOf = "1 delete"
+        Case "add-sheet-at", "vlaaddsheetat": SheetActsOf = "1"
+    End Select
+    If Len(SheetActsOf) > 0 Then Exit Function
+    whose = "frazaro alone"
+    Select Case hd
+        Case "activate-sheet", "vlaensuresheet": SheetActsOf = "1 work on"
+        Case "put-into-cell-of-sheet": SheetActsOf = "3 write to"
+        Case "copy-range-to-sheet": SheetActsOf = "2 write to"
+        Case "add-sheet-called": SheetActsOf = "1"
+    End Select
+    If Len(SheetActsOf) > 0 Then Exit Function
+    whose = "this program"
+    If hd = "worksheets" And outerHead = "unprotect-sheet" Then SheetActsOf = "1 unprotect"
+End Function
+
+' U.34: a name only Frazaro gives a sheet - a program's tab, the log, the
+' build's source sheet, Undo's copies, markers and rosters: the runtime's
+' rule less its four display sheets, whose names (Phrasebook, Generated
+' VBA, Trace, Feedback) a person may have given a sheet of their own, which
+' a program may go on writing to.
+Private Function OnlyFrazaroNames(ByVal nm As String) As Boolean
+    Select Case VLA_Identity.Fold(nm)
+        Case VLA_Identity.Fold(PHRASEBOOK_SHEET), VLA_Identity.Fold(VBA_SHEET), "trace", "feedback"
+            Exit Function
+    End Select
+    OnlyFrazaroNames = VLA_Runtime.VlaIsFrazaroSheetName(nm)
+End Function
+
+' U.34: a refused row's words, act "" for a name the row gives. A message
+' is spoken by being raised, so it is raised and caught here, as
+' ApplyRoster does for the Undo dialog's line.
+Private Function SheetRefusalWords(ByVal nm As String, ByVal act As String) As String
+    On Error Resume Next
+    If Len(act) = 0 Then
+        VLA_Messages.RaiseMsg "ide-sheet-name-is-frazaros", "name", nm
+    Else
+        VLA_Messages.RaiseMsg "ide-sheet-is-frazaros", "name", nm, "act", act
+    End If
+    SheetRefusalWords = Err.Description
+    Err.Clear
+    On Error GoTo 0
+End Function
+
+' U.34: the position after the string that opens at q; q itself when none
+' opens there; past the end when it never closes. \" and \\ are escapes,
+' and a raw string, #"..."#, is read by the reader's own rule (VLA.18).
+Private Function PastText(ByRef text As String, ByVal q As Long) As Long
+    PastText = q
+    Dim c As String
+    c = Mid$(text, q, 1)
+    If c = "#" Then
+        Dim inner As String
+        Dim rawEnd As Long
+        If VLA.VlaRawStringAt(text, q, inner, rawEnd) = 0 Then Exit Function
+        If rawEnd = 0 Then rawEnd = Len(text) + 1
+        PastText = rawEnd
+        Exit Function
+    End If
+    If c <> Chr$(34) Then Exit Function
+    q = q + 1
+    Do While q <= Len(text)
+        c = Mid$(text, q, 1)
+        If c = "\" Then
+            q = q + 2
+        Else
+            q = q + 1
+            If c = Chr$(34) Then Exit Do
+        End If
+    Loop
+    PastText = q
 End Function
 
 ' V1: the translated VLA rides out through the optional vla parameter,
@@ -3497,7 +3730,9 @@ End Function
 '  far is removed and the Run stops, in words, before its first sentence.
 '  A sheet that does not exist yet gets a removal marker instead of a
 '  copy, so a sheet the run creates is removed again - its workspace
-'  sheet too, since U.28 made that sheet after the snapshot.
+'  sheet too, since U.28 made that sheet after the snapshot. U.34: never
+'  the program's own tab, whose instructions a person may have edited since
+'  the Run, nor another program's unless a cell reference names it.
 ' =====================================================================
 
 ' V2: snapshot names carry the program's tag - VLAu_<tag>_<sheet> -
@@ -3579,6 +3814,10 @@ Private Sub TakeRunSnapshot(hb As Workbook, ByVal programText As String, ByVal t
             ' U.19: the scan reads quoted text too, so it can offer a
             ' name like Q1/Q2 that no sheet can have - no Run can reach
             ' or create that sheet, so there is nothing to put back.
+        ElseIf VlaIdeTagsMatch(VlaIdeProgramTag(curTarget), tag) Then
+            ' U.34: this program's own tab, which a cell reference names:
+            ' neither copied nor marked. The Run protects it, so nothing on
+            ' it changes, and its copy would put old instructions back.
         ElseIf SheetExists(hb, curTarget) Then
             If Len(curTarget) + Len(uPre) <= 31 Then
                 Set priorNames = SheetNamesOf(hb)
@@ -3869,7 +4108,10 @@ Private Function PutBackLastRun(hb As Workbook, ByVal tag As String, ByRef rep A
     For i = 1 To hb.Worksheets.Count
         nmI = hb.Worksheets(i).Name
         If VlaIdeTagsMatch(VlaIdeSnapshotTag(nmI), tag) Then
-            If VlaIdeSnapshotKind(nmI) = "u" Then
+            If VlaIdeTagsMatch(VlaIdeProgramTag(Mid$(nmI, Len(uPre) + 1)), tag) Then
+                ' U.34: a copy of this program's own tab, which a Run of an
+                ' older Frazaro left: not put back. The next Run removes it.
+            ElseIf VlaIdeSnapshotKind(nmI) = "u" Then
                 snaps.Add hb.Worksheets(i)
             ElseIf VlaIdeSnapshotKind(nmI) = "d" Then
                 tombs.Add hb.Worksheets(i)
@@ -4647,7 +4889,10 @@ Private Sub ScanSheetNames(ByVal text As String, targets As Collection)
             q = p + 5
             nm = ReadNameAt(lc, text, q)
             If nm = "called" Then nm = ReadNameAt(lc, text, q)
-            If Len(nm) > 0 Then AddTarget targets, nm
+            ' U.34: never one of Frazaro's own. Validate has refused a row
+            ' that would change it, so what is left here places a sheet
+            ' beside it, reads it, or is a text with the word in it.
+            If Len(nm) > 0 And Not OnlyFrazaroNames(nm) Then AddTarget targets, nm
         End If
         p = p + 5
     Loop
@@ -4757,6 +5002,7 @@ Private Sub ReadHelperArgs(ByVal text As String, ByVal q As Long, ByVal wanted A
     Dim depth As Long
     Dim s As String
     Dim rawHashes As Long, rawEnd As Long   ' VLA.18
+    Dim past As Long                        ' U.34
     Do While q <= Len(text)
         c = Mid$(text, q, 1)
         If c = ")" Then Exit Do
@@ -4797,11 +5043,18 @@ Private Sub ReadHelperArgs(ByVal text As String, ByVal q As Long, ByVal wanted A
             argNo = argNo + 1
             depth = 0
             Do While q <= Len(text)
-                c = Mid$(text, q, 1)
-                If c = "(" Then depth = depth + 1
-                If c = ")" Then depth = depth - 1
-                q = q + 1
-                If depth = 0 Then Exit Do
+                ' U.34: a text in the form is passed over whole, so that a
+                ' parenthesis in it does not move the arguments after it.
+                past = PastText(text, q)
+                If past > q Then
+                    q = past
+                Else
+                    c = Mid$(text, q, 1)
+                    If c = "(" Then depth = depth + 1
+                    If c = ")" Then depth = depth - 1
+                    q = q + 1
+                    If depth = 0 Then Exit Do
+                End If
             Loop
         Else
             argNo = argNo + 1

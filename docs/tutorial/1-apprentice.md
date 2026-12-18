@@ -723,14 +723,20 @@ counts. The sheets Frazaro keeps for itself do not, the *Frazaro* sheet
 among them. Both are read with `Set … to` and used by name afterwards:
 `Put the number of sheets into cell A1.` is not a sentence yet.
 
-A program may not rename, copy, move, hide, show or clear one of
-Frazaro's own sheets. The run stops there and says why:
+A program may not rename, copy, move, hide, show, clear, delete or write
+into one of Frazaro's own sheets. **Validate Instructions** refuses the
+row and says why:
 
 > the sheet "Frazaro" is Frazaro's own - a program tab, its log, or an
 > Undo copy - so a program can't hide it.
 
-Nor may it hide the sheet it is working on, or the only sheet showing, or
-give a sheet a name that another sheet already has.
+Placing a sheet beside one is fine: `Move sheet "Jan" after sheet
+"Frazaro".`
+
+Three more things are refused only when the program runs, since only the
+run can see them: hiding the sheet the program is working on, hiding the
+only sheet showing, and giving a sheet a name that another sheet already
+has.
 
 **Undo Last Run** puts back the names, the order of the tabs, what was
 hidden and what was cleared, and removes a sheet a sentence added and a
@@ -1556,7 +1562,8 @@ email.
 | The tabs' order, which of them show, and the sheet you were on | A copy the run made under Excel's own name, like *Data (2)* |
 
 It covers the most recent run of that program, and each program in a
-workbook has its own.
+workbook has its own. It never puts back the program's own *Frazaro*
+sheet, so a sentence you have changed since the run stays changed.
 
 Excel's own settings are not Undo's business, because they never outlast
 a run. Whatever a program did to automatic calculation, the status bar or

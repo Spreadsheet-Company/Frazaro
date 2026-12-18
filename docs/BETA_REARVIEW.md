@@ -13527,7 +13527,8 @@ G-TAIL always said this about itself; it is true of the whole tranche.
     back over them. No new hole: `Delete sheet "Frazaro".` has had the same
     path since before this slice, which adds sentences that reach it. The
     fix is both halves, Check refusing the thirteen by the rows of their
-    translation, and the snapshot leaving Frazaro's own sheets out. (5) `tab` and `spc` are not among the names
+    translation, and the snapshot leaving Frazaro's own sheets out. *Closed
+    as `U.34` the same day, at the owner's word.* (5) `tab` and `spc` are not among the names
     `IsReservedName` refuses, and by the VBA specification's list of
     marker keywords neither are `step`, `shared` and `any`. The door
     translates `Set tab to the name of this sheet.` with `(dim tab)`;
@@ -64997,6 +64998,120 @@ now carries one summary paragraph per engine and points here.*
   run without a press. *Depends on:* `U.18`; `PORT.10` for D. *Pays into:*
   `AXM.8`'s `ran(program, row, addr, when)`, whose `when` is this date.
   `~days` for A.
+- ✅ **U.34 — Validate refuses a sentence aimed at one of Frazaro's own
+  sheets, and Undo leaves a program's own tab alone.** *Minted and built
+  2026-12-17 at the owner's word ("Yes, go ahead with the Validate and Undo
+  fix"), from their question after the pass of `G-TABS` slice 1: "why does
+  Validate Instructions approve hiding the Frazaro sheet if its not actually
+  a valid sentence?" Passed by the owner in Excel 2026-12-17: pure 2843 of
+  2843, host 409 of 409, the two reports 371 of 371 each, and the live test
+  as predicted. Committed the same day at their word.*
+  **Two defects, both in `0.15.0` as released.** (1) `Delete sheet Frazaro.`
+  read OK at Validate and stopped the Run at its row: the refusal was the
+  runtime's alone (`RequireUserSheet`, `L-SHEET-HELPERS`), and Check kept a
+  program off Frazaro's sheets only for `Work on sheet` and `Go to sheet`,
+  matched as English text (`ForbiddenSheetTarget`, `S4.3`). `G-TABS` slice 1
+  added the sentences that make it easy to meet. (2) The Run's snapshot
+  takes the name after the word "sheet" wherever the word stands, so a
+  program that named its own tab had the tab copied. Refused at that row,
+  the Run put the copy in the tab's place, and the mark it then made,
+  "Stopped here", went to the sheet it had just deleted. A Run that finished
+  kept the copy, the tab named only to be read (`Set x to cell B2 of sheet
+  Frazaro.`), in a text (`Put "see sheet Frazaro" into cell A1.`) or, since
+  `G-TABS`, as a place (`Add sheet called Notes after sheet Frazaro.`), and
+  Undo Last Run then put old instructions back over any edited since. (1)
+  was seen in E9's live test; (2) was read from the code.
+  **Built.** *Validate.* `VlaIdeSheetRefusal` (`VLA_IDE`, pure) reads the
+  translation Check has just made, where a sheet sentence, in each of the
+  eight phrasebooks that have one, and a raw row are the same helper row,
+  the sheet's name an argument of it. `DoCheck` asks it first and marks the
+  refused row highest on the sheet as it marks any refused row, with no
+  dialog; where `S4.3`'s gate has a row at or above that one, its dialog
+  stands. Refused: every act the runtime refuses, by the runtime's own rule
+  (`VlaIsFrazaroSheetName`) and in its words, which two catalogue entries
+  now hold for the IDE (`ide-sheet-is-frazaros`,
+  `ide-sheet-name-is-frazaros`; the suites hold each to its `rt-` twin).
+  Refused too, which the runtime does to any sheet: working on one, writing
+  into a cell of one, copying a range to one and adding a sheet called one.
+  There the name must be one only Frazaro uses (`OnlyFrazaroNames`), since a
+  person may have a sheet of their own called Trace or Feedback. And a
+  program may not unprotect its own tab. Let through: a sheet placed beside
+  one, a cell of one read, its tab's color, its protection, a name the
+  program holds in a word, which only the Run can know, and a macro of a
+  phrasebook's own, which is not expanded here: the raw row `(borra-hoja
+  "Frazaro")`, the Spanish book's name for `delete-sheet`, passes Validate
+  and the Run stops it, as before. The refused row is written to the
+  workbook's log as Check's other refusals are, and `PRIVACY.md` says so. A
+  new sheet helper needs its row in `SheetActsOf`. *Undo.* The word "sheet"
+  no longer makes one of Frazaro's own sheets a target. The running
+  program's own tab is neither copied nor marked, since the Run protects it,
+  nor put back from a copy an older Frazaro left, which the next Run takes
+  away. Another program's tab is copied where a cell reference names it
+  (`'Frazaro (Payroll)'!B2`), the one way a sentence has left to write
+  there. `ReadHelperArgs`, which both halves read names by, now steps over
+  the texts inside a nested form.
+  **What changes for a program that ran before.** A refused row inside a
+  `Try:`, or behind an `If` that is never true, stops the program at
+  Validate, where the Run caught it or never reached it. A value put into
+  another program's tab by its name, or a range copied to one, is refused,
+  where it was done: `S4.3`'s rule, "programs can't write where instructions
+  or Frazaro's bookkeeping live", which those two sentences went round. So
+  is `Add sheet called "Frazaro (Payroll)".`, which made an empty tab of a
+  program's shape. And Undo Last Run no longer puts back a color a program
+  gave a program's tab. No program in the repository does any of these, by
+  the run below.
+  **Found, each left as found.** (1) Undo can delete a sheet a person made.
+  A name that only stands after the word "sheet" leaves a marker when no
+  such sheet exists (`Put "Balance sheet totals" into cell A1.` marks
+  *totals*, the scan run on it), and Undo Last Run deletes the sheet of a
+  marker without asking; so a sheet *Totals* made by hand after the Run is
+  deleted, against the answer `U.32` records, that a sheet made by hand
+  between a Run and Undo is never touched. The fix is to drop, when a Run
+  has finished, each marker whose sheet does not exist: `~hours`, and worth
+  closing before `0.16.0`. (2) The Run's Undo copies in another language:
+  under `TER-12`. (3) A cell reference reads and writes alike, so Validate
+  passes `Put 5 into cell Frazaro!B2.`, which the Run stops, the tab being
+  protected, and `Put 5 into cell 'Frazaro (Payroll)'!B2.`, which it does,
+  Undo then putting that program's old instructions back over any edited
+  since, the second defect above. Protecting, for a Run, every program's tab
+  it names would close it: `~hours`. (4) Read from the code and not run: a
+  program that saves its workbook saves it with the program's tab still
+  protected, since the Run takes the protection off when it ends; a workbook
+  closed without another save would open with instructions that cannot be
+  edited until the sheet is unprotected by hand. The live check comes first,
+  `~hours` with it. (5) A sheet whose name is longer than 21 characters has
+  no Undo copy (15 for a program whose own name is ten letters or more): the
+  copy is called `VLAu_Main_` and the sheet's name, and Excel allows 31.
+  `TakeRunSnapshot` writes the skip to the Immediate window alone, so a stop
+  or Undo Last Run leaves such a sheet as the Run left it, where the
+  tutorial says Undo covers every sheet a program names. Read from the code;
+  so since the first release. The copy could be numbered and the roster hold
+  the name: `~hours`, and worth closing before `0.16.0`.
+  **Checked without Excel.** The pure functions and their tests, taken from
+  the modules as they stand, were run under VBScript by a scratch converter,
+  the sentences translated by the door: 153 of 153, and each of ten broken
+  copies of the functions caught. The same functions and `HEAD`'s were run
+  over the 115 programs of this repository that the door translates
+  (`examples/`, `instructions.txt`, the tutorials' blocks): none refused,
+  and Undo's scan names for each the sheets it named. On the tree to be
+  committed, in a copy of its own: `cargo test --workspace` 1,033 passed,
+  `run_checks` 61 of 61. The host test and `DoCheck`'s own lines are
+  Excel's to run.
+  **Pins:** pure 90, predicted 2753 → 2843: `TestOwnSheets` 70 (each act,
+  each name given, the writes, the raw forms, what is let through, which row
+  is named, the runtime's words, Undo's scan), `TestSheetMacros` 19 (the
+  sentences as `english.vla` translates them) and `TestLx14Spanish` 1; host
+  9, predicted 400 → 409 (`TestUndoOwnTabHost`: no copy and no marker of
+  either program's tab, the sheet written to still copied, edited
+  instructions standing after the put-back on the sheet they were on, an
+  older copy not put back and then swept, another program's tab copied and
+  put back where a reference names it, the refusal word for word).
+  **Floors:** `check_data_exports`, the core's half of the catalogue, 417 →
+  419. **Docs:** this entry; `G-TABS`'s finding (4) and `TER-12`;
+  `RELEASES.md` `## 0.16.0`; `tutorial/1-apprentice.md` and
+  `5-reference.md`; `PRIVACY.md`'s words for the Undo copies and the log;
+  `ID_REGISTRY.md`; `Delta/CLAUDE.md`'s `VLA_IDE.bas` line. No sentence, no
+  phrasebook change and no emitted code, so no golden moves. `~hours`
 
 ---
 
@@ -66513,6 +66628,23 @@ anything above it.*
   **Fix direction:** read the sheet from the translation, which every
   phrasebook's work-on-sheet rule writes the same way, so both hold in any
   language, and the English text match goes. `~hours`
+  *Added 2026-12-17, building `U.34`.* Check reads the translation now as
+  well (`VlaIdeSheetRefusal`), so `Trabaja en la hoja Frazaro.` is refused
+  at Validate; the English gate stays for its dialog. **And the harm is
+  more than a stray sheet.** A Run's Undo copies are chosen by
+  `ScanSheetNames`, which looks for the English word "sheet", and, since
+  `U.32`, by the helper rows of `ScanHelperRows`, which do not include
+  `vlaensuresheet` and `activate-sheet`. So for a Spanish program that
+  opens `Trabaja en la hoja "Datos".`, the scan over its text and its
+  translation gives no sheet at all, where the same program in English
+  gives *Datos* (both run, the modules' own code under VBScript, the
+  sentences translated by the door). Undo Last Run and a stopped Run then
+  put back *Output*, which every snapshot holds, and leave *Datos* as the
+  Run left it. Read from the code past the scan, and not seen live. The
+  Danish, German, Esperanto, French and Latin books write the same two rows
+  and share it. The two heads in `ScanHelperRows`' list and their pins
+  would close this half, `~hours` with the pass, and before `0.16.0` is the
+  time.
 
 ---
 
@@ -66868,6 +67000,7 @@ numbers. **Quoting a correction is not applying it.**
 - ✅ **U.30 — a program's own name cannot be one its generated code calls.** Minted 2026-09-30, the owner's call, from `LX.14`'s scoping; filed for actions, widened to every name at scoping; built 2026-09-30, **owner-verified live and committed 2026-10-01** (`VLA_SELF-TESTS` pure 1651/1651 and host 267/267, `LX.14`'s pins beside it, as predicted; `VerifyReports` 371/371 on both backends; `TestDSLs` 2346/0; `To len of x:`, `Set rows to 5.`, `Set cstr to 5.` and `Set debug to 5.` refused word for word on their rows; the VBA editor agreeing name by name; the six function words giving 3, 2023, 15, 18, 15 and 3 on both backends). `To len of x:` was accepted, and in that program every `length of` called it on both backends (a procedure of the program's answers before VBA's library, and before the interpreter's builtins); a variable of such a name broke the compiled call alone, while Interpret ran on. `CheckName` now refuses the forty-two names the generated code calls by name wherever a name is made, the list read from four sources in the engine and held to them by `tools/check_engine_call_names.ps1`, the thirty-second check. Folded in: six function words (`absolute of` … `minute of`) that never ran under Interpret now do, and VBA's conversions join the reserved words. *Pays into:* `LX.14`, whose masking of one-word heads waited on it. *(more: the full entry, earlier in this file)* `~hours`
 - ✅ **U.31 — seven more of VBA's reserved words are refused as names.** `return`, `gosub`, `global`, `scale`, `circle`, `decimal` and `longlong` were missing from `IsReservedName`, so a value or a step of such a name checked clean and then failed to compile with no sentence named; each is now refused at Check by the reserved-word refusal, naming the word, and a hyphenated name that begins with one stays a name. Found under `U.30`; filed, built, owner-verified live and committed 2026-10-02 from `PORT.6`'s step 0, with `scripts/names.vla` re-exported at 218 entries so the core reads the mended list. *(more: the full entry, earlier in this file)* `~hours`
 - ✅ **U.32 — Undo puts a workbook's sheets back as they were: names, tab order and visibility.** Minted 2026-10-07 by `L-SHEET-HELPERS`' scoping, the owner's call. **Built 2026-10-07, owner-verified live and committed 2026-10-09.** Before a Run, `TakeRunSnapshot` records every worksheet's name and visibility in tab order and the active sheet on the Run's own marker sheet, `VLAs_<tag>_Sheets`, a fourth snapshot kind staged, swapped and swept like the copies and tombstones (`U.19`, `U.23`); the snapshot's scan reads the helper rows a raw program holds, so a renamed sheet's old name is copied and its new name tombstoned. At Undo Last Run and when a Run stops, each copy comes back in its place under its sheet's own spelling with the visibility the run left, then the roster shows again a sheet the run hid, puts the order back by name, hides again a sheet the run showed and makes the sheet you were on active, each act decided purely (`VlaIdeRosterPlan`) and named in the dialog; an unreadable roster is said in words with the copies still put back. The owner's five calls: only a tombstoned name is removed, so a bare copy stands and a sheet made by hand is never touched; the scan learns the helper rows; the active sheet comes back; the roster stays with the copies, so a second Undo puts the same state back; one dialog line per kind of act. Found preparing the close: a sheet a sentence names by a bare name was copied in lower case and came back renamed, "Sales" as "sales", since copies began; it now comes back under its own spelling. Excel places a moved or copied sheet by the visible tabs, so the order walk shows every hidden roster sheet for its moves. The owner's pass: pure 1945/1945, host 333/333, the helper fixture under both backends with two Undos, the roster test with `LSHCompare` reading every sheet as recorded, Undo pressed from another tab, a stopped Run, `VerifyReports` 371/371 on both backends. *(more: the full entry, earlier in this file)* `~days`
+- ✅ **U.34 — Validate refuses a sentence aimed at one of Frazaro's own sheets, and Undo leaves a program's own tab alone.** *Minted and built 2026-12-17 at the owner's word ("Yes, go ahead with the Validate and Undo fix"), from their question after `G-TABS` slice 1's pass; owner-tested in Excel and committed the same day at their word.* Validate said OK beside `Hide sheet Frazaro.` and the Run stopped there. Check now reads the translation, so in Spanish as in English, and refuses the row in the Run's words: a sentence that would copy, move, rename, hide, show, clear, delete, write to or work on a program's tab, the log or an Undo copy, or give a sheet one of their names. And a program that named its own tab after the word "sheet" had the tab copied for Undo, so that Undo Last Run put it back over instructions edited since, in `0.15.0` as released; it is no longer copied, marked or put back. *Found beside it, in its record, each worth closing before `0.16.0` and `~hours`:* a sheet a person makes after a Run is deleted by Undo Last Run when the program's text had mentioned its name; a sheet whose name is longer than 21 characters is not covered by Undo, and nothing says so; and, in `TER-12`, neither is the sheet a program works on when it is named in another language. **The owner's Excel pass, 2026-12-17:** pure 2843/2843, host 409/409, `VerifyReports` 371/371 on both backends, and the live test (the checklist's E10) as predicted. Ships in `0.16.0`. *(more: the full entry, earlier in this file)* `~hours`
 
 ## 🗣🔧🪟 LANGUAGE + MACHINE + PRODUCT · THE SINGULARITY LINE
 

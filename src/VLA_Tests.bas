@@ -1,6 +1,10 @@
 Attribute VB_Name = "VLA_Tests"
 Option Explicit
-Public Const VLA_TESTS_VERSION As String = "G-TABS"
+Public Const VLA_TESTS_VERSION As String = "U.34"
+' U.34: TestOwnSheets, dispatched after TestUndoRoster, holds what Validate
+' says of a row aimed at one of Frazaro's own sheets (VlaIdeSheetRefusal)
+' and what Undo's scan no longer takes for a target; TestSheetMacros holds
+' the same over the sheet sentences as the phrasebook translates them.
 ' G-TABS slice 1: TestUndoRoster's scan pins read a translation too
 ' (VlaIdeScanTargets' second argument): the name a rename gives and a named
 ' copy's name come from the helper row the sentence translates into, a
@@ -687,6 +691,7 @@ Public Function VlaSelfTest() As Boolean
     TestUndoSnapshotSafety
     TestUndoSnapshotNames
     TestUndoRoster
+    TestOwnSheets
     TestGoldens
     TestRuleUsage
     TestMessageSeam
@@ -3062,6 +3067,132 @@ Private Function U32Join(col As Collection) As String
         r = r & CStr(v)
     Next
     U32Join = r
+End Function
+
+' ---------------------------------------------------------------------
+'  U.34: Frazaro's own sheets. Validate's half is VlaIdeSheetRefusal, pure
+'  over a translation, the rows written out here: each act the runtime
+'  refuses is refused on the row's line and in the runtime's words, a name
+'  a row gives too; working on a sheet, writing into it and adding one so
+'  called, where the name is one only Frazaro uses; and unprotecting the
+'  program's own tab. What places a sheet beside one, reads one or only
+'  says the name in a text is let through. Undo's half is the scan, which
+'  no longer takes one of Frazaro's own for a target by the word "sheet".
+'  TestSheetMacros holds both over the phrasebook's own sentences, and
+'  TestUndoOwnTabHost the snapshot and the put-back.
+' ---------------------------------------------------------------------
+Private Sub TestOwnSheets()
+    Dim c As Variant
+    Dim parts As Variant
+    For Each c In Array("copy-sheet|copy", "move-sheet|move", "rename-sheet|rename", "hide-sheet|hide", "show-sheet|show", _
+                        "clear-sheet|clear", "delete-sheet|delete", "vlacopysheet|copy", "vlamovesheet|move", _
+                        "vlarenamesheet|rename", "vlahidesheet|hide", "vlashowsheet|show", "vlaclearsheet|clear", _
+                        "vladeletesheet|delete", "activate-sheet|work on", "vlaensuresheet|work on")
+        parts = Split(CStr(c), "|")
+        CheckV "own sheets: a program's tab is refused as the sheet of " & parts(0), _
+               OwnSheetSays("(" & parts(0) & " ""Frazaro"")"), OwnSheetAct("Frazaro", CStr(parts(1)))
+    Next c
+
+    ' The names a row gives.
+    CheckV "own sheets: a sheet may not be renamed to a name Frazaro keeps", OwnSheetSays("(rename-sheet ""Jan"" ""Phrasebook"")"), OwnSheetName("Phrasebook")
+    CheckV "own sheets: nor by the runtime call under the macro", OwnSheetSays("(vlarenamesheet ""Jan"" ""VLAu_Main_Jan"")"), OwnSheetName("VLAu_Main_Jan")
+    CheckV "own sheets: nor a copy be called one", OwnSheetSays("(copy-sheet-named ""Jan"" ""Trace"" ""after"" ""Jan"")"), OwnSheetName("Trace")
+    CheckV "own sheets: the runtime call's name is its fourth argument", OwnSheetSays("(vlacopysheet ""Jan"" ""last"" """" ""Frazaro (Jan)"")"), OwnSheetName("Frazaro (Jan)")
+    CheckV "own sheets: nor a sheet added in a place", OwnSheetSays("(add-sheet-at ""Feedback"" ""after"" ""Jan"")"), OwnSheetName("Feedback")
+    CheckV "own sheets: nor one added with no place, called as a program's tab is", OwnSheetSays("(add-sheet-called ""Frazaro (Payroll)"")"), OwnSheetName("Frazaro (Payroll)")
+    CheckV "own sheets: a row refused for its sheet and for the name it gives says the sheet", _
+           OwnSheetSays("(copy-sheet-named ""Frazaro"" ""Trace"" ""after"" ""Frazaro"")"), OwnSheetAct("Frazaro", "copy")
+
+    ' Writing to one.
+    CheckV "own sheets: a value put into a cell of any program's tab is refused", _
+           OwnSheetSays("(put-into-cell-of-sheet 5 ""b2"" ""frazaro (payroll)"")"), OwnSheetAct("frazaro (payroll)", "write to")
+    CheckV "own sheets: and a range copied to one", _
+           OwnSheetSays("(copy-range-to-sheet (range ""a1:d10"") ""Frazaro"" ""a1:d10"")"), OwnSheetAct("Frazaro", "write to")
+    CheckV "own sheets: parentheses and quotes in the value's texts do not hide the sheet after it", _
+           OwnSheetSays("(put-into-cell-of-sheet (vlajoin ""a) (b \"""" #""c"") ""# total) ""b2"" ""Frazaro"")"), OwnSheetAct("Frazaro", "write to")
+    For Each c In Array("VLA_Log", "VLAr_Source", "VLAu_Main_Jan", "VLAd_Main_Feb", "VLAn_Main_Jan", "VLAs_Main_Sheets")
+        CheckV "own sheets: and into " & c, OwnSheetSays("(put-into-cell-of-sheet 5 ""b2"" """ & c & """)"), OwnSheetAct(CStr(c), "write to")
+    Next c
+    For Each c In Array("Trace", "Feedback", "Phrasebook", "Generated VBA")
+        CheckV "own sheets: a sheet called " & c & " may be a person's own, so it is written to, worked on and added", _
+               OwnSheetSays("(put-into-cell-of-sheet 5 ""b2"" """ & c & """)") & OwnSheetSays("(activate-sheet """ & c & """)") & _
+               OwnSheetSays("(add-sheet-called """ & c & """)"), ""
+        CheckV "own sheets: and refused where the runtime refuses it: " & c, OwnSheetSays("(hide-sheet """ & c & """)"), OwnSheetAct(CStr(c), "hide")
+    Next c
+
+    ' The program's own tab, which a Run protects.
+    CheckV "own sheets: a program may not unprotect its own tab", _
+           OwnSheetSaysFor("Frazaro (Pay)", "(unprotect-sheet (worksheets ""frazaro (pay)"") ""abc"")"), OwnSheetAct("frazaro (pay)", "unprotect")
+    CheckV "own sheets: another program's it may, and it may protect either", _
+           OwnSheetSays("(unprotect-sheet (worksheets ""Frazaro (Pay)"") ""abc"")") & OwnSheetSays("(protect-sheet (worksheets ""Frazaro"") ""abc"")"), ""
+
+    ' How a row is read.
+    CheckV "own sheets: a name in a raw string is read", OwnSheetSays("(hide-sheet #""Frazaro""#)"), OwnSheetAct("Frazaro", "hide")
+    CheckV "own sheets: the head and the name are read without case", OwnSheetSays("( Hide-Sheet ""FRAZARO"")"), OwnSheetAct("FRAZARO", "hide")
+    CheckV "own sheets: a row over two lines is one row", OwnSheetSays("(rename-sheet ""Jan""" & vbCrLf & "   ""Frazaro"")"), OwnSheetName("Frazaro")
+    For Each c In Array("(move-sheet ""Dec"" ""after"" ""Frazaro"")", "(add-sheet-at ""Notes"" ""before"" ""Frazaro"")", _
+                        "(copy-sheet ""Jan"" ""after"" ""Frazaro"")", "(set! v (cell-of-sheet ""b2"" ""Frazaro""))", _
+                        "(if (sheet-exists ""Frazaro"") (then (log 1)))", "(set-tab-color ""Frazaro"" (vlacolor ""#FF69B4""))", _
+                        "(set! (range ""frazaro!b2"") 5)", "(hide-sheet s)", "(hide-sheet (sheet-name))", "(hide-sheet ""My Data"")", _
+                        "(hide-sheet ""Frazaro Data"")", "(set! (range ""a1"") ""(hide-sheet \""Frazaro\"")"")", _
+                        "(log #""""(hide-sheet ""Frazaro"")""""#)")
+        CheckV "own sheets: let through: " & c, OwnSheetSays(CStr(c)), ""
+    Next c
+
+    ' Which row.
+    Dim ln As Long
+    Dim why As String
+    why = VlaIdeSheetRefusal("(sub tidy ()" & vbLf & "  (at-line 9" & vbLf & "  (hide-sheet ""Frazaro"")))" & vbLf & _
+                             "(sub main ()" & vbLf & "  (at-line 2" & vbLf & "  (show-sheet ""jan""))" & vbLf & _
+                             "  (at-line 4" & vbLf & "  (delete-sheet ""VLA_Log"")))", "Frazaro", ln)
+    CheckV "own sheets: of two rows the one higher on the sheet is named, though an action's are translated first", ln & ": " & why, "4: " & OwnSheetAct("VLA_Log", "delete")
+    why = VlaIdeSheetRefusal("(hide-sheet ""Frazaro"")", "Frazaro", ln)
+    CheckV "own sheets: a translation that marks no line says line 0", ln & ": " & why, "0: " & OwnSheetAct("Frazaro", "hide")
+    why = VlaIdeSheetRefusal("(sub main ()" & vbLf & "  (at-line 1" & vbLf & "  (hush)))" & vbLf & _
+                             "(defmacro (hush) ""hides (one) of ours"" (hide-sheet ""Frazaro""))", "Frazaro", ln)
+    CheckV "own sheets: a phrasebook's macro is not a row of the program", ln & ": " & why, "0: "
+    CheckV "own sheets: nothing translated, nothing refused", VlaIdeSheetRefusal("", "Frazaro", ln), ""
+
+    ' The runtime's own words, raised before it looks at a workbook.
+    Dim d As String
+    On Error Resume Next
+    VLA_Runtime.VlaAddSheetAt "Frazaro", "last", ""
+    d = Err.Description
+    Err.Clear
+    On Error GoTo 0
+    CheckV "own sheets: a kept name is refused in the words a Run would stop with", OwnSheetSays("(add-sheet-at ""Frazaro"" ""last"" """")"), d
+
+    ' Undo's scan.
+    CheckV "scan: a sheet placed beside a program's tab names the new sheet alone", VlaIdeScanTargets("Add sheet called Notes after sheet ""Frazaro"".", ""), "notes"
+    CheckV "scan: a program's tab that is read is no target", VlaIdeScanTargets("Set v to cell B2 of sheet ""Frazaro (Payroll)"".", ""), ""
+    CheckV "scan: nor one a text speaks of", VlaIdeScanTargets("Put ""see sheet Frazaro first"" into cell Data!A1.", ""), "data"
+    CheckV "scan: nor the log", VlaIdeScanTargets("Set v to cell B2 of sheet VLA_Log.", ""), ""
+    CheckV "scan: a sheet called Feedback may be a person's own, and is one", VlaIdeScanTargets("Put 5 into cell B2 of sheet Feedback.", ""), "feedback"
+    CheckV "scan: and so is a program's tab whose cell a reference names", VlaIdeScanTargets("Put 5 into cell 'Frazaro (Payroll)'!B2.", ""), "Frazaro (Payroll)"
+    CheckV "scan: a parenthesis in a nested form's text does not move the names after it", _
+           VlaIdeScanTargets("(rename-sheet (vlajoin ""a)"" x) ""Archive"")", ""), "Archive"
+End Sub
+
+' U.34: what Validate says of one row of a translation, on line 3 of the
+' program `programName`, "" when it lets it through; any other line it
+' names is said too.
+Private Function OwnSheetSaysFor(ByVal programName As String, ByVal row As String) As String
+    Dim ln As Long
+    OwnSheetSaysFor = VlaIdeSheetRefusal("(sub main ()" & vbCrLf & "  (at-line 3" & vbCrLf & "  " & row & "))", programName, ln)
+    If Len(OwnSheetSaysFor) > 0 And ln <> 3 Then OwnSheetSaysFor = "line " & ln & ": " & OwnSheetSaysFor
+End Function
+
+Private Function OwnSheetSays(ByVal row As String) As String
+    OwnSheetSays = OwnSheetSaysFor("Frazaro", row)
+End Function
+
+' U.34: the two refusals, written out.
+Public Function OwnSheetAct(ByVal nm As String, ByVal act As String) As String
+    OwnSheetAct = "the sheet """ & nm & """ is Frazaro's own - a program tab, its log, or an Undo copy - so a program can't " & act & " it."
+End Function
+
+Private Function OwnSheetName(ByVal nm As String) As String
+    OwnSheetName = "the name """ & nm & """ is one Frazaro keeps for its own sheets - pick another name."
 End Function
 
 Private Function U19NameList(ParamArray nameList() As Variant) As Collection
@@ -13055,6 +13186,25 @@ Private Sub TestSheetMacros()
         CheckSheetSentenceScan "Move sheet Jan before sheet Feb.", "jan,feb"
         CheckSheetSentenceScan "Clear everything from sheet Scratch.", "scratch"
         CheckSheetSentenceScan "Set n to the number of sheets.", ""
+        CheckOwnSheetSentence "Hide sheet Frazaro.", OwnSheetAct("frazaro", "hide")
+        CheckOwnSheetSentence "Show sheet ""Frazaro (Payroll)"".", OwnSheetAct("Frazaro (Payroll)", "show")
+        CheckOwnSheetSentence "Rename sheet Frazaro to January.", OwnSheetAct("frazaro", "rename")
+        CheckOwnSheetSentence "Rename sheet Jan to ""Frazaro (Jan)"".", OwnSheetName("Frazaro (Jan)")
+        CheckOwnSheetSentence "Copy sheet Frazaro.", OwnSheetAct("frazaro", "copy")
+        CheckOwnSheetSentence "Copy sheet Jan and call it Trace.", OwnSheetName("trace")
+        CheckOwnSheetSentence "Move sheet Frazaro after sheet Jan.", OwnSheetAct("frazaro", "move")
+        CheckOwnSheetSentence "Move sheet Jan after sheet Frazaro.", ""
+        CheckOwnSheetSentence "Clear everything from sheet VLA_Log.", OwnSheetAct("vla_log", "clear")
+        CheckOwnSheetSentence "Delete sheet Frazaro.", OwnSheetAct("frazaro", "delete")
+        CheckOwnSheetSentence "Add sheet called ""Frazaro (Payroll)"".", OwnSheetName("Frazaro (Payroll)")
+        CheckOwnSheetSentence "Add sheet called Notes after sheet Frazaro.", ""
+        CheckOwnSheetSentence "Work on sheet ""Frazaro (New)"".", OwnSheetAct("Frazaro (New)", "work on")
+        CheckOwnSheetSentence "Put 5 into cell B2 of sheet Frazaro.", OwnSheetAct("frazaro", "write to")
+        CheckOwnSheetSentence "Copy range A1:D10 to sheet Frazaro.", OwnSheetAct("frazaro", "write to")
+        CheckOwnSheetSentence "Unprotect sheet Frazaro with password ""abc"".", OwnSheetAct("frazaro", "unprotect")
+        CheckOwnSheetSentence "Set remote to cell B2 of sheet Frazaro.", ""
+        CheckOwnSheetSentence "Put ""Hide sheet Frazaro."" into cell A1.", ""
+        CheckOwnSheetSentence "Hide sheet Jan.", ""
     End If
     EnglishResetGrammar
 End Sub
@@ -13068,6 +13218,20 @@ Private Sub CheckSheetSentenceScan(ByVal sentence As String, ByVal expected As S
     vla = TryEnglish("sheet sentences: " & sentence, sentence)
     If Len(vla) = 0 Then Exit Sub
     CheckV "sheet sentences: Undo's scan of '" & sentence & "' with its translation", VlaIdeScanTargets(sentence, vla), expected
+End Sub
+
+' U.34: one sentence translated by the loaded phrasebook, the second line
+' of a program, and what Validate says of it, "" when it lets it through;
+' a line other than that one is said too.
+Private Sub CheckOwnSheetSentence(ByVal sentence As String, ByVal expected As String)
+    Dim vla As String
+    vla = TryEnglish("own sheets: " & sentence, "Show sheet Dec." & vbCrLf & sentence)
+    If Len(vla) = 0 Then Exit Sub
+    Dim ln As Long
+    Dim why As String
+    why = VlaIdeSheetRefusal(vla, "Frazaro", ln)
+    If Len(why) > 0 And ln <> 2 Then why = "line " & ln & ": " & why
+    CheckV "own sheets: Validate on '" & sentence & "'", why, expected
 End Sub
 
 ' One raw row, translated as a program row is (EnglishToVla, the carried

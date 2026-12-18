@@ -1,6 +1,8 @@
 Attribute VB_Name = "VLA_Tests_Grammar"
 Option Explicit
-Public Const VLA_TESTS_GRAMMAR_VERSION As String = "P-PRELUDE"
+Public Const VLA_TESTS_GRAMMAR_VERSION As String = "U.34"
+' U.34: TestLx14Spanish holds a Spanish sentence that works on a program's
+' tab refused at Validate, where the older gate reads English words alone.
 ' P-PRELUDE, its first slice, the instrument: TestVocabMacroProbe's scale
 ' block says where the scale leg begins and ends (VLA_DevRig.VlaProfileScale),
 ' behind VLA.mProfileOn alone. No pin is added.
@@ -4816,6 +4818,10 @@ Public Sub TestLx14Spanish()
             "Pon la suma de la region B2:B9 en la celda B10.", "(set! (range ""b10"") (suma-de (range ""b2:b9"")))"
         AssertEnglish "lx.14 spanish: el promedio de a value, in a condition", _
             "Si el promedio de ventas es 10, pon 1 en la barra de estado.", "(if (= (promedio-de ventas) 10)"
+        Dim ln As Long
+        Dim why As String
+        why = VlaIdeSheetRefusal(TryEnglish("own sheets: in Spanish", "Trabaja en la hoja ""Frazaro""."), "Frazaro", ln)
+        CheckV "own sheets: a Spanish sentence that works on a program's tab is refused at its line", ln & ": " & why, "1: " & OwnSheetAct("Frazaro", "work on")
     End If
     EnglishResetGrammar
 End Sub

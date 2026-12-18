@@ -29,10 +29,11 @@
     own sheets are not counted, nor one hidden from Excel's Unhide list,
     and a sheet you have hidden is. Excel's own count would also take in
     the program's tab and the hidden copies *Undo Last Run* keeps.
-  - *What is refused.* A sentence aimed at one of Frazaro's own sheets, a
-    name Excel will not take, a name already in use, hiding the only
-    sheet showing or the sheet the program is working on: each stops the
-    run in words, before anything changes.
+  - *What is refused.* A name Excel will not take, a name already in use,
+    hiding the only sheet showing or the sheet the program is working on:
+    each stops the run in words, before anything changes. A sentence
+    aimed at one of Frazaro's own sheets is refused sooner, as the next
+    note says.
   - *Undo Last Run* puts back the names, the tab order and what was
     hidden, and takes away a sheet a sentence added and a copy a sentence
     named. A copy made by `Copy sheet Jan.` alone, under Excel's name,
@@ -41,6 +42,23 @@
     `If the number of sheets is more than 3, …` is two sentences; and a
     sheet's name is the word in the sentence, never a name the program
     holds (G-TABS).
+- **Validate refuses a sentence aimed at one of Frazaro's own sheets.**
+  `Delete sheet Frazaro.` passed *Validate Instructions* and then stopped
+  the run. Now the row is refused when you validate, with the same reason,
+  and so is any sentence that would copy, move, rename, hide, show, clear,
+  write into or work on a program's tab, the log or an Undo copy, or give a
+  sheet one of their names, in Spanish as in English. Placing a sheet beside
+  one and reading a cell of one are fine. Two things differ for a program
+  that ran before: such a row inside a `Try:`, or behind an `If` that was
+  never true, did no harm when the program ran, and now the program does not
+  pass Validate; and a value put into another program's tab by its name,
+  which was done, is refused (U.34).
+- **Undo Last Run no longer puts old instructions back over new ones.** A
+  program that named its own tab after the word "sheet", if only to read a
+  cell of it, had the tab copied before the run with the sheets it changes.
+  *Undo Last Run* put that copy back too, and instructions you had changed
+  since the run were lost. The tab of the program that runs is no longer
+  copied, and a copy an earlier version left is not put back (U.34).
 - **"Replace … in the formulas of …" can no longer write a formula Frazaro
   refuses everywhere else.** Since 0.8.0 a formula a program writes is
   refused by name when it reaches outside the workbook on its own:

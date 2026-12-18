@@ -1034,13 +1034,22 @@ hide, show and clear a whole sheet, and read two values.
   sheet.`, the sentence `Hide sheet tab-name.` looks for a sheet called
   *tab-name*.
 
+**What validation refuses,** on the row: a sentence that would rename,
+copy, move, hide, show, clear, delete, write into or work on one of
+Frazaro's own sheets, and one that would give a sheet a name Frazaro
+keeps for itself. Frazaro's own are a program's sheet (*Frazaro*, *Frazaro
+(Payroll)*), its log and its Undo copies. Naming one as a place (`after
+sheet "Frazaro"`) and reading a cell of one are allowed. A cell written as
+a reference, `Frazaro!B2`, passes validation; the run stops at a sentence
+that writes to the program's own sheet that way, since the sheet is
+protected while it runs.
+
 **What a run refuses,** and validation does not see: a program may not
-rename, copy, move, hide, show, clear or delete one of Frazaro's own
-sheets; may not hide the sheet it is working on, or the only sheet
-showing; and may not give a sheet a name another sheet has, a name Frazaro
-keeps for itself, or a name Excel will not take, such as one of more than
-31 characters or one holding any of `: \ / ? * [ ]`. The row validates,
-the run stops at it and says why, and the stop puts the sheets back.
+hide the sheet it is working on, or the only sheet showing; and may not
+give a sheet a name another sheet has, or a name Excel will not take, such
+as one of more than 31 characters or one holding any of `: \ / ? * [ ]`.
+The row validates, the run stops at it and says why, and the stop puts the
+sheets back.
 
 **Undo Last Run** puts back a sheet's name, its place among the tabs,
 whether it was hidden, and what was cleared from it. It removes a sheet a
@@ -1613,7 +1622,8 @@ Use these labels exactly when telling a person what to press.
 - The sheets a program names are copied first, and every tab's name,
   order and visibility noted. **Undo Last Run** puts them back as they
   were, the sheet you were on in front, and reaches the most recent run
-  only.
+  only. The program's own sheet is never one of them: a sentence changed
+  since the run stays changed.
 - A sheet the run created, the sheet it works on included, is removed
   again by a stop or by Undo. One is not: the copy that `Copy sheet Jan.`
   leaves under Excel's own name, *Jan (2)*, stays until someone deletes
