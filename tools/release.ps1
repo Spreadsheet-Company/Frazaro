@@ -36,14 +36,21 @@ What it verifies before touching the remote, in order:
      (enumerated live, DEPLOY.md), so this is a record, not a check.
   9. installer\output\FrazaroSetup.exe exists, is newer than
      Frazaro_English.xlam (it embeds that file), installer\version.iss
-     declares -Version, and the .exe carries a CN=Frazaro Dev Signing
-     Authenticode signature. Unlike 7 and 8 this is a CHECK, not a record -
-     an .exe signature is readable, so a switch here would be a needless
-     weakening. Added 2026-09-08 after 0.5.0, 0.5.1 and 0.5.2 all shipped
-     the add-ins alone: the installer was not named in the day-end
+     declares -Version, and the .exe carries the Authenticode signature
+     installer\signer.psd1 expects. Unlike 7 and 8 this is a CHECK, not a
+     record - an .exe signature is readable, so a switch here would be a
+     needless weakening. Added 2026-09-08 after 0.5.0, 0.5.1 and 0.5.2 all
+     shipped the add-ins alone: the installer was not named in the day-end
      sequence and this script did not know it existed, so it could not
      miss it. installer\build_installer.ps1 is the one command that
      satisfies this check; the installer is uploaded as a third asset.
+     Since DI.7 (2026-12-18) the signer is described in one place,
+     signer.psd1, and read through installer\sign_installer.ps1, the
+     script that signed the file: this check compared the signer's name
+     with a text of its own, which any certificate made with that name
+     carries. The uninstaller packed inside the .exe cannot be read from
+     here; Inno Setup signs it at every compile while Frazaro.iss names a
+     sign tool and asks for it, so those two lines are held too.
 
 Usage:
   powershell -File tools\release.ps1 -Version 0.5.3 -Locked -Signed
@@ -150,10 +157,19 @@ if (-not (Test-Path $installer)) {
     if ($issVer -ne $Version) {
         $fail.Add("installer\version.iss declares '$issVer', not '$Version' - VlaBuildAddin writes it; rebuild the add-in, then rerun installer\build_installer.ps1")
     }
-    $sig  = Get-AuthenticodeSignature $installer
-    $subj = if ($sig.SignerCertificate) { $sig.SignerCertificate.Subject } else { '' }
-    if ($sig.Status -eq 'NotSigned' -or $sig.Status -eq 'HashMismatch' -or $subj -ne 'CN=Frazaro Dev Signing') {
-        $fail.Add("FrazaroSetup.exe is not signed by CN=Frazaro Dev Signing (status $($sig.Status), signer '$subj') - rerun installer\build_installer.ps1")
+    # The signature, read back from the file and held to installer\signer.psd1
+    # by the script that signed it. That script writes to standard output
+    # alone, so nothing here is redirected.
+    $signScript = Join-Path $root 'installer\sign_installer.ps1'
+    $said = @(& powershell -NoProfile -ExecutionPolicy Bypass -File $signScript -Path $installer -Check)
+    if ($LASTEXITCODE -ne 0) {
+        $fail.Add("the installer is not signed as installer\signer.psd1 expects - " + (($said -join ' ') -replace '^NOT [A-Z ]+ - ', '') + " Rerun installer\build_installer.ps1")
+    }
+    # The uninstaller inside it: the two lines of Frazaro.iss that make Inno
+    # Setup sign it at every compile.
+    $issText = Get-Content (Join-Path $root 'installer\Frazaro.iss') -Raw
+    if ($issText -notmatch '(?m)^SignTool=\S' -or $issText -notmatch '(?m)^SignedUninstaller=yes\s*$') {
+        $fail.Add("installer\Frazaro.iss no longer names a sign tool and asks for a signed uninstaller (SignTool=..., SignedUninstaller=yes) - the uninstaller would ship unsigned")
     }
 }
 $assets += $installer

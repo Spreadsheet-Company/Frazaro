@@ -20,33 +20,57 @@ What it does, in order, refusing by name at the first failure:
      (DI.3a); a mismatch means the constant was bumped and the add-in was
      not rebuilt afterwards - the exact slip that would ship an installer
      whose Windows DisplayVersion lies.
-  3. ISCC.exe (Inno Setup 6) is where DEPLOY.md documents it, or -IsccPath.
-  4. Runs ISCC over installer\Frazaro.iss -> installer\output\FrazaroSetup.exe.
-  5. Runs installer\sign_installer.ps1 (self-signed, CN=Frazaro Dev Signing -
-     see DEPLOY.md "Code signing" for what that does and does not buy).
-  6. Verifies the result: the .exe exists, is newer than the add-in it
-     embeds, and carries that certificate's Authenticode signature. Unlike
-     the VBA project's lock and signature, an .exe signature IS readable
+  3. ISCC.exe (Inno Setup 6) is where DEPLOY.md documents it, or -IsccPath;
+     and installer\signer.psd1 reads: the one file that says which
+     certificate signs and what a signed file must show (DI.7).
+  4. Runs ISCC over installer\Frazaro.iss -> installer\output\FrazaroSetup.exe,
+     handing it installer\sign_installer.ps1 as the sign tool Frazaro.iss
+     names. ISCC runs that script for the uninstaller and then for
+     FrazaroSetup.exe. Until DI.7 the script was run from here, after ISCC,
+     on FrazaroSetup.exe alone, and the uninstaller shipped unsigned.
+  5. Verifies the result: the .exe exists and is newer than the add-in it
+     embeds; this build's signing log shows that ISCC had the uninstaller
+     signed as well as the .exe; and the .exe's signature, read back from
+     the file, is what signer.psd1 expects. Unlike the VBA project's lock
+     and signature, an .exe signature IS readable
      (Get-AuthenticodeSignature), so this is a check, not an attestation.
+     The uninstaller cannot be read back out of the .exe: what stands for
+     it is the sign script's own check of it at the moment it was signed,
+     which the log records, and a test install (DEPLOY.md).
 
-Host-independent: no Excel, no COM, no network. Safe to run repeatedly.
+Host-independent: no Excel, no COM. No network while signer.psd1 names no
+time stamp server; with one, which a certificate Windows trusts needs,
+signtool asks it once for each file signed. Safe to run repeatedly.
 installer\output\ is a build product and is never committed.
 
-Usage:  powershell -File installer\build_installer.ps1 [-IsccPath <path>]
+Usage:  powershell -File installer\build_installer.ps1 [-IsccPath <path>] [-SignerFile <file>]
+        -SignerFile reads another signer file, to try a certificate before
+        signer.psd1 names it; release.ps1 checks by signer.psd1 alone.
 Exit code: 0 built and signed; 1 with the first failing precondition named.
 #>
 param(
-    [string]$IsccPath = "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
+    [string]$IsccPath = "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe",
+    [string]$SignerFile = "$PSScriptRoot\signer.psd1"
 )
 $ErrorActionPreference = 'Stop'
 $root       = Split-Path -Parent $PSScriptRoot
 $xlam       = Join-Path $root 'Frazaro_English.xlam'
 $iss        = Join-Path $PSScriptRoot 'Frazaro.iss'
 $versionIss = Join-Path $PSScriptRoot 'version.iss'
-$exe        = Join-Path $PSScriptRoot 'output\FrazaroSetup.exe'
-$signer     = 'CN=Frazaro Dev Signing'
+$outDir     = Join-Path $PSScriptRoot 'output'
+$exe        = Join-Path $outDir 'FrazaroSetup.exe'
+$signScript = Join-Path $PSScriptRoot 'sign_installer.ps1'
+$signLog    = Join-Path $outDir 'signing.log'
+# The sign tool's name, as the SignTool line of Frazaro.iss gives it.
+$signTool   = 'frazarosign'
 
 function Fail([string]$msg) { Write-Host "NOT BUILT - $msg"; exit 1 }
+
+# The sign script run as a program of its own: its lines come back, and its
+# exit code is in $LASTEXITCODE.
+function Invoke-SignScript([string[]]$arguments) {
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $signScript @arguments
+}
 
 # 1. the add-in the installer embeds: present and fresh
 if (-not (Test-Path $xlam)) { Fail "Frazaro_English.xlam not found beside the repository root - run VlaBuildAddin first" }
@@ -68,29 +92,57 @@ if ($issVer -ne $srcVer) {
     Fail "installer\version.iss declares '$issVer' but src/VLA.bas says '$srcVer' - the add-in was not rebuilt after the bump; run VlaBuildAddin, then this script"
 }
 
-# 3. the compiler
+# 3. the compiler, and the signer file
 if (-not (Test-Path $IsccPath)) { Fail "ISCC.exe not found at $IsccPath - install Inno Setup 6, or pass -IsccPath" }
+$asked = @(Invoke-SignScript @('-SignerFile', $SignerFile))
+if ($LASTEXITCODE -ne 0) { Fail (($asked -join ' ') -replace '^NOT SIGNED - ', '') }
+$asked | ForEach-Object { Write-Host $_ }
 
-# 4. build
+# 4. build. ISCC runs the sign script for each file it signs. In a sign
+# tool's command $q stands for a quote and $f for the file, so a $ of a
+# path's own is written twice.
+function Quoted([string]$path) { '$q' + $path.Replace('$', '$$') + '$q' }
+New-Item -ItemType Directory -Force $outDir | Out-Null
+if (Test-Path -LiteralPath $signLog) { Remove-Item -LiteralPath $signLog -Force }
+$signCommand = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File ' + (Quoted $signScript) +
+               ' -SignerFile ' + (Quoted $SignerFile) + ' -Log ' + (Quoted $signLog) + ' -Path $f'
 Write-Host "Building FrazaroSetup.exe $issVer from $iss ..."
-& $IsccPath /Q $iss
-if ($LASTEXITCODE -ne 0) { Fail "ISCC.exe exited $LASTEXITCODE" }
+& $IsccPath /Q "/S$signTool=$signCommand" $iss
+if ($LASTEXITCODE -ne 0) {
+    # A quiet compile gives a sign tool's exit code and none of its words.
+    $code = $LASTEXITCODE
+    $refusal = ''
+    if (Test-Path -LiteralPath $signLog) {
+        $said = @(Get-Content -LiteralPath $signLog | Where-Object { $_ -match 'NOT SIGNED - |NOT AS EXPECTED - ' })
+        if ($said.Count -gt 0) { $refusal = '. The sign script said: ' + ($said[-1] -replace '^\S+ \S+  ', '') }
+    }
+    Fail "ISCC.exe exited $code$refusal"
+}
 if (-not (Test-Path $exe)) { Fail "ISCC reported success but $exe is not there - check OutputDir/OutputBaseFilename in Frazaro.iss" }
 
-# 5. sign
-& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'sign_installer.ps1') -InstallerPath $exe
-if ($LASTEXITCODE -ne 0) { Fail "sign_installer.ps1 exited $LASTEXITCODE" }
-
-# 6. verify what was produced, the same way release.ps1 will
+# 5. verify what was produced, the same way release.ps1 will
 $exeItem = Get-Item $exe
 if ($exeItem.LastWriteTime -lt $xlamItem.LastWriteTime) { Fail "the built installer is older than the add-in it embeds - clock skew? rebuild" }
-$sig  = Get-AuthenticodeSignature $exe
-$subj = if ($sig.SignerCertificate) { $sig.SignerCertificate.Subject } else { '' }
-if ($sig.Status -eq 'NotSigned' -or $sig.Status -eq 'HashMismatch' -or $subj -ne $signer) {
-    Fail "signature check failed: status $($sig.Status), signer '$subj' (expected $signer)"
+$signedNames = @()
+if (Test-Path -LiteralPath $signLog) {
+    foreach ($line in Get-Content -LiteralPath $signLog) {
+        $found = [regex]::Match($line, '  SIGNED: (.+)$')
+        if ($found.Success) { $signedNames += (Split-Path -Leaf $found.Groups[1].Value) }
+    }
 }
+if ($signedNames -notcontains 'FrazaroSetup.exe') { Fail "the signing log does not show FrazaroSetup.exe signed in this build ($signLog)" }
+$inside = @($signedNames | Where-Object { $_ -ne 'FrazaroSetup.exe' } | Select-Object -Unique)
+if ($inside.Count -eq 0) {
+    Fail "ISCC did not have the uninstaller signed, so it would ship unsigned - Frazaro.iss must keep SignedUninstaller=yes beside its SignTool line"
+}
+$checked = @(Invoke-SignScript @('-SignerFile', $SignerFile, '-Path', $exe, '-Check'))
+if ($LASTEXITCODE -ne 0) { Fail ($checked -join ' ') }
 
 Write-Host ("BUILT AND SIGNED: {0}" -f $exe)
-Write-Host ("  {0:N0} bytes, version {1}, signer {2}" -f $exeItem.Length, $issVer, $subj)
-Write-Host ("  signature status {0} - '{1}' is the expected, honest status for a self-signed certificate (DEPLOY.md, Code signing)" -f $sig.Status, $sig.Status)
+Write-Host ("  {0:N0} bytes, version {1}" -f $exeItem.Length, $issVer)
+$checked | Select-Object -Skip 1 | ForEach-Object { Write-Host $_ }
+Write-Host ("  the uninstaller packed inside it was signed in the same build, and checked as it was signed ({0})" -f ($inside -join ', '))
+if (($checked -join ' ') -match 'status UnknownError') {
+    Write-Host "  status UnknownError is what Windows says of a certificate this PC issued to itself; one that Windows trusts reads Valid (DEPLOY.md, Code signing)"
+}
 exit 0

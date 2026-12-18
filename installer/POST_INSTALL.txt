@@ -12,8 +12,9 @@ workbook -- it runs every program directly, with nothing written into
 your file. This is the one setting no installer can flip for you; see
 DEPLOY.md for why, and for the full story on Interpret vs. Compile.
 
-One more thing, because this is a beta: three security items from the
-project's own threat model are still open (SEC.1, SEC.2, SEC.3). What
-they mean for you is stated in plain words in README.md under "Known
-open security items." Until they close, load phrasebooks only from
-people you would accept a macro-enabled workbook from.
+One more thing, because this is a beta: some findings of the project's
+own security reviews are still open. README.md lists every one in plain
+words, under "Known open security items," with what each means for you.
+Until they close, load phrasebooks only from people you would accept a
+macro-enabled workbook from, and treat a workbook someone sent you the
+same way before you press Interpret.

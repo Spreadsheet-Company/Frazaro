@@ -169,6 +169,14 @@
 - **`frazaro reflect` refuses a word it does not know**, where it passed over
   one, so `--look` typed for `--looks` no longer prints the wrong answer.
   Its file may now stand before or after the other words (PORT.19).
+- **The installer says who publishes it, and its uninstaller is signed.**
+  Windows lists Frazaro under *Installed apps* with the publisher
+  `Spreadsheet Company LLC`, where it read `Frazaro`. The uninstaller the
+  installer puts on your disk, `unins000.exe`, carries the same signature
+  as the installer, where it carried none. And the page the installer ends
+  on no longer calls SEC.1 and SEC.2 open, which they have not been since
+  `0.5.2`: it points to the list in `README.md`, the one place that list
+  is kept (DI.7).
 
 ### Known open security items
 

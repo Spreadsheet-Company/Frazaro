@@ -66029,6 +66029,146 @@ of the reason IN.9 went the way it did.*
   deployment. *Pays into:* `SIG.8`, whose steps for IT can then say which
   rules Frazaro passes; `IT_REVIEW.md`; the Store's review. `~days`
 
+- ✅ **DI.7 — the installer signs its uninstaller, reads who signs from one
+  file, makes no certificate, and names the company as its publisher.**
+  *Minted and built 2026-12-18 at the owner's word ("Yes, go ahead with the
+  installer changes"), for the Microsoft Store's submission: the parts of
+  its checklist that needed no certificate. Tried in a scratch copy of the
+  repository, then built by the owner in this tree the same day, as
+  predicted, and committed that day at their word. Nothing was installed:
+  the uninstaller on a person's disk is read at the checklist's install
+  test, with the bought certificate.*
+  **Five defects, none of them new.** (1) `sign_installer.ps1` signed
+  `FrazaroSetup.exe` after ISCC had built it. The uninstaller that installer
+  writes to a person's disk, `unins000.exe`, is packed inside it at the
+  compile, so a signature put on afterwards cannot reach it, and Inno Setup
+  signs it only where a sign tool is named (its help, of
+  `SignedUninstaller`: "yes if a SignTool is set, no otherwise"). It shipped
+  unsigned. The Store's policy 10.2.9 asks that the installer and every
+  executable it installs be signed by a certificate that chains to a root
+  Windows trusts. This is read from the script and from Inno Setup's help;
+  no installed copy was read. (2) What a signed installer must show was
+  written in three places, the sign script, `tools/release.ps1`'s check 9
+  and `docs/DEPLOY.md`, and the check compared the signer's name,
+  `CN=Frazaro Dev Signing`. Any certificate can bear a name. (3) The sign
+  script made a certificate of that name where it found none. On a PC
+  without the certificate, or on a day the bought one is not plugged in, a
+  release would have been signed by a key made that minute, and check 9,
+  reading the name, would have passed it. (4) `Frazaro.iss` named the
+  publisher `Frazaro`, which is what Windows shows under *Installed apps*
+  and what the file's own properties say. The publisher is the company,
+  `Spreadsheet Company LLC`. (5) The installer's last page,
+  `POST_INSTALL.txt`, said three security items were open and named `SEC.1`,
+  `SEC.2` and `SEC.3`; the first two closed in `0.5.2`. `docs/DEPLOY.md`'s
+  paragraph 9 kept a list of its own, which still called `SEC.8` to `SEC.17`
+  open: of the ten, `SEC.10` is, four were assessed and accepted, and five
+  are closed.
+  **Built.** *The sign tool.* `Frazaro.iss` says `SignTool=frazarosign` and
+  `SignedUninstaller=yes`. `build_installer.ps1` defines the tool at ISCC's
+  command line (`/Sfrazarosign=...`) as `sign_installer.ps1` with the file's
+  path, so ISCC has the script sign the uninstaller and then the installer,
+  in one compile. The script stands between ISCC and signtool for three
+  reasons: one layer of quoting where there would be three, a path holding a
+  space or a dollar sign among them; the rule of what a signed file must
+  show in one place, asked of each file as it is signed; and a log, since a
+  quiet compile prints a sign tool's exit code and none of its words. A bare
+  `ISCC.exe installer\Frazaro.iss` now stops at the `SignTool` line, by
+  design: an installer cannot be built unsigned. *The signer.*
+  `installer/signer.psd1` is data and nothing else: the arguments that name
+  the certificate to signtool, the time stamp server, and what a signed file
+  must show, its subject, its thumbprint, whether Windows must trust it and
+  whether it must carry a time stamp. The sign script refuses a key it does
+  not know, a missing one, a thumbprint that is not forty hex digits, a time
+  stamp expected with no server named, and a subject alone: a certificate is
+  held by its thumbprint, or by Windows' trust where a signing service's
+  certificate changes too often to write down, and never by its name. The
+  file as written describes the test certificate, self-signed, with no time
+  stamp, so a build asks nothing of a network. The bought certificate is a
+  change to this file and to no script. *No certificate made.* The script
+  signs with signtool and what the file names. If that is out of reach it
+  stops, saying signtool's own words, and nothing is built. `DEPLOY.md`
+  keeps the one command that makes a test certificate, for a person who
+  means to. *The build.* `build_installer.ps1` reads the signer file before
+  ISCC runs, and afterwards requires three things: the installer; the
+  signing log showing the installer and one other file signed, which is the
+  uninstaller; and the installer read back as the signer file expects. It
+  ends `BUILT AND SIGNED` with the signer as read from the file. *The gate.*
+  `tools/release.ps1`'s check 9 asks the sign script (`-Check`) where it
+  compared a name, and holds `Frazaro.iss`'s two lines, since after a build
+  nothing on disk can show the uninstaller's signature. *The name and the
+  texts.* `MyAppPublisher` is `Spreadsheet Company LLC`. The last page and
+  `DEPLOY.md`'s paragraph 9 name no item: they point to `README.md`'s *Known
+  open security items*, the one place the list is kept, so neither goes
+  stale again.
+  **What Inno Setup does, read from its help and then tried (6.7.3).** With
+  a sign tool set it signs the uninstaller on the fly, a temporary file
+  `output\uninst.e32.tmp` that is gone when the compile ends: no signed copy
+  is kept, so no stale one can be packed and no `SignedUninstallerDir` is
+  needed. With `SignedUninstaller=yes` and no tool it stops and asks for a
+  signature by hand. It tries a failing tool three times. A quiet compile
+  shows the tool's exit code alone.
+  **Checked, in a scratch copy** (the tree of `1ccba61` with these files
+  over it, a copy of the add-in, a scratch origin). The build as it would be
+  committed: `BUILT AND SIGNED`, 5,957,248 bytes, version 0.15.0, ISCC
+  calling the script twice, on `uninst.e32.tmp` and then on
+  `FrazaroSetup.exe`; the same from a folder whose name holds a space and a
+  dollar sign. The file's properties read company `Spreadsheet Company LLC`,
+  where November's installer reads `Frazaro`. A bare ISCC: `Value of [Setup]
+  section directive "SignTool" is invalid.`, and nothing built. Six signer
+  files that must be refused, each `NOT BUILT`, exit 1, no installer left: a
+  thumbprint no certificate has (signtool: "No certificates were found that
+  met all the given criteria", the account's store holding three
+  certificates before and three after); trust asked of the self-signed
+  certificate ("status UnknownError, where Valid is expected"); a subject
+  alone, refused before ISCC ran; another thumbprint expected; a time stamp
+  expected with no server; and a server that does not answer (signtool's
+  exit 1, three attempts). The `SignTool` line taken out: the compile stops.
+  `SignedUninstaller=no` beside it: the build refuses, "ISCC did not have
+  the uninstaller signed". One build with a public time stamp server named,
+  two requests of it, a hash each: both files time stamped, the time
+  stamper's certificate read back. The release script's dry run there,
+  against the scratch origin and without the switches a release needs, so
+  that it could not reach a push: its 61 checks pass and check 9 says
+  nothing of the installer; with one byte of the installer changed and
+  `SignedUninstaller=no`, it names both ("it was changed after it was
+  signed"; "no longer names a sign tool and asks for a signed uninstaller").
+  The repository's checks on this tree, other sessions' work in it: 61 of 61
+  pass. **The owner's build, in this tree, 2026-12-18**, after a
+  `VlaBuildAddin`: `BUILT AND SIGNED`, 6,047,232 bytes, version 0.15.0,
+  signed by the test certificate, status `UnknownError`, no time stamp, the
+  uninstaller's line as in the scratch copy; the file's company `Spreadsheet
+  Company LLC`; and `sign_installer.ps1 -Check` on it `AS EXPECTED`. **Not
+  checked:** an install. It writes the registry of the account that runs it,
+  and what it would prove is the checklist's own test, the uninstaller on
+  disk read by `sign_installer.ps1 -Path <unins000.exe> -Check` once the
+  bought certificate signs.
+  **What changes for the one who builds.** The build needs the Windows SDK's
+  signtool, where `Set-AuthenticodeSignature` was enough; this PC has one,
+  and the script takes the newest under the SDK's folder. The installer is
+  built by `build_installer.ps1` alone. A PC without the certificate builds
+  nothing.
+  **Found, each left as found.** (1) A comment of `src/VLA_Build.bas`, near
+  line 157, still says the sign script runs after ISCC; another session
+  holds that module. (2) `POST_INSTALL.txt` tells a person who wants Compile
+  to tick *Trust access to the VBA project object model*. The Store's
+  description is to say no such thing (the checklist's D3), and whether the
+  installer's page may is the owner's wording. (3) Neither the build nor
+  check 9 requires the installer to be newer than `Frazaro.iss`,
+  `signer.psd1` or `POST_INSTALL.txt`: an installer built before an edit of
+  one of them, with no add-in built between, passes. (4) No ratchet holds
+  the signer file's rules. The sign script's refusals do, at every build and
+  at check 9. (5) `Get-AuthenticodeSignature` reads a catalog's signature as
+  the file's own: a copy of a Windows program read `Valid` with no signature
+  in it. Our files are in no catalog, and the thumbprint or the subject
+  would tell; recorded so that no probe is built on it again. (6)
+  `DEPLOY.md`'s paragraph on why the certificate is self-signed, and
+  `IT_REVIEW.md`'s, are true today and change on the day the certificate is
+  bought.
+  **Pins:** none in Excel; nothing here is VBA. **Floors:** none;
+  `run_checks.ps1` stays at 61. **Docs:** this entry; `docs/DEPLOY.md`, the
+  signing section and the installer's; `docs/RELEASES.md`, a note under
+  0.16.0; the registry's mint. `~hours`
+
 ---
 
 # 🪟 PRODUCT · ACCESSIBILITY
@@ -67190,3 +67330,7 @@ numbers. **Quoting a correction is not applying it.**
 - ✅ **VLA.1 — the language tests itself: its fixtures travel with the crate, its laws hold on generated programs, and text a stranger wrote is refused by name, never a crash.** Scoped, built, owner-tested and committed 2026-10-10, the `VLA` family's first item. The nine fixtures vla-lang's tests read travel under `vla-lang/testdata/`, held byte for byte to `scripts/` by `check_crate_data`; `check_crate_package` holds vla-lang's test includes inside the crate. CI tests the unpacked package, which compiled none of its tests before. Six laws hold over generated programs and grids (`tests/laws.rs`). A harness of six doors runs 1,900 cases in the suite and 300,000 on request, none failing (`tests/strangers.rs`, nine kept cases). Four refusals replace the crashes and the hang the probe found. Lists nested past 64 are refused in both implementations (`vla-form-too-deep`). So is a formula past Excel's 64 levels or 8,192 characters (`calc-formula-too-deep`, `calc-formula-too-long`). In the port, which copies a macro's arguments, so is one application writing more than a million forms (`vla-macro-expansion-too-large`). Each limit is pinned on a 1 MiB debug stack. A chain of operators now evaluates in a loop, and the plan's walk keeps its own stack. The owner's first pass caught a size budget summed over a program, which refused the reference's own scale walks: the limit became one application's result, and the reference's weighing was withdrawn. The second pass: pure 1949/1949, host 333/333, goldens PASS, VerifyReports 371/371. `AS.5` folded in; `AS.4` keeps its English half. *(more: the full entry, earlier in this file)* `~days`
 - ✅ **AS.5 — reader fuzzing.** Refuse in words, never crash, never hang. Folded into `VLA.1` and closed with it, 2026-10-10: every door of the language is knocked with mutated text and answers or refuses by name, and the reference's reader refuses past the same depth. *(more: the full entry, earlier in this file)*
 - ✅ **AS.10 — the checks, the tests and CI answer in a minute or less.** Minted and built 2026-10-21 at the owner's word, during `KERNEL.49`. The dev profile is optimized (opt-level 1, line tables, its debug assertions and overflow checks on): `cargo test --workspace` after a one-line edit takes 22.0 s, where it took 54.4. `run_checks.ps1` runs the checks side by side, its report unchanged: 49.5 s with the floors' runners run, 17.5 s with their output kept, where one at a time took 133. Those runners are the newer of the dev and release builds, skipped by name when older than a source, run side by side, and their output is kept while the runner and its inputs are unchanged. CI is six jobs side by side. *(more: the full entry, earlier in this file)*
+
+## 🪟 PRODUCT · DISTRIBUTION
+
+- ✅ **DI.7 — the installer signs its uninstaller, reads who signs from one file, makes no certificate, and names the company as its publisher.** *Minted and built 2026-12-18 at the owner's word ("Yes, go ahead with the installer changes"), for the Microsoft Store's submission: the parts of its checklist that needed no certificate; built by the owner in this tree and committed the same day at their word.* (1) `sign_installer.ps1` signed `FrazaroSetup.exe` after Inno Setup had packed it, so the uninstaller it writes to a person's disk carried no signature: the script is now Inno Setup's own sign tool (`SignTool=frazarosign`, `SignedUninstaller=yes`), run by ISCC on the uninstaller and then on the installer in one compile, and a bare ISCC stops at that line. (2) What a signed installer must show stood in three places, and the release's check compared the signer's name, which any certificate can bear: `installer/signer.psd1` is the one file that names the certificate and what a signed file must show, read by the sign script, which the build and `tools/release.ps1`'s check 9 ask; a certificate is held by its thumbprint or by Windows' trust, never by its name alone. (3) The sign script made a certificate where it found none: it makes none, and a certificate out of reach stops the build. (4) `Frazaro.iss` named the publisher `Frazaro`: it is `Spreadsheet Company LLC`. (5) The installer's last page called `SEC.1` and `SEC.2` open, closed since `0.5.2`, and `DEPLOY.md` kept a stale list of its own: both point to `README.md`'s. *What changes:* the installer is built by `build_installer.ps1` alone, and the build needs the Windows SDK's signtool. *Found beside it, in its record:* nothing requires the installer to be newer than `Frazaro.iss` or `signer.psd1`; `POST_INSTALL.txt` still tells a person who wants Compile to tick Excel's trust setting for the VBA project; a comment of `src/VLA_Build.bas` still says the script runs after ISCC. **The owner's build, 2026-12-18:** `BUILT AND SIGNED`, 6,047,232 bytes, version 0.15.0, the file's company `Spreadsheet Company LLC`, and the sign script's check `AS EXPECTED`. *Not yet seen:* the uninstaller on a person's disk, which no build leaves to read; that is the Store checklist's install test, with the bought certificate, and the certificate is a change to `signer.psd1` alone. Ships in `0.16.0`. *(more: the full entry, earlier in this file)* `~hours`

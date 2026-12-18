@@ -26,15 +26,20 @@
 ; the wizard's finish page) -- same doctrine DEPLOY.md already applies
 ; to locking the VBA project.
 ;
-; Build with: ISCC.exe installer\Frazaro.iss  (or open in the Inno
-; Setup IDE and press Compile). Requires Frazaro_English.xlam AND
-; version.iss to already exist (run VlaBuildAddin first - it writes
-; both) and scripts\prelude.vla / scripts\polyglotta\english.vla to
-; exist (they ship in the
-; repo already).
-; Output: installer\output\FrazaroSetup.exe -- sign it afterwards with
-; sign_installer.ps1 (see DEPLOY.md's "Code signing" section for why
-; the .xlam itself isn't signed this way).
+; Build with: powershell -File installer\build_installer.ps1, which
+; hands ISCC the sign tool that [Setup] names below (DI.7). A bare
+; "ISCC.exe installer\Frazaro.iss", or Compile in the Inno Setup IDE,
+; stops at that line ("Value of [Setup] section directive SignTool is
+; invalid") unless a sign tool of that name is set up there, so no
+; build of this script comes out unsigned. Requires
+; Frazaro_English.xlam AND version.iss to already exist (run
+; VlaBuildAddin first - it writes both) and scripts\prelude.vla /
+; scripts\polyglotta\english.vla to exist (they ship in the repo
+; already).
+; Output: installer\output\FrazaroSetup.exe, signed as
+; installer\signer.psd1 says, and so is the uninstaller packed inside
+; it (see DEPLOY.md's "Code signing" section for why the .xlam itself
+; isn't signed this way).
 
 #define MyAppName "Frazaro"
 ; DI.3a: MyAppVersion now comes from version.iss (VLA_Build.bas's
@@ -44,7 +49,10 @@
 ; human to remember two places. Run VlaBuildAddin at least once before
 ; building this installer, or version.iss will not exist yet.
 #include "version.iss"
-#define MyAppPublisher "Frazaro"
+; DI.7: the legal name, letter for letter as the certificate and the
+; Microsoft Store's listing give it. Windows shows it as the publisher
+; under Installed apps. It read "Frazaro", the product's name.
+#define MyAppPublisher "Spreadsheet Company LLC"
 
 [Setup]
 AppId={{7329BF19-5722-4CE6-B885-E6B61B6615C7}
@@ -63,6 +71,17 @@ SolidCompression=yes
 WizardStyle=modern
 InfoAfterFile=POST_INSTALL.txt
 UninstallDisplayName={#MyAppName}
+; DI.7: Inno Setup signs the uninstaller only when a sign tool is set
+; ("yes if a SignTool is set, no otherwise"), and a signature put on
+; FrazaroSetup.exe after the build cannot reach the unins000.exe packed
+; inside it, which went onto a person's disk unsigned. The tool is
+; installer\sign_installer.ps1, which build_installer.ps1 names to ISCC
+; (/Sfrazarosign=...); with one set, ISCC has the uninstaller signed at
+; every compile and keeps no signed copy from the last. SignedUninstaller
+; is written out so that taking the tool away stops the compile and
+; cannot quietly ship the uninstaller unsigned again.
+SignTool=frazarosign
+SignedUninstaller=yes
 
 [Files]
 ; EDITIONMANIFEST.2/3: the build's own output renamed Frazaro.xlam ->

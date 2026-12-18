@@ -86,7 +86,7 @@ output:
 | AS | AS.10 | AS.11 |
 | AXM | AXM.13 | AXM.14 |
 | CO | CO.5 | CO.6 |
-| DI | DI.6 | DI.7 |
+| DI | DI.7 | DI.8 |
 | DO | DO.6 | DO.7 |
 | DR | DR2 (bare) | DR3 |
 | EN | EN.8 | EN.9 |
@@ -170,6 +170,16 @@ language works on, and a sheet made by hand that Undo Last Run deleted. It
 is under PRODUCT · INTERFACE, and `TER-12` keeps its other half. What it
 found is under its record's *Found* and took no number; `U.36` is next
 free.
+
+`DI.7` was minted 2026-12-18 at the owner's word ("Yes, go ahead with the
+installer changes"), for what the Microsoft Store's checklist had asked of
+the installer and needed no certificate to build: the uninstaller signed,
+the signer described in one file, no certificate made unasked, the legal
+name as the publisher, and the two texts that still called closed security
+items open. It is under PRODUCT · DISTRIBUTION. `DI.6` is the macro
+project's signature and stays apart; the uninstall's leftovers stay
+`SEC.33`'s. What it found is under its record's *Found* and took no number;
+`DI.8` is next free.
 
 **`SEC` is a wholly new family, minted the same day as this second refresh's
 own `SIG` mint, both declared in the prefix inventory at the moment of
