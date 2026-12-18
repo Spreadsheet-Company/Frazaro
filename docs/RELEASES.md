@@ -197,8 +197,14 @@ value spliced into a `=DATALOG(…)` formula; SEC.29, raw-VBA consent that
 survives a change of line breaks; SEC.31, a line break inside a text
 copied into a compiled program; SEC.32, no way back from a declined
 phrasebook without the ribbon; SEC.33, an uninstall that can leave Excel's
-add-in entry behind. The full list of open items is in
-`docs/BETA_REARVIEW.md`, in plain words in `README.md`.
+add-in entry behind. Found on 2026-12-18 while this release was built,
+measured on the development copy, and present in every version before it:
+SEC.35, while Frazaro is loaded a formula in any open workbook can call
+the add-in's own functions by name, and one of them reads a text file into
+the cell. Until it is closed, untick Frazaro in Excel's Add-ins box before
+you open a workbook from someone you would not accept a macro from. The
+full list of open items is in `docs/BETA_REARVIEW.md`, in plain words in
+`README.md`.
 
 ## 0.15.0
 

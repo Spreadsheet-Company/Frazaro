@@ -3420,6 +3420,114 @@ under the owner's standing word for this review.*
   four in the rule's one place and its three copies, with a pin each.
   *If it is not:* closed as measured. `~hours`
 
+- ⬜ **SEC.35 — a formula in any open workbook can call the add-in's public
+  functions, and one of them reads a file into the cell.** *Minted
+  2026-12-18 at the owner's word ("Yes, commit it and mint SEC.35"), under
+  the standing word for this review that what a build finds is an open item.
+  Found that day by `AXM.11`'s build.* The reader of two open workbooks was
+  made to ship, and its entry by two names took a file's path and wrote
+  there; asking what could call it gave the answer that a cell could. Excel
+  lets a cell of any open workbook call a public `Function` of a standard
+  module of a loaded add-in by its name, wherever the function's arguments
+  are values a cell can hand over: a text, a number, a range, and not a
+  workbook, a collection or an array handed by reference. Nothing in `src/`
+  is written against that. No module says `Option Private Module`, and by
+  Microsoft's note 199200 that statement only keeps a function out of
+  Excel's lists, a cell still calling it (read, not measured here). No entry
+  asks who is calling. The engines' worksheet functions are meant for cells;
+  every other public function was written for the ribbon, the tests and the
+  other modules.
+
+  *The count, by signatures.* 31 modules ship (`VLA_Build.bas`'s list): 27
+  standard modules, two classes, the event sink and the console's form. The
+  27 hold 325 public functions, and a cell can hand over every argument of
+  246 of them. `AXM.11`'s three modules are 24 of the 246, and none of the
+  24 reaches a file or a workbook from a cell.
+
+  *Measured by the owner, 2026-12-18, on the owner's Excel with the
+  development workbook open:* `=VLA.xlsm!VlaReadFile("C:\Windows\win.ini")`,
+  typed into `A1` of a new workbook, showed the file's text (`; for 16-bit
+  app support[fonts][extensions]…`). `VLA_Loader.VlaReadFile(path)` reads a
+  file as text, UTF-8 first and the system's code page after, and answers it
+  whole; it has been public since `0.5.0`, the first public version. So a
+  workbook someone is sent can hold a formula that reads any text file its
+  reader can read. The text is a cell's value from then on: it stays in the
+  workbook when it is saved and sent back, and another formula of the
+  workbook can pass it on (`WEBSERVICE`, which `SEC.15` refuses a program
+  and has no say over in a workbook's own formula; not tried). The workbook
+  holds no macro, so Excel's macro settings are not asked about it. None of
+  Frazaro's gates is asked: each stands where a program runs (`SEC.8`) or
+  writes a formula (`SEC.15`), and here no program runs.
+
+  *Read from the code the same day and run in no Excel, a first inventory.*
+  `VLA_IDE.VlaRegisterForAutoLoad(path)` writes the path it is handed into
+  the first free `OPEN` value of
+  `HKCU\Software\Microsoft\Office\<version>\Excel\Options`, the list of
+  files Excel opens at every start, through the Windows Script Host, and
+  `VlaUnregisterAutoLoad(path)` deletes every such value that holds the
+  path; each was given its argument so that a test could name a path other
+  than the add-in's own. `VLA_SentenceEngine.EnglishLoadVocabulary(path)`
+  loads a phrasebook from the path it is handed into the grammar in use, a
+  `raw` rule still behind `SEC.2`'s dialog; which of the phrasebook gates
+  stand at this entry and which at its callers was not read.
+  `EnglishExpandedVocabularyText(path)` and
+  `EnglishRuleCoverageReport(path)` empty the grammar in use, load the
+  phrasebook at the path in its place and answer a text made from it.
+  `EnglishSourceHash(path)` answers the SHA-256 of a file's bytes, so
+  whether a file is there and whether it is a known one.
+  `VLA_Loader.VlaImportFile(path)` reads a file and compiles it into a
+  module, where the VBA project is trusted.
+  `VLA_Interpreter.VlaEvalExpression(text)`, the entry of the
+  expression-parity tests, hands a text to the interpreter as an expression;
+  what the interpreter's list of members lets an expression do when a cell
+  is the caller was not read. A script that follows calls by name and looks
+  for six kinds of reach (a file read, a file written, a workbook opened or
+  saved, another program started, the registry, the VBA project) finds one
+  in the body of 8 of the 246 and somewhere along the calls of 30, and none
+  along the calls of 216. It over-counts along calls, since a name is
+  matched in whatever module has it, and it looks for nothing else: a dialog
+  raised from a cell, `Application.OnTime`, `Application.Run` with a name in
+  a text. The script is in no repository.
+
+  *Unmeasured.* The installed add-in, where the function's name is expected
+  to need no workbook before it. Whether a workbook that arrives holding
+  such a formula calculates it as it opens, at its reader's next edit or
+  only when asked, and what Excel says first, since a formula that names an
+  add-in's function may arrive as a link to the file it was written against.
+  What Excel refuses a function that a cell calls: a change to cells it
+  refuses, the file read it did not, and a write to the registry through the
+  Windows Script Host was not tried. Protected View, where by report a
+  workbook's formulas stay as saved until editing is enabled. Which of the
+  thirty do harm from a cell, and whether any of the 216 does by a way the
+  script does not look for.
+
+  *Fix.* (1) The inventory, by hand over the script's list: each of the 246
+  marked as meant for cells (`SQL`, `DATALOG`, `PROLOG`, `OPTIMIZE`,
+  `OPTIMIZE_STATUS`, `OPTIMIZE_VIOLATIONS` and what the tutorial names
+  beside them), as harmless from one (it reads its arguments and answers),
+  or as closed. (2) One guard, a procedure of one module, asked at the head
+  of every closed entry: it refuses in words when a cell is the caller,
+  which `Application.Caller` says by being a range. A closed entry that a
+  worksheet function reaches on the way to its answer keeps a private body
+  that the function calls, so that the guard stands at the public name
+  alone. (3) `Option Private Module` in every module that holds no worksheet
+  function, which takes its functions out of Excel's lists and closes
+  nothing by itself. (4) A check that holds the list: a new public function
+  of a module that ships fails it until it is listed as one of the three
+  kinds. (5) Pins that ask the guard as a cell would, as far as a test can
+  stand in for one, and the owner's pass, a cell for each closed entry and
+  the engines' functions still answering. (6) `THREAT_MODEL.md`'s section 6
+  and `IT_REVIEW.md`'s paragraph, each written at this mint as open, written
+  again. Two entries should not have their shape whoever calls: a function
+  that writes Excel's auto-load list should take no path, its test reaching
+  a private one, and a reader of any file by any path should not be public
+  in a module that ships. `~days`, the inventory included.
+
+  *Until then.* Nothing in the product stands in the way. An add-in that is
+  not loaded answers no cell, so a workbook from someone not trusted is
+  opened with Frazaro unticked in Excel's Add-ins box; the README's list
+  says so in plain words.
+
 ---
 
 # 🖋 SIGNATORY · PROCUREMENT
@@ -25891,12 +25999,10 @@ moved and what was built.
   workbook is saved and sent back. Read from the code and from how Excel
   treats an add-in's functions, and then run by the owner, 2026-12-18:
   `=VLA.xlsm!VlaReadFile("C:\Windows\win.ini")` in a cell of a new workbook
-  showed that file's text. Neither `THREAT_MODEL.md` nor `IT_REVIEW.md`
-  names the surface. The pre-Store review's kind of finding, and the owner's
-  to mint: a list of what a cell may call, a refusal at the head of every
-  other entry that touches a file, a workbook or the editor
-  (`Application.Caller` is a range when a cell calls), and a check that
-  holds the list. (9) *The store outlives the comparison.* `DiffRow`,
+  showed that file's text. Minted the same day as `SEC.35`, at the owner's
+  word: its record holds the first inventory, what is unmeasured and the
+  fix's shape, and `THREAT_MODEL.md` and `IT_REVIEW.md` name the surface
+  since that mint. (9) *The store outlives the comparison.* `DiffRow`,
   `DiffText` and `DiffTally` are public and answer what the last comparison
   found, so once the button fills the store, a cell of another workbook
   could read the changes from it; step 2 empties the store when its list is

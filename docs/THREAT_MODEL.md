@@ -488,3 +488,26 @@ them, for a program. The file is named by the path git gave and a refusal never 
 for the other files. And the settings are the person's own: a repository can say which of its files
 are workbooks and can never name the command, which is git's rule and not this door's. The door
 reads the two files git hands it, runs no program, and writes nothing.
+
+## 6. What a formula may reach (`SEC.35`, appended 2026-12-18, open)
+
+Sections 1 to 4 ask what a program and a phrasebook may reach, and each gate
+they name stands where a program runs or a phrasebook loads. A formula is
+neither. Excel lets a cell of any open workbook call a public function of a
+loaded add-in by its name, and Frazaro's modules were not written against
+that: 246 of the 325 public functions of the modules that ship take only
+arguments a cell can hand over, and no entry asks who is calling. Measured
+2026-12-18 on the development workbook: a formula typed into a new workbook
+called the loader's reader of a text file and showed a file of the Windows
+folder in the cell. By a reading of the code, not yet run, other entries
+write the list of files Excel opens at every start, load a phrasebook from a
+path the formula names, and hand a text to the interpreter as an expression.
+
+Who is trusted at this layer: no one chose. The workbook that holds the
+formula holds no macro, so Excel's macro settings are not asked about it,
+and the person who opens it runs no program. What a loaded add-in's
+functions may do is what the person who installed the add-in may do, and it
+is lent to every workbook open beside it. Until `SEC.35` closes, the one
+bound is outside the product: an add-in that is not loaded answers no
+formula. The item's record (`BETA_REARVIEW.md`) holds the count, a first
+inventory, what is unmeasured and the shape of the fix.

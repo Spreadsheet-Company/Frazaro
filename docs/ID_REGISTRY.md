@@ -103,7 +103,7 @@ output:
 | PI | PI.7 | PI.8 |
 | PORT | PORT.19 | PORT.20 |
 | S | S6 (bare) | S7 |
-| SEC | SEC.34 | SEC.35 |
+| SEC | SEC.35 | SEC.36 |
 | SIG | SIG.8 | SIG.9 (SIG.6, SIG.7 reserved — see below) |
 | U | U.35 | U.36 |
 | V | V8 (bare) | V9 |
@@ -639,8 +639,12 @@ were named to him two days before; the other three the re-read added.
 `SEC.34` was minted the same day by the build of `SEC.26`, under the
 owner's standing word for this review that what a build finds is an open
 item: whether Excel enters a text that begins with a full-width `＝` as a
-formula, a question until it is measured. `SEC.35` and `TER-15` are next
-free.
+formula, a question until it is measured. `SEC.35` was minted 2026-12-18
+at the owner's word ("Yes, commit it and mint SEC.35"), under the same
+standing word: found that day by `AXM.11`'s build, when its reader of two
+open workbooks was made to ship, and measured by the owner in one cell. A
+formula in any open workbook can call the add-in's public functions, and
+one of them reads a file. `SEC.36` and `TER-15` are next free.
 
 **`SIG.8` minted 2026-09-12 (owner), and `SIG.6`/`SIG.7` deliberately
 skipped rather than spent.** The new item is the signing certificate as a
