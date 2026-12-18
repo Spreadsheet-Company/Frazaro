@@ -75,6 +75,23 @@ action needed there beyond them being in place at the expected path.
    (a `Select Case`, a shared helper) that gained a new branch, since
    that's exactly the shape of edit that can silently break a sibling
    case.
+5. When `VLA_Diff.bas`, `VLA_Align.bas`, or the core's `diff.rs` or
+   `align.rs` changed (`AXM.11`): also `? VlaDiffSelfTest()`, which
+   `VlaSelfTests` does not run. It hands the comparison each pair of
+   workbooks in `scripts\reflect\diff_cases.txt`, which the core writes
+   with the door's rows under each, and its last line is its verdict:
+   `PASS: N cases, each compared twice, and the numbers' vectors`.
+   When `VLA_DiffHost.bas` changed, the reader's pass too. Open
+   `scripts\reflect\ledger.xlsx` and `ledger_rows.xlsx`, then click
+   into a module of `VLA.xlsm`: the Immediate window answers for the
+   project selected in the editor, and after a workbook is opened a
+   command can be refused as `Sub or Function not defined`. Then
+   `? VlaDiffOpen("ledger.xlsx", "ledger_rows.xlsx", Environ$("TEMP")
+   & "\ledger_rows_live.vla")`, whose answer is the tally, and
+   `fc.exe` over the file it wrote and
+   `scripts\reflect\ledger_rows_diff.vla` must say `FC: no differences
+   encountered`. `ledger_columns.xlsx` against
+   `ledger_columns_diff.vla` the same way.
 
 If anything fails, stop here - don't proceed to later passes until this
 is clean.

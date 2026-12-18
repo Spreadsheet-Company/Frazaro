@@ -428,16 +428,26 @@ fn moves_between(before: &SheetCells, after: &SheetCells, own: &str) -> Moves {
 }
 
 /// A number standing for what a cell holds that an insertion leaves alone:
-/// a formula's text less its references, or the constant.
+/// a formula's text less its references, or the constant. Its units are a
+/// word for the kind and then the text in UTF-16, a number its 64 bits from
+/// the highest 16 down, so that the add-in's VBA, which has a text in UTF-16
+/// and a number as a double, computes the same number (`AXM.11`).
 fn content(cell: &CellState) -> u64 {
+    let of =
+        |kind: u16, text: &str| align::number_of(std::iter::once(kind).chain(text.encode_utf16()));
     match (&cell.formula, &cell.value) {
-        (Some(text), _) => align::hash_of(&(0u8, align::skeleton(text))),
+        (Some(text), _) => of(0, &align::skeleton(text)),
         (None, Some(Value::Number(n))) => match n.parse::<f64>() {
             // 0 and -0 are one value, as they compare.
-            Ok(x) => align::hash_of(&(1u8, (x + 0.0).to_bits())),
-            Err(_) => align::hash_of(&(2u8, n)),
+            Ok(x) => {
+                let bits = (x + 0.0).to_bits();
+                let units = [48, 32, 16, 0].map(|shift| (bits >> shift) as u16);
+                align::number_of(std::iter::once(1).chain(units))
+            }
+            Err(_) => of(2, n),
         },
-        (None, v) => align::hash_of(&(3u8, v.as_ref().map(datum))),
+        (None, Some(v)) => of(3, &datum(v)),
+        (None, None) => of(4, ""),
     }
 }
 
@@ -1271,5 +1281,23 @@ mod tests {
                 panic!("{old_label} against {new_label}: the difference differs from the golden at line {line}");
             }
         }
+    }
+
+    #[test]
+    fn a_number_s_units_are_its_bits_and_zero_has_one_sign() {
+        let number = |text: &str| {
+            content(&CellState {
+                value: Some(Value::Number(text.into())),
+                formula: None,
+            })
+        };
+        assert_eq!(number("0"), 0xF300_E6C7_5B7A_BED0);
+        assert_eq!(number("-0"), number("0"));
+        assert_eq!(number("61"), 0x21D2_52D5_75D2_0574);
+        assert_eq!(number("61.0"), number("61"));
+        assert_eq!(number("0.1"), 0x561D_C750_F396_39E2);
+        assert_eq!(number("-1234.5678"), 0x9EE6_6354_BB87_BDED);
+        assert_eq!(number("5e-324"), 0x5D1D_C3E8_089E_458F);
+        assert_eq!(number("1.7976931348623157e308"), 0x1A48_8BAE_6281_1B9D);
     }
 }

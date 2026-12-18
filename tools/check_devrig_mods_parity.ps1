@@ -74,6 +74,7 @@ $devOnly = @{
     'VLA_Tests_Grammar'= 'test suite'
     'VLA_Tests_Host'   = 'test suite (the host half, which drives real Excel)'
     'VLA_Tests_Query'  = 'test suite'
+    'VLA_Tests_Diff'   = 'test suite (AXM.11: the comparison in VBA held to the rows the door answers, and the entry by two workbooks'' names, which takes a path to write to and so must not ship)'
 }
 
 function Get-ModsArray([string]$fileName) {

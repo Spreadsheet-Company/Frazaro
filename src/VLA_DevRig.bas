@@ -1,6 +1,14 @@
 Attribute VB_Name = "VLA_DevRig"
 Option Explicit
-Public Const VLA_DEVRIG_VERSION As String = "P-PRELUDE"
+Public Const VLA_DEVRIG_VERSION As String = "AXM.11"
+' AXM.11: mods array gains VLA_Align, VLA_Diff and VLA_DiffHost (what
+' changed between two workbooks: the comparison, its matching of rows and
+' columns, and the reader of two open workbooks; they ship) and
+' VLA_Tests_Diff (the test that holds them to the door's rows; dev only).
+' Added to VLA_Build.bas's array in the same edit, as
+' check_devrig_mods_parity.ps1 requires. A rig still running the old copy
+' of this module imports none of the four: re-import VLA_DevRig.bas by
+' hand first, then VlaDevReload.
 ' P-PRELUDE, its second slice, the definitions kept: the report's prelude
 ' section prints the cache's line, its builds and their ms and the calls that
 ' took its definitions or read the prelude as before (VLA.mProfPrelude*); the
@@ -210,7 +218,13 @@ Public Sub VlaDevReload(Optional ByVal folder As String = "")
     ' same edit as VLA_Build.bas's array - and the same warning as CLI.3's:
     ' re-import this module by hand before VlaDevReload, or the new module
     ' is never imported.
-    mods = Array("VLA_Identity", "VLA_Messages", "VLA_Digest", "VLA_Refers", "VLA_HeadTable", "VLA", "VlaFrame", "VlaSlice", "VLA_Loader", "VLA_Provenance", "VLA_English", "VLA_SentenceEngine", "VLA_Runtime", "VLA_IDE", "VLA_Build", "VLA_Lint", "VLA_Tests", "VLA_Tests_Grammar", "VLA_Tests_Host", "VLA_Tests_Query", "VLA_Interpreter", "VLA_Events", "VLA_EventSink", "VLA_Unify", "VLA_Relation", "VLA_Datalog", "VLA_Sql", "VLA_Prolog", "VLA_OptimizeSearch", "VLA_Optimize", "VLA_Browser", "VLA_Console", "frmCLI")
+    ' AXM.11: VLA_Align, VLA_Diff and VLA_DiffHost, beside VLA_Refers, which
+    ' all three call, and VLA_Tests_Diff with the other test modules - in
+    ' the same edit as VLA_Build.bas's array, which takes the first three
+    ' (the test module is in check_devrig_mods_parity.ps1's dev-only set).
+    ' The warning is CLI.3's: re-import this module by hand before
+    ' VlaDevReload, or the four are never imported.
+    mods = Array("VLA_Identity", "VLA_Messages", "VLA_Digest", "VLA_Refers", "VLA_Align", "VLA_Diff", "VLA_DiffHost", "VLA_HeadTable", "VLA", "VlaFrame", "VlaSlice", "VLA_Loader", "VLA_Provenance", "VLA_English", "VLA_SentenceEngine", "VLA_Runtime", "VLA_IDE", "VLA_Build", "VLA_Lint", "VLA_Tests", "VLA_Tests_Grammar", "VLA_Tests_Host", "VLA_Tests_Query", "VLA_Tests_Diff", "VLA_Interpreter", "VLA_Events", "VLA_EventSink", "VLA_Unify", "VLA_Relation", "VLA_Datalog", "VLA_Sql", "VLA_Prolog", "VLA_OptimizeSearch", "VLA_Optimize", "VLA_Browser", "VLA_Console", "frmCLI")
     Dim i As Long
     Dim fp As String
     Dim comp As Object

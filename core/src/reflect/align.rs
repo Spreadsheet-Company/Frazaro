@@ -604,10 +604,38 @@ fn closest(
     }
 }
 
-/// A number standing for a value, the same on every machine and every run.
+/// A number standing for a line of one comparison, asked only whether two
+/// are the same: Rust's own hasher, whose numbers a release of Rust may
+/// change and whose order nothing here reads.
 pub fn hash_of(value: &impl std::hash::Hash) -> u64 {
     use std::hash::{BuildHasher, BuildHasherDefault};
     BuildHasherDefault::<std::collections::hash_map::DefaultHasher>::default().hash_one(value)
+}
+
+/// A number standing for what a cell holds, given as 16-bit units, the same
+/// in every build of this crate and in the add-in's VBA, which computes it
+/// too (`AXM.11`; `VLA_Align.bas`'s `AlignIdOfText` and `AlignIdOfNumber`).
+/// [`align_columns`] reads
+/// its order, keeping a column's smallest, so the number is written out here
+/// and not left to a hasher: two lanes of 32 bits, each taking a unit and
+/// multiplying, and two closing rounds that fold a lane's high half into its
+/// low. Each half of a multiplier is below 2^15, so that a 32-bit product is
+/// three products that fit the signed 32 bits VBA has. Held by its vectors
+/// below and, through the cases, by the VBA.
+pub fn number_of(units: impl IntoIterator<Item = u16>) -> u64 {
+    const MULTIPLIERS: [u32; 2] = [0x1656_67B1, 0x1B87_3593];
+    let mut lanes: [u32; 2] = [0x811C_9DC5, 0x9E37_79B9];
+    for unit in units {
+        for (lane, by) in lanes.iter_mut().zip(MULTIPLIERS) {
+            *lane = (*lane ^ u32::from(unit)).wrapping_mul(by);
+        }
+    }
+    for (lane, by) in lanes.iter_mut().zip(MULTIPLIERS) {
+        for _ in 0..2 {
+            *lane = (*lane ^ (*lane >> 16)).wrapping_mul(by);
+        }
+    }
+    (u64::from(lanes[0]) << 32) | u64::from(lanes[1])
 }
 
 #[cfg(test)]
@@ -870,5 +898,18 @@ mod tests {
         assert_ne!(skeleton("=B11*C11"), skeleton("=B11+C11"));
         assert_ne!(skeleton("=A1&\"B11\""), skeleton("=A1&\"B12\""));
         assert_eq!(skeleton("=SUM(C2:C201)"), skeleton("=SUM(C2:C202)"));
+    }
+
+    #[test]
+    fn a_cell_s_number_is_written_out_and_is_the_same_everywhere() {
+        // The vectors are a third writing's (Python's), which the add-in's
+        // VBA is pinned to as well (`VLA_Tests_Diff.bas`).
+        let text = |kind: u16, s: &str| number_of(std::iter::once(kind).chain(s.encode_utf16()));
+        assert_eq!(number_of([]), 0xC298_AE78_41D8_D292);
+        assert_eq!(number_of([0]), 0x8F83_07CF_AD6A_135A);
+        assert_eq!(text(0, "=SUM(\u{0})"), 0x1AEB_AE73_70E4_9B8F);
+        assert_eq!(text(3, "\"freight\""), 0x8847_23B3_E581_90C9);
+        assert_eq!(text(3, "true"), 0xEB2F_BED7_8411_BDE5);
+        assert_eq!(text(3, "\"caf\u{e9} \u{1F600}\""), 0x3D89_59C9_9EFE_AB97);
     }
 }

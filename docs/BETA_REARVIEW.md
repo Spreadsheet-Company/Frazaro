@@ -24993,6 +24993,12 @@ handles in the doc: `VARIANCE` (3.3), `TEMPORAL` (3.4), why-provenance
 scenarios (5.3) and the game (6.5, §7). Nothing here moves a standing
 decision: `SD-13`, the `GENSYM` veto and `SD-16` hold at every stage.
 
+**The order moved once, 2026-12-17.** `AXM.11` went first at the owner's
+word, and by another measure than fan-out: what a reviewer asks on the day a
+workbook comes back, which a button answers with nothing else of this line
+built. The table above is as it was filed; the item's entry below says what
+moved and what was built.
+
 - ✅ **AXM.1 — the `REFLECT` measurement: how big is a real model, read as
   relations.** The microscope before Stage 0.1, whose own catch is that a
   million-cell model cannot be a million facts per question. A standalone
@@ -25609,7 +25615,10 @@ decision: `SD-13`, the `GENSYM` veto and `SD-16` hold at every stage.
   internal audit runs by eye and end-user-computing tools charge for.
   *Pays into:* `IT_REVIEW.md`, which gains a sentence: the workbook can be
   asked where its risks are. `~weeks`, after `AXM.8` and `AXM.9`.
-- ⬜ **AXM.11 — `DIFF` and cause (Stages 0.3, 3.1, 3.2).** `changed(addr,
+- 🟡 **AXM.11 — what changed between two versions of a workbook, said in the
+  add-in: a button first, `DIFF` and cause behind it (Stages 0.3, 3.1,
+  3.2).** *As filed 2026-09-30, under the name "`DIFF` and cause":*
+  `changed(addr,
   old, new)` from the Undo snapshot first (`TakeRunSnapshot`, `VLA_IDE.bas`:
   its `VLAu_<tag>_` sheets already hold a copy of every sheet a run
   touched), then a saved copy, then another file opened read-only
@@ -25621,6 +25630,277 @@ decision: `SD-13`, the `GENSYM` veto and `SD-16` hold at every stage.
   `Which inputs changed that cell B9 depends on?` is `cause(B9, X)?`, and
   closure is what `DATALOG` proves already ("a closure over a three-link
   chain answers all six pairs"). `~days` after `AXM.8`.
+  **Moved first on the line, 2026-12-17, at the owner's word, its first form
+  a button.** The owner: "a button that not only diffs two workbooks but
+  also produces a list of English sentences […] could answer almost
+  immediately what changed so a reviewer doesn't need to hunt through a
+  workbook to discover what's new in the latest version. This actually feels
+  like a hugely beneficial feature, so it should be the priority for now."
+  What stood that day: the comparison existed in the core alone (`diff.rs`,
+  `PORT.8`; `align.rs`, `PORT.19`), the add-in had none, and the item as
+  filed waited on `AXM.8`. What moved: a button needs no relation and no
+  engine, only two workbooks read and compared, so the item is cut loose
+  from `AXM.8`; and the add-in does not ask the door for the answer, since
+  one of Defender's rules for Office stops Excel starting a process (`DI.6`
+  holds the pass that will say where), so the comparison is written a second
+  time, in VBA. The cost named at the choice: two writings of one rule,
+  which drift unless something holds them. What holds them: one file of
+  cases that the core writes and both answer. What the VBA's reading has
+  that the door's has not: it reads what Excel holds, so an edit not yet
+  saved, and any file Excel opens. Chosen with it: a line of the list is an
+  instruction first, which the phrasebook renders today, and a statement
+  once `AXM.3` gives answers their templates.
+  **The four steps.** (1) The comparison in VBA, held to the door's rows.
+  (2) The list and the button: "What changed?" in the ribbon's Auditing
+  group, two open workbooks, the list on a sheet of a new workbook, a line a
+  change and each linked to its cell; it shared files with `U.35`, which
+  landed 2026-12-17, and follows this step at the owner's yes. (3)
+  Statements, through `AXM.3`. (4) The same list from the door and the page.
+  The relation `changed`, its three sources and cause stand behind the
+  button as filed above; the Undo snapshot as a source is what lets the same
+  button say what the last Run changed.
+  **Step 1, built 2026-12-17: the comparison in VBA. ✅, owner-tested in
+  Excel 2026-12-18 and committed that day; the item stays open for its other
+  steps.** Four modules, first-class since 2026-12-18 (below); until then
+  they were in neither `mods` list and imported by hand. `VLA_Align.bas`
+  (pure) is `align.rs` again: the number that stands for what a cell holds,
+  written out in two lanes of 32 bits where the core had used the standard
+  library's hasher; a column's sample, its 64 smallest numbers; the lines
+  that stand once in each version, the longest run of them in order, and
+  inside a gap the closest pairing, its work bounded; and a formula
+  rewritten for the rows and columns that moved. `VLA_Diff.bas` (pure) is
+  `diff.rs` again: a store that a reader fills cell by cell (`DiffSheet`,
+  `DiffCell`, `DiffName`, `DiffTable`), `DiffRun`, and the rows read back in
+  the door's notation and order (`DiffRow`, `DiffText`, `DiffTally`); a
+  sheet is compared by its rows and columns only where that says less than
+  comparing it by address. `VLA_DiffHost.bas` is the reader of two open
+  workbooks (`VlaDiffWorkbooks`): every sheet with its state, a worksheet's
+  used range by bands of 200,000 cells, two answers of Excel a band
+  (`.Value2` and `.Formula`), its Tables, then the names; a formula that
+  fills several cells kept at its first, as a file holds it; a used range
+  past 20 million cells refused with its size, nothing read; a cell the
+  store does not take stops the reading and is said, since a cell left out
+  would be a change never reported. It opens nothing, writes to no cell and
+  no file and changes no setting. `VLA_Tests_Diff.bas` (dev only) is
+  `VlaDiffSelfTest`, the cases replayed and the number's vectors, and since
+  2026-12-18 `VlaDiffOpen`, two open workbooks by their names, the rows
+  printed or written to a file.
+  **What holds the two writings to each other.**
+  `scripts/reflect/diff_cases.txt`, which the core writes
+  (`core/src/reflect/diff_cases.rs`, test-only; `FRAZARO_BLESS=1 cargo test
+  -p frazaro-core --lib reflect::diff_cases`): 91 pairs of workbooks as the
+  door's reader read them, cell by cell, with their names and Tables, and
+  under each pair the rows and the counts the door answered, twice, with
+  rows and columns looked for and with every cell compared at its own
+  address. 31 pairs are written by hand, each for a rule (a line put in
+  above the last of several alike; a range that reaches the sheet's last
+  row; a column's sample with the last, or the first, of its smallest left;
+  a text that reads as a truth value; a reference to another workbook's
+  sheet named as one that moved); 2 are the repository's own, the ledger and
+  a spreadsheet program's saves of it with rows put in and with a column put
+  in, read from their files, whose rows here are `check_diff_golden`'s two
+  goldens line for line; and 58 are generated: 24 ledgers, each with a
+  summary on another sheet, a name and a Table; 18 sheets of formulas that
+  read a ledger in each way a formula can, for the rows and columns that
+  move under them; 14 sheets with rows and columns put in and taken out by
+  place alone; and 2 lists whose columns hold more different things than the
+  sample of 64 keeps. The core's test
+  `the_cases_the_add_in_is_held_to_are_reproduced` holds the file to the
+  core's own answer, and `VlaDiffSelfTest` hands every pair to the VBA and
+  requires the same rows in the same order, so a rule changed on one side
+  alone stops one of the two. `FRAZARO_DIFF_CASES=<n>` with
+  `FRAZARO_DIFF_CASES_OUT=<file>` writes n times as many generated cases to
+  a file of one's own.
+  **Held without Excel, and by what.** (a) The two pure modules and the
+  test's readers run under Windows Script Host, rewritten to VBScript by a
+  converter that wraps every assignment to a variable declared `Long` in a
+  check that the value is whole and inside a Long, since VBScript's numbers
+  are wider than VBA's: the 91 cases both ways and the twelve vectors of the
+  number, all equal; a longer file of 8,151 cases
+  (`FRAZARO_DIFF_CASES=140`), all equal, no value past a Long. (b) 57 breaks
+  of the comparison made on purpose, a rule each: 54 are stopped by the
+  cases, among them a product that passes a Long and changes no answer,
+  stopped by the range check alone; 3 change no answer and are run to see
+  that they still do not (the search for rows only where two cells or more
+  changed, counted two ways, saves the search and never changes what it
+  finds; a reference across a span of sheets is looked up by the span's
+  name, which is no sheet's). How many cases that takes was measured: 17 of
+  the first 53 breaks passed 181 cases, 164 of them generated, until a case
+  was written by hand for each; the 31 by hand alone let 12 through; 31
+  beside a fifth of the generated ones stop all 54, and the file keeps a
+  third. (c) The reader against a stand-in for Excel's objects (a workbook,
+  a worksheet and a range that answer what the reader asks): every case read
+  twice, straight into the store and through the stand-in, the rows equal in
+  each of the 90 that Excel can hold (the one left out has a date as a file
+  writes one and a number no Double holds), with whole bands and with bands
+  of seven cells; 32 breaks of the reader made on purpose, all stopped. (d)
+  A reader of VBA's own rules written for this (a name not declared, an
+  argument of another type handed by reference, a name another module makes
+  public, a numeral of more than fifteen digits, which the editor does not
+  keep as typed, and others): no fault in the four modules, read beside the
+  tree's thirty others, and its control, a module with a fault of each kind
+  planted, has each reported. (e) The core: the workspace's tests, the
+  formatter and both lints clean at Rust 1.100.0, and `run_checks.ps1` 61 of
+  61 with the files in the tree. The converter, the two sets of breaks, the
+  reader of VBA's rules and the stand-in are in no repository.
+  **What no run outside Excel says, the owner's passes to find.** Whether
+  the modules compile (all four did, 2026-12-18, below): VBScript has no
+  types, and the reader of VBA's rules knows only the rules it was given.
+  And what Excel itself answers where the reader asks it: that `.Value2` and
+  `.Formula` of several cells are tables counted from 1, and of one cell a
+  value; that a cell with no formula answers a `.Formula` that begins with
+  `=` only where its text does (such a cell is then asked `HasFormula`,
+  since `=A1` over a cell holding the text `=A1` reads the same); that
+  `HasArray` over a range is False, True or Null, and `CurrentArray`,
+  `HasSpill` and `SpillParent` name the first cell of a formula that fills
+  several; that `CLng` of an error's value is its number; that `Names`
+  spells a sheet's name `'Q4 Plan'!First` and its `RefersTo` begins with
+  `=`; that a Table's `Range.Address(False, False)` is `B2:F13`. The second
+  pass put four of these to Excel, and they held: the tables counted from 1,
+  an error's number, a workbook's name with its `RefersTo`, and `HasArray`
+  False over a range with no such formula. The rest it did not put: one cell
+  alone, a text that begins with `=`, a formula that fills several cells, a
+  sheet's own name, a Table. Nothing was timed in VBA.
+  **Where the live reading is not the door's, decided and said in the
+  module's head.** A number is a Double, printed in the fifteen digits VBA
+  writes, where a file spells up to seventeen: in 72 of the 90 cases the
+  reader's rows were the door's digit for digit, the repository's two pairs
+  among them, and the other 18 differ in numerals alone (the door's
+  `19.799999999999997` is `19.8`); numbers are compared as numbers either
+  way, so the same cells are found changed, but two numbers that differ past
+  the fifteenth digit print alike on the two sides of a `changed` row, and a
+  number below 0.1 that takes all fifteen digits is written with an
+  exponent, as VBA writes it (`4.06834825061025E-02`, the door's
+  `0.04068348250610252`), which a row may hold and step 2's list should not
+  show a person. A formula is Excel's `.Formula` (`XLOOKUP`, where a file
+  writes `_xlfn.XLOOKUP`), and a name Excel keeps for itself is
+  `Print_Area`, a file's `_xlnm.Print_Area`. Both sides of a comparison are
+  read the same way, so none of the three makes a row.
+  **The owner's first pass, 2026-12-18.** `? VlaDiffSelfTest()` in Excel
+  answered `PASS: 91 cases, each compared twice, and the numbers' vectors`:
+  `VLA_Align.bas`, `VLA_Diff.bas` and the test module compile, and the
+  comparison answers in VBA what it answered under Windows Script Host. `?
+  VlaDiffOpen(…)`, typed after the two ledgers were opened, was refused,
+  `Compile error: Sub or Function not defined`. Read so, and the second pass
+  agrees without proving it (below): every name the reader takes from
+  another module is written with its module, and a name missing that way
+  fails in other words (`Method or data member not found`, or `Variable not
+  defined` where the module itself is missing), so the refusal is of the
+  Immediate window's own line, which answers for the project selected in the
+  editor, and a workbook just opened can take the selection. The hand test
+  had two workbooks opened before the command and said nothing of it; its
+  steps now close them before the reload and click into a module of
+  `VLA.xlsm` before the command.
+  **First-class, 2026-12-18, at the owner's word.** "This is an integral
+  part of the tool now, so they should be considered first-class modules."
+  `VLA_Align`, `VLA_Diff` and `VLA_DiffHost` are in both `mods` lists,
+  beside `VLA_Refers`, which all three call, and `VLA_Tests_Diff` is in the
+  dev rig's and in the parity check's dev-only set: 31 modules ship and 37
+  reload. `docs/TESTING.md`'s first pass names the self-test. Shipping the
+  reader made one thing matter that had not: a public `Function` of a module
+  the add-in ships can be typed into a cell of any workbook (Found 8), and
+  `VlaDiffOpen` took a file's path and wrote there. It moved to the test
+  module, which no add-in holds, with what finds a workbook by its name; the
+  reader keeps `VlaDiffWorkbooks`, which takes the two workbooks themselves,
+  as no cell can hand them, and `VlaDiffWhyNot`, and writes no file. Held
+  again without Excel after the move: the 91 cases replayed, the reader
+  against the stand-in with whole bands and with bands of seven, its 32
+  breaks all stopped, no fault by the reader of VBA's rules, the two module
+  lists in step, and `run_checks.ps1` 61 of 61.
+  **The owner's second pass, 2026-12-18, and the step's commit.** After
+  `VLA_DevRig` was removed and imported by hand, which a reload cannot do
+  for itself, and `VlaDevReload` had loaded the four by the new lists: `?
+  VlaDiffSelfTest()` again `PASS: 91 cases, each compared twice, and the
+  numbers' vectors`. With `ledger.xlsx` and `ledger_rows.xlsx` open and a
+  module of `VLA.xlsm` clicked, `? VlaDiffOpen("ledger.xlsx",
+  "ledger_rows.xlsx", <a file>)` answered `sheets-removed 0 sheets-added 0
+  sheets-changed 0 names 0 tables 0 rows-removed 1 rows-added 2
+  columns-removed 0 columns-added 0 cells 14 compared 54`, and `fc.exe`
+  found the file no different from `scripts\reflect\ledger_rows_diff.vla`,
+  the door's golden; `ledger_columns.xlsx` the same way, `columns-added 1
+  cells 16 compared 59`, no different from `ledger_columns_diff.vla`. The
+  control, 999 typed into `Ledger!C2` of the newer workbook and not saved:
+  the twenty rows predicted, `(changed "Ledger!C2" 20 999)` among them with
+  what Excel recalculated from it (`Ledger!D2` gone from 200 to 9990, and
+  `'Q4 Plan'!B2` with it), and `cells 17` in the tally. So the reader reads
+  what is open and not what is saved, which the door cannot. The command was
+  not refused this time; the reload came between the two passes, so that
+  agrees with the first pass's reading and does not prove it. *What the two
+  pairs hold, which is what this pass put to Excel:* two sheets, one whose
+  name needs its quotes, numbers, texts, formulas, one error, and one name
+  that moved with its cell and made no row. *What they do not hold, run only
+  against the stand-in or only read:* a Table, a hidden sheet, a sheet
+  added, removed or renamed, a truth value, a text that begins with `=`, a
+  formula that fills several cells, a sheet's own name, a sheet read in more
+  than one band, and the refusal past twenty million cells, which nothing
+  has run. The first workbook of real size is their test, and step 2's hand
+  test should bring one. No time was reported for either command. The
+  module's head says the same since that day, a comment's change alone.
+  Committed 2026-12-18 at the owner's word ("Yes, commit it and mint
+  SEC.35"), step 1 alone.
+  **Found, unminted.** (1) *`PORT.19`'s content number was not one number.*
+  It was the standard library's hasher over a derived `Hash`, which Rust
+  does not specify and may change with a release, and which feeds an
+  `Option`'s discriminant as an `isize`, 8 bytes natively and 4 on wasm32.
+  Read from its definition and never run on wasm: a text, a truth value or
+  an error has one number in the door and another in a wasm build, and on a
+  column of more than 64 different contents, where the sample is chosen by
+  that number, the two could pair rows differently. No golden moved and no
+  release carried it. Fixed with this step: the number is written out
+  (`align::number_of`), pinned by the same vectors in the core's tests and
+  in `DiffTestNumbers`. (2) *A number that is no number.* A file whose cell
+  holds a numeral that parses as NaN is a cell unequal to itself, so the
+  door prints a `changed` row for a cell that did not change; no file Excel
+  saves holds one. The VBA compares such a cell by its text. `~minutes` in
+  the core, with a case. (3) *Seventeen digits in VBA* would make the live
+  reading's rows the door's own: a writer of the shortest numeral that reads
+  back, about half a day, wanted only if step 4's list must equal step 2's
+  to the digit. (4) *Costs read from the code, none measured in VBA:* an old
+  formula is read for its references once in each weighing of a sheet, up to
+  four, and once more when the rows are told; the store holds every cell of
+  both workbooks; the closest pairing may ask for two tables of up to
+  8,000,000 Longs; where a sheet has any formula that fills several cells,
+  every formula on it is asked about by itself, a call to Excel a cell; and
+  a used range reaches as far as a sheet's farthest formatted cell, so a
+  sheet with stray formatting at its foot is read whole or, past 20 million
+  cells, refused, where the door reads only the cells a file holds. The
+  first workbook of real size will say which matters. (5) *The instruments
+  are in no repository.* A check that replays the VBA on every push would
+  bring the converter into `tools/`: about a day, and the owner's call,
+  since it is a second reader of VBA to keep. Until then a rule changed in
+  the VBA alone is found by `VlaDiffSelfTest` in Excel and by nothing else.
+  (6) *The rows' names.* `0.16.0` is the first release to print `row-added`
+  and its kin, and this item is their first reader: a name changed after the
+  release is a change to a published notation. The owner's choice, to say in
+  the release's notes that the rows may still change or to hold them as they
+  are. (7) *Not looked at:* a what-if data table's cells, and a workbook
+  Excel shows in Protected View, which is not among the open workbooks until
+  Enable Editing is chosen (`VlaDiffOpen` says so where a name is not
+  found). (8) *A cell can call the add-in's public functions.* Found
+  2026-12-18 while the reader was made to ship, and wider than this item.
+  Excel offers a public `Function` of a loaded add-in's module to the
+  formulas of every open workbook, where its arguments are values a cell can
+  hand over: by a count of signatures, 246 of the 325 public functions in
+  the 27 standard modules that ship, 24 of them this item's own, none of
+  which reaches a file or a workbook from a cell. No module of `src/` says
+  `Option Private Module`, and by Microsoft's old note 199200 that statement
+  only keeps a function out of Excel's lists; it still calculates from a
+  cell. `VLA_Loader.VlaReadFile(path)` is one of the 246, so
+  `=VlaReadFile("…")` in a cell of a workbook someone was sent would read
+  any text file that person can read into the cell, where it stays when the
+  workbook is saved and sent back. Read from the code and from how Excel
+  treats an add-in's functions, and then run by the owner, 2026-12-18:
+  `=VLA.xlsm!VlaReadFile("C:\Windows\win.ini")` in a cell of a new workbook
+  showed that file's text. Neither `THREAT_MODEL.md` nor `IT_REVIEW.md`
+  names the surface. The pre-Store review's kind of finding, and the owner's
+  to mint: a list of what a cell may call, a refusal at the head of every
+  other entry that touches a file, a workbook or the editor
+  (`Application.Caller` is a range when a cell calls), and a check that
+  holds the list. (9) *The store outlives the comparison.* `DiffRow`,
+  `DiffText` and `DiffTally` are public and answer what the last comparison
+  found, so once the button fills the store, a cell of another workbook
+  could read the changes from it; step 2 empties the store when its list is
+  written, and until then nothing in the add-in fills it.
 - ⬜ **AXM.12 — the why-corpus: twenty explanations written by hand before
   `ABDUCE` exists (the microscope before Stage 4).** `OPTIMIZE.0.1`'s
   shape, for the owner's pet: twenty why-questions from real closes (`Why

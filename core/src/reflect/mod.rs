@@ -61,6 +61,8 @@ pub mod calc;
 pub mod cone;
 pub mod cursor;
 pub mod diff;
+#[cfg(test)]
+mod diff_cases;
 pub mod histogram;
 #[cfg(test)]
 mod lambda_golden;
