@@ -59,6 +59,22 @@
   *Undo Last Run* put that copy back too, and instructions you had changed
   since the run were lost. The tab of the program that runs is no longer
   copied, and a copy an earlier version left is not put back (U.34).
+- **Undo Last Run reaches two sheets it missed, and leaves one it should
+  never have touched.** *A sheet with a long name.* A sheet whose name is
+  longer than 21 characters, or 15 where the program has a long name of its
+  own, was not copied before a run, so a stop or *Undo Last Run* left it as
+  the run left it, and nothing said so. It is copied now, whatever the
+  length of its name. *A sheet named in another language.* The sheet that
+  `Trabaja en la hoja "Datos".` works on was not copied either, nor its like
+  in Danish, German, Esperanto, French or Latin: the copies were chosen by
+  the English word "sheet". They are chosen by what the sentence means now.
+  *A sheet you made yourself.* Where a program's text held a name after the
+  word "sheet" and no such sheet existed, in a quoted text for one, and you
+  later made a sheet of that name by hand, *Undo Last Run* deleted it. It
+  now removes only the sheets the run made. One thing differs for a program
+  that ran before: a sheet that a button's sentences, or a `When the sheet
+  changes:` block, make after the run has ended is no longer removed by
+  *Undo Last Run*, where it was when the program's text named it (U.35).
 - **"Replace … in the formulas of …" can no longer write a formula Frazaro
   refuses everywhere else.** Since 0.8.0 a formula a program writes is
   refused by name when it reaches outside the workbook on its own:

@@ -65068,8 +65068,9 @@ now carries one summary paragraph per engine and points here.*
   deleted, against the answer `U.32` records, that a sheet made by hand
   between a Run and Undo is never touched. The fix is to drop, when a Run
   has finished, each marker whose sheet does not exist: `~hours`, and worth
-  closing before `0.16.0`. (2) The Run's Undo copies in another language:
-  under `TER-12`. (3) A cell reference reads and writes alike, so Validate
+  closing before `0.16.0`. *Closed as `U.35`.* (2) The Run's Undo copies in
+  another language: under `TER-12`. *Closed as `U.35`.* (3) A cell reference
+  reads and writes alike, so Validate
   passes `Put 5 into cell Frazaro!B2.`, which the Run stops, the tab being
   protected, and `Put 5 into cell 'Frazaro (Payroll)'!B2.`, which it does,
   Undo then putting that program's old instructions back over any edited
@@ -65086,7 +65087,7 @@ now carries one summary paragraph per engine and points here.*
   or Undo Last Run leaves such a sheet as the Run left it, where the
   tutorial says Undo covers every sheet a program names. Read from the code;
   so since the first release. The copy could be numbered and the roster hold
-  the name: `~hours`, and worth closing before `0.16.0`.
+  the name: `~hours`, and worth closing before `0.16.0`. *Closed as `U.35`.*
   **Checked without Excel.** The pure functions and their tests, taken from
   the modules as they stand, were run under VBScript by a scratch converter,
   the sentences translated by the door: 153 of 153, and each of ten broken
@@ -65111,6 +65112,108 @@ now carries one summary paragraph per engine and points here.*
   `RELEASES.md` `## 0.16.0`; `tutorial/1-apprentice.md` and
   `5-reference.md`; `PRIVACY.md`'s words for the Undo copies and the log;
   `ID_REGISTRY.md`; `Delta/CLAUDE.md`'s `VLA_IDE.bas` line. No sentence, no
+  phrasebook change and no emitted code, so no golden moves. `~hours`
+- ✅ **U.35 — Undo Last Run reaches a sheet with a long name and the sheet
+  a program in another language works on, and no longer deletes a sheet
+  made by hand.** *Minted and built 2026-12-17 at the owner's word ("Yes, go
+  ahead with the three Undo fixes"), the three of `U.34`'s findings they
+  chose. Passed by the owner in Excel 2026-12-17: pure 2868 of 2868, host
+  426 of 426, the two reports 371 of 371 each, and the live test (the
+  checklist's E11) as predicted. Committed the same day at their word.*
+  **Three defects, none of them new.** (1) A snapshot sheet is called by
+  its prefix, the program's tag and the sheet's name (`VLAu_Main_Budget`),
+  and Excel allows a name 31 characters. A sheet whose name was longer than
+  the tag left room for, 21 characters for the first program and 15 for one
+  whose own name is ten letters, had no copy and no marker:
+  `TakeRunSnapshot` wrote the skip to the Immediate window and went on. A
+  stop or Undo Last Run left such a sheet as the Run left it, and a long
+  name the Run gave a sheet stood after Undo. (2) The Run chose its copies
+  by the English word "sheet" (`ScanSheetNames`) and by the helper rows of
+  `ScanHelperRows`, which did not hold the two rows that a sentence working
+  on a sheet is translated to. For `Trabaja en la hoja "Datos".` the scan
+  gave no sheet, so *Datos* was not copied; the Danish, German, Esperanto,
+  French and Latin books write the same rule and shared the gap (`TER-12`'s
+  addition). (3) A name the scan reads that no sheet bears leaves a marker,
+  "this sheet was not there before the Run": for a sheet the Run goes on
+  to make, and also for a word after "sheet" in a text (`Put "Balance sheet
+  totals" into cell A1.` marks *totals*) or a sheet a `Try:` reached for and
+  did not find. The marker stood until the program's next Run, and Undo
+  Last Run deleted a sheet of its name without asking, whoever had made it,
+  against the answer `U.32` records. All three were read from the code, the
+  second and third run as far as the scan.
+  **Built.** *Long names.* A sheet whose name a snapshot's cannot hold
+  (`VlaIdeSnapshotNameFits`) goes under a stand-in, `~1`, `~2` and on
+  (`VlaIdeSnapshotAlias`, which passes over a stand-in that is itself a
+  target's name), in its staged name and its final one: `VLAu_Main_~1`,
+  `VLAd_Main_~2`. The Run's roster sheet keeps `<stand-in>:<sheet>` for
+  each, one a row in column B, beside the lines `U.32` wrote in column A and
+  reads as before. The put-back reads those rows (`ReadAliasRows`) and
+  takes each snapshot back to the sheet it stands for
+  (`VlaIdeSnapshotTarget`), and the swap's refusal names that sheet. No
+  name is refused or shortened, and no message is new. *Another language.*
+  `ScanHelperRows`' list gains `vlaensuresheet` and `activate-sheet`, the
+  first argument of each: the rows every phrasebook's work-on-a-sheet rule
+  writes, and `Go to sheet`'s. A row aimed at one of Frazaro's own sheets
+  never reaches the snapshot, `U.34`'s Validate having refused it. *A sheet
+  made by hand.* A Run that finishes, compiled or interpreted, takes away
+  its markers for the sheets that do not exist (`DropUnmadeMarkers`;
+  `VlaIdeMarkedSheet`, pure, says which sheet a marker is of, a stand-in's
+  read off the roster). What is left marks sheets the Run made. It raises
+  nothing: a marker that will not go is left hidden, and Undo is as it was
+  for that name. A stopped Run is not touched, its put-back using the
+  markers up at once. Both run procedures read the program's tag before the
+  Run, for this sweep: a program may close its own workbook, and its
+  sheet's name cannot be asked after that.
+  **What changes for a program that ran before.** A sheet that a button's
+  sentences or a `When the sheet changes:` block make after the Run has
+  ended is no longer removed by Undo Last Run. It was, when the program's
+  text named the sheet, by the marker left standing. No Run made such a
+  sheet, and what a handler does is outside a Run's Undo by `U.29`'s word;
+  the tutorial's one handler makes no sheet.
+  **Found, each left as found.** (1) A marker goes by its sheet's name. A
+  sheet the Run made, renamed by hand afterwards, with another made by hand
+  under the old name, is still removed by Undo Last Run. Closing it means
+  remembering the sheet and not its name, and a live check of what Excel
+  keeps of a sheet across a save comes first: `~hours` with it. (2) A raw
+  row that writes into a sheet it names, `(put-into-cell-of-sheet 5 "b2"
+  "Data")` or `(copy-range-to-sheet ...)`, gives the scan no sheet (run):
+  the sentence is found by its word "sheet", and a raw row has none. Two
+  heads in `ScanHelperRows`' list and their pins, `~hours` with the pass.
+  (3) A phrasebook's own macro in a raw row, `(borra-hoja "Datos")`, is not
+  expanded in the translation, so neither Validate nor the scan reads its
+  sheet: `G-TABS`'s finding, unchanged. (4) A workbook taken to an older
+  Frazaro between a Run and its Undo: that version takes a stand-in for a
+  sheet's name, puts the copy back as a sheet called `~1` and leaves the
+  long-named sheet as the Run left it. Not closed; no released version
+  writes a stand-in yet. (5) Whether Undo Last Run should reach what a
+  button's sentences did at all is a decision before it is a build.
+  **Checked without Excel.** The pure functions and their tests, taken from
+  the modules as they stand, were run under VBScript by the scratch
+  converter, the sentences translated by the door: 178 of 178, 25 of them
+  new, and each of fourteen broken copies of the new functions caught. The
+  scan was run beside `U.34`'s over the 115 programs of this repository
+  that the door translates, and moved in none; and over each other
+  phrasebook's work-on-a-sheet sentence, the name bare and quoted: the six
+  languages give their sheet where they gave none, and the pirate book's,
+  which holds the word "sheet", is as it was. On the tree as built, `U.34`
+  with it, in a copy of its own: `cargo test --workspace` 1,033 passed,
+  `run_checks` 61 of 61. The snapshot, the put-back, the markers' sweep and
+  the host test are Excel's to run.
+  **Pins:** pure 25, predicted 2843 → 2868: `TestUndoReach` 22 (which names
+  fit, the stand-ins and the one passed over, the sheet a snapshot and a
+  marker are of, the two rows scanned), `TestSheetMacros` 2 (the scan of
+  `english.vla`'s own translation with the sentence unread) and
+  `TestLx14Spanish` 1; host 17, predicted 409 → 426 (`TestUndoReachHost`: a
+  31-character sheet copied under a stand-in and put back with its cells,
+  the roster naming it; a long name marked and its sheet removed; a name at
+  the limit under its own; a sheet called `~1` and the stand-ins beside it;
+  a finished Run's end taking the markers of the sheets not made and
+  leaving the others and another program's; two sheets made by hand left
+  by Undo). **Floors:** none. **Docs:** this entry; `U.34`'s findings (1),
+  (2) and (5); `TER-12`; `RELEASES.md` `## 0.16.0`;
+  `tutorial/1-apprentice.md` and `5-reference.md`; `DEPLOY.md`'s "What Undo
+  covers"; `PRIVACY.md`'s words for the markers; `ID_REGISTRY.md`;
+  `Delta/CLAUDE.md`'s `VLA_IDE.bas` line. No message, no sentence, no
   phrasebook change and no emitted code, so no golden moves. `~hours`
 
 ---
@@ -66645,6 +66748,10 @@ anything above it.*
   and share it. The two heads in `ScanHelperRows`' list and their pins
   would close this half, `~hours` with the pass, and before `0.16.0` is the
   time.
+  *Closed 2026-12-17 as `U.35`:* the two heads are in the list, and the
+  scan gives the sheet for each of the six languages.
+  The stray *Output* sheet is what this item still holds:
+  `DeclaredOutputSheet` reads English words, in both run procedures.
 
 ---
 
@@ -67000,7 +67107,8 @@ numbers. **Quoting a correction is not applying it.**
 - ✅ **U.30 — a program's own name cannot be one its generated code calls.** Minted 2026-09-30, the owner's call, from `LX.14`'s scoping; filed for actions, widened to every name at scoping; built 2026-09-30, **owner-verified live and committed 2026-10-01** (`VLA_SELF-TESTS` pure 1651/1651 and host 267/267, `LX.14`'s pins beside it, as predicted; `VerifyReports` 371/371 on both backends; `TestDSLs` 2346/0; `To len of x:`, `Set rows to 5.`, `Set cstr to 5.` and `Set debug to 5.` refused word for word on their rows; the VBA editor agreeing name by name; the six function words giving 3, 2023, 15, 18, 15 and 3 on both backends). `To len of x:` was accepted, and in that program every `length of` called it on both backends (a procedure of the program's answers before VBA's library, and before the interpreter's builtins); a variable of such a name broke the compiled call alone, while Interpret ran on. `CheckName` now refuses the forty-two names the generated code calls by name wherever a name is made, the list read from four sources in the engine and held to them by `tools/check_engine_call_names.ps1`, the thirty-second check. Folded in: six function words (`absolute of` … `minute of`) that never ran under Interpret now do, and VBA's conversions join the reserved words. *Pays into:* `LX.14`, whose masking of one-word heads waited on it. *(more: the full entry, earlier in this file)* `~hours`
 - ✅ **U.31 — seven more of VBA's reserved words are refused as names.** `return`, `gosub`, `global`, `scale`, `circle`, `decimal` and `longlong` were missing from `IsReservedName`, so a value or a step of such a name checked clean and then failed to compile with no sentence named; each is now refused at Check by the reserved-word refusal, naming the word, and a hyphenated name that begins with one stays a name. Found under `U.30`; filed, built, owner-verified live and committed 2026-10-02 from `PORT.6`'s step 0, with `scripts/names.vla` re-exported at 218 entries so the core reads the mended list. *(more: the full entry, earlier in this file)* `~hours`
 - ✅ **U.32 — Undo puts a workbook's sheets back as they were: names, tab order and visibility.** Minted 2026-10-07 by `L-SHEET-HELPERS`' scoping, the owner's call. **Built 2026-10-07, owner-verified live and committed 2026-10-09.** Before a Run, `TakeRunSnapshot` records every worksheet's name and visibility in tab order and the active sheet on the Run's own marker sheet, `VLAs_<tag>_Sheets`, a fourth snapshot kind staged, swapped and swept like the copies and tombstones (`U.19`, `U.23`); the snapshot's scan reads the helper rows a raw program holds, so a renamed sheet's old name is copied and its new name tombstoned. At Undo Last Run and when a Run stops, each copy comes back in its place under its sheet's own spelling with the visibility the run left, then the roster shows again a sheet the run hid, puts the order back by name, hides again a sheet the run showed and makes the sheet you were on active, each act decided purely (`VlaIdeRosterPlan`) and named in the dialog; an unreadable roster is said in words with the copies still put back. The owner's five calls: only a tombstoned name is removed, so a bare copy stands and a sheet made by hand is never touched; the scan learns the helper rows; the active sheet comes back; the roster stays with the copies, so a second Undo puts the same state back; one dialog line per kind of act. Found preparing the close: a sheet a sentence names by a bare name was copied in lower case and came back renamed, "Sales" as "sales", since copies began; it now comes back under its own spelling. Excel places a moved or copied sheet by the visible tabs, so the order walk shows every hidden roster sheet for its moves. The owner's pass: pure 1945/1945, host 333/333, the helper fixture under both backends with two Undos, the roster test with `LSHCompare` reading every sheet as recorded, Undo pressed from another tab, a stopped Run, `VerifyReports` 371/371 on both backends. *(more: the full entry, earlier in this file)* `~days`
-- ✅ **U.34 — Validate refuses a sentence aimed at one of Frazaro's own sheets, and Undo leaves a program's own tab alone.** *Minted and built 2026-12-17 at the owner's word ("Yes, go ahead with the Validate and Undo fix"), from their question after `G-TABS` slice 1's pass; owner-tested in Excel and committed the same day at their word.* Validate said OK beside `Hide sheet Frazaro.` and the Run stopped there. Check now reads the translation, so in Spanish as in English, and refuses the row in the Run's words: a sentence that would copy, move, rename, hide, show, clear, delete, write to or work on a program's tab, the log or an Undo copy, or give a sheet one of their names. And a program that named its own tab after the word "sheet" had the tab copied for Undo, so that Undo Last Run put it back over instructions edited since, in `0.15.0` as released; it is no longer copied, marked or put back. *Found beside it, in its record, each worth closing before `0.16.0` and `~hours`:* a sheet a person makes after a Run is deleted by Undo Last Run when the program's text had mentioned its name; a sheet whose name is longer than 21 characters is not covered by Undo, and nothing says so; and, in `TER-12`, neither is the sheet a program works on when it is named in another language. **The owner's Excel pass, 2026-12-17:** pure 2843/2843, host 409/409, `VerifyReports` 371/371 on both backends, and the live test (the checklist's E10) as predicted. Ships in `0.16.0`. *(more: the full entry, earlier in this file)* `~hours`
+- ✅ **U.34 — Validate refuses a sentence aimed at one of Frazaro's own sheets, and Undo leaves a program's own tab alone.** *Minted and built 2026-12-17 at the owner's word ("Yes, go ahead with the Validate and Undo fix"), from their question after `G-TABS` slice 1's pass; owner-tested in Excel and committed the same day at their word.* Validate said OK beside `Hide sheet Frazaro.` and the Run stopped there. Check now reads the translation, so in Spanish as in English, and refuses the row in the Run's words: a sentence that would copy, move, rename, hide, show, clear, delete, write to or work on a program's tab, the log or an Undo copy, or give a sheet one of their names. And a program that named its own tab after the word "sheet" had the tab copied for Undo, so that Undo Last Run put it back over instructions edited since, in `0.15.0` as released; it is no longer copied, marked or put back. *Found beside it, in its record:* a sheet a person makes after a Run is deleted by Undo Last Run when the program's text had mentioned its name; a sheet whose name is longer than 21 characters is not covered by Undo, and nothing says so; and, in `TER-12`, neither is the sheet a program works on when it is named in another language. Those three were closed the same day as `U.35`. **The owner's Excel pass, 2026-12-17:** pure 2843/2843, host 409/409, `VerifyReports` 371/371 on both backends, and the live test (the checklist's E10) as predicted. Ships in `0.16.0`. *(more: the full entry, earlier in this file)* `~hours`
+- ✅ **U.35 — Undo Last Run reaches a sheet with a long name and the sheet a program in another language works on, and no longer deletes a sheet made by hand.** *Minted and built 2026-12-17 at the owner's word ("Yes, go ahead with the three Undo fixes"), the three of `U.34`'s findings they chose; owner-tested in Excel and committed the same day at their word.* (1) A sheet whose name is longer than 21 characters, 15 for a program whose own name is ten letters, had no Undo copy and no marker, and only the Immediate window said so: its copy now stands under a stand-in, `VLAu_Main_~1`, and the Run's roster sheet keeps the name beside its lines. (2) A Run chose its copies by the English word "sheet", so the sheet a Danish, German, Spanish, Esperanto, French or Latin program works on was not copied, and neither a stop nor Undo Last Run put it back: the snapshot reads the two rows such a sentence is translated to. (3) A name the program's text held after the word "sheet", where no such sheet existed, left a marker until the program's next Run, and Undo Last Run deleted a sheet of that name whoever had made it: a Run that finishes now takes away the markers of the sheets it did not make. *What changes:* a sheet that a button's sentences or a `When the sheet changes:` block make after the Run has ended is no longer removed by Undo Last Run, where it was when the program's text named it. *Found beside it, in its record:* a sheet the Run made, renamed by hand, with another made by hand under the old name, is still removed; a raw row that writes into a sheet it names gives Undo no copy of it; and a workbook taken to an older Frazaro between a Run and its Undo. `TER-12` keeps its other half, the empty *Output* sheet. **The owner's Excel pass, 2026-12-17:** pure 2868/2868, host 426/426, `VerifyReports` 371/371 on both backends, and the live test (the checklist's E11) as predicted. Ships in `0.16.0`. *(more: the full entry, earlier in this file)* `~hours`
 
 ## 🗣🔧🪟 LANGUAGE + MACHINE + PRODUCT · THE SINGULARITY LINE
 

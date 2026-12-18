@@ -105,7 +105,7 @@ output:
 | S | S6 (bare) | S7 |
 | SEC | SEC.34 | SEC.35 |
 | SIG | SIG.8 | SIG.9 (SIG.6, SIG.7 reserved — see below) |
-| U | U.34 | U.35 |
+| U | U.35 | U.36 |
 | V | V8 (bare) | V9 |
 | VLA | VLA.20 | VLA.21 |
 
@@ -161,7 +161,15 @@ stood at `LX.12` and `U.24` since before `LX.15` and `U.32`; `DI.7`,
 Validate and Undo fix"), from their question after the pass of `G-TABS`
 slice 1, why Validate approves hiding the Frazaro sheet. It is under PRODUCT
 · INTERFACE. What it found beside it is under its record's *Found*, and one
-part in `TER-12`'s, and took no number; `U.35` is next free.
+part in `TER-12`'s, and took no number.
+
+`U.35` was minted the same day at the owner's word ("Yes, go ahead with the
+three Undo fixes"), for the three of those findings they chose: a sheet
+whose name is too long for its Undo copy's, the sheet a program in another
+language works on, and a sheet made by hand that Undo Last Run deleted. It
+is under PRODUCT · INTERFACE, and `TER-12` keeps its other half. What it
+found is under its record's *Found* and took no number; `U.36` is next
+free.
 
 **`SEC` is a wholly new family, minted the same day as this second refresh's
 own `SIG` mint, both declared in the prefix inventory at the moment of

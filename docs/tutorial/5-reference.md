@@ -1627,7 +1627,8 @@ Use these labels exactly when telling a person what to press.
 - A sheet the run created, the sheet it works on included, is removed
   again by a stop or by Undo. One is not: the copy that `Copy sheet Jan.`
   leaves under Excel's own name, *Jan (2)*, stays until someone deletes
-  it (`0.16.0`).
+  it (`0.16.0`). Nor is a sheet made after the run ended, by hand or by a
+  button's sentences (`0.16.0`).
 - Undo does not reach a file saved, an email drafted, or another
   workbook.
 - A run that stops puts the sheets back and names the row.

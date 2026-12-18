@@ -1,6 +1,12 @@
 Attribute VB_Name = "VLA_Tests"
 Option Explicit
-Public Const VLA_TESTS_VERSION As String = "U.34"
+Public Const VLA_TESTS_VERSION As String = "U.35"
+' U.35: TestUndoReach, dispatched after TestOwnSheets, holds which names a
+' snapshot's own can hold, the stand-ins a longer one goes under and the
+' sheet each stands for, the sheet a marker is of, and the scan of the two
+' rows a sentence that works on a sheet or goes to one is translated to;
+' TestSheetMacros holds that scan over the phrasebook's own translation,
+' the sentence unread.
 ' U.34: TestOwnSheets, dispatched after TestUndoRoster, holds what Validate
 ' says of a row aimed at one of Frazaro's own sheets (VlaIdeSheetRefusal)
 ' and what Undo's scan no longer takes for a target; TestSheetMacros holds
@@ -692,6 +698,7 @@ Public Function VlaSelfTest() As Boolean
     TestUndoSnapshotNames
     TestUndoRoster
     TestOwnSheets
+    TestUndoReach
     TestGoldens
     TestRuleUsage
     TestMessageSeam
@@ -3193,6 +3200,84 @@ End Function
 
 Private Function OwnSheetName(ByVal nm As String) As String
     OwnSheetName = "the name """ & nm & """ is one Frazaro keeps for its own sheets - pick another name."
+End Function
+
+' ---------------------------------------------------------------------
+'  U.35: what Undo did not reach. A snapshot is called by its prefix, the
+'  program's tag and the sheet's name, and Excel allows a name 31
+'  characters, so a sheet whose name was longer than the tag left room
+'  for had no copy and no marker: it stands under a stand-in now, ~1,
+'  which the roster's sheet names (VlaIdeSnapshotNameFits,
+'  VlaIdeSnapshotAlias, VlaIdeSnapshotTarget). A finished Run takes away
+'  the markers of the sheets it did not make, and VlaIdeMarkedSheet says
+'  which sheet a marker is of. And the sheet a sentence works on or goes
+'  to was found by the English word "sheet" alone: the scan reads the
+'  two rows such a sentence is translated to, in any language.
+'  TestUndoReachHost holds the snapshot, the put-back and the markers on
+'  a workbook; TestSheetMacros and TestLx14Spanish the sentences.
+' ---------------------------------------------------------------------
+Private Sub TestUndoReach()
+    ' Which names a snapshot's own can hold.
+    CheckV "undo reach: 21 characters fit a snapshot's name under the tag Main", VlaIdeSnapshotNameFits(String$(21, "a"), "Main"), True
+    CheckV "undo reach: 22 do not", VlaIdeSnapshotNameFits(String$(22, "a"), "Main"), False
+    CheckV "undo reach: under a tag of ten letters 15 fit", VlaIdeSnapshotNameFits(String$(15, "a"), "Quarterly1"), True
+    CheckV "undo reach: and 16 do not", VlaIdeSnapshotNameFits(String$(16, "a"), "Quarterly1"), False
+
+    ' The stand-ins.
+    Dim targets As Collection
+    Set targets = New Collection
+    targets.Add "Output", VLA_Identity.Fold("Output")
+    targets.Add "~2", VLA_Identity.Fold("~2")
+    Dim nextNo As Long
+    Dim standIn As String
+    standIn = VlaIdeSnapshotAlias(targets, nextNo)
+    CheckV "undo reach: the first stand-in", standIn, "~1"
+    standIn = VlaIdeSnapshotAlias(targets, nextNo)
+    CheckV "undo reach: the next passes over one that is a target's own name", standIn, "~3"
+    standIn = VlaIdeSnapshotAlias(targets, nextNo)
+    CheckV "undo reach: and the count goes on from there", standIn & ", " & nextNo, "~4, 4"
+    CheckV "undo reach: a stand-in fits under the longest tag", VlaIdeSnapshotNameFits("~999", "Quarterly1"), True
+
+    ' The sheet a snapshot is of.
+    Dim noRows As Collection
+    Set noRows = New Collection
+    Dim standIns As Collection
+    Set standIns = U35Rows("~1:Consolidated Budget FY2026 East|~3:Notes for the Auditors 2026")
+    CheckV "undo reach: a stand-in is the sheet the roster names for it", VlaIdeSnapshotTarget("~3", standIns), "Notes for the Auditors 2026"
+    CheckV "undo reach: a part no row names is the sheet's own name", VlaIdeSnapshotTarget("Output", standIns), "Output"
+    CheckV "undo reach: as every part is where the Run needed no stand-in, or an older Frazaro took the snapshot", _
+           VlaIdeSnapshotTarget("~1", noRows), "~1"
+    CheckV "undo reach: a row that names no sheet is passed over", VlaIdeSnapshotTarget("~2", U35Rows("~2:|:x|~2|~2:Kept")), "Kept"
+
+    ' The sheet a marker is of.
+    CheckV "undo reach: a marker's sheet", VlaIdeMarkedSheet("VLAd_Main_Report", "Main", noRows), "Report"
+    CheckV "undo reach: under a stand-in, the sheet the roster names", VlaIdeMarkedSheet("VLAd_Main_~1", "Main", standIns), "Consolidated Budget FY2026 East"
+    CheckV "undo reach: read whatever the case of the marker's name", VlaIdeMarkedSheet("vlad_main_Report", "Main", noRows), "Report"
+    CheckV "undo reach: a name's own underscore is kept", VlaIdeMarkedSheet("VLAd_Q1_Data_2026", "Q1", noRows), "Data_2026"
+    CheckV "undo reach: a copy is no marker, nor the roster, nor a staged sheet", _
+           VlaIdeMarkedSheet("VLAu_Main_Report", "Main", noRows) & VlaIdeMarkedSheet("VLAs_Main_Sheets", "Main", noRows) & _
+           VlaIdeMarkedSheet("VLAn_Main_Report", "Main", noRows), ""
+    CheckV "undo reach: nor another program's marker, nor a person's sheet", _
+           VlaIdeMarkedSheet("VLAd_Other_Report", "Main", noRows) & VlaIdeMarkedSheet("Report", "Main", noRows), ""
+
+    ' The scan: the sheet a row works on or goes to.
+    CheckV "scan: the sheet a translated row works on, whatever language its sentence was written in", _
+           VlaIdeScanTargets("Trabaja en la hoja ""Datos"".", "(begin (vlaensuresheet ""Datos"") (activate-sheet ""Datos""))"), "Datos"
+    CheckV "scan: and the sheet a row goes to", VlaIdeScanTargets("", "(activate-sheet ""Data"")"), "Data"
+    CheckV "scan: a sheet a row names by a value is not known before the Run, as ever", VlaIdeScanTargets("", "(activate-sheet s)"), ""
+    CheckV "scan: an English sentence's sheet is one target, found by its word and by its row", _
+           VlaIdeScanTargets("Work on sheet Jan.", "(begin (vlaensuresheet ""jan"") (activate-sheet ""jan""))"), "jan"
+End Sub
+
+' U.35: the roster's stand-in rows, from one text with | between them.
+Private Function U35Rows(ByVal joined As String) As Collection
+    Dim r As Collection
+    Set r = New Collection
+    Dim v As Variant
+    For Each v In Split(joined, "|")
+        r.Add CStr(v)
+    Next
+    Set U35Rows = r
 End Function
 
 Private Function U19NameList(ParamArray nameList() As Variant) As Collection
@@ -13186,6 +13271,8 @@ Private Sub TestSheetMacros()
         CheckSheetSentenceScan "Move sheet Jan before sheet Feb.", "jan,feb"
         CheckSheetSentenceScan "Clear everything from sheet Scratch.", "scratch"
         CheckSheetSentenceScan "Set n to the number of sheets.", ""
+        CheckSheetRowScan "Work on sheet Jan.", "jan"
+        CheckSheetRowScan "Go to sheet Data.", "data"
         CheckOwnSheetSentence "Hide sheet Frazaro.", OwnSheetAct("frazaro", "hide")
         CheckOwnSheetSentence "Show sheet ""Frazaro (Payroll)"".", OwnSheetAct("Frazaro (Payroll)", "show")
         CheckOwnSheetSentence "Rename sheet Frazaro to January.", OwnSheetAct("frazaro", "rename")
@@ -13218,6 +13305,16 @@ Private Sub CheckSheetSentenceScan(ByVal sentence As String, ByVal expected As S
     vla = TryEnglish("sheet sentences: " & sentence, sentence)
     If Len(vla) = 0 Then Exit Sub
     CheckV "sheet sentences: Undo's scan of '" & sentence & "' with its translation", VlaIdeScanTargets(sentence, vla), expected
+End Sub
+
+' U.35: one sentence translated by the loaded phrasebook, and Undo's scan
+' of that translation with the sentence left unread, which is how it reads
+' a sentence in a language whose word for a sheet it does not know.
+Private Sub CheckSheetRowScan(ByVal sentence As String, ByVal expected As String)
+    Dim vla As String
+    vla = TryEnglish("sheet sentences: " & sentence, sentence)
+    If Len(vla) = 0 Then Exit Sub
+    CheckV "sheet sentences: Undo's scan of the translation of '" & sentence & "', the sentence unread", VlaIdeScanTargets("", vla), expected
 End Sub
 
 ' U.34: one sentence translated by the loaded phrasebook, the second line

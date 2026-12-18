@@ -1,6 +1,22 @@
 Attribute VB_Name = "VLA_IDE"
 Option Explicit
-Public Const VLA_IDE_VERSION As String = "U.34"
+Public Const VLA_IDE_VERSION As String = "U.35"
+' U.35: three things Undo Last Run did not reach. A sheet whose name was
+' too long to stand in its copy's own (over 21 characters for the first
+' program, 15 for one whose name is ten letters) had no copy and no
+' marker, and only the Immediate window said so: its snapshot now goes
+' under a stand-in, ~1, ~2, and the Run's roster sheet keeps the name it
+' stands for (VlaIdeSnapshotNameFits, VlaIdeSnapshotAlias and
+' VlaIdeSnapshotTarget, pure). The sheet a sentence works on or goes to
+' was found by the English word "sheet" alone, so a program in another
+' phrasebook's language had no copy of it: the scan of the translation's
+' helper rows reads vlaensuresheet and activate-sheet too. And a name the
+' scan read that no sheet bore left a marker until the next Run, by which
+' Undo deleted a sheet of that name whoever had made it: a Run that
+' finishes now takes away the markers of the sheets it did not make
+' (DropUnmadeMarkers, the pure VlaIdeMarkedSheet), so a sheet made by
+' hand after it is never Undo's to delete.
+'
 ' U.34: Frazaro's own sheets are Validate's to refuse and not Undo's to
 ' copy. Validate said OK beside "Hide sheet Frazaro." and the Run stopped
 ' there, the refusal being the runtime's alone. DoCheck reads the
@@ -255,6 +271,12 @@ Private Const ROSTER_PREFIX As String = "VLAs_"    ' U.32: the Run's roster - ev
                                                    ' TakeRunSnapshot relies on it)
 Private Const ROSTER_WORD As String = "Sheets"     ' the roster's target part
 Private Const ROSTER_HEAD As String = "Frazaro.Undo:1"   ' its first line, versioned
+Private Const ROSTER_NAMES_COL As Long = 2         ' U.35: beside the roster's lines,
+                                                   ' the stand-ins, one a row from
+                                                   ' the first: "<stand-in>:<sheet>"
+                                                   ' for each sheet whose name is too
+                                                   ' long for its snapshot's own
+Private Const ALIAS_MARK As String = "~"           ' U.35: a stand-in is ~1, ~2, ...
 Private Const LOG_SHEET As String = "VLA_Log"      ' deliberately not VLAu_/VLAd_:
                                                    ' the snapshot sweeper owns
                                                    ' those prefixes
@@ -1284,7 +1306,12 @@ Private Sub RunProgram(ByVal wantTrace As Boolean)
     ' TakeRunSnapshot removes everything it made before it raises.
     ' G-TABS slice 1: handed the translation too, whose helper rows say
     ' the names a sentence gives a sheet (ScanRunTargets).
-    TakeRunSnapshot hb, progText, vla, VlaIdeProgramTag(ws.Name), ws.Name
+    ' U.35: the tag is read here, before the Run, for the markers a
+    ' finished Run takes away: a program may close its own workbook,
+    ' and its sheet's name cannot be asked after that.
+    Dim runTag As String
+    runTag = VlaIdeProgramTag(ws.Name)
+    TakeRunSnapshot hb, progText, vla, runTag, ws.Name
 
     ' The workspace sheet: "Output" by default, or whatever the
     ' program declares with "Work on sheet <name>." U.28: made AFTER
@@ -1387,6 +1414,10 @@ Private Sub RunProgram(ByVal wantTrace As Boolean)
         If wantTrace Then ShowTraceWindow hb
         Exit Sub
     End If
+    ' U.35: the Run has finished. The markers of the sheets it did not
+    ' make go, so that Undo Last Run removes the sheets this Run made and
+    ' no sheet a person makes after it (DropUnmadeMarkers says why).
+    DropUnmadeMarkers hb, runTag
     If wantTrace Then ShowTraceWindow hb
     ' VerifyReports stale-read fix (VLA_Runtime's own header note has
     ' the full incident): only stamped on a run that reached HERE
@@ -1503,8 +1534,11 @@ Private Sub InterpretProgram(ByVal wantTrace As Boolean)
 
     ' U.19: a snapshot that cannot be made stops this run too, in words,
     ' before its first sentence - RunProgram's call says why, and why the
-    ' translation goes with the program's text.
-    TakeRunSnapshot hb, progText, vla, VlaIdeProgramTag(ws.Name), ws.Name
+    ' translation goes with the program's text. U.35: the tag read here,
+    ' before the Run, as RunProgram reads it.
+    Dim runTag As String
+    runTag = VlaIdeProgramTag(ws.Name)
+    TakeRunSnapshot hb, progText, vla, runTag, ws.Name
 
     ' U.28: the workspace sheet after the snapshot - RunProgram's says why.
     Dim outName As String
@@ -1533,6 +1567,8 @@ Private Sub InterpretProgram(ByVal wantTrace As Boolean)
     running = True
     VLA_Interpreter.VlaInterpret vla, hb
     running = False
+    ' U.35: the Run has finished - as RunProgram's, which says why.
+    DropUnmadeMarkers hb, runTag
     ' IN.7: a program declaring "When the sheet changes:" arms its
     ' handler the moment it is interpreted - re-running it (this same
     ' sub, "Interpret Instructions"/"Interpret and Trace") replaces any
@@ -3698,9 +3734,9 @@ End Function
 '                              aside, copy, only then delete);
 '                              message names the sheet it was
 '                              restoring
-'  Long sheet name             snapshot skipped with a named   sound
-'                              note; other sheets still
-'                              covered
+'  Long sheet name             U.35: the snapshot stands under sound
+'                              a stand-in, ~1, and the roster
+'                              keeps the name it stands for
 '  Run failure                 program sheet unprotected in    sound
 '                              the handler via the CAPTURED
 '                              sheet object, so a mid-run
@@ -3724,15 +3760,17 @@ End Function
 '  Undo for runs. Before a program executes, the sheets it can touch
 '  (Output, plus any sheet named after the word "sheet" in the program
 '  text) are copied to very-hidden snapshots. "Undo Last Run" copies
-'  them back. Sheets with names too long to snapshot losslessly are
-'  skipped with a note in the Immediate window. U.19: a snapshot is all
+'  them back. U.35: a sheet whose name is too long for its snapshot's own
+'  stands under a stand-in, which the roster names. U.19: a snapshot is all
 '  or nothing - if any copy or marker cannot be made, everything made so
 '  far is removed and the Run stops, in words, before its first sentence.
 '  A sheet that does not exist yet gets a removal marker instead of a
 '  copy, so a sheet the run creates is removed again - its workspace
 '  sheet too, since U.28 made that sheet after the snapshot. U.34: never
 '  the program's own tab, whose instructions a person may have edited since
-'  the Run, nor another program's unless a cell reference names it.
+'  the Run, nor another program's unless a cell reference names it. U.35:
+'  a Run that finishes takes away the markers of the sheets it did not
+'  make, so that Undo removes no sheet a person makes after it.
 ' =====================================================================
 
 ' V2: snapshot names carry the program's tag - VLAu_<tag>_<sheet> -
@@ -3799,6 +3837,14 @@ Private Sub TakeRunSnapshot(hb As Workbook, ByVal programText As String, ByVal t
     snap.Visible = xlSheetVeryHidden
     staged.Add snap
     finals.Add rPre & ROSTER_WORD
+    ' U.35: the roster's sheet also keeps the name of each sheet whose
+    ' snapshot stands under a stand-in (SnapshotPart).
+    Dim rosterSheet As Worksheet
+    Set rosterSheet = snap
+    Dim aliasRows As Collection
+    Set aliasRows = New Collection
+    Dim aliasNo As Long
+    Dim snapPart As String
 
     Dim targets As New Collection
     AddTarget targets, OUT_SHEET
@@ -3819,24 +3865,24 @@ Private Sub TakeRunSnapshot(hb As Workbook, ByVal programText As String, ByVal t
             ' neither copied nor marked. The Run protects it, so nothing on
             ' it changes, and its copy would put old instructions back.
         ElseIf SheetExists(hb, curTarget) Then
-            If Len(curTarget) + Len(uPre) <= 31 Then
-                Set priorNames = SheetNamesOf(hb)
-                hb.Worksheets(curTarget).Copy After:=hb.Worksheets(hb.Worksheets.Count)
-                Set added = VlaIdeAddedSheetNames(priorNames, SheetNamesOf(hb))
-                For Each addedV In added
-                    made.Add hb.Worksheets(CStr(addedV))
-                Next
-                If added.Count <> 1 Then
-                    VLA_Messages.RaiseMsg "ide-undo-snapshot-copy-not-found", "count", CStr(added.Count)
-                End If
-                Set snap = hb.Worksheets(CStr(added.Item(1)))
-                snap.Name = sPre & curTarget
-                snap.Visible = xlSheetVeryHidden
-                staged.Add snap
-                finals.Add uPre & curTarget
-            Else
-                Debug.Print "VLA-IDE: sheet name too long to snapshot: " & n
+            ' U.35: under the sheet's own name, or a stand-in where the name
+            ' is too long for a snapshot's: such a sheet had no copy at all,
+            ' and only the Immediate window said so.
+            snapPart = SnapshotPart(curTarget, tag, targets, aliasNo, aliasRows, rosterSheet)
+            Set priorNames = SheetNamesOf(hb)
+            hb.Worksheets(curTarget).Copy After:=hb.Worksheets(hb.Worksheets.Count)
+            Set added = VlaIdeAddedSheetNames(priorNames, SheetNamesOf(hb))
+            For Each addedV In added
+                made.Add hb.Worksheets(CStr(addedV))
+            Next
+            If added.Count <> 1 Then
+                VLA_Messages.RaiseMsg "ide-undo-snapshot-copy-not-found", "count", CStr(added.Count)
             End If
+            Set snap = hb.Worksheets(CStr(added.Item(1)))
+            snap.Name = sPre & snapPart
+            snap.Visible = xlSheetVeryHidden
+            staged.Add snap
+            finals.Add uPre & snapPart
         Else
             ' D1.2 (first-user report): this named target does not
             ' exist yet, so the run may CREATE it - and "the state
@@ -3845,16 +3891,14 @@ Private Sub TakeRunSnapshot(hb As Workbook, ByVal programText As String, ByVal t
             ' the marker together. (Before this, Undo restored every
             ' snapshot but left run-created sheets standing - the
             ' documented gap a real Undo click finally raised.)
-            If Len(curTarget) + Len(dPre) <= 31 Then
-                Set snap = hb.Worksheets.Add(After:=hb.Worksheets(hb.Worksheets.Count))
-                made.Add snap
-                snap.Name = sPre & curTarget
-                snap.Visible = xlSheetVeryHidden
-                staged.Add snap
-                finals.Add dPre & curTarget
-            Else
-                Debug.Print "VLA-IDE: sheet name too long for an undo marker: " & n
-            End If
+            ' U.35: a long name's marker under a stand-in, as its copy's.
+            snapPart = SnapshotPart(curTarget, tag, targets, aliasNo, aliasRows, rosterSheet)
+            Set snap = hb.Worksheets.Add(After:=hb.Worksheets(hb.Worksheets.Count))
+            made.Add snap
+            snap.Name = sPre & snapPart
+            snap.Visible = xlSheetVeryHidden
+            staged.Add snap
+            finals.Add dPre & snapPart
         End If
     Next
 
@@ -3863,13 +3907,13 @@ Private Sub TakeRunSnapshot(hb As Workbook, ByVal programText As String, ByVal t
     ' Undo is still whole. A name the previous Run's copy holds waits
     ' until the second sweep below has removed that copy. The three
     ' prefixes are one length, so the target is the same slice of every
-    ' final name.
+    ' final name, or the sheet that slice stands for (U.35).
     Dim deferred As Collection
     Set deferred = New Collection
     Dim k As Long
     Dim idxV As Variant
     For k = 1 To staged.Count
-        curTarget = Mid$(CStr(finals.Item(k)), Len(uPre) + 1)
+        curTarget = VlaIdeSnapshotTarget(Mid$(CStr(finals.Item(k)), Len(uPre) + 1), aliasRows)
         If SheetExists(hb, CStr(finals.Item(k))) Then
             deferred.Add k
         Else
@@ -3880,7 +3924,7 @@ Private Sub TakeRunSnapshot(hb As Workbook, ByVal programText As String, ByVal t
     DeleteSnapshots hb, tag, True, made
     For Each idxV In deferred
         k = CLng(idxV)
-        curTarget = Mid$(CStr(finals.Item(k)), Len(uPre) + 1)
+        curTarget = VlaIdeSnapshotTarget(Mid$(CStr(finals.Item(k)), Len(uPre) + 1), aliasRows)
         Set snap = staged.Item(k)
         snap.Name = CStr(finals.Item(k))
     Next
@@ -4132,6 +4176,11 @@ Private Function PutBackLastRun(hb As Workbook, ByVal tag As String, ByRef rep A
     If Not rost Is Nothing Then
         If Len(VlaIdeRosterParse(ReadRosterText(rost), spellRows, spellActive)) > 0 Then Set spellRows = New Collection
     End If
+    ' U.35: and the names it keeps for the snapshots that stand under a
+    ' stand-in, their sheets' names being too long for a snapshot's own.
+    Dim aliasRows As Collection
+    Set aliasRows = New Collection
+    If Not rost Is Nothing Then Set aliasRows = ReadAliasRows(rost)
 
     Dim snapV As Variant
     Dim snap As Worksheet, cpy As Worksheet, oldWs As Worksheet
@@ -4149,7 +4198,7 @@ Private Function PutBackLastRun(hb As Workbook, ByVal tag As String, ByRef rep A
     Dim addedV As Variant
     For Each snapV In snaps
         Set snap = snapV
-        orig = Mid$(snap.Name, Len(uPre) + 1)
+        orig = VlaIdeSnapshotTarget(Mid$(snap.Name, Len(uPre) + 1), aliasRows)
         ' U.32: the name the copy comes back under - the roster's spelling,
         ' else the sheet's own as it stands, else the scanned name.
         asideName = ""
@@ -4226,7 +4275,7 @@ Private Function PutBackLastRun(hb As Workbook, ByVal tag As String, ByRef rep A
     Dim existed As Boolean
     For Each snapV In tombs
         Set snap = snapV
-        orig = Mid$(snap.Name, Len(dPre) + 1)
+        orig = VlaIdeSnapshotTarget(Mid$(snap.Name, Len(dPre) + 1), aliasRows)
         restoring = orig
         ' V5.2 (field report): a tombstone marks "this did not exist
         ' before the run" - but the run may never have CREATED it (a
@@ -4381,6 +4430,60 @@ Public Function VlaIdeSweepsSnapshot(ByVal sheetName As String, ByVal tag As Str
     Else
         VlaIdeSweepsSnapshot = Not CollHasKeyIde(knownTags, snapTag)
     End If
+End Function
+
+' U.35: can a snapshot's name hold this sheet's? A snapshot is called by
+' its prefix, the program's tag, an underscore and the sheet, and Excel
+' allows a name 31 characters: 21 are the sheet's under the tag Main, 15
+' under a tag of ten. The four prefixes are one length. Pure.
+Public Function VlaIdeSnapshotNameFits(ByVal target As String, ByVal tag As String) As Boolean
+    VlaIdeSnapshotNameFits = (Len(UNDO_PREFIX) + Len(tag) + 1 + Len(target) <= 31)
+End Function
+
+' U.35: the next stand-in for a sheet whose name a snapshot's cannot
+' hold: ~1, ~2 and on, counted in nextNo, passing over one that is itself
+' a target's name, since that target's snapshot bears it. targets is
+' keyed by folded name, as AddTarget keys it. Pure.
+Public Function VlaIdeSnapshotAlias(targets As Collection, ByRef nextNo As Long) As String
+    Dim standIn As String
+    Do
+        nextNo = nextNo + 1
+        standIn = ALIAS_MARK & CStr(nextNo)
+    Loop While CollHasKeyIde(targets, VLA_Identity.Fold(standIn))
+    VlaIdeSnapshotAlias = standIn
+End Function
+
+' U.35: the sheet a snapshot is of, from the part of its name after the
+' tag: the sheet that part stands for where it is a stand-in on the
+' roster's list (aliasRows, "<stand-in>:<sheet>" each), else the part
+' itself, which is the sheet's name. A sheet's name holds no colon, so the
+' first one ends the stand-in; names compare without case. Pure.
+Public Function VlaIdeSnapshotTarget(ByVal part As String, aliasRows As Collection) As String
+    VlaIdeSnapshotTarget = part
+    Dim k As String
+    k = VLA_Identity.Fold(part)
+    Dim v As Variant
+    Dim rec As String
+    Dim cut As Long
+    For Each v In aliasRows
+        rec = CStr(v)
+        cut = InStr(rec, ":")
+        If cut > 1 And cut < Len(rec) Then
+            If VLA_Identity.Fold(Left$(rec, cut - 1)) = k Then
+                VlaIdeSnapshotTarget = Mid$(rec, cut + 1)
+                Exit Function
+            End If
+        End If
+    Next
+End Function
+
+' U.35: the sheet a marker of this program's stands for - the sheet that
+' did not exist before the Run, which Undo removes - or "" for a sheet
+' that is no marker of this program's. Pure.
+Public Function VlaIdeMarkedSheet(ByVal sheetName As String, ByVal tag As String, aliasRows As Collection) As String
+    If VlaIdeSnapshotKind(sheetName) <> "d" Then Exit Function
+    If Not VlaIdeTagsMatch(VlaIdeSnapshotTag(sheetName), tag) Then Exit Function
+    VlaIdeMarkedSheet = VlaIdeSnapshotTarget(Mid$(sheetName, Len(DEL_PREFIX) + Len(tag) + 2), aliasRows)
 End Function
 
 ' Is this very sheet (by object, not by name) one of the collection's?
@@ -4839,6 +4942,105 @@ Public Function VlaIdePutBackLastRun(hb As Workbook, ByVal tag As String, ByRef 
     VlaIdePutBackLastRun = PutBackLastRun(hb, tag, rep)
 End Function
 
+' U.35: and what a Run does to its snapshot once its sentences have all
+' run, for the host suite.
+Public Sub VlaIdeDropUnmadeMarkers(hb As Workbook, ByVal tag As String)
+    DropUnmadeMarkers hb, tag
+End Sub
+
+' U.35: the part of a snapshot's name that says its sheet: the sheet's own
+' name where the snapshot's can hold it, else a stand-in, written with the
+' name it stands for beside the roster's lines, where the put-back reads
+' it (ReadAliasRows). Behind an apostrophe, as the roster's own rows are.
+Private Function SnapshotPart(ByVal target As String, ByVal tag As String, targets As Collection, _
+                              ByRef aliasNo As Long, aliasRows As Collection, rost As Worksheet) As String
+    SnapshotPart = target
+    If VlaIdeSnapshotNameFits(target, tag) Then Exit Function
+    Dim standIn As String
+    standIn = VlaIdeSnapshotAlias(targets, aliasNo)
+    aliasRows.Add standIn & ":" & target
+    rost.Cells(aliasRows.Count, ROSTER_NAMES_COL).Value = "'" & standIn & ":" & target
+    SnapshotPart = standIn
+End Function
+
+' U.35: the stand-ins a roster's sheet keeps, read down their column to
+' the first empty cell; none on the roster of a Run that needed none, or
+' of an older Frazaro.
+Private Function ReadAliasRows(ws As Worksheet) As Collection
+    Dim r As Collection
+    Set r = New Collection
+    Dim i As Long
+    i = 1
+    Do While Len(CStr(ws.Cells(i, ROSTER_NAMES_COL).Value)) > 0
+        r.Add CStr(ws.Cells(i, ROSTER_NAMES_COL).Value)
+        i = i + 1
+    Loop
+    Set ReadAliasRows = r
+End Function
+
+' U.35: a Run that has finished takes away its markers for the sheets it
+' did not make. A marker says "this sheet was not there before the Run;
+' Undo removes it", and the snapshot leaves one for every name the scan
+' reads that no sheet bears: a sheet the Run goes on to make, and also a
+' word after "sheet" in a text (Put "Balance sheet totals" into cell
+' A1. marks totals), or a sheet a Try reached for and did not find. Such
+' a marker stood until the next Run, and Undo Last Run deleted a sheet
+' of its name without asking, whoever had made it. With the markers of
+' the sheets that do not exist gone, the ones left are of sheets the Run
+' made, and a sheet made by hand after it is never Undo's to delete (the
+' owner's answer U.32 records). A stopped Run needs none of this: its
+' put-back uses the markers up at once. One thing follows that was not
+' so before: a sheet that a button's or a sheet-change handler makes
+' after the Run has ended stays at Undo, since no Run made it.
+' Its own error scope, each step tried whatever the one before it did: a
+' marker that will not go is left, hidden as it was, and Undo is as it
+' was for that name.
+Private Sub DropUnmadeMarkers(hb As Workbook, ByVal tag As String)
+    Dim scr As Boolean, da As Boolean
+    scr = Application.ScreenUpdating
+    da = Application.DisplayAlerts
+    On Error Resume Next
+    Application.ScreenUpdating = False
+    Application.DisplayAlerts = False
+    Dim tombs As Collection
+    Set tombs = New Collection
+    Dim aliasRows As Collection
+    Set aliasRows = New Collection
+    ' The count read first: it is 0 where the program closed its own
+    ' workbook, and the loop is then never entered.
+    Dim sheetCount As Long
+    sheetCount = hb.Worksheets.Count
+    Dim i As Long
+    Dim nm As String
+    For i = 1 To sheetCount
+        nm = ""
+        nm = hb.Worksheets(i).Name
+        If VlaIdeTagsMatch(VlaIdeSnapshotTag(nm), tag) Then
+            If VlaIdeSnapshotKind(nm) = "d" Then tombs.Add hb.Worksheets(i)
+            If VlaIdeSnapshotKind(nm) = "s" Then Set aliasRows = ReadAliasRows(hb.Worksheets(i))
+        End If
+    Next
+    Dim tombV As Variant
+    Dim marked As String
+    Dim unmade As Boolean
+    For Each tombV In tombs
+        marked = ""
+        marked = VlaIdeMarkedSheet(tombV.Name, tag, aliasRows)
+        unmade = False
+        If Len(marked) > 0 Then unmade = Not SheetExists(hb, marked)
+        If unmade Then
+            ' Shown for the delete, as DeleteSnapshots does; hidden again
+            ' only where the delete failed and the marker is still there.
+            tombV.Visible = xlSheetVisible
+            tombV.Delete
+            tombV.Visible = xlSheetVeryHidden
+        End If
+    Next
+    Application.ScreenUpdating = scr
+    Application.DisplayAlerts = da
+    On Error GoTo 0
+End Sub
+
 ' Module-local keyed probe (modules are self-contained by rule 12).
 Private Function CollHasKeyIde(col As Collection, ByVal key As String) As Boolean
     On Error Resume Next
@@ -4959,13 +5161,19 @@ End Sub
 ' run. Heads compare without case, as symbols do; the runtime calls under
 ' the macros are read too, since a raw row can call them. The rows are
 ' read in the order the program has them, as the sentence scan reads its
-' sentences, so the targets follow the program.
+' sentences, so the targets follow the program. U.35: and the sheet a row
+' works on or goes to (vlaensuresheet, activate-sheet), which the sentence
+' scan finds after the English word "sheet" and so missed in every other
+' phrasebook's language: "Trabaja en la hoja Datos." is those two rows,
+' and its sheet had no copy. A sentence of a new shape that writes to a
+' sheet it names needs its row's head here.
 Private Sub ScanHelperRows(ByVal text As String, targets As Collection)
     Dim heads As Variant
     heads = Array("add-sheet-called", "1", "add-sheet-at", "1", "copy-sheet-named", "2", _
                   "rename-sheet", "1,2", "clear-sheet", "1", "delete-sheet", "1", _
                   "vlaaddsheetat", "1", "vlacopysheet", "4", "vlarenamesheet", "1,2", _
-                  "vlaclearsheet", "1", "vladeletesheet", "1")
+                  "vlaclearsheet", "1", "vladeletesheet", "1", _
+                  "vlaensuresheet", "1", "activate-sheet", "1")
     Dim lc As String
     lc = VLA_Identity.Fold(text)
     Dim h As Long, p As Long, q As Long

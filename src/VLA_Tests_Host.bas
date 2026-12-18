@@ -1,6 +1,11 @@
 Attribute VB_Name = "VLA_Tests_Host"
 Option Explicit
-Public Const VLA_TESTS_HOST_VERSION As String = "U.34"
+Public Const VLA_TESTS_HOST_VERSION As String = "U.35"
+' U.35: TestUndoReachHost, dispatched last, holds on a scratch workbook a
+' sheet with a name too long for a snapshot's own copied under a stand-in
+' and put back with its cells, a long name marked the same way, and a
+' finished Run's end taking away the markers of the sheets it did not make,
+' so that Undo leaves a sheet made by hand afterwards.
 ' U.34: TestUndoOwnTabHost, dispatched last, holds Undo off a program's own
 ' tab on a scratch workbook that has one: instructions edited since the
 ' Run stand after the put-back, on the sheet they were on, an older
@@ -480,6 +485,7 @@ Public Function VlaSelfTestHost() As Boolean
     TestUndoRosterHost
     TestSheetSentencesHost
     TestUndoOwnTabHost
+    TestUndoReachHost
 
     Debug.Print "===== HOST SELF-TEST: " & mPass & " passed, " & mFail & " failed ====="
     If mFail > 0 Then
@@ -6079,6 +6085,154 @@ failed:
     SheetCloseAll wb, Nothing, Nothing, priorWb
     On Error GoTo 0
 End Sub
+
+' ---------------------------------------------------------------------
+'  U.35: what Undo did not reach, on a scratch workbook, without a Run, a
+'  button or a dialog. A sheet whose name is too long for a snapshot's
+'  own (31 characters, where the tag U35 leaves a snapshot 22) is copied
+'  under a stand-in, which the roster's sheet names beside its lines, and
+'  comes back with its cells; a long name no sheet bears is marked the
+'  same way and its sheet removed; a name at the limit stands under its
+'  own; and a sheet called as the first stand-in is has its copy under
+'  that name, the stand-ins passing over it. Then a finished Run's end
+'  (VlaIdeDropUnmadeMarkers): the markers of the sheets the Run did not
+'  make go, a long name's among them, and those of the sheets it made
+'  stay, so that Undo removes what the Run made and leaves a sheet made
+'  by hand after it under a name the program only spoke of. Another
+'  program's marker is not touched. Every reading is of a sheet's being
+'  there, its visibility or a cell, never of the tab order, which Excel
+'  settles by the hidden sheets (TestUndoRosterHost says how).
+'  AS.6-guarded, as TestSheetHelpersHost is.
+' ---------------------------------------------------------------------
+Private Sub TestUndoReachHost()
+    Const LONG_OLD As String = "Consolidated Budget FY2026 East"
+    Const LONG_NEW As String = "Consolidated Budget FY2027 East"
+    Const LONG_NEVER As String = "Consolidated Budget FY2028 East"
+    Const AT_LIMIT As String = "Twenty-two letters now"
+    Dim priorWb As Workbook
+    Set priorWb = ActiveWorkbook
+    Dim wb As Workbook
+    Dim d As String
+    Dim rep As VlaUndoReport
+    On Error GoTo failed
+
+    Set wb = SheetScratchWorkbook()
+    SheetAddNamed wb, LONG_OLD
+    wb.Worksheets(LONG_OLD).Range("A1").Value = "the budget"
+    SheetAddNamed wb, AT_LIMIT
+    wb.Worksheets(AT_LIMIT).Range("A1").Value = "at the limit"
+    SheetAddNamed wb, "~1"
+    wb.Worksheets("~1").Range("A1").Value = "tilde"
+    CheckV "undo reach: the fixture's names are 31, 31, 31 and 22 characters, and the tag leaves a snapshot 22", _
+           Len(LONG_OLD) & "," & Len(LONG_NEW) & "," & Len(LONG_NEVER) & "," & Len(AT_LIMIT) & "," & (31 - Len("VLAu_U35_")), "31,31,31,22,22"
+
+    ' The snapshot. The sheet called ~1 is the program's last, and the
+    ' stand-ins pass over its name all the same.
+    VLA_IDE.VlaIdeTakeRunSnapshot wb, "(clear-sheet """ & LONG_OLD & """)" & vbCrLf & _
+        "(add-sheet-called """ & LONG_NEW & """)" & vbCrLf & _
+        "(clear-sheet """ & AT_LIMIT & """)" & vbCrLf & _
+        "(clear-sheet ""~1"")", "U35", "Frazaro (U35)"
+    Report "undo reach: a sheet whose name is too long for a snapshot's own is copied under a stand-in, and a long name no sheet bears is marked under the next", _
+           UndoSheetVis(wb, "VLAu_U35_~2") = xlSheetVeryHidden And UndoSheetVis(wb, "VLAd_U35_~3") = xlSheetVeryHidden, "order: " & SheetOrder(wb)
+    CheckV "undo reach: the roster's sheet names each stand-in's sheet beside its own lines, which begin as ever", _
+           UndoReachNames(wb) & "|" & SheetCellText(wb, "VLAs_U35_Sheets", "A1"), "~2:" & LONG_OLD & "|~3:" & LONG_NEW & "|Frazaro.Undo:1"
+    Report "undo reach: a name at the limit stands under its own, and a sheet called as the first stand-in is has its copy under that name", _
+           UndoSheetVis(wb, "VLAu_U35_" & AT_LIMIT) = xlSheetVeryHidden And UndoSheetVis(wb, "VLAu_U35_~1") = xlSheetVeryHidden, "order: " & SheetOrder(wb)
+    CheckV "undo reach: each copy is its own sheet's", SheetCellText(wb, "VLAu_U35_~1", "A1") & "|" & SheetCellText(wb, "VLAu_U35_~2", "A1"), "tilde|the budget"
+
+    ' The run's acts, natively, and the put-back.
+    wb.Worksheets(LONG_OLD).Cells.Clear
+    SheetAddNamed wb, LONG_NEW
+    wb.Worksheets(AT_LIMIT).Cells.Clear
+    wb.Worksheets("~1").Cells.Clear
+    d = VLA_IDE.VlaIdePutBackLastRun(wb, "U35", rep)
+    CheckV "undo reach: Undo finishes, and each sheet is back with its cells under its own name", _
+           d & "|" & SheetCellText(wb, LONG_OLD, "A1") & "|" & SheetCellText(wb, AT_LIMIT, "A1") & "|" & SheetCellText(wb, "~1", "A1"), _
+           "|the budget|at the limit|tilde"
+    Report "undo reach: the sheet the Run made under a long name is gone, and no sheet is left called by a stand-in", _
+           UndoSheetVis(wb, LONG_NEW) = -2 And UndoSheetVis(wb, "~2") = -2 And UndoSheetVis(wb, "~3") = -2, "order: " & SheetOrder(wb)
+    Report "undo reach: and the dialog says the sheets' own names", _
+           InStr(rep.restored, LONG_OLD) > 0 And rep.removed = LONG_NEW And InStr(rep.restored & rep.removed, "~2") = 0 And Len(rep.rosterProblem) = 0, _
+           UndoReportText(rep)
+
+    ' A finished Run's end. The program adds two sheets, speaks of a third
+    ' in a text and names a fourth it never makes; another program's
+    ' marker stands beside its own.
+    VLA_IDE.VlaIdeTakeRunSnapshot wb, "(add-sheet-called ""Made"")" & vbCrLf & _
+        "(add-sheet-called """ & LONG_NEW & """)" & vbCrLf & _
+        "Put ""see sheet Spoken of"" into cell Beta!A1." & vbCrLf & _
+        "(add-sheet-called """ & LONG_NEVER & """)", "U35", "Frazaro (U35)"
+    CheckV "undo reach: the second Run's stand-ins are its own", UndoReachNames(wb), "~1:" & LONG_NEW & "|~2:" & LONG_NEVER
+    Report "undo reach: before the Run, every name it may give a sheet is marked", _
+           UndoSheetVis(wb, "VLAd_U35_Made") = xlSheetVeryHidden And UndoSheetVis(wb, "VLAd_U35_spoken") = xlSheetVeryHidden _
+           And UndoSheetVis(wb, "VLAd_U35_~1") = xlSheetVeryHidden And UndoSheetVis(wb, "VLAd_U35_~2") = xlSheetVeryHidden _
+           And UndoSheetVis(wb, "VLAd_U35_Output") = xlSheetVeryHidden, "order: " & SheetOrder(wb)
+    SheetAddNamed wb, "VLAd_Other_Spoken"
+    SheetSetVisible wb, "VLAd_Other_Spoken", xlSheetVeryHidden
+    SheetAddNamed wb, "Made"
+    SheetAddNamed wb, LONG_NEW
+    wb.Worksheets("Beta").Range("A1").Value = "see sheet Spoken of"
+    Dim alertsWere As Boolean, screenWas As Boolean
+    Dim activeWas As String
+    alertsWere = Application.DisplayAlerts
+    screenWas = Application.ScreenUpdating
+    activeWas = SheetActiveName(wb)
+    VLA_IDE.VlaIdeDropUnmadeMarkers wb, "U35"
+    Report "undo reach: a finished Run takes away the markers of the sheets it did not make, a long name's among them", _
+           UndoSheetVis(wb, "VLAd_U35_spoken") = -2 And UndoSheetVis(wb, "VLAd_U35_~2") = -2 And UndoSheetVis(wb, "VLAd_U35_Output") = -2, _
+           "order: " & SheetOrder(wb)
+    Report "undo reach: and leaves those of the sheets it made, and another program's", _
+           UndoSheetVis(wb, "VLAd_U35_Made") = xlSheetVeryHidden And UndoSheetVis(wb, "VLAd_U35_~1") = xlSheetVeryHidden _
+           And UndoSheetVis(wb, "VLAd_Other_Spoken") = xlSheetVeryHidden, "order: " & SheetOrder(wb)
+    Report "undo reach: with the copy and the roster as they were", _
+           UndoSheetVis(wb, "VLAu_U35_beta") = xlSheetVeryHidden And UndoSheetVis(wb, "VLAs_U35_Sheets") = xlSheetVeryHidden, "order: " & SheetOrder(wb)
+    CheckV "undo reach: and Excel's alerts, its screen updating and the active sheet as that end found them", _
+           (Application.DisplayAlerts = alertsWere) & "," & (Application.ScreenUpdating = screenWas) & "," & SheetActiveName(wb), "True,True," & activeWas
+
+    ' Two sheets made by hand after the Run, under the names the program
+    ' spoke of and never made.
+    SheetAddNamed wb, "Spoken"
+    wb.Worksheets("Spoken").Range("A1").Value = "made by hand"
+    SheetAddNamed wb, LONG_NEVER
+    wb.Worksheets(LONG_NEVER).Range("A1").Value = "made by hand too"
+    Dim rep2 As VlaUndoReport
+    d = VLA_IDE.VlaIdePutBackLastRun(wb, "U35", rep2)
+    CheckV "undo reach: Undo finishes and removes the sheets the Run made, the long name's too, with the cell it wrote back as it was", _
+           d & "|" & UndoSheetVis(wb, "Made") & "|" & UndoSheetVis(wb, LONG_NEW) & "|" & SheetCellText(wb, "Beta", "A1"), "|-2|-2|beta"
+    CheckV "undo reach: and leaves the sheets made by hand after the Run", _
+           SheetCellText(wb, "Spoken", "A1") & "|" & SheetCellText(wb, LONG_NEVER, "A1"), "made by hand|made by hand too"
+    Report "undo reach: the dialog names the two it removed and no other", _
+           InStr(rep2.removed, "Made") > 0 And InStr(rep2.removed, LONG_NEW) > 0 And InStr(rep2.removed, "poken") = 0 _
+           And InStr(rep2.removed, LONG_NEVER) = 0, UndoReportText(rep2)
+
+    SheetCloseAll wb, Nothing, Nothing, priorWb
+    Exit Sub
+failed:
+    d = Err.Description
+    Report "undo reach: unexpected error", False, d
+    On Error Resume Next
+    SheetCloseAll wb, Nothing, Nothing, priorWb
+    On Error GoTo 0
+End Sub
+
+' U.35: the stand-ins the roster's sheet keeps beside its lines, joined
+' with |; "" when there are none, or no roster.
+Private Function UndoReachNames(ByVal wb As Workbook) As String
+    Dim ws As Worksheet
+    On Error Resume Next
+    Set ws = wb.Worksheets("VLAs_U35_Sheets")
+    On Error GoTo 0
+    If ws Is Nothing Then Exit Function
+    Dim r As Long
+    Dim t As String
+    r = 1
+    Do While Len(CStr(ws.Cells(r, 2).Value)) > 0
+        If r > 1 Then t = t & "|"
+        t = t & CStr(ws.Cells(r, 2).Value)
+        r = r + 1
+    Loop
+    UndoReachNames = t
+End Function
 
 ' U.34: the name of a sheet held since before a put-back, "(gone)" when the
 ' sheet itself was deleted and another stands in its place.

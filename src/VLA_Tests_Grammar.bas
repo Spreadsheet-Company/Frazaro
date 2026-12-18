@@ -1,6 +1,8 @@
 Attribute VB_Name = "VLA_Tests_Grammar"
 Option Explicit
-Public Const VLA_TESTS_GRAMMAR_VERSION As String = "U.34"
+Public Const VLA_TESTS_GRAMMAR_VERSION As String = "U.35"
+' U.35: TestLx14Spanish holds Undo's scan to the sheet a Spanish sentence
+' works on, which it found by the English word "sheet" alone.
 ' U.34: TestLx14Spanish holds a Spanish sentence that works on a program's
 ' tab refused at Validate, where the older gate reads English words alone.
 ' P-PRELUDE, its first slice, the instrument: TestVocabMacroProbe's scale
@@ -4822,6 +4824,10 @@ Public Sub TestLx14Spanish()
         Dim why As String
         why = VlaIdeSheetRefusal(TryEnglish("own sheets: in Spanish", "Trabaja en la hoja ""Frazaro""."), "Frazaro", ln)
         CheckV "own sheets: a Spanish sentence that works on a program's tab is refused at its line", ln & ": " & why, "1: " & OwnSheetAct("Frazaro", "work on")
+        ' U.35: and the sheet such a sentence works on is one Undo copies,
+        ' though no word of the sentence is English.
+        CheckV "undo reach: Undo's scan finds the sheet a Spanish sentence works on", _
+               VlaIdeScanTargets("Trabaja en la hoja ""Datos"".", TryEnglish("undo reach: in Spanish", "Trabaja en la hoja ""Datos"".")), "Datos"
     End If
     EnglishResetGrammar
 End Sub

@@ -1563,7 +1563,9 @@ email.
 
 It covers the most recent run of that program, and each program in a
 workbook has its own. It never puts back the program's own *Frazaro*
-sheet, so a sentence you have changed since the run stays changed.
+sheet, so a sentence you have changed since the run stays changed. And it
+removes only sheets the run itself made: a sheet you add by hand after
+the run stays, and so does one a button's sentences add later.
 
 Excel's own settings are not Undo's business, because they never outlast
 a run. Whatever a program did to automatic calculation, the status bar or
