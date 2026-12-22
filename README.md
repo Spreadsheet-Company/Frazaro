@@ -777,17 +777,25 @@ someone reports is the point.
 
 ## Today
 
-*This section is dated, 2026-10-03 at `0.7.1`, and expects to be
+*This section is dated, 2026-12-22 at `0.15.0`, and expects to be
 rewritten as the project moves. The sections above it should barely
 change; this one should.*
 
-- **The second implementation, owner-verified 2026-10-03:** `frazaro`,
-  one executable that translates, compiles and builds a workbook from
-  sentences with nothing installed, and the web page built from the same
-  core with its *Download as .xlsx* button; both held to the add-in's own
-  corpus byte for byte ([cli/README.md](cli/README.md),
-  [web/README.md](web/README.md)).
-
+- **Three doors, one core, at `0.15.0` (2026-11-24):** the Excel add-in;
+  `frazaro`, the command-line door, on crates.io beside its two
+  libraries; and the web page, <https://frazaro.spreadsheet.company>,
+  which runs in a browser with nothing installed. A sentence means the
+  same thing through each door and is refused in the same words, held to
+  one corpus by the treaty in [conformance/README.md](conformance/README.md).
+- **A built workbook computes.** Since `0.9.0` a workbook built from
+  sentences arrives with its values, and the core has since learned
+  Excel's lookups and its text, date, criteria and array functions
+  (`0.11.0`), conditional formats (`0.13.0`), `LET` and `LAMBDA`
+  (`0.14.0`), and dynamic arrays with their spills (`0.15.0`).
+- **A workbook read as rows.** `frazaro reflect`, `diff` and `audit`, and
+  the page's *Reflect* pane, read an `.xlsx` or `.ods` file: what it
+  holds, what changed between two versions of it, and where its risks
+  are ([cli/README.md](cli/README.md), [web/README.md](web/README.md)).
 - **Works now, owner-verified:** the English → VLA → interpret or
   compile pipeline; the ribbon (Validate, Interpret, Compile, Trace,
   Undo, What can I say?); `<Frazaro>` sections in Word documents and
@@ -797,13 +805,26 @@ change; this one should.*
   sentences; the first four of the eleven `OPTIMIZE` items; a CLI with
   history; the build that produces the add-ins and refuses a defective
   phrasebook.
+- **Next, `0.16.0`,** the release prepared for the Microsoft Store: an
+  installer that names Spreadsheet Company LLC as its publisher and
+  signs its uninstaller, the fixes from the security review before the
+  submission, thirteen sentences that rename, copy, move, add, hide,
+  show, clear and count sheets, *Undo Last Run* reaching sheets it used
+  to miss, and git asking what changed in a workbook. Its notes are
+  written ahead, in [docs/RELEASES.md](docs/RELEASES.md).
 - **Honest limits:** Windows desktop Excel is the platform. Mac runs
   the interpreted path and cannot export VBA. PDF intake was measured
-  and deferred; use Word. Grammar coverage grows weekly and is not yet
-  complete for any one profession's vocabulary; that is what the beta
-  is for.
-- **Pilots wanted.** One person, one real SOP, one workbook. If that
-  could be you, the address in [docs/SUPPORT.md](docs/SUPPORT.md)
+  and deferred; use Word. The page and the door build and read
+  workbooks; a procedure that changes a workbook you already have runs
+  in the add-in. Grammar coverage grows weekly and is not yet complete
+  for any one profession's vocabulary; that is what the beta is for.
+- **Pilots wanted.** One person, one real SOP, one workbook. Or start
+  smaller, with one chore: describe a spreadsheet task you do by hand
+  the way you would explain it to a temp covering for you, in at most
+  200 words, with the numbers invented and no file attached. Each week
+  one chore sent in is written as Frazaro sentences and sent back:
+  sentences you can read and check before anything runs, and the macro
+  they write. Either way, the address in [docs/SUPPORT.md](docs/SUPPORT.md)
   reaches a person.
 
 ---
