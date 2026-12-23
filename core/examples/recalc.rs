@@ -28,7 +28,13 @@
 //! every formula given the word, as Excel 365's file holds a formula that could
 //! spill, the same built file, its sums and its hand; held to plan as the
 //! lookups plan, census for census, its floors measured beside theirs, so that
-//! a dynamic formula costs what its legacy twin costs.
+//! a dynamic formula costs what its legacy twin costs. And one more of the
+//! kind (`KERNEL.78`): the column written through a defined name, its rows the
+//! column's own with a `name` row for `Output!$E$1` and column B's 20,000
+//! formulas reading the name where the column's read the address; the same
+//! built file, its sums; held to plan as the column plans but for its
+//! formulas' texts, its floors measured beside the column's, so that a name
+//! that names cells costs what its address costs.
 //!
 //! **What is timed**, each one `step` with no budget, timed alone: a whole
 //! frame, every formula computed, as Excel's `CalculateFull` computes every
@@ -162,7 +168,7 @@ const ROUNDS: usize = 3;
 mod common;
 use common::{
     build_program, drift, generation, median, range, rows_for_machine, soup, spread, thousands,
-    written_dynamic, Probe, CLOCK_SPREAD_MAX, H, START_READINGS, W,
+    written_dynamic, written_named, Named, Probe, CLOCK_SPREAD_MAX, H, NAMED, START_READINGS, W,
 };
 
 // The netlist fixture's generator and its hand (`KERNEL.54`).
@@ -628,32 +634,89 @@ fn written_as_dynamic(
 fn planned_alike(fixtures: &[Fixture], prepared: &[Prepared]) -> Result<usize, String> {
     let mut rows = 0;
     for (named, written) in ALIKE {
-        let census = |name: &str| -> Result<String, String> {
-            let k = fixtures
-                .iter()
-                .position(|f| f.name == name)
-                .ok_or_else(|| format!("no fixture {name}"))?;
-            let m = Machine::load(&prepared[k].rows, excel::library()).map_err(|e| {
-                format!(
-                    "{name}: the machine refused line {}: {}",
-                    e.line, e.refusal.text
-                )
-            })?;
-            Ok(census_but_texts(&m))
-        };
-        let (a, b) = (census(named)?, census(written)?);
-        let (a, b): (Vec<&str>, Vec<&str>) = (a.lines().collect(), b.lines().collect());
-        if let Some(k) = (0..a.len().max(b.len())).find(|&k| a.get(k) != b.get(k)) {
-            return Err(format!(
-                "{named}: its plan is not {written}'s but for its texts, from its census's row {}: {:?} where {written}'s is {:?}",
-                k + 1,
-                a.get(k).copied().unwrap_or(""),
-                b.get(k).copied().unwrap_or("")
-            ));
-        }
-        rows += a.len();
+        rows += alike_but_texts(fixtures, prepared, named, written)?;
     }
     Ok(rows)
+}
+
+/// Two fixtures planned alike but for their formulas' texts: each loaded into
+/// a machine of its own, their censuses compared row for row with each shape's
+/// text left out. The rows compared.
+fn alike_but_texts(
+    fixtures: &[Fixture],
+    prepared: &[Prepared],
+    named: &str,
+    written: &str,
+) -> Result<usize, String> {
+    let census = |name: &str| -> Result<String, String> {
+        let k = fixtures
+            .iter()
+            .position(|f| f.name == name)
+            .ok_or_else(|| format!("no fixture {name}"))?;
+        let m = Machine::load(&prepared[k].rows, excel::library()).map_err(|e| {
+            format!(
+                "{name}: the machine refused line {}: {}",
+                e.line, e.refusal.text
+            )
+        })?;
+        Ok(census_but_texts(&m))
+    };
+    let (a, b) = (census(named)?, census(written)?);
+    let (a, b): (Vec<&str>, Vec<&str>) = (a.lines().collect(), b.lines().collect());
+    if let Some(k) = (0..a.len().max(b.len())).find(|&k| a.get(k) != b.get(k)) {
+        return Err(format!(
+            "{named}: its plan is not {written}'s but for its texts, from its census's row {}: {:?} where {written}'s is {:?}",
+            k + 1,
+            a.get(k).copied().unwrap_or(""),
+            b.get(k).copied().unwrap_or("")
+        ));
+    }
+    Ok(a.len())
+}
+
+/// Each fixture of [`NAMED`] planned as its twin written by the address is,
+/// but for its formulas' texts (`KERNEL.78`): a name that names cells is read
+/// as its reference where its reader's shape is placed, so the shape is
+/// followed, planned and lowered as the address's, no cell of it every
+/// frame's. Measured before the item: the column's 20,000 formulas of column B
+/// planned cell by cell and computed at every frame. The rows compared.
+fn planned_as_addressed(fixtures: &[Fixture], prepared: &[Prepared]) -> Result<usize, String> {
+    let mut rows = 0;
+    for named in &NAMED {
+        rows += alike_but_texts(fixtures, prepared, named.fixture, named.twin)?;
+    }
+    Ok(rows)
+}
+
+/// A fixture of [`NAMED`] from its twin's: the twin's program and comments
+/// under its own name, the twin's built file read back again, and the twin's
+/// rows written through the name.
+fn written_as_named(
+    root: &Path,
+    out: &Path,
+    named: &Named,
+    from: &Prepared,
+) -> Result<(Fixture, Prepared), String> {
+    let name = named.fixture;
+    let mut fx = read_fixture(root, named.twin)?;
+    fx.name = name.to_string();
+    let file = out.join(format!("{}.xlsx", named.twin));
+    let bytes = std::fs::read(&file).map_err(|e| format!("{}: {e}", file.display()))?;
+    let read = collect(&bytes, "bench.xlsx").map_err(|r| format!("{name}: {}", r.text))?;
+    let (rows, readers) = written_named(&from.rows, named);
+    if readers == 0 {
+        return Err(format!(
+            "{name}: no formula of {} on {} writes {}, so none reads {}",
+            named.twin, named.sheet, named.address, named.name
+        ));
+    }
+    let prepared = Prepared {
+        sha: from.sha.clone(),
+        bytes: from.bytes,
+        rows,
+        read,
+    };
+    Ok((fx, prepared))
 }
 
 /// The machine's plane of Life's sheet, a byte a cell, the border dead, over
@@ -723,6 +786,37 @@ struct Run {
     clocks: Vec<f64>,
     sums: Option<(f64, f64)>,
     held: usize,
+}
+
+impl Run {
+    /// A fixture's run before its first round: its name and its file, nothing
+    /// measured.
+    fn of(name: &str, p: &Prepared) -> Run {
+        Run {
+            name: name.to_string(),
+            sha: p.sha.clone(),
+            bytes: p.bytes,
+            formulas: 0,
+            loads: Vec::new(),
+            firsts: Vec::new(),
+            whole_rounds: Vec::new(),
+            edit_rounds: Vec::new(),
+            whole: Vec::new(),
+            edits: Vec::new(),
+            type_rounds: Vec::new(),
+            types: Vec::new(),
+            rewrite_rounds: Vec::new(),
+            rewrite_write_rounds: Vec::new(),
+            rewrites: Vec::new(),
+            empty_rounds: Vec::new(),
+            empty_write_rounds: Vec::new(),
+            empties: Vec::new(),
+            calcs: Vec::new(),
+            clocks: Vec::new(),
+            sums: None,
+            held: 0,
+        }
+    }
 }
 
 fn timed<T>(f: impl FnOnce() -> T) -> (T, f64) {
@@ -1264,30 +1358,7 @@ fn main() -> ExitCode {
     for fx in &fixtures {
         match prepare(&out, (&prelude, &english), fx) {
             Ok(p) => {
-                runs.push(Run {
-                    name: fx.name.clone(),
-                    sha: p.sha.clone(),
-                    bytes: p.bytes,
-                    formulas: 0,
-                    loads: Vec::new(),
-                    firsts: Vec::new(),
-                    whole_rounds: Vec::new(),
-                    edit_rounds: Vec::new(),
-                    whole: Vec::new(),
-                    edits: Vec::new(),
-                    type_rounds: Vec::new(),
-                    types: Vec::new(),
-                    rewrite_rounds: Vec::new(),
-                    rewrite_write_rounds: Vec::new(),
-                    rewrites: Vec::new(),
-                    empty_rounds: Vec::new(),
-                    empty_write_rounds: Vec::new(),
-                    empties: Vec::new(),
-                    calcs: Vec::new(),
-                    clocks: Vec::new(),
-                    sums: None,
-                    held: 0,
-                });
+                runs.push(Run::of(&fx.name, &p));
                 prepared.push(p);
             }
             Err(e) => {
@@ -1305,30 +1376,30 @@ fn main() -> ExitCode {
         };
         match written_as_dynamic(&root, &out, name, twin, &prepared[k]) {
             Ok((fx, p)) => {
-                runs.push(Run {
-                    name: fx.name.clone(),
-                    sha: p.sha.clone(),
-                    bytes: p.bytes,
-                    formulas: 0,
-                    loads: Vec::new(),
-                    firsts: Vec::new(),
-                    whole_rounds: Vec::new(),
-                    edit_rounds: Vec::new(),
-                    whole: Vec::new(),
-                    edits: Vec::new(),
-                    type_rounds: Vec::new(),
-                    types: Vec::new(),
-                    rewrite_rounds: Vec::new(),
-                    rewrite_write_rounds: Vec::new(),
-                    rewrites: Vec::new(),
-                    empty_rounds: Vec::new(),
-                    empty_write_rounds: Vec::new(),
-                    empties: Vec::new(),
-                    calcs: Vec::new(),
-                    clocks: Vec::new(),
-                    sums: None,
-                    held: 0,
-                });
+                runs.push(Run::of(&fx.name, &p));
+                fixtures.push(fx);
+                prepared.push(p);
+            }
+            Err(e) => {
+                println!("(recalc-differs {e:?})");
+                eprintln!("recalc: FAILED, {e}");
+                return ExitCode::FAILURE;
+            }
+        }
+    }
+    // The fixtures written through a defined name, each from its twin written
+    // by the address (KERNEL.78).
+    for named in &NAMED {
+        let Some(k) = fixtures.iter().position(|f| f.name == named.twin) else {
+            println!(
+                "(recalc-differs \"{}: no fixture {} to write through a name\")",
+                named.fixture, named.twin
+            );
+            return ExitCode::FAILURE;
+        };
+        match written_as_named(&root, &out, named, &prepared[k]) {
+            Ok((fx, p)) => {
+                runs.push(Run::of(&fx.name, &p));
                 fixtures.push(fx);
                 prepared.push(p);
             }
@@ -1340,7 +1411,9 @@ fn main() -> ExitCode {
         }
     }
     // The fixtures that plan alike, held so before any is timed (KERNEL.29),
-    // and the fixtures written dynamic planned as their twins (KERNEL.55).
+    // the fixtures written dynamic planned as their twins (KERNEL.55), and the
+    // fixtures written through a name planned as their twins by the address
+    // but for their texts (KERNEL.78).
     let alike = match planned_alike(&fixtures, &prepared) {
         Ok(rows) => rows,
         Err(e) => {
@@ -1350,6 +1423,14 @@ fn main() -> ExitCode {
         }
     };
     let kinds = match planned_as_twins(&fixtures, &prepared) {
+        Ok(rows) => rows,
+        Err(e) => {
+            println!("(recalc-differs {e:?})");
+            eprintln!("recalc: FAILED, {e}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let addressed = match planned_as_addressed(&fixtures, &prepared) {
         Ok(rows) => rows,
         Err(e) => {
             println!("(recalc-differs {e:?})");
@@ -1406,6 +1487,12 @@ fn main() -> ExitCode {
         }
         for (dynamic, twin) in KINDS {
             println!("(recalc-check-kinds \"{dynamic}\" \"{twin}\" (rows {kinds}))");
+        }
+        for named in &NAMED {
+            println!(
+                "(recalc-check-named \"{}\" \"{}\" (rows {addressed}))",
+                named.fixture, named.twin
+            );
         }
         println!("(recalc-check-flags {})", flags.len());
         println!("(recalc-check-done {})", runs.len());
@@ -1500,6 +1587,12 @@ fn main() -> ExitCode {
     }
     for (dynamic, twin) in KINDS {
         println!("{dynamic}: planned as {twin} is, its formulas dynamic, {kinds} rows of their censuses alike");
+    }
+    for named in &NAMED {
+        println!(
+            "{}: planned as {} is but for its formulas' texts, {} read where {}!{} was written, {addressed} rows of their censuses alike",
+            named.fixture, named.twin, named.name, named.sheet, named.address
+        );
     }
     println!(
         "the flag's three files for Excel's half: {}",

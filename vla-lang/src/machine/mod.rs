@@ -8692,18 +8692,33 @@ mod tests {
         assert!(runs.step(0).done && alone.step(0).done);
         assert_eq!(values(&runs), values(&alone));
         assert_eq!(store_kept(&runs, "U"), None);
-        // A shape whose reads the plan cannot follow, a name's, might read
-        // any twin: while one stands, every twin keeps its store.
-        let named = concat!(
-            "(sheet \"U\" visible)\n",
-            "(name \"Rate\" \"U!$C$1\")\n",
-            "(cell \"U\" \"C1:Z1\" 2)\n",
-            "(formula \"U\" \"C2:Z2\" \"=U!C1+COLUMN()\")\n",
-            "(formula \"U\" \"C3\" \"=Rate*2\")\n",
-        );
-        let mut m = load(named);
+        // A shape whose reads the plan cannot follow, a formula's name's,
+        // might read any twin: while one stands, every twin keeps its store.
+        let named = |text: &str| {
+            format!(
+                concat!(
+                    "(sheet \"U\" visible)\n",
+                    "(name \"Rate\" \"{}\")\n",
+                    "(cell \"U\" \"C1:Z1\" 2)\n",
+                    "(formula \"U\" \"C2:Z2\" \"=U!C1+COLUMN()\")\n",
+                    "(formula \"U\" \"C3\" \"=Rate*2\")\n",
+                ),
+                text
+            )
+        };
+        let mut m = load(&named("U!$C$1*1"));
         assert!(m.step(0).done);
         assert_eq!(store_kept(&m, "U"), Some(true), "a name's shape stands");
+        // A name that names cells is its reference (KERNEL.78), a read the
+        // plan follows: no twin is kept for it, and the twin it names is.
+        let mut m = load(&named("U!$C$1"));
+        assert!(m.step(0).done);
+        assert_eq!(store_kept(&m, "U"), None, "a name of the sheet's own cell");
+        let mut m = load(&named("U.last!$C$1"));
+        assert!(m.step(0).done);
+        assert_eq!(store_kept(&m, "U"), Some(true), "a name of the twin's");
+        assert!(m.step(0).done);
+        assert_eq!(number(&m, "U", "C3"), 4.0);
     }
 
     #[test]
@@ -9030,7 +9045,9 @@ mod tests {
         // `M`'s, a range where one value is wanted; `W`, widened past four
         // slots a cell by a cell far from the rest, keeps none, and is read
         // through its cells; and `T`'s `S`, a vector a lookup searches, every
-        // `$` holding it (KERNEL.8).
+        // `$` holding it (KERNEL.8). `I`'s name is a formula's, which the
+        // evaluator reads at each cell; a name that names cells is `G`'s
+        // read, its reference (KERNEL.78).
         let mut m = load(concat!(
             "(sheet \"V\" visible)\n",
             "(cell \"V\" \"A1\" 1)\n",
@@ -9041,7 +9058,7 @@ mod tests {
             "(cell \"W\" \"XFA1\" 1)\n",
             "(sheet \"T\" visible)\n",
             "(cell \"T\" \"A1:P8\" 1)\n",
-            "(name \"Rate\" \"S!$A$1\")\n",
+            "(name \"Rate\" \"S!$A$1*1\")\n",
             "(formula \"S\" \"C1:C8\" \"=S.last!A1\")\n",
             "(formula \"S\" \"D1:D8\" \"=SUM(S.last!A1:B2)\")\n",
             "(formula \"S\" \"E1:E8\" \"=W!A1\")\n",
@@ -10871,53 +10888,334 @@ mod tests {
         // with it, a part every `$` holds compared before its shape is
         // computed, a twin's cell a frame late, a defined name, a rectangle
         // every cell reads; the cells each frame computes counted exactly.
+        // Since KERNEL.78 a name that names cells is read as its reference:
+        // `Rate`'s reader, E1, is computed at the frames its cell changes and
+        // at no other, where it was computed at every one. A name of any
+        // other text is `Ctx`'s still and its reader every frame's: `Twice`'s,
+        // G1, a formula's.
         let mut lib = library::language();
         lib.register("TICK", tick);
         let mut m = Machine::load(
             concat!(
                 "(cell \"S\" \"A1:A10\" 1)\n",
                 "(name \"Rate\" \"S!$A$1\")\n",
+                "(name \"Twice\" \"S!$A$1*2\")\n",
                 "(formula \"S\" \"B1:B10\" \"=TICK()+A1\")\n",
                 "(formula \"S\" \"C1:C10\" \"=TICK()+IF($A$1>100,1,0)\")\n",
                 "(formula \"S\" \"D1:D10\" \"=TICK()+S.last!B1\")\n",
                 "(formula \"S\" \"E1\" \"=TICK()+Rate\")\n",
                 "(formula \"S\" \"F1:F10\" \"=TICK()+SUM($A$1:$A$3)\")\n",
+                "(formula \"S\" \"G1\" \"=TICK()+Twice\")\n",
             ),
             lib,
         )
         .unwrap_or_else(|e| panic!("{}", e.refusal.text));
-        assert_eq!(ticked(&mut m), 41, "the first frame computes every cell");
+        assert_eq!(ticked(&mut m), 42, "the first frame computes every cell");
         // The twin cells the first frame's values gained are followed as any
         // change is (KERNEL.56), where a twin's gain made the second frame
         // compute every cell.
         assert_eq!(
             ticked(&mut m),
             11,
-            "the second, each D reading its B's twin cell gained, and the name's"
+            "the second, each D reading its B's twin cell gained, and the formula's name's"
         );
-        assert_eq!(ticked(&mut m), 1, "then the name's alone");
+        assert_eq!(ticked(&mut m), 1, "then the formula's name's alone");
         assert_eq!(m.write("(cell \"S\" \"A5\" 2)"), Ok(1));
-        assert_eq!(ticked(&mut m), 2, "B5, and the name's");
-        assert_eq!(ticked(&mut m), 2, "D5 a frame late, and the name's");
+        assert_eq!(ticked(&mut m), 2, "B5, and the formula's name's");
+        assert_eq!(
+            ticked(&mut m),
+            2,
+            "D5 a frame late, and the formula's name's"
+        );
         assert_eq!(ticked(&mut m), 1);
         assert_eq!(m.write("(cell \"S\" \"A1\" 7)"), Ok(1));
         assert_eq!(
             ticked(&mut m),
-            12,
-            "B1, every F, the name's: C's part is FALSE still"
+            13,
+            "B1, every F, E1 by its name's cell, the formula's name's: C's part is FALSE still"
         );
-        assert_eq!(ticked(&mut m), 2, "D1 a frame late, and the name's");
+        assert_eq!(
+            ticked(&mut m),
+            2,
+            "D1 a frame late, and the formula's name's"
+        );
         assert_eq!(m.write("(cell \"S\" \"A1\" 500)"), Ok(1));
-        assert_eq!(ticked(&mut m), 22, "B1, every C, every F, the name's");
+        assert_eq!(
+            ticked(&mut m),
+            23,
+            "B1, every C, every F, E1, the formula's name's"
+        );
         assert_eq!(number(&m, "S", "C4"), 2.0);
         assert_eq!(number(&m, "S", "F4"), 503.0);
         assert_eq!(number(&m, "S", "E1"), 501.0);
+        assert_eq!(number(&m, "S", "G1"), 1001.0);
         assert_eq!(m.write("(cell \"S\" \"A1\" 500)"), Ok(0));
         assert_eq!(
             ticked(&mut m),
             2,
-            "D1 a frame late, and the name's: an equal write writes nothing"
+            "D1 a frame late, and the formula's name's: an equal write writes nothing"
         );
+        assert_eq!(ticked(&mut m), 1);
+    }
+
+    // ---- KERNEL.78: a defined name that names cells is read as its
+    // reference ----
+
+    /// A machine whose library counts each evaluation by `TICK`.
+    fn load_ticking(rows: &str) -> Machine {
+        let mut lib = library::language();
+        lib.register("TICK", tick);
+        Machine::load(rows, lib).unwrap_or_else(|e| panic!("line {}: {}", e.line, e.refusal.text))
+    }
+
+    /// Whether a formula cell's shape reads a defined name still, one `Ctx`
+    /// reads at each evaluation: a name that names cells is written in as its
+    /// reference, and no read of it is left (KERNEL.78).
+    fn reads_a_name(m: &Machine, sheet: &str, addr: &str) -> bool {
+        let i = m.find_sheet(sheet).unwrap();
+        let r = parse_a1_range(addr).unwrap();
+        let p = m.shapes.place((i, r.top, r.left)).expect("placed");
+        let shape = m.shapes.shape(p.shape).expect("a shape");
+        let mut named = false;
+        shape.expr.as_ref().expect("parsed").each_read(&mut |r| {
+            named |= matches!(r, crate::calc::formula::Read::Name { .. });
+        });
+        named
+    }
+
+    /// The first frame's values held to the door's, cell for cell.
+    fn held_to_the_door(m: &Machine, what: &str) {
+        let book = m.workbook();
+        let calc = crate::calc::Calc::run(&book, &m.library);
+        assert_eq!(values(m), door_values(&calc), "{what}");
+    }
+
+    #[test]
+    fn a_name_that_names_cells_is_read_as_its_reference() {
+        // The rule by its cases, in a grid: each kind of text a name holds,
+        // read by a formula alone and by a fill on another sheet than its
+        // cells; the name written in where its text is cells every `$`
+        // holds, and left to `Ctx` where it is not; and each cell's value
+        // the door's, which reads every name as it did.
+        for (text, held) in [
+            ("S!$A$1", true),
+            ("S!$A$1:$B$2", true),
+            ("S!$B:$C", true),
+            ("S!$2:$3", true),
+            ("'S'!$A$1", true),
+            ("S!A1", false),
+            ("S!$A1", false),
+            ("S!A$1:$B$2", false),
+            ("S!A:A", false),
+            ("$A$1", false),
+            ("$A$1:$B$2", false),
+            ("S!$A$1*1", false),
+            ("7", false),
+        ] {
+            let mut m = load(&format!(
+                concat!(
+                    "(sheet \"S\" visible)\n",
+                    "(cell \"S\" \"A1:C1\" 2)\n",
+                    "(cell \"S\" \"A2:C2\" 9)\n",
+                    "(cell \"S\" \"A3:C3\" 4)\n",
+                    "(sheet \"T\" visible)\n",
+                    "(cell \"T\" \"A1:C3\" 5)\n",
+                    "(name \"Rate\" \"{}\")\n",
+                    "(formula \"T\" \"E1\" \"=SUM(Rate)+1\")\n",
+                    "(formula \"T\" \"F1:F3\" \"=SUM(Rate)*ROW()\")\n",
+                ),
+                text
+            ));
+            assert!(m.step(0).done);
+            for cell in ["E1", "F1", "F3"] {
+                assert_eq!(reads_a_name(&m, "T", cell), !held, "{text} at {cell}");
+            }
+            held_to_the_door(&m, text);
+        }
+    }
+
+    #[test]
+    fn a_name_a_sheet_scopes_is_written_in_where_its_sheet_is_written() {
+        // One shape's cells stand on several sheets (`=Mark+1` on `S` and on
+        // `T` is one shape), so a name read with no sheet before it is
+        // written in only where no sheet scopes a name by it; read with a
+        // sheet before it, it is the name that sheet scopes, else the
+        // workbook's. Every value is the door's.
+        let mut m = load(concat!(
+            "(sheet \"S\" visible)\n",
+            "(cell \"S\" \"A1\" 2)\n",
+            "(cell \"S\" \"A2\" 20)\n",
+            "(sheet \"T\" visible)\n",
+            "(cell \"T\" \"A3\" 300)\n",
+            "(name \"Rate\" \"S!$A$1\")\n",
+            "(name \"S!Mark\" \"S!$A$2\")\n",
+            "(name \"Both\" \"S!$A$1\")\n",
+            "(name \"T!Both\" \"T!$A$3\")\n",
+            "(formula \"S\" \"E1\" \"=Rate+1\")\n",
+            "(formula \"T\" \"E1\" \"=Rate+1\")\n",
+            "(formula \"S\" \"E2\" \"=Mark+1\")\n",
+            "(formula \"T\" \"E2\" \"=Mark+1\")\n",
+            "(formula \"T\" \"E3\" \"=S!Mark+1\")\n",
+            "(formula \"S\" \"E4\" \"=Both+1\")\n",
+            "(formula \"T\" \"E4\" \"=Both+1\")\n",
+            "(formula \"S\" \"E5\" \"=T!Both+1\")\n",
+            "(formula \"T\" \"E5\" \"=S!Both+1\")\n",
+            "(formula \"S\" \"E6\" \"=Gone!Rate+1\")\n",
+        ));
+        assert!(m.step(0).done);
+        for (sheet, cell, named, value) in [
+            ("S", "E1", false, Some(3.0)),
+            ("T", "E1", false, Some(3.0)),
+            // A name a sheet scopes, read bare: the sheet's own on its
+            // sheet, and no name on another.
+            ("S", "E2", true, Some(21.0)),
+            ("T", "E2", true, None),
+            ("T", "E3", false, Some(21.0)),
+            // A name the workbook holds and a sheet scopes too.
+            ("S", "E4", true, Some(3.0)),
+            ("T", "E4", true, Some(301.0)),
+            ("S", "E5", false, Some(301.0)),
+            ("T", "E5", false, Some(3.0)),
+            // A sheet the grid lacks before a name: `#REF!`.
+            ("S", "E6", true, None),
+        ] {
+            assert_eq!(reads_a_name(&m, sheet, cell), named, "{sheet}!{cell}");
+            if let Some(value) = value {
+                assert_eq!(number(&m, sheet, cell), value, "{sheet}!{cell}");
+            }
+        }
+        held_to_the_door(&m, "the scoped names");
+    }
+
+    #[test]
+    fn a_name_written_again_places_its_readers_again() {
+        // A name's readers are placed under the names as they stand: a name
+        // written to another cell moves what its readers follow; written to a
+        // formula, they are every frame's again; written back to cells, they
+        // are followed again; and a name a sheet comes to scope leaves the
+        // bare read to `Ctx`, which reads the sheet's own. The cells each
+        // frame computes are counted exactly.
+        let mut m = load_ticking(concat!(
+            "(cell \"S\" \"A1:A3\" 1)\n",
+            "(name \"Rate\" \"S!$A$1\")\n",
+            "(formula \"S\" \"E1\" \"=TICK()+Rate\")\n",
+            "(formula \"S\" \"G1:G8\" \"=TICK()+Rate*ROW()\")\n",
+        ));
+        assert_eq!(ticked(&mut m), 9, "the first frame computes every cell");
+        assert_eq!(ticked(&mut m), 0, "and the next none: nothing changed");
+        assert_eq!(m.write("(cell \"S\" \"A1\" 7)"), Ok(1));
+        assert_eq!(ticked(&mut m), 9, "the name's cell reaches its readers");
+        assert_eq!(number(&m, "S", "E1"), 8.0);
+        assert_eq!(number(&m, "S", "G8"), 57.0);
+        // Written to another cell.
+        assert!(m.write("(name \"Rate\" \"S!$A$2\")").is_ok());
+        assert_eq!(ticked(&mut m), 9, "placed again, and computed");
+        assert_eq!(number(&m, "S", "E1"), 2.0);
+        assert!(!reads_a_name(&m, "S", "E1") && !reads_a_name(&m, "S", "G4"));
+        assert_eq!(ticked(&mut m), 0);
+        assert_eq!(m.write("(cell \"S\" \"A1\" 9)"), Ok(1));
+        assert_eq!(ticked(&mut m), 0, "the cell the name named no longer");
+        assert_eq!(m.write("(cell \"S\" \"A2\" 4)"), Ok(1));
+        assert_eq!(ticked(&mut m), 9, "the cell it names now");
+        assert_eq!(number(&m, "S", "G8"), 33.0);
+        // Written to a formula: every frame's, as any such name's readers.
+        assert!(m.write("(name \"Rate\" \"S!$A$2*2\")").is_ok());
+        assert_eq!(ticked(&mut m), 9);
+        assert_eq!(number(&m, "S", "E1"), 9.0);
+        assert!(reads_a_name(&m, "S", "E1") && reads_a_name(&m, "S", "G4"));
+        assert_eq!(ticked(&mut m), 9, "a formula's name at every frame");
+        // Written back to cells.
+        assert!(m.write("(name \"Rate\" \"S!$A$3\")").is_ok());
+        assert_eq!(ticked(&mut m), 9);
+        assert_eq!(number(&m, "S", "E1"), 2.0);
+        assert_eq!(ticked(&mut m), 0, "followed again");
+        // A sheet comes to scope a name by it: the bare read is its own
+        // sheet's, which `Ctx` finds.
+        assert!(m.write("(name \"S!Rate\" \"S!$A$1\")").is_ok());
+        assert_eq!(ticked(&mut m), 9);
+        assert_eq!(number(&m, "S", "E1"), 10.0);
+        assert!(reads_a_name(&m, "S", "E1"));
+        assert_eq!(ticked(&mut m), 9);
+    }
+
+    #[test]
+    fn a_name_s_write_refused_leaves_its_readers_as_they_were() {
+        // A name written to its own reader makes a cycle, which a write
+        // refuses whole: the name is put back, and its readers stand placed
+        // under it, followed from its cell as before.
+        let mut m = load_ticking(concat!(
+            "(cell \"S\" \"A1:A3\" 1)\n",
+            "(name \"Rate\" \"S!$A$1\")\n",
+            "(formula \"S\" \"E1\" \"=TICK()+Rate\")\n",
+        ));
+        assert_eq!(ticked(&mut m), 1);
+        let refused = m.write("(name \"Rate\" \"S!$E$1\")");
+        assert!(refused.is_err(), "{refused:?}");
+        assert!(!reads_a_name(&m, "S", "E1"));
+        ticked(&mut m);
+        assert_eq!(number(&m, "S", "E1"), 2.0);
+        assert_eq!(ticked(&mut m), 0, "no frame computes it unasked");
+        assert_eq!(m.write("(cell \"S\" \"A1\" 5)"), Ok(1));
+        assert_eq!(ticked(&mut m), 1, "its name's cell reaches it");
+        assert_eq!(number(&m, "S", "E1"), 6.0);
+    }
+
+    #[test]
+    fn a_rule_s_test_reads_a_name_as_its_reference() {
+        // KERNEL.58's answer sheet: a rule's test is a fill of a sheet no
+        // reference names, placed as any fill is, so a name it reads is
+        // written in there too. Its cells were computed at every frame; they
+        // are computed when the cell compared or the name's cell changes.
+        let mut m = load_ticking(concat!(
+            "(format 1 \"FFE699\" general nowrap)\n",
+            "(cell \"S\" \"A1:A4\" 1)\n",
+            "(cell \"S\" \"C1\" 3)\n",
+            "(name \"Mark\" \"S!$C$1\")\n",
+            "(conditional \"S\" 1 \"A1:A4\" \"=A1+TICK()<Mark\" 1)\n",
+        ));
+        let lit = |m: &Machine| fills_of(m, "S", None).matches("(lit ").count();
+        assert_eq!(ticked(&mut m), 4, "the first frame computes each answer");
+        assert_eq!(lit(&m), 4);
+        assert_eq!(ticked(&mut m), 0, "and the next none");
+        assert_eq!(m.write("(cell \"S\" \"C1\" 1)"), Ok(1));
+        assert_eq!(ticked(&mut m), 4, "the name's cell reaches every answer");
+        assert_eq!(lit(&m), 0);
+        assert_eq!(m.write("(cell \"S\" \"A2\" -5)"), Ok(1));
+        assert_eq!(ticked(&mut m), 1, "a cell compared reaches its own");
+        assert_eq!(lit(&m), 1);
+    }
+
+    #[test]
+    fn a_named_function_s_call_reads_a_name_as_the_formula_written_out_does() {
+        // KERNEL.29 beside KERNEL.78. A name handed to a named function is
+        // the formula's own read, written in where the call is kept (`E1`,
+        // `Inc`'s body reading nothing) and where it is written out (`H`). A
+        // name a function's body reads is written in with the body, as a
+        // call is wherever the reach would not follow it kept (`F1`, `G`).
+        // A function no call writes in, one that calls itself, keeps its own
+        // parse, in which `Ctx` reads the name: its caller is every frame's,
+        // as it was (`I1`).
+        let mut m = load_ticking(concat!(
+            "(cell \"S\" \"A1:A40\" 1)\n",
+            "(name \"Rate\" \"S!$A$1\")\n",
+            "(name \"Inc\" \"LAMBDA(x,x+1)\")\n",
+            "(name \"Scaled\" \"LAMBDA(x,x*Rate)\")\n",
+            "(name \"Down\" \"LAMBDA(n,IF(n<1,Rate,Down(n-1)))\")\n",
+            "(formula \"S\" \"E1\" \"=TICK()+Inc(Rate)\")\n",
+            "(formula \"S\" \"F1\" \"=TICK()+Scaled(2)\")\n",
+            "(formula \"S\" \"G1:G40\" \"=TICK()+Scaled(ROW())\")\n",
+            "(formula \"S\" \"H1:H40\" \"=TICK()+Inc(Rate)*ROW()\")\n",
+            "(formula \"S\" \"I1\" \"=TICK()+Down(2)\")\n",
+        ));
+        assert_eq!(ticked(&mut m), 83, "the first frame computes every cell");
+        assert_eq!(ticked(&mut m), 1, "then the recursion's caller alone");
+        assert_eq!(m.write("(cell \"S\" \"A1\" 3)"), Ok(1));
+        assert_eq!(ticked(&mut m), 83, "the name's cell reaches each reader");
+        assert_eq!(number(&m, "S", "E1"), 5.0);
+        assert_eq!(number(&m, "S", "F1"), 7.0);
+        assert_eq!(number(&m, "S", "G40"), 121.0);
+        assert_eq!(number(&m, "S", "H40"), 161.0);
+        assert_eq!(number(&m, "S", "I1"), 4.0);
         assert_eq!(ticked(&mut m), 1);
     }
 
@@ -14705,6 +15003,9 @@ mod tests {
         // placed in a grid, keeps the reason its lowering met first, one of
         // each holds a program, and every cell computes what `Ctx` computes.
         // Deeper than a program nests and within the 64 levels a parse does.
+        // A defined name is left where it is not cells' (`Twice`, a
+        // formula's); one that names cells is its reference, which a program
+        // holds (`Rate`, KERNEL.78).
         let deep = format!("={}1", "-".repeat(52));
         let wide = format!("=SUM({}1)", "S!A1+0,".repeat(40));
         let cases: Vec<(String, Option<&str>)> = vec![
@@ -14719,7 +15020,8 @@ mod tests {
             ("=MOD(S!A1)".into(), Some("error")),
             ("=IF(S!A1)".into(), Some("error")),
             ("=ROW(1)".into(), Some("error")),
-            ("=Rate+1".into(), Some("name")),
+            ("=Rate+1".into(), None),
+            ("=Twice+1".into(), Some("name")),
             ("=S!A1:A2+1".into(), Some("range")),
             ("=SUM(IF(S!A1>0,S!A1:A2,S!B1))".into(), Some("range")),
             ("=FIRST(1)".into(), Some("form")),
@@ -14733,7 +15035,8 @@ mod tests {
         ];
         let mut rows = String::from(
             "(sheet \"S\" visible)\n(cell \"S\" \"A1\" 2)\n(cell \"S\" \"A2\" 3)\n\
-             (cell \"S\" \"B1\" \"x\")\n(sheet \"T\" visible)\n(name \"Rate\" \"S!$A$1\")\n",
+             (cell \"S\" \"B1\" \"x\")\n(sheet \"T\" visible)\n(name \"Rate\" \"S!$A$1\")\n\
+             (name \"Twice\" \"S!$A$1*2\")\n",
         );
         for (k, (text, _)) in cases.iter().enumerate() {
             rows.push_str(&format!(
@@ -16140,14 +16443,29 @@ mod tests {
         ));
         assert_eq!(planned_by_cell(), 39, "the running balance cell by cell");
         assert_eq!(chain.shapes.level_ends().len(), 40, "a level a balance");
+        // A name the plan does not follow, a formula's; one that names cells
+        // is its reference, its readers planned by their rectangle
+        // (KERNEL.78).
         let named = load(concat!(
-            "(name \"Rate\" \"S!$A$1\")\n",
+            "(name \"Rate\" \"S!$A$1*1\")\n",
             "(cell \"S\" \"A1\" 3)\n",
             "(formula \"S\" \"B1:B5\" \"=Rate*ROW()\")\n",
             "(formula \"S\" \"C1:C5\" \"=B1+1\")\n",
         ));
         assert_eq!(planned_by_cell(), 5, "the name's readers cell by cell");
         assert_eq!(named.shapes.formulas(), 10);
+        let held = load(concat!(
+            "(name \"Rate\" \"S!$A$1\")\n",
+            "(cell \"S\" \"A1\" 3)\n",
+            "(formula \"S\" \"B1:B5\" \"=Rate*ROW()\")\n",
+            "(formula \"S\" \"C1:C5\" \"=B1+1\")\n",
+        ));
+        assert_eq!(
+            planned_by_cell(),
+            0,
+            "the readers of a name that names cells by their rectangle"
+        );
+        assert_eq!(held.shapes.formulas(), 10);
         let rows = concat!(
             "(formula \"S\" \"P2:P30\" \"=Q1+$Q$1\")\n",
             "(formula \"S\" \"Q1:Q30\" \"=P1+1\")\n",

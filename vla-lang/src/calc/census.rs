@@ -813,7 +813,9 @@ mod tests {
         // text; one formula on two sheets, one shape. `Model`, a range of
         // which a call reads, is kept as an array, so its cells read alone
         // are read by their slots (KERNEL.31); `Jan` and `Feb`, read by cells
-        // alone and by a span, are kept as none.
+        // alone and by a span, are kept as none. The name is a formula's: one
+        // that names cells is planned as its reference (KERNEL.78,
+        // `a_name_that_names_cells_is_planned_as_its_address`).
         let rows = concat!(
             "(sheet \"Model\" visible)\n",
             "(sheet \"Jan\" visible)\n",
@@ -821,7 +823,7 @@ mod tests {
             "(cell \"Model\" \"A1:A4\" 2)\n",
             "(cell \"Jan\" \"A1\" 5)\n",
             "(cell \"Feb\" \"A1\" 7)\n",
-            "(name \"Rate\" \"Model!$A$1\")\n",
+            "(name \"Rate\" \"Model!$A$1*1\")\n",
             "(formula \"Model\" \"B1\" \"=C1*3\")\n",
             "(formula \"Model\" \"C1\" \"=B1*3\")\n",
             "(formula \"Model\" \"D1:D2\" \"=A1*2\")\n",
@@ -865,5 +867,78 @@ mod tests {
             assert!(lines.contains(&row), "no row {row} in\n{census}");
         }
         assert_eq!(lines.len(), 1 + 3 + 9, "{census}");
+    }
+
+    /// A census less each shape's text, the R1C1 text between a row's fifth
+    /// and sixth quotes: what two grids alike but for how their formulas are
+    /// written print alike. For texts and sheets that hold no quote.
+    fn but_texts(census: &str) -> String {
+        census
+            .lines()
+            .map(|line| {
+                if !line.starts_with("(shape ") {
+                    return format!("{line}\n");
+                }
+                let quotes: Vec<usize> = line.match_indices('"').map(|(at, _)| at).collect();
+                format!("{}{}\n", &line[..quotes[4]], &line[quotes[5] + 1..])
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_name_that_names_cells_is_planned_as_its_address() {
+        // KERNEL.78: a grid whose formulas read cells by defined names, a
+        // cell's, a range's, whole columns', one read with its sheet before
+        // it and one from another sheet, is planned as the same grid with
+        // each address written out, a door's plan and a machine's alike:
+        // every fact of the census but the text, which keeps the name. No
+        // shape is every frame's, where each name's reader was; the fill that
+        // reads the held cell reads it once a run, beside its own row's cell
+        // by strides.
+        let grid = |rate: &str, box_: &str, column: &str, far: &str| {
+            format!(
+                concat!(
+                    "(sheet \"S\" visible)\n",
+                    "(sheet \"T\" visible)\n",
+                    "(cell \"S\" \"A1:A20\" 2)\n",
+                    "(cell \"S\" \"E1\" 3)\n",
+                    "(cell \"T\" \"A1:B4\" 1)\n",
+                    "(name \"Rate\" \"S!$E$1\")\n",
+                    "(name \"Box\" \"T!$A$1:$B$4\")\n",
+                    "(name \"Column\" \"T!$B:$B\")\n",
+                    "(formula \"S\" \"B1:B20\" \"=A1*{rate}+1\")\n",
+                    "(formula \"S\" \"C1:C20\" \"=SUM({box_})+A1\")\n",
+                    "(formula \"S\" \"D1\" \"=COUNT({column})*2\")\n",
+                    "(formula \"T\" \"D1:D4\" \"=A1+{far}\")\n",
+                ),
+                rate = rate,
+                box_ = box_,
+                column = column,
+                far = far
+            )
+        };
+        let named = grid("Rate", "Box", "Column", "S!Rate");
+        let addressed = grid("S!$E$1", "T!$A$1:$B$4", "T!$B:$B", "S!$E$1");
+        let lib = library::language();
+        let census = door(&named, &lib);
+        assert_eq!(but_texts(&census), but_texts(&door(&addressed, &lib)));
+        assert!(
+            census.starts_with(
+                "(plan (shapes 4) (texts 4) (formulas 45) (levels 1) (runs 3) (lanes 44) (alone 1) (every-frame 0) (cycles 0))\n"
+            ),
+            "{census}"
+        );
+        assert!(
+            census.contains(
+                "(shape 0 \"S\" \"B1\" \"=RC[-1]*Rate+1\" (cells 20) (levels 0 0 1 20) (runs 1 20 20 20) (alone 0) (reads stride once))\n"
+            ),
+            "{census}"
+        );
+        let (m, twin) = (
+            machine(&named, library::language()),
+            machine(&addressed, library::language()),
+        );
+        assert_eq!(m.census(), census, "a machine's plan the door's");
+        assert_eq!(but_texts(&m.census()), but_texts(&twin.census()));
     }
 }

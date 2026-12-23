@@ -7,7 +7,9 @@
 //! they stand, and since `KERNEL.67` the board with one style row over its
 //! Field, loaded after the board's own rows; since `KERNEL.55` the lookups'
 //! program written dynamic, its own rows every formula given the word, as
-//! Excel 365's file holds a formula that could spill; each loaded into the
+//! Excel 365's file holds a formula that could spill; since `KERNEL.78` the
+//! column's program written through a defined name, column B's formulas
+//! reading the name where the column's read the address; each loaded into the
 //! machine under Excel's library inside a counting allocator, and stepped
 //! twice; and since `KERNEL.72` its save printed, every sheet's fills as a host
 //! prints them and since `KERNEL.29` the grid's names, and loaded again.
@@ -54,7 +56,7 @@ use vla_lang::machine::{Machine, Viewed};
 mod common;
 use common::{
     build_program, drift, median, rows_for_machine, soup, spread, thousands, written_dynamic,
-    Probe, CLOCK_SPREAD_MAX, START_READINGS,
+    written_named, Probe, CLOCK_SPREAD_MAX, NAMED, START_READINGS,
 };
 
 // ---- the count ---------------------------------------------------------------
@@ -390,6 +392,32 @@ fn main() -> ExitCode {
             name: name.to_string(),
             sha: t.sha.clone(),
             rows: written_dynamic(&t.rows),
+        };
+        fixtures.push(p);
+    }
+    // A program written through a defined name, after its twin written by
+    // the address (KERNEL.78): the twin's rows, a name row and each formula
+    // that wrote the address reading the name, its SHA-256 the twin's
+    // program's; the floors' check holds it within a bound of the twin's bytes,
+    // a name its row and no cell's.
+    for named in &NAMED {
+        let Some(t) = fixtures.iter().find(|p| p.name == named.twin) else {
+            return failed(&format!(
+                "{}: no program {} to write through a name",
+                named.fixture, named.twin
+            ));
+        };
+        let (rows, readers) = written_named(&t.rows, named);
+        if readers == 0 {
+            return failed(&format!(
+                "{}: no formula of {} on {} writes {}, so none reads {}",
+                named.fixture, named.twin, named.sheet, named.address, named.name
+            ));
+        }
+        let p = Prepared {
+            name: named.fixture.to_string(),
+            sha: t.sha.clone(),
+            rows,
         };
         fixtures.push(p);
     }

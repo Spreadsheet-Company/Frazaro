@@ -268,3 +268,79 @@ pub(crate) fn written_dynamic(rows: &str) -> String {
     }
     out
 }
+
+/// A fixture written through a defined name beside its twin written by the
+/// address (`KERNEL.78`): the name, the sheet whose formulas read it, and the
+/// cell it names there, every `$` held, as the twin's formulas write it.
+pub(crate) struct Named {
+    pub(crate) fixture: &'static str,
+    pub(crate) twin: &'static str,
+    pub(crate) name: &'static str,
+    pub(crate) sheet: &'static str,
+    pub(crate) address: &'static str,
+}
+
+/// The fixtures written through a defined name, which both runners derive: the
+/// column's, its 20,000 formulas of column B reading `Rate` where the
+/// column's read `$E$1`, the cell its edit writes.
+pub(crate) const NAMED: [Named; 1] = [Named {
+    fixture: "column-named",
+    twin: "column",
+    name: "Rate",
+    sheet: "Output",
+    address: "$E$1",
+}];
+
+/// A fixture's rows written through a defined name (`KERNEL.78`): a `name`
+/// row for the name, its text the address on its sheet, and every `formula`
+/// row of that sheet reading the name wherever it wrote the address; every
+/// other row as it stands. The rows, and the formulas that read the name: none
+/// is a fixture that is its twin, which its runner refuses.
+pub(crate) fn written_named(rows: &str, named: &Named) -> (String, usize) {
+    let mut out = String::with_capacity(rows.len() + 64);
+    out.push_str(&format!(
+        "(name \"{}\" \"{}!{}\")\n",
+        named.name, named.sheet, named.address
+    ));
+    let of_sheet = format!("(formula \"{}\" ", named.sheet);
+    let mut readers = 0;
+    for line in rows.lines() {
+        match line.starts_with(&of_sheet) {
+            true => {
+                let (text, read) = address_named(line, named);
+                readers += usize::from(read > 0);
+                out.push_str(&text);
+            }
+            false => out.push_str(line),
+        }
+        out.push('\n');
+    }
+    (out, readers)
+}
+
+/// A formula row with the name wherever it wrote the address as a reference of
+/// its own: not inside a longer one (`$E$10`, `$AE$1`), and not after a
+/// sheet's name, where a name would be read as that sheet's. The row, and the
+/// places written.
+fn address_named(line: &str, named: &Named) -> (String, usize) {
+    let mut out = String::with_capacity(line.len());
+    let mut written = 0;
+    let mut rest = line;
+    while let Some(k) = rest.find(named.address) {
+        let after = &rest[k + named.address.len()..];
+        let before = out.chars().chain(rest[..k].chars()).next_back();
+        let inside = after.starts_with(|c: char| c.is_ascii_alphanumeric())
+            || before.is_some_and(|c| c.is_ascii_alphanumeric() || c == '!' || c == '$');
+        out.push_str(&rest[..k]);
+        match inside {
+            true => out.push_str(named.address),
+            false => {
+                out.push_str(named.name);
+                written += 1;
+            }
+        }
+        rest = after;
+    }
+    out.push_str(rest);
+    (out, written)
+}

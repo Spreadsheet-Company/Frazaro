@@ -59,13 +59,30 @@ fifth slice (its INDEX column's anchors one run), its save the lookups'
 with the word on each formula row, eight bytes a formula, so that a dynamic
 formula costs what its legacy twin costs.
 
+Since KERNEL.78 a second fixture is derived the same way: the column written
+through a defined name, column-named, the column's own rows with a name row
+for Output!$E$1 and column B's 20,000 formulas reading the name where the
+column's read the address. A name that names cells is read as its reference
+where its reader's shape is placed, so the recalc runner holds the two to
+plan alike but for their formulas' texts, and this check holds the named one
+to its twin: its whole frames and edits a second no more than the margin
+under the column's, one run measuring both, and its bytes the column's and
+at most 4,096 more at every point, its save among them, its name's row and
+no cell's (at its first weighing 119 bytes more held, and 28 more in its
+save), so that a name costs what its address costs. It joined the baseline
+with the owner's run of both halves of 2026-12-23. A derived fixture that
+no such run has measured yet is listed as unmeasured below: the runners'
+check modes hold its values, its sums, its plan and its bytes beside its
+twin's on every push, and its rows, floors and ceilings join the baseline
+with the run that measures it, where a row of a fixture still listed fails.
+
 WHAT IT HOLDS, from the baseline pasted below:
   - a date and two environment lines, each saying, as its instrument
     writes it, that it ran opted out of Windows' power throttling (an
     invisible or background process is slowed by about 40% a few seconds
     in), the native half on the performance cores and at high priority, and
     Excel's half by Excel and not the instrument's stand-in;
-  - nine native rows, one a fixture, and the derived fixture's, each
+  - nine native rows, one a fixture, and the two derived fixtures', each
     measured in at least three
     rounds, its clock within 10% across them and from the run's start, its
     per-second numbers agreeing with its times within half a percent; a
@@ -85,6 +102,11 @@ WHAT IT HOLDS, from the baseline pasted below:
     and its sums its twin's, its bytes its twin's and at most 4,096 more,
     its spills, at every point but its save, which is its twin's and the
     word on each formula row;
+  - the fixture written through a name (KERNEL.78): its whole frames a
+    second and its edits a second no more than the margin under its twin's,
+    its file and its sums its twin's, its bytes its twin's and at most 4,096
+    more at every point; and of a fixture listed as unmeasured, no row,
+    floor or ceiling;
   - eighteen Excel rows, one a fixture and a mode (all threads, as Excel
     ships, and one): each fixture's file the same bytes in both halves, by
     its SHA-256, and Excel's sums of the program's range, as built and as
@@ -198,7 +220,15 @@ sums differ and one that leaves out a fixture must each fail; and fake
 memory runners: a clean one passes, and one over a ceiling, one whose
 formulas differ, one that leaves out a fixture, one that failed and one
 whose fixture holds more than its twin by more than the bound must each
-fail. Then the runners' finding, running and keeping (AS.10): of two
+fail. The fixture written through a name (KERNEL.78), in both its states,
+whichever the list below says today: listed as unmeasured, a baseline with
+no row of it passes, a clean runner of each kind passes, and a row, a
+floor or a ceiling of it must each fail; measured, it is held to its twin
+by the rule's own words, its rates, its file, its sums and its bytes at
+each point, over the bound and at it; and a runner that leaves it out, one
+that prints no line holding its plan to its twin's, one whose sums are not
+its twin's, and a memory runner whose bytes are under its twin's or more
+than the bound over them must each fail. Then the runners' finding, running and keeping (AS.10): of two
 built, the newer is found; a runner older than a source is named stale and
 one newer is not; two fake runners started together run at once, read off
 the times each writes; a clean output kept is read back from the cache
@@ -227,65 +257,67 @@ $onWindows = [System.Environment]::OSVersion.Platform -eq [System.PlatformID]::W
 
 # --- the baseline, hand-maintained: the owner's run of the two instruments ---
 # Paste the native half's block (tools/bench_recalc.ps1) over $baselineDate,
-# $baselineNative and its ten rows and thirteen memory rows, Excel's half's
+# $baselineNative and its eleven rows and fourteen memory rows, Excel's half's
 # (tools/bench_recalc_excel.ps1) over $baselineExcel and its twenty-one rows, and
 # the two histories the native half prints over $floorHistory and
 # $ceilingHistory, whole: each is this file's history with the run's entry
 # added last. A later run slower than a floor, or heavier than a ceiling, is
 # a finding to record in docs/BETA_REARVIEW.md, never a number to paste over
 # a better one.
-$baselineDate = '2026-11-22'
-$baselineNative = 'Intel(R) Core(TM) Ultra 7 265KF, 20 logical processors | Microsoft Windows 11 Home 10.0.26200.0 | rustc 1.100.0 (0ef1bc386 2026-11-09) | frazaro-core 0.14.0 | power throttling opted out: the runner yes | high priority: the runner yes | on the performance cores, 8 of 20 logical processors (efficiency class 1): the runner yes'
-$baselineExcel = 'Excel''s half, 2026-11-22: Intel(R) Core(TM) Ultra 7 265KF | Microsoft Windows 11 Home 10.0.26200.0 | Excel 16.0 build 20625 | all threads 20; one thread on the performance cores, mask 0xC03C3 | power throttling opted out: yes'
+$baselineDate = '2026-12-23'
+$baselineNative = 'Intel(R) Core(TM) Ultra 7 265KF, 20 logical processors | Microsoft Windows 11 Home 10.0.26300.0 | rustc 1.100.0 (0ef1bc386 2026-11-09) | frazaro-core 0.15.0 | power throttling opted out: the runner yes | high priority: the runner yes | on the performance cores, 8 of 20 logical processors (efficiency class 1): the runner yes'
+$baselineExcel = 'Excel''s half, 2026-12-23: Intel(R) Core(TM) Ultra 7 265KF | Microsoft Windows 11 Home 10.0.26300.0 | Excel 16.0 build 20625 | all threads 20; one thread on the performance cores, mask 0xC03C3 | power throttling opted out: yes'
 $baseline = @(
-    # the native rows, of the run of 2026-11-22 (KERNEL.46's second slice, the netlist's empty joining), the
-    # files Excel's half opened, each moved since 2026-11-17 by VLA.11's prelude: both blocks pasted whole:
-    @{ Half = 'native'; Fixture = 'column'; Formulas = 60000; Sha256 = '684C7952176EBBB0E58CF2D508E554C82FEB69DEAAD082F171C56E7EB7541325'; Rounds = 3; Load = 157.3; First = 1.30; Whole = 0.432; Edit = 1.158; Calc = 337.7; WholePerSecond = 138792505; EditsPerSecond = 863.3; SumBuilt = 1100080000; SumEdited = 1425100000; ClockMs = 0.179; ClockSpread = 5.9; ClockDrift = -0.2 }
-    @{ Half = 'native'; Fixture = 'chain'; Formulas = 39999; Sha256 = 'BD9F595E259E3FFB0FC22A6EE69764C437F76EEF4749262085901C538AFDBF7F'; Rounds = 3; Load = 91.8; First = 1.12; Whole = 0.573; Edit = 1.371; Calc = 187.8; WholePerSecond = 69769754; EditsPerSecond = 729.4; SumBuilt = 1200039974; SumEdited = 1200059975; ClockMs = 0.178; ClockSpread = 5.4; ClockDrift = -1.0 }
-    @{ Half = 'native'; Fixture = 'sums'; Formulas = 28014; Sha256 = '93469104C91178C31004D74E20E47ACA7685F0D9FA1BA58EB099A164A5823CFF'; Rounds = 3; Load = 74.6; First = 1.26; Whole = 0.818; Edit = 1.338; Calc = 237.2; WholePerSecond = 34263699; EditsPerSecond = 747.2; SumBuilt = 14800794; SumEdited = 14900794; ClockMs = 0.181; ClockSpread = 5.6; ClockDrift = 0.4 }
-    @{ Half = 'native'; Fixture = 'life'; Formulas = 62964; Sha256 = 'CE665705092097B3A0F0FBBC503076FDFDD330453E33B5B68DCADE02943925C6'; Rounds = 3; Load = 1104.4; First = 3.56; Whole = 1.840; Edit = 2.357; Calc = 4635.5; WholePerSecond = 34221425; EditsPerSecond = 424.2; SumBuilt = 23683; SumEdited = 9603; ClockMs = 0.180; ClockSpread = 5.2; ClockDrift = 0.1 }
-    @{ Half = 'native'; Fixture = 'lookups'; Formulas = 140000; Sha256 = '8547B4AC634756082929D911A19995347B73BCB84304FF93748042706D86E844'; Rounds = 3; Load = 430.9; First = 10.88; Whole = 7.416; Edit = 9.270; Calc = 1120.6; WholePerSecond = 18878611; EditsPerSecond = 107.9; SumBuilt = 51995036; SumEdited = 52005012; ClockMs = 0.178; ClockSpread = 6.3; ClockDrift = -0.9 }
-    @{ Half = 'native'; Fixture = 'criteria'; Formulas = 61370; Sha256 = '243AC01B4DA93A5BF7CD768555E20C75E7C9D790E773F85987F030D0D77CF1BF'; Rounds = 3; Load = 141.0; First = 7.49; Whole = 1.263; Edit = 3.972; Calc = 396.0; WholePerSecond = 48582964; EditsPerSecond = 251.8; SumBuilt = 12010000; SumEdited = 12030000; ClockMs = 0.179; ClockSpread = 4.3; ClockDrift = -0.2 }
-    @{ Half = 'native'; Fixture = 'netlist'; Formulas = 20480; Sha256 = '9362B46F9A5B5BEF7041F9A0486555FE7E9663AE45FFFF228DDEA5BD95B6EFB6'; Rounds = 3; Load = 220.1; First = 4.71; Whole = 2.519; Edit = 5.181; Calc = 109.6; WholePerSecond = 8131502; EditsPerSecond = 193.0; Type = 0.003; TypesPerSecond = 312500.0; Rewrite = 0.007; RewritesPerSecond = 144927.5; RewriteWrite = 35.292; RewriteWritesPerSecond = 28.3; Empty = 0.000; EmptiesPerSecond = 2500000.0; EmptyWrite = 0.005; EmptyWritesPerSecond = 181818.2; SumBuilt = 8192; SumEdited = 12288; ClockMs = 0.179; ClockSpread = 5.4; ClockDrift = -0.5 }
-    @{ Half = 'native'; Fixture = 'adder'; Formulas = 8192; Sha256 = '8F435B8F88AF6BCC031F83317CB0650D6244BC667E41102C2E4EFDE5A8B15F2C'; Rounds = 3; Load = 38.3; First = 0.38; Whole = 0.271; Edit = 0.762; Calc = 88.2; WholePerSecond = 30173112; EditsPerSecond = 1311.6; SumBuilt = 4096; SumEdited = 0; ClockMs = 0.176; ClockSpread = 7.7; ClockDrift = -1.9 }
-    @{ Half = 'native'; Fixture = 'adder-named'; Formulas = 8192; Sha256 = '91DA4FF0C7EB19FF5F2C29D1CA34D22604E5DD7DE9C6E32C0E28BF627996BFAC'; Rounds = 3; Load = 32.6; First = 0.36; Whole = 0.274; Edit = 0.749; Calc = 155.5; WholePerSecond = 29865111; EditsPerSecond = 1334.4; SumBuilt = 4096; SumEdited = 0; ClockMs = 0.177; ClockSpread = 6.8; ClockDrift = -1.5 }
-    @{ Half = 'native'; Fixture = 'lookups-dynamic'; Formulas = 140000; Sha256 = '8547B4AC634756082929D911A19995347B73BCB84304FF93748042706D86E844'; Rounds = 3; Load = 461.4; First = 10.73; Whole = 7.675; Edit = 9.140; Calc = 1117.2; WholePerSecond = 18240805; EditsPerSecond = 109.4; SumBuilt = 51995036; SumEdited = 52005012; ClockMs = 0.177; ClockSpread = 5.8; ClockDrift = -1.5 }
+    # the native rows, of the run of 2026-12-23 (KERNEL.78, the column written through a name joining), the
+    # files Excel's half opened, each moved since 2026-11-22 by 0.15.0's stamp: both blocks pasted whole:
+    @{ Half = 'native'; Fixture = 'column'; Formulas = 60000; Sha256 = '59FD1642E45C320F711A632D1E5EA120B0247667901FCDD645F1BADF511A22A1'; Rounds = 3; Load = 146.2; First = 1.28; Whole = 0.421; Edit = 1.127; Calc = 326.4; WholePerSecond = 142619444; EditsPerSecond = 887.1; SumBuilt = 1100080000; SumEdited = 1425100000; ClockMs = 0.173; ClockSpread = 6.0; ClockDrift = -5.0 }
+    @{ Half = 'native'; Fixture = 'chain'; Formulas = 39999; Sha256 = '5A550FCAB29215478F415CBF6175DEAB19EEE1104192CF18CECC02F343E0CC0D'; Rounds = 3; Load = 90.1; First = 1.07; Whole = 0.566; Edit = 1.313; Calc = 186.8; WholePerSecond = 70619703; EditsPerSecond = 761.4; SumBuilt = 1200039974; SumEdited = 1200059975; ClockMs = 0.172; ClockSpread = 5.8; ClockDrift = -5.3 }
+    @{ Half = 'native'; Fixture = 'sums'; Formulas = 28014; Sha256 = 'F39C9735775E86E7A17B232C86D4ECBF057C44B80049BD6F84498071C58D9954'; Rounds = 3; Load = 73.4; First = 1.14; Whole = 0.818; Edit = 1.265; Calc = 228.9; WholePerSecond = 34230205; EditsPerSecond = 790.3; SumBuilt = 14800794; SumEdited = 14900794; ClockMs = 0.172; ClockSpread = 2.0; ClockDrift = -5.4 }
+    @{ Half = 'native'; Fixture = 'life'; Formulas = 62964; Sha256 = 'F316133B83C80FB45369FA6B45D31E9ED218B150C33B6B2A5B0184E3EA9B7774'; Rounds = 3; Load = 1059.7; First = 3.58; Whole = 1.640; Edit = 2.344; Calc = 4581.5; WholePerSecond = 38390342; EditsPerSecond = 426.6; SumBuilt = 23683; SumEdited = 9603; ClockMs = 0.174; ClockSpread = 5.8; ClockDrift = -4.5 }
+    @{ Half = 'native'; Fixture = 'lookups'; Formulas = 140000; Sha256 = '33F41A987E5F78E1F252AD1299BF2F6A86BCC4E0CF01CD87606B82F040E87A20'; Rounds = 3; Load = 415.5; First = 10.75; Whole = 7.605; Edit = 9.339; Calc = 1097.1; WholePerSecond = 18409184; EditsPerSecond = 107.1; SumBuilt = 51995036; SumEdited = 52005012; ClockMs = 0.174; ClockSpread = 5.8; ClockDrift = -4.7 }
+    @{ Half = 'native'; Fixture = 'criteria'; Formulas = 61370; Sha256 = 'D7C11C743B195974B481C1C4EE01BC972AA2AE48C903841B3DB0CBA311834EC3'; Rounds = 3; Load = 129.0; First = 7.07; Whole = 1.231; Edit = 3.850; Calc = 391.6; WholePerSecond = 49841631; EditsPerSecond = 259.7; SumBuilt = 12010000; SumEdited = 12030000; ClockMs = 0.172; ClockSpread = 5.2; ClockDrift = -5.4 }
+    @{ Half = 'native'; Fixture = 'netlist'; Formulas = 20480; Sha256 = 'D8C51718B0B3899C11AA95B3E229A77F87CC26C112CB9B9C1C269CDB18F6D34E'; Rounds = 3; Load = 212.0; First = 4.06; Whole = 1.369; Edit = 4.032; Calc = 108.7; WholePerSecond = 14960918; EditsPerSecond = 248.0; Type = 0.003; TypesPerSecond = 370370.4; Rewrite = 0.007; RewritesPerSecond = 151515.2; RewriteWrite = 32.418; RewriteWritesPerSecond = 30.8; Empty = 0.000; EmptiesPerSecond = 2500000.0; EmptyWrite = 0.005; EmptyWritesPerSecond = 204081.6; SumBuilt = 8192; SumEdited = 12288; ClockMs = 0.172; ClockSpread = 3.7; ClockDrift = -5.4 }
+    @{ Half = 'native'; Fixture = 'adder'; Formulas = 8192; Sha256 = 'AD9964E98C588DB4C9D715DE340413CE47914A979E531E039326A9D7673729CB'; Rounds = 3; Load = 38.5; First = 0.36; Whole = 0.262; Edit = 0.753; Calc = 86.6; WholePerSecond = 31291062; EditsPerSecond = 1328.6; SumBuilt = 4096; SumEdited = 0; ClockMs = 0.176; ClockSpread = 5.5; ClockDrift = -3.4 }
+    @{ Half = 'native'; Fixture = 'adder-named'; Formulas = 8192; Sha256 = '0C77899072523A1F4996630EC88544587669FC5353B7277F13C3641545484E82'; Rounds = 3; Load = 31.9; First = 0.37; Whole = 0.260; Edit = 0.731; Calc = 155.7; WholePerSecond = 31483474; EditsPerSecond = 1368.9; SumBuilt = 4096; SumEdited = 0; ClockMs = 0.172; ClockSpread = 1.7; ClockDrift = -5.5 }
+    @{ Half = 'native'; Fixture = 'lookups-dynamic'; Formulas = 140000; Sha256 = '33F41A987E5F78E1F252AD1299BF2F6A86BCC4E0CF01CD87606B82F040E87A20'; Rounds = 3; Load = 461.3; First = 10.72; Whole = 7.767; Edit = 9.380; Calc = 1099.2; WholePerSecond = 18024049; EditsPerSecond = 106.6; SumBuilt = 51995036; SumEdited = 52005012; ClockMs = 0.172; ClockSpread = 6.1; ClockDrift = -5.3 }
+    @{ Half = 'native'; Fixture = 'column-named'; Formulas = 60000; Sha256 = '59FD1642E45C320F711A632D1E5EA120B0247667901FCDD645F1BADF511A22A1'; Rounds = 3; Load = 145.0; First = 1.25; Whole = 0.414; Edit = 1.095; Calc = 321.8; WholePerSecond = 144787645; EditsPerSecond = 912.9; SumBuilt = 1100080000; SumEdited = 1425100000; ClockMs = 0.172; ClockSpread = 3.1; ClockDrift = -5.6 }
     # the memory rows (KERNEL.49), of the same run:
-    @{ Half = 'memory'; Fixture = 'column'; Formulas = 60000; Sha256 = '751885133C249C25C8C4BB3854877A72E6054B2E0945BB2C1931C3FF05D55E2E'; Rounds = 3; Load = 184.1; LoadPerSecond = 325846; LoadHeld = 10435564; Held = 10461068; Peak = 23108116; Save = 3262097; SavePeak = 9553553; SavedHeld = 10435564; SavedPeak = 23600524; ClockMs = 0.179; ClockSpread = 1.2; ClockDrift = -0.3 }
-    @{ Half = 'memory'; Fixture = 'chain'; Formulas = 39999; Sha256 = '72FA6E5DB80DF71796473E21B89432C598AD8719C473D8955B24B796417A8A5A'; Rounds = 3; Load = 115.3; LoadPerSecond = 346779; LoadHeld = 7029014; Held = 7061846; Peak = 20217012; Save = 1963421; SavePeak = 5856043; SavedHeld = 7029014; SavedPeak = 20545238; ClockMs = 0.180; ClockSpread = 3.3; ClockDrift = -0.1 }
-    @{ Half = 'memory'; Fixture = 'sums'; Formulas = 28014; Sha256 = 'A339D809DE2493BBA3A129FC3FC4A5AEC458A5A6F1B5FB590DB04D2CCB3F7348'; Rounds = 3; Load = 95.0; LoadPerSecond = 294805; LoadHeld = 4599035; Held = 4631867; Peak = 11853437; Save = 1823742; SavePeak = 4969470; SavedHeld = 4599035; SavedPeak = 12082645; ClockMs = 0.182; ClockSpread = 3.4; ClockDrift = 1.3 }
-    @{ Half = 'memory'; Fixture = 'life'; Formulas = 62964; Sha256 = 'C2B7AC34005AB88CFE2F4CE98FAC3C704CCF26E8AEED90BE221BF800D63F1716'; Rounds = 3; Load = 1336.4; LoadPerSecond = 47116; LoadHeld = 40460545; Held = 40595633; Peak = 53605477; Save = 32623810; SavePeak = 74173634; SavedHeld = 40460545; SavedPeak = 54147757; ClockMs = 0.181; ClockSpread = 3.9; ClockDrift = 0.5 }
-    @{ Half = 'memory'; Fixture = 'lookups'; Formulas = 140000; Sha256 = '5D25CCE0460063145619F43B64ED898BA6A073F5F83003D53B92B8D1C8C1619A'; Rounds = 3; Load = 522.1; LoadPerSecond = 268137; LoadHeld = 25946486; Held = 29476190; Peak = 74410078; Save = 8901878; SavePeak = 21484790; SavedHeld = 25946486; SavedPeak = 75546138; ClockMs = 0.180; ClockSpread = 2.3; ClockDrift = 0.1 }
-    @{ Half = 'memory'; Fixture = 'criteria'; Formulas = 61370; Sha256 = 'B80A36C00F9445793B061A2CCAA2138F7B0FC407469A87EC6259F1A878C48D63'; Rounds = 3; Load = 159.7; LoadPerSecond = 384354; LoadHeld = 10133730; Held = 12200378; Peak = 23334919; Save = 3373104; SavePeak = 9664560; SavedHeld = 10133730; SavedPeak = 23843905; ClockMs = 0.178; ClockSpread = 2.7; ClockDrift = -1.0 }
-    @{ Half = 'memory'; Fixture = 'netlist'; Formulas = 20480; Sha256 = 'CD618419C5220021E55F9DDEE66699DDCBE9E384E2FFCC150A2C86FC56741C26'; Rounds = 3; Load = 261.6; LoadPerSecond = 78302; LoadHeld = 39873410; Held = 39873442; Peak = 49701455; Save = 2530769; SavePeak = 6105749; SavedHeld = 39873410; SavedPeak = 47204081; ClockMs = 0.182; ClockSpread = 3.5; ClockDrift = 1.1 }
-    @{ Half = 'memory'; Fixture = 'adder'; Formulas = 8192; Sha256 = '3462BDC032D34FEDBC9F2B0C2A786D035CB90CFF218FC2E8513CFD736C0B22B7'; Rounds = 3; Load = 48.6; LoadPerSecond = 168706; LoadHeld = 1981418; Held = 1981418; Peak = 7003064; Save = 556550; SavePeak = 1763746; SavedHeld = 1981418; SavedPeak = 4695246; ClockMs = 0.178; ClockSpread = 3.2; ClockDrift = -0.8 }
-    @{ Half = 'memory'; Fixture = 'adder-named'; Formulas = 8192; Sha256 = '15695AF0061011B205D193CC0714EED09D7B2F824471135BF7E290A11245463C'; Rounds = 3; Load = 40.6; LoadPerSecond = 201931; LoadHeld = 1905260; Held = 1905260; Peak = 6923779; Save = 477363; SavePeak = 1764215; SavedHeld = 1905260; SavedPeak = 4619016; ClockMs = 0.180; ClockSpread = 1.4; ClockDrift = 0.1 }
-    @{ Half = 'memory'; Fixture = 'lookups-dynamic'; Formulas = 140000; Sha256 = '5D25CCE0460063145619F43B64ED898BA6A073F5F83003D53B92B8D1C8C1619A'; Rounds = 3; Load = 564.2; LoadPerSecond = 248154; LoadHeld = 25947462; Held = 29477166; Peak = 74411054; Save = 10021878; SavePeak = 22604790; SavedHeld = 25947462; SavedPeak = 75547114; ClockMs = 0.180; ClockSpread = 0.9; ClockDrift = -0.2 }
-    @{ Half = 'memory'; Fixture = 'superposition'; Formulas = 798731; Sha256 = '6A3AE552F614AC0CD5582D69ED0992E804032831798E92C0445EEFA478551B98'; Rounds = 3; Load = 11.9; LoadPerSecond = 67156370; LoadHeld = 10245984; Held = 10466464; Peak = 10466904; Save = 2372117; SavePeak = 4995415; SavedHeld = 10245984; SavedPeak = 10246048; ClockMs = 0.180; ClockSpread = 3.2; ClockDrift = -0.0 }
-    @{ Half = 'memory'; Fixture = 'life-x16'; Formulas = 1019844; Sha256 = '7366BE8061601852C8447E246CA98E58D11DF699A965B659BB48826975ED001D'; Rounds = 3; Load = 14.1; LoadPerSecond = 72530492; LoadHeld = 18810768; Held = 18945856; Peak = 18945856; Save = 2051565; SavePeak = 4189031; SavedHeld = 18810768; SavedPeak = 18810832; ClockMs = 0.172; ClockSpread = 4.9; ClockDrift = -4.5 }
-    @{ Half = 'memory'; Fixture = 'superposition-styled'; Formulas = 798731; Sha256 = '67097ADEFC12CFDB5A0C99F564A239AAF811FD7E6B0005CE1DED53AB411024B3'; Rounds = 3; Load = 11.7; LoadPerSecond = 68337697; LoadHeld = 10246504; Held = 10466984; Peak = 10467424; Save = 2372233; SavePeak = 4995647; SavedHeld = 10246504; SavedPeak = 10246568; ClockMs = 0.180; ClockSpread = 3.1; ClockDrift = -0.2 }
+    @{ Half = 'memory'; Fixture = 'column'; Formulas = 60000; Sha256 = '751885133C249C25C8C4BB3854877A72E6054B2E0945BB2C1931C3FF05D55E2E'; Rounds = 3; Load = 170.7; LoadPerSecond = 351442; LoadHeld = 10435564; Held = 10461068; Peak = 23108116; Save = 3262097; SavePeak = 9553553; SavedHeld = 10435564; SavedPeak = 23600524; ClockMs = 0.173; ClockSpread = 0.4; ClockDrift = -0.1 }
+    @{ Half = 'memory'; Fixture = 'chain'; Formulas = 39999; Sha256 = '72FA6E5DB80DF71796473E21B89432C598AD8719C473D8955B24B796417A8A5A'; Rounds = 3; Load = 108.2; LoadPerSecond = 369613; LoadHeld = 7029014; Held = 7061846; Peak = 20217012; Save = 1963421; SavePeak = 5856043; SavedHeld = 7029014; SavedPeak = 20545238; ClockMs = 0.180; ClockSpread = 5.4; ClockDrift = 3.9 }
+    @{ Half = 'memory'; Fixture = 'sums'; Formulas = 28014; Sha256 = 'A339D809DE2493BBA3A129FC3FC4A5AEC458A5A6F1B5FB590DB04D2CCB3F7348'; Rounds = 3; Load = 90.1; LoadPerSecond = 310978; LoadHeld = 4599035; Held = 4631867; Peak = 11853437; Save = 1823742; SavePeak = 4969470; SavedHeld = 4599035; SavedPeak = 12082645; ClockMs = 0.173; ClockSpread = 0.1; ClockDrift = 0.0 }
+    @{ Half = 'memory'; Fixture = 'life'; Formulas = 62964; Sha256 = 'C2B7AC34005AB88CFE2F4CE98FAC3C704CCF26E8AEED90BE221BF800D63F1716'; Rounds = 3; Load = 1289.2; LoadPerSecond = 48839; LoadHeld = 40460545; Held = 40595633; Peak = 53605477; Save = 32623810; SavePeak = 74173634; SavedHeld = 40460545; SavedPeak = 54147757; ClockMs = 0.174; ClockSpread = 1.3; ClockDrift = 0.4 }
+    @{ Half = 'memory'; Fixture = 'lookups'; Formulas = 140000; Sha256 = '5D25CCE0460063145619F43B64ED898BA6A073F5F83003D53B92B8D1C8C1619A'; Rounds = 3; Load = 498.6; LoadPerSecond = 280780; LoadHeld = 25946486; Held = 29476190; Peak = 74410078; Save = 8901878; SavePeak = 21484790; SavedHeld = 25946486; SavedPeak = 75546138; ClockMs = 0.173; ClockSpread = 0.5; ClockDrift = 0.2 }
+    @{ Half = 'memory'; Fixture = 'criteria'; Formulas = 61370; Sha256 = 'B80A36C00F9445793B061A2CCAA2138F7B0FC407469A87EC6259F1A878C48D63'; Rounds = 3; Load = 157.1; LoadPerSecond = 390679; LoadHeld = 10133730; Held = 12200378; Peak = 23334919; Save = 3373104; SavePeak = 9664560; SavedHeld = 10133730; SavedPeak = 23843905; ClockMs = 0.173; ClockSpread = 6.8; ClockDrift = -0.0 }
+    @{ Half = 'memory'; Fixture = 'netlist'; Formulas = 20480; Sha256 = 'CD618419C5220021E55F9DDEE66699DDCBE9E384E2FFCC150A2C86FC56741C26'; Rounds = 3; Load = 243.2; LoadPerSecond = 84202; LoadHeld = 39873410; Held = 39873442; Peak = 49701455; Save = 2530769; SavePeak = 6105749; SavedHeld = 39873410; SavedPeak = 47204081; ClockMs = 0.174; ClockSpread = 2.1; ClockDrift = 0.5 }
+    @{ Half = 'memory'; Fixture = 'adder'; Formulas = 8192; Sha256 = '3462BDC032D34FEDBC9F2B0C2A786D035CB90CFF218FC2E8513CFD736C0B22B7'; Rounds = 3; Load = 46.2; LoadPerSecond = 177286; LoadHeld = 1981418; Held = 1981418; Peak = 7003064; Save = 556550; SavePeak = 1763746; SavedHeld = 1981418; SavedPeak = 4695246; ClockMs = 0.175; ClockSpread = 3.6; ClockDrift = 1.2 }
+    @{ Half = 'memory'; Fixture = 'adder-named'; Formulas = 8192; Sha256 = '15695AF0061011B205D193CC0714EED09D7B2F824471135BF7E290A11245463C'; Rounds = 3; Load = 38.2; LoadPerSecond = 214665; LoadHeld = 1905260; Held = 1905260; Peak = 6923779; Save = 477363; SavePeak = 1764215; SavedHeld = 1905260; SavedPeak = 4619016; ClockMs = 0.173; ClockSpread = 6.5; ClockDrift = 0.1 }
+    @{ Half = 'memory'; Fixture = 'lookups-dynamic'; Formulas = 140000; Sha256 = '5D25CCE0460063145619F43B64ED898BA6A073F5F83003D53B92B8D1C8C1619A'; Rounds = 3; Load = 533.4; LoadPerSecond = 262471; LoadHeld = 25947462; Held = 29477166; Peak = 74411054; Save = 10021878; SavePeak = 22604790; SavedHeld = 25947462; SavedPeak = 75547114; ClockMs = 0.173; ClockSpread = 0.4; ClockDrift = 0.1 }
+    @{ Half = 'memory'; Fixture = 'column-named'; Formulas = 60000; Sha256 = '751885133C249C25C8C4BB3854877A72E6054B2E0945BB2C1931C3FF05D55E2E'; Rounds = 3; Load = 174.6; LoadPerSecond = 343669; LoadHeld = 10435683; Held = 10461187; Peak = 23108235; Save = 3262125; SavePeak = 9553581; SavedHeld = 10435683; SavedPeak = 23600643; ClockMs = 0.184; ClockSpread = 5.8; ClockDrift = 6.5 }
+    @{ Half = 'memory'; Fixture = 'superposition'; Formulas = 798731; Sha256 = '6A3AE552F614AC0CD5582D69ED0992E804032831798E92C0445EEFA478551B98'; Rounds = 3; Load = 11.6; LoadPerSecond = 68641911; LoadHeld = 10245984; Held = 10466464; Peak = 10466904; Save = 2372117; SavePeak = 4995415; SavedHeld = 10245984; SavedPeak = 10246048; ClockMs = 0.173; ClockSpread = 5.9; ClockDrift = -0.0 }
+    @{ Half = 'memory'; Fixture = 'life-x16'; Formulas = 1019844; Sha256 = '7366BE8061601852C8447E246CA98E58D11DF699A965B659BB48826975ED001D'; Rounds = 3; Load = 13.9; LoadPerSecond = 73442458; LoadHeld = 18810768; Held = 18945856; Peak = 18945856; Save = 2051565; SavePeak = 4189031; SavedHeld = 18810768; SavedPeak = 18810832; ClockMs = 0.174; ClockSpread = 3.3; ClockDrift = 0.9 }
+    @{ Half = 'memory'; Fixture = 'superposition-styled'; Formulas = 798731; Sha256 = '67097ADEFC12CFDB5A0C99F564A239AAF811FD7E6B0005CE1DED53AB411024B3'; Rounds = 3; Load = 11.3; LoadPerSecond = 70910697; LoadHeld = 10246504; Held = 10466984; Peak = 10467424; Save = 2372233; SavePeak = 4995647; SavedHeld = 10246504; SavedPeak = 10246568; ClockMs = 0.173; ClockSpread = 1.2; ClockDrift = -0.0 }
     # Excel's half, its flag first:
     @{ Half = 'excel-flag'; File = 'calcpr_built'; C2 = 15; Saved = 'True'; Verdict = 'computed on opening' }
     @{ Half = 'excel-flag'; File = 'calcpr_calcid'; C2 = 15; Saved = 'True'; Verdict = 'computed on opening' }
     @{ Half = 'excel-flag'; File = 'calcpr_none'; C2 = 15; Saved = 'True'; Verdict = 'computed on opening' }
-    @{ Half = 'excel'; Fixture = 'column'; Threads = 'all'; ThreadCount = 20; Sha256 = '684C7952176EBBB0E58CF2D508E554C82FEB69DEAAD082F171C56E7EB7541325'; Open = 170.4; Whole = 1.694; Rebuild = 11.445; Edit = 1.590; Copy = 0.0; ComFloor = 0.244; SumBuilt = 1100080000; SumEdited = 1425100000 }
-    @{ Half = 'excel'; Fixture = 'column'; Threads = 'one'; ThreadCount = 1; Sha256 = '684C7952176EBBB0E58CF2D508E554C82FEB69DEAAD082F171C56E7EB7541325'; Open = 170.4; Whole = 3.009; Rebuild = 12.052; Edit = 2.414; Copy = 0.0; ComFloor = 0.245; SumBuilt = 1100080000; SumEdited = 1425100000 }
-    @{ Half = 'excel'; Fixture = 'chain'; Threads = 'all'; ThreadCount = 20; Sha256 = 'BD9F595E259E3FFB0FC22A6EE69764C437F76EEF4749262085901C538AFDBF7F'; Open = 92.2; Whole = 2.003; Rebuild = 6.442; Edit = 1.017; Copy = 0.0; ComFloor = 0.235; SumBuilt = 1200039974; SumEdited = 1200059975 }
-    @{ Half = 'excel'; Fixture = 'chain'; Threads = 'one'; ThreadCount = 1; Sha256 = 'BD9F595E259E3FFB0FC22A6EE69764C437F76EEF4749262085901C538AFDBF7F'; Open = 92.2; Whole = 2.902; Rebuild = 7.054; Edit = 0.813; Copy = 0.0; ComFloor = 0.221; SumBuilt = 1200039974; SumEdited = 1200059975 }
-    @{ Half = 'excel'; Fixture = 'sums'; Threads = 'all'; ThreadCount = 20; Sha256 = '93469104C91178C31004D74E20E47ACA7685F0D9FA1BA58EB099A164A5823CFF'; Open = 79.2; Whole = 1.717; Rebuild = 6.968; Edit = 1.617; Copy = 0.0; ComFloor = 0.244; SumBuilt = 14800794; SumEdited = 14900794 }
-    @{ Half = 'excel'; Fixture = 'sums'; Threads = 'one'; ThreadCount = 1; Sha256 = '93469104C91178C31004D74E20E47ACA7685F0D9FA1BA58EB099A164A5823CFF'; Open = 79.2; Whole = 4.509; Rebuild = 9.342; Edit = 4.482; Copy = 0.0; ComFloor = 0.251; SumBuilt = 14800794; SumEdited = 14900794 }
-    @{ Half = 'excel'; Fixture = 'life'; Threads = 'all'; ThreadCount = 20; Sha256 = 'CE665705092097B3A0F0FBBC503076FDFDD330453E33B5B68DCADE02943925C6'; Open = 2393.5; Whole = 3.342; Rebuild = 1201.689; Edit = 3.963; Copy = 63.5; ComFloor = 0.384; SumBuilt = 23683; SumEdited = 9603; CopyWay = 'paste values'; CopyRefused = 'the range itself: Specified cast is not valid.' }
-    @{ Half = 'excel'; Fixture = 'life'; Threads = 'one'; ThreadCount = 1; Sha256 = 'CE665705092097B3A0F0FBBC503076FDFDD330453E33B5B68DCADE02943925C6'; Open = 2393.5; Whole = 29.822; Rebuild = 1234.908; Edit = 30.132; Copy = 64.8; ComFloor = 0.657; SumBuilt = 23683; SumEdited = 9603; CopyWay = 'paste values'; CopyRefused = 'the range itself: Specified cast is not valid.' }
-    @{ Half = 'excel'; Fixture = 'lookups'; Threads = 'all'; ThreadCount = 20; Sha256 = '8547B4AC634756082929D911A19995347B73BCB84304FF93748042706D86E844'; Open = 397.8; Whole = 76.334; Rebuild = 101.872; Edit = 77.764; Copy = 0.0; ComFloor = 0.239; SumBuilt = 51995036; SumEdited = 52005012 }
-    @{ Half = 'excel'; Fixture = 'lookups'; Threads = 'one'; ThreadCount = 1; Sha256 = '8547B4AC634756082929D911A19995347B73BCB84304FF93748042706D86E844'; Open = 397.8; Whole = 791.870; Rebuild = 827.441; Edit = 798.214; Copy = 0.0; ComFloor = 0.645; SumBuilt = 51995036; SumEdited = 52005012 }
-    @{ Half = 'excel'; Fixture = 'criteria'; Threads = 'all'; ThreadCount = 20; Sha256 = '243AC01B4DA93A5BF7CD768555E20C75E7C9D790E773F85987F030D0D77CF1BF'; Open = 146.2; Whole = 12.995; Rebuild = 18.647; Edit = 10.545; Copy = 0.0; ComFloor = 0.234; SumBuilt = 12010000; SumEdited = 12030000 }
-    @{ Half = 'excel'; Fixture = 'criteria'; Threads = 'one'; ThreadCount = 1; Sha256 = '243AC01B4DA93A5BF7CD768555E20C75E7C9D790E773F85987F030D0D77CF1BF'; Open = 146.2; Whole = 94.120; Rebuild = 100.515; Edit = 88.349; Copy = 0.0; ComFloor = 0.639; SumBuilt = 12010000; SumEdited = 12030000 }
-    @{ Half = 'excel'; Fixture = 'netlist'; Threads = 'all'; ThreadCount = 20; Sha256 = '9362B46F9A5B5BEF7041F9A0486555FE7E9663AE45FFFF228DDEA5BD95B6EFB6'; Open = 201.2; Whole = 4.260; Rebuild = 13.176; Edit = 4.093; Type = 0.630; Rewrite = 1.905; RewriteWrite = 0.658; Copy = 0.0; ComFloor = 0.226; SumBuilt = 8192; SumEdited = 12288 }
-    @{ Half = 'excel'; Fixture = 'netlist'; Threads = 'one'; ThreadCount = 1; Sha256 = '9362B46F9A5B5BEF7041F9A0486555FE7E9663AE45FFFF228DDEA5BD95B6EFB6'; Open = 201.2; Whole = 1.619; Rebuild = 10.573; Edit = 1.723; Type = 0.726; Rewrite = 0.482; RewriteWrite = 0.613; Copy = 0.0; ComFloor = 0.435; SumBuilt = 8192; SumEdited = 12288 }
-    @{ Half = 'excel'; Fixture = 'adder'; Threads = 'all'; ThreadCount = 20; Sha256 = '8F435B8F88AF6BCC031F83317CB0650D6244BC667E41102C2E4EFDE5A8B15F2C'; Open = 79.8; Whole = 3.461; Rebuild = 5.737; Edit = 3.672; Copy = 0.0; ComFloor = 0.224; SumBuilt = 4096; SumEdited = 0 }
-    @{ Half = 'excel'; Fixture = 'adder'; Threads = 'one'; ThreadCount = 1; Sha256 = '8F435B8F88AF6BCC031F83317CB0650D6244BC667E41102C2E4EFDE5A8B15F2C'; Open = 79.8; Whole = 1.378; Rebuild = 3.561; Edit = 1.205; Copy = 0.0; ComFloor = 0.412; SumBuilt = 4096; SumEdited = 0 }
-    @{ Half = 'excel'; Fixture = 'adder-named'; Threads = 'all'; ThreadCount = 20; Sha256 = '91DA4FF0C7EB19FF5F2C29D1CA34D22604E5DD7DE9C6E32C0E28BF627996BFAC'; Open = 87.8; Whole = 7.705; Rebuild = 9.724; Edit = 8.371; Copy = 0.0; ComFloor = 0.224; SumBuilt = 4096; SumEdited = 0 }
-    @{ Half = 'excel'; Fixture = 'adder-named'; Threads = 'one'; ThreadCount = 1; Sha256 = '91DA4FF0C7EB19FF5F2C29D1CA34D22604E5DD7DE9C6E32C0E28BF627996BFAC'; Open = 87.8; Whole = 4.838; Rebuild = 7.105; Edit = 4.871; Copy = 0.0; ComFloor = 0.595; SumBuilt = 4096; SumEdited = 0 }
+    @{ Half = 'excel'; Fixture = 'column'; Threads = 'all'; ThreadCount = 20; Sha256 = '59FD1642E45C320F711A632D1E5EA120B0247667901FCDD645F1BADF511A22A1'; Open = 166.0; Whole = 1.500; Rebuild = 11.087; Edit = 1.497; Copy = 0.0; ComFloor = 0.223; SumBuilt = 1100080000; SumEdited = 1425100000 }
+    @{ Half = 'excel'; Fixture = 'column'; Threads = 'one'; ThreadCount = 1; Sha256 = '59FD1642E45C320F711A632D1E5EA120B0247667901FCDD645F1BADF511A22A1'; Open = 166.0; Whole = 2.897; Rebuild = 12.205; Edit = 2.250; Copy = 0.0; ComFloor = 0.229; SumBuilt = 1100080000; SumEdited = 1425100000 }
+    @{ Half = 'excel'; Fixture = 'chain'; Threads = 'all'; ThreadCount = 20; Sha256 = '5A550FCAB29215478F415CBF6175DEAB19EEE1104192CF18CECC02F343E0CC0D'; Open = 107.8; Whole = 2.608; Rebuild = 6.155; Edit = 0.970; Copy = 0.0; ComFloor = 0.197; SumBuilt = 1200039974; SumEdited = 1200059975 }
+    @{ Half = 'excel'; Fixture = 'chain'; Threads = 'one'; ThreadCount = 1; Sha256 = '5A550FCAB29215478F415CBF6175DEAB19EEE1104192CF18CECC02F343E0CC0D'; Open = 107.8; Whole = 2.733; Rebuild = 6.928; Edit = 0.780; Copy = 0.0; ComFloor = 0.228; SumBuilt = 1200039974; SumEdited = 1200059975 }
+    @{ Half = 'excel'; Fixture = 'sums'; Threads = 'all'; ThreadCount = 20; Sha256 = 'F39C9735775E86E7A17B232C86D4ECBF057C44B80049BD6F84498071C58D9954'; Open = 81.2; Whole = 1.869; Rebuild = 6.843; Edit = 1.586; Copy = 0.0; ComFloor = 0.245; SumBuilt = 14800794; SumEdited = 14900794 }
+    @{ Half = 'excel'; Fixture = 'sums'; Threads = 'one'; ThreadCount = 1; Sha256 = 'F39C9735775E86E7A17B232C86D4ECBF057C44B80049BD6F84498071C58D9954'; Open = 81.2; Whole = 4.074; Rebuild = 9.485; Edit = 4.044; Copy = 0.0; ComFloor = 0.239; SumBuilt = 14800794; SumEdited = 14900794 }
+    @{ Half = 'excel'; Fixture = 'life'; Threads = 'all'; ThreadCount = 20; Sha256 = 'F316133B83C80FB45369FA6B45D31E9ED218B150C33B6B2A5B0184E3EA9B7774'; Open = 2406.2; Whole = 3.368; Rebuild = 1156.693; Edit = 3.487; Copy = 67.0; ComFloor = 0.201; SumBuilt = 23683; SumEdited = 9603; CopyWay = 'paste values'; CopyRefused = 'the range itself: Specified cast is not valid.' }
+    @{ Half = 'excel'; Fixture = 'life'; Threads = 'one'; ThreadCount = 1; Sha256 = 'F316133B83C80FB45369FA6B45D31E9ED218B150C33B6B2A5B0184E3EA9B7774'; Open = 2406.2; Whole = 26.021; Rebuild = 1160.829; Edit = 27.485; Copy = 68.2; ComFloor = 0.191; SumBuilt = 23683; SumEdited = 9603; CopyWay = 'paste values'; CopyRefused = 'the range itself: Specified cast is not valid.' }
+    @{ Half = 'excel'; Fixture = 'lookups'; Threads = 'all'; ThreadCount = 20; Sha256 = '33F41A987E5F78E1F252AD1299BF2F6A86BCC4E0CF01CD87606B82F040E87A20'; Open = 394.8; Whole = 65.455; Rebuild = 96.752; Edit = 64.801; Copy = 0.0; ComFloor = 0.174; SumBuilt = 51995036; SumEdited = 52005012 }
+    @{ Half = 'excel'; Fixture = 'lookups'; Threads = 'one'; ThreadCount = 1; Sha256 = '33F41A987E5F78E1F252AD1299BF2F6A86BCC4E0CF01CD87606B82F040E87A20'; Open = 394.8; Whole = 737.955; Rebuild = 770.063; Edit = 729.771; Copy = 0.0; ComFloor = 0.205; SumBuilt = 51995036; SumEdited = 52005012 }
+    @{ Half = 'excel'; Fixture = 'criteria'; Threads = 'all'; ThreadCount = 20; Sha256 = 'D7C11C743B195974B481C1C4EE01BC972AA2AE48C903841B3DB0CBA311834EC3'; Open = 141.9; Whole = 11.494; Rebuild = 16.653; Edit = 9.307; Copy = 0.0; ComFloor = 0.159; SumBuilt = 12010000; SumEdited = 12030000 }
+    @{ Half = 'excel'; Fixture = 'criteria'; Threads = 'one'; ThreadCount = 1; Sha256 = 'D7C11C743B195974B481C1C4EE01BC972AA2AE48C903841B3DB0CBA311834EC3'; Open = 141.9; Whole = 89.064; Rebuild = 94.327; Edit = 82.720; Copy = 0.0; ComFloor = 0.215; SumBuilt = 12010000; SumEdited = 12030000 }
+    @{ Half = 'excel'; Fixture = 'netlist'; Threads = 'all'; ThreadCount = 20; Sha256 = 'D8C51718B0B3899C11AA95B3E229A77F87CC26C112CB9B9C1C269CDB18F6D34E'; Open = 217.0; Whole = 4.407; Rebuild = 13.278; Edit = 4.050; Type = 0.563; Rewrite = 2.239; RewriteWrite = 0.602; Copy = 0.0; ComFloor = 0.248; SumBuilt = 8192; SumEdited = 12288 }
+    @{ Half = 'excel'; Fixture = 'netlist'; Threads = 'one'; ThreadCount = 1; Sha256 = 'D8C51718B0B3899C11AA95B3E229A77F87CC26C112CB9B9C1C269CDB18F6D34E'; Open = 217.0; Whole = 1.480; Rebuild = 9.891; Edit = 1.443; Type = 0.579; Rewrite = 0.345; RewriteWrite = 0.483; Copy = 0.0; ComFloor = 0.226; SumBuilt = 8192; SumEdited = 12288 }
+    @{ Half = 'excel'; Fixture = 'adder'; Threads = 'all'; ThreadCount = 20; Sha256 = 'AD9964E98C588DB4C9D715DE340413CE47914A979E531E039326A9D7673729CB'; Open = 84.3; Whole = 3.475; Rebuild = 5.245; Edit = 3.616; Copy = 0.0; ComFloor = 0.184; SumBuilt = 4096; SumEdited = 0 }
+    @{ Half = 'excel'; Fixture = 'adder'; Threads = 'one'; ThreadCount = 1; Sha256 = 'AD9964E98C588DB4C9D715DE340413CE47914A979E531E039326A9D7673729CB'; Open = 84.3; Whole = 1.078; Rebuild = 3.190; Edit = 1.093; Copy = 0.0; ComFloor = 0.216; SumBuilt = 4096; SumEdited = 0 }
+    @{ Half = 'excel'; Fixture = 'adder-named'; Threads = 'all'; ThreadCount = 20; Sha256 = '0C77899072523A1F4996630EC88544587669FC5353B7277F13C3641545484E82'; Open = 100.9; Whole = 7.239; Rebuild = 9.425; Edit = 7.534; Copy = 0.0; ComFloor = 0.177; SumBuilt = 4096; SumEdited = 0 }
+    @{ Half = 'excel'; Fixture = 'adder-named'; Threads = 'one'; ThreadCount = 1; Sha256 = '0C77899072523A1F4996630EC88544587669FC5353B7277F13C3641545484E82'; Open = 100.9; Whole = 5.434; Rebuild = 7.557; Edit = 5.346; Copy = 0.0; ComFloor = 0.199; SumBuilt = 4096; SumEdited = 0 }
 )
 
 # --- the floors, a dated history that never goes down ---
@@ -315,7 +347,8 @@ $floorHistory = @(
     @{ Date = '2026-11-01'; Reason = 'KERNEL.69, the rewrite''s two floors joining, and the owner''s ruling of 2026-11-01 on the floor ''netlist type'', KERNEL.67''s third finding: 303000 was set from one run of 2.8 microseconds, and the same code measured 3.4 to 4.9 after it. This run''s 3.1 clears it by 6%, and the floor is set as every floor is, 15% under the run; no other floor moved down (docs/BETA_REARVIEW.md, KERNEL.69)'; Floors = @{ 'column whole' = 120000000; 'column edit' = 778; 'chain whole' = 63000000; 'chain edit' = 667; 'sums whole' = 30800000; 'sums edit' = 684; 'life whole' = 30800000; 'life edit' = 367; 'lookups whole' = 16300000; 'lookups edit' = 92; 'criteria whole' = 42000000; 'criteria edit' = 218; 'netlist whole' = 10700000; 'netlist edit' = 170; 'netlist type' = 274000; 'netlist rewrite' = 149000; 'netlist rewrite write' = 28; 'superposition load' = 55000000; 'life-x16 load' = 60100000; 'superposition-styled load' = 57700000 } },
     @{ Date = '2026-11-16'; Reason = 'KERNEL.29''s second slice, its pair of adders joining, and the owner''s ruling of 2026-11-16 on the floor ''netlist whole'', a row the slice does not move, lowered to this run less the margin: 10700000 was set from 1.62 ms on 2026-11-01 by 0011940, and that same code took 2.72 and 2.85 ms a whole frame on this day''s machine, alternated with 78a6dc1''s 2.03 to 2.98, so the floor was out of reach of the code that set it; no other floor moved down (docs/BETA_REARVIEW.md, KERNEL.29)'; Floors = @{ 'column whole' = 120000000; 'column edit' = 778; 'chain whole' = 63000000; 'chain edit' = 667; 'sums whole' = 30800000; 'sums edit' = 684; 'life whole' = 30800000; 'life edit' = 367; 'lookups whole' = 16300000; 'lookups edit' = 92; 'criteria whole' = 42600000; 'criteria edit' = 218; 'netlist whole' = 7340000; 'netlist edit' = 170; 'netlist type' = 274000; 'netlist rewrite' = 149000; 'netlist rewrite write' = 28; 'adder whole' = 25500000; 'adder edit' = 1120; 'adder-named whole' = 25400000; 'adder-named edit' = 1110; 'superposition load' = 58000000; 'life-x16 load' = 62100000; 'superposition-styled load' = 58300000 } },
     @{ Date = '2026-11-17'; Reason = 'KERNEL.55''s first slice, its lookups written dynamic joining over KERNEL.74''s fix, and the owner''s ruling of 2026-11-18 on the netlist''s five floors, rows neither moves, lowered to this run less the margin: ''netlist whole'' was set from 2.37 ms on 2026-11-16 by ca20f20 and its other four from 0011940''s run of 2026-11-01, and on 2026-11-17 ca20f20 itself took 4.195 and 3.646 ms a whole frame, the netlist 1.71 to 4.34 ms across that day''s processes whatever the code, so the floors were out of reach of the code that set them; no other floor moved down (docs/BETA_REARVIEW.md, KERNEL.74''s third finding)'; Floors = @{ 'column whole' = 120000000; 'column edit' = 778; 'chain whole' = 63000000; 'chain edit' = 667; 'sums whole' = 30800000; 'sums edit' = 684; 'life whole' = 30800000; 'life edit' = 367; 'lookups whole' = 16300000; 'lookups edit' = 92; 'criteria whole' = 42600000; 'criteria edit' = 218; 'netlist whole' = 4740000; 'netlist edit' = 119; 'netlist type' = 188000; 'netlist rewrite' = 100000; 'netlist rewrite write' = 23; 'adder whole' = 25500000; 'adder edit' = 1120; 'adder-named whole' = 25400000; 'adder-named edit' = 1110; 'lookups-dynamic whole' = 14300000; 'lookups-dynamic edit' = 81; 'superposition load' = 58000000; 'life-x16 load' = 62100000; 'superposition-styled load' = 58300000 } },
-    @{ Date = '2026-11-22'; Reason = ''; Floors = @{ 'column whole' = 120000000; 'column edit' = 778; 'chain whole' = 63000000; 'chain edit' = 667; 'sums whole' = 30800000; 'sums edit' = 684; 'life whole' = 30800000; 'life edit' = 367; 'lookups whole' = 16300000; 'lookups edit' = 92; 'criteria whole' = 42600000; 'criteria edit' = 218; 'netlist whole' = 6910000; 'netlist edit' = 164; 'netlist type' = 265000; 'netlist rewrite' = 123000; 'netlist rewrite write' = 24; 'netlist empty' = 2120000; 'netlist empty write' = 154000; 'adder whole' = 25600000; 'adder edit' = 1120; 'adder-named whole' = 25400000; 'adder-named edit' = 1130; 'lookups-dynamic whole' = 15500000; 'lookups-dynamic edit' = 93; 'superposition load' = 58000000; 'life-x16 load' = 62100000; 'superposition-styled load' = 58300000 } }
+    @{ Date = '2026-11-22'; Reason = ''; Floors = @{ 'column whole' = 120000000; 'column edit' = 778; 'chain whole' = 63000000; 'chain edit' = 667; 'sums whole' = 30800000; 'sums edit' = 684; 'life whole' = 30800000; 'life edit' = 367; 'lookups whole' = 16300000; 'lookups edit' = 92; 'criteria whole' = 42600000; 'criteria edit' = 218; 'netlist whole' = 6910000; 'netlist edit' = 164; 'netlist type' = 265000; 'netlist rewrite' = 123000; 'netlist rewrite write' = 24; 'netlist empty' = 2120000; 'netlist empty write' = 154000; 'adder whole' = 25600000; 'adder edit' = 1120; 'adder-named whole' = 25400000; 'adder-named edit' = 1130; 'lookups-dynamic whole' = 15500000; 'lookups-dynamic edit' = 93; 'superposition load' = 58000000; 'life-x16 load' = 62100000; 'superposition-styled load' = 58300000 } },
+    @{ Date = '2026-12-23'; Reason = ''; Floors = @{ 'column whole' = 121000000; 'column edit' = 778; 'chain whole' = 63000000; 'chain edit' = 667; 'sums whole' = 30800000; 'sums edit' = 684; 'life whole' = 32600000; 'life edit' = 367; 'lookups whole' = 16300000; 'lookups edit' = 92; 'criteria whole' = 42600000; 'criteria edit' = 220; 'netlist whole' = 12700000; 'netlist edit' = 210; 'netlist type' = 314000; 'netlist rewrite' = 128000; 'netlist rewrite write' = 26; 'netlist empty' = 2120000; 'netlist empty write' = 173000; 'adder whole' = 26500000; 'adder edit' = 1120; 'adder-named whole' = 26700000; 'adder-named edit' = 1160; 'lookups-dynamic whole' = 15500000; 'lookups-dynamic edit' = 93; 'column-named whole' = 123000000; 'column-named edit' = 775; 'superposition load' = 58300000; 'life-x16 load' = 62400000; 'superposition-styled load' = 60200000 } }
 )
 
 # --- the ceilings, a dated history that never rises (KERNEL.49) ---
@@ -344,7 +377,8 @@ $ceilingHistory = @(
     @{ Date = '2026-11-16'; Reason = 'KERNEL.29''s second slice, at the owner''s word: the adder''s two programs joining, and the seven programs'' saves raised by what a save now carries, the names its machine''s load was given, which no view prints and a host keeps, as Alonzo''s save does, so that a load from the save of a machine with named functions finds them: each save the stamp''s name row longer, 389 to 392 bytes, and its printing as much more, a load from it holding what its first load held to the byte. No other ceiling is higher. The memory runner''s own bytes, exact on any 64-bit machine (docs/BETA_REARVIEW.md, KERNEL.29)'; Ceilings = @{ 'column held' = 10461260; 'column peak' = 23108268; 'column save' = 3262097; 'column save peak' = 9553553; 'column saved held' = 10435756; 'column saved peak' = 23600676; 'chain held' = 7061942; 'chain peak' = 20217068; 'chain save' = 1963421; 'chain save peak' = 5856043; 'chain saved held' = 7029110; 'chain saved peak' = 20545294; 'sums held' = 4632251; 'sums peak' = 11853781; 'sums save' = 1823742; 'sums save peak' = 4969470; 'sums saved held' = 4599419; 'sums saved peak' = 12082989; 'life held' = 40596509; 'life peak' = 53606313; 'life save' = 32623810; 'life save peak' = 74173634; 'life saved held' = 40461421; 'life saved peak' = 54148593; 'lookups held' = 29477054; 'lookups peak' = 74410902; 'lookups save' = 8901878; 'lookups save peak' = 21484790; 'lookups saved held' = 25947350; 'lookups saved peak' = 75546962; 'criteria held' = 12201170; 'criteria peak' = 23335671; 'criteria save' = 3373104; 'criteria save peak' = 9664560; 'criteria saved held' = 10134522; 'criteria saved peak' = 23844657; 'netlist held' = 41026882; 'netlist peak' = 50854855; 'netlist save' = 2530769; 'netlist save peak' = 6105749; 'netlist saved held' = 41026850; 'netlist saved peak' = 48357481; 'adder held' = 1981610; 'adder peak' = 7003064; 'adder save' = 556550; 'adder save peak' = 1763746; 'adder saved held' = 1981610; 'adder saved peak' = 4695398; 'adder-named held' = 1905452; 'adder-named peak' = 6923779; 'adder-named save' = 477363; 'adder-named save peak' = 1764215; 'adder-named saved held' = 1905452; 'adder-named saved peak' = 4619168; 'superposition held' = 10474180; 'superposition peak' = 10474620; 'superposition save' = 2372117; 'superposition save peak' = 4995415; 'superposition saved held' = 10253700; 'superposition saved peak' = 10253764; 'life-x16 held' = 18946732; 'life-x16 peak' = 18946732; 'life-x16 save' = 2051565; 'life-x16 save peak' = 4189031; 'life-x16 saved held' = 18811644; 'life-x16 saved peak' = 18811708; 'superposition-styled held' = 10474700; 'superposition-styled peak' = 10475140; 'superposition-styled save' = 2372233; 'superposition-styled save peak' = 4995647; 'superposition-styled saved held' = 10254220; 'superposition-styled saved peak' = 10254284 } },
     @{ Date = '2026-11-17'; Reason = ''; Ceilings = @{ 'column held' = 10461068; 'column peak' = 23108108; 'column save' = 3262097; 'column save peak' = 9553553; 'column saved held' = 10435564; 'column saved peak' = 23600516; 'chain held' = 7061846; 'chain peak' = 20217004; 'chain save' = 1963421; 'chain save peak' = 5856043; 'chain saved held' = 7029014; 'chain saved peak' = 20545230; 'sums held' = 4631867; 'sums peak' = 11853429; 'sums save' = 1823742; 'sums save peak' = 4969470; 'sums saved held' = 4599035; 'sums saved peak' = 12082637; 'life held' = 40595633; 'life peak' = 53605469; 'life save' = 32623810; 'life save peak' = 74173634; 'life saved held' = 40460545; 'life saved peak' = 54147749; 'lookups held' = 29476190; 'lookups peak' = 74410070; 'lookups save' = 8901878; 'lookups save peak' = 21484790; 'lookups saved held' = 25946486; 'lookups saved peak' = 75546130; 'criteria held' = 12200378; 'criteria peak' = 23334911; 'criteria save' = 3373104; 'criteria save peak' = 9664560; 'criteria saved held' = 10133730; 'criteria saved peak' = 23843897; 'netlist held' = 39873442; 'netlist peak' = 49701447; 'netlist save' = 2530769; 'netlist save peak' = 6105749; 'netlist saved held' = 39873410; 'netlist saved peak' = 47204073; 'adder held' = 1981418; 'adder peak' = 7003064; 'adder save' = 556550; 'adder save peak' = 1763746; 'adder saved held' = 1981418; 'adder saved peak' = 4695238; 'adder-named held' = 1905260; 'adder-named peak' = 6923779; 'adder-named save' = 477363; 'adder-named save peak' = 1764215; 'adder-named saved held' = 1905260; 'adder-named saved peak' = 4619008; 'lookups-dynamic held' = 29476190; 'lookups-dynamic peak' = 74410070; 'lookups-dynamic save' = 10021878; 'lookups-dynamic save peak' = 22604790; 'lookups-dynamic saved held' = 25946486; 'lookups-dynamic saved peak' = 75546130; 'superposition held' = 10466464; 'superposition peak' = 10466904; 'superposition save' = 2372117; 'superposition save peak' = 4995415; 'superposition saved held' = 10245984; 'superposition saved peak' = 10246048; 'life-x16 held' = 18945856; 'life-x16 peak' = 18945856; 'life-x16 save' = 2051565; 'life-x16 save peak' = 4189031; 'life-x16 saved held' = 18810768; 'life-x16 saved peak' = 18810832; 'superposition-styled held' = 10466984; 'superposition-styled peak' = 10467424; 'superposition-styled save' = 2372233; 'superposition-styled save peak' = 4995647; 'superposition-styled saved held' = 10246504; 'superposition-styled saved peak' = 10246568 } },
     @{ Date = '2026-11-18'; Reason = 'KERNEL.55''s fifth slice, its first part, at the owner''s word of 2026-11-18, "Option 2, and raise the peaks by 8": an engine plans each dynamic formula''s spill at its load, so every grid''s plan keeps a word for its spills, none where it holds no dynamic formula: each program''s peak, a load''s and a load from its save''s where the plan makes it, up by 8 bytes, the fixtures of rows'' and the adder''s first load''s standing. The lookups written dynamic holds its spills, its INDEX column''s 20,000 anchors bounded by the column each reads, one run and its box, 976 bytes more than its twin at every point but its save, the peak among them, which the pair holds within 4,096 bytes of its twin, a table by anchor having held 3.8 MB. No frame moves. The memory runner''s own bytes, exact on any 64-bit machine (docs/BETA_REARVIEW.md, KERNEL.55)'; Ceilings = @{ 'column held' = 10461068; 'column peak' = 23108116; 'column save' = 3262097; 'column save peak' = 9553553; 'column saved held' = 10435564; 'column saved peak' = 23600524; 'chain held' = 7061846; 'chain peak' = 20217012; 'chain save' = 1963421; 'chain save peak' = 5856043; 'chain saved held' = 7029014; 'chain saved peak' = 20545238; 'sums held' = 4631867; 'sums peak' = 11853437; 'sums save' = 1823742; 'sums save peak' = 4969470; 'sums saved held' = 4599035; 'sums saved peak' = 12082645; 'life held' = 40595633; 'life peak' = 53605477; 'life save' = 32623810; 'life save peak' = 74173634; 'life saved held' = 40460545; 'life saved peak' = 54147757; 'lookups held' = 29476190; 'lookups peak' = 74410078; 'lookups save' = 8901878; 'lookups save peak' = 21484790; 'lookups saved held' = 25946486; 'lookups saved peak' = 75546138; 'criteria held' = 12200378; 'criteria peak' = 23334919; 'criteria save' = 3373104; 'criteria save peak' = 9664560; 'criteria saved held' = 10133730; 'criteria saved peak' = 23843905; 'netlist held' = 39873442; 'netlist peak' = 49701455; 'netlist save' = 2530769; 'netlist save peak' = 6105749; 'netlist saved held' = 39873410; 'netlist saved peak' = 47204081; 'adder held' = 1981418; 'adder peak' = 7003064; 'adder save' = 556550; 'adder save peak' = 1763746; 'adder saved held' = 1981418; 'adder saved peak' = 4695246; 'adder-named held' = 1905260; 'adder-named peak' = 6923779; 'adder-named save' = 477363; 'adder-named save peak' = 1764215; 'adder-named saved held' = 1905260; 'adder-named saved peak' = 4619016; 'lookups-dynamic held' = 29477166; 'lookups-dynamic peak' = 74411054; 'lookups-dynamic save' = 10021878; 'lookups-dynamic save peak' = 22604790; 'lookups-dynamic saved held' = 25947462; 'lookups-dynamic saved peak' = 75547114; 'superposition held' = 10466464; 'superposition peak' = 10466904; 'superposition save' = 2372117; 'superposition save peak' = 4995415; 'superposition saved held' = 10245984; 'superposition saved peak' = 10246048; 'life-x16 held' = 18945856; 'life-x16 peak' = 18945856; 'life-x16 save' = 2051565; 'life-x16 save peak' = 4189031; 'life-x16 saved held' = 18810768; 'life-x16 saved peak' = 18810832; 'superposition-styled held' = 10466984; 'superposition-styled peak' = 10467424; 'superposition-styled save' = 2372233; 'superposition-styled save peak' = 4995647; 'superposition-styled saved held' = 10246504; 'superposition-styled saved peak' = 10246568 } },
-    @{ Date = '2026-11-22'; Reason = ''; Ceilings = @{ 'column held' = 10461068; 'column peak' = 23108116; 'column save' = 3262097; 'column save peak' = 9553553; 'column saved held' = 10435564; 'column saved peak' = 23600524; 'chain held' = 7061846; 'chain peak' = 20217012; 'chain save' = 1963421; 'chain save peak' = 5856043; 'chain saved held' = 7029014; 'chain saved peak' = 20545238; 'sums held' = 4631867; 'sums peak' = 11853437; 'sums save' = 1823742; 'sums save peak' = 4969470; 'sums saved held' = 4599035; 'sums saved peak' = 12082645; 'life held' = 40595633; 'life peak' = 53605477; 'life save' = 32623810; 'life save peak' = 74173634; 'life saved held' = 40460545; 'life saved peak' = 54147757; 'lookups held' = 29476190; 'lookups peak' = 74410078; 'lookups save' = 8901878; 'lookups save peak' = 21484790; 'lookups saved held' = 25946486; 'lookups saved peak' = 75546138; 'criteria held' = 12200378; 'criteria peak' = 23334919; 'criteria save' = 3373104; 'criteria save peak' = 9664560; 'criteria saved held' = 10133730; 'criteria saved peak' = 23843905; 'netlist held' = 39873442; 'netlist peak' = 49701455; 'netlist save' = 2530769; 'netlist save peak' = 6105749; 'netlist saved held' = 39873410; 'netlist saved peak' = 47204081; 'adder held' = 1981418; 'adder peak' = 7003064; 'adder save' = 556550; 'adder save peak' = 1763746; 'adder saved held' = 1981418; 'adder saved peak' = 4695246; 'adder-named held' = 1905260; 'adder-named peak' = 6923779; 'adder-named save' = 477363; 'adder-named save peak' = 1764215; 'adder-named saved held' = 1905260; 'adder-named saved peak' = 4619016; 'lookups-dynamic held' = 29477166; 'lookups-dynamic peak' = 74411054; 'lookups-dynamic save' = 10021878; 'lookups-dynamic save peak' = 22604790; 'lookups-dynamic saved held' = 25947462; 'lookups-dynamic saved peak' = 75547114; 'superposition held' = 10466464; 'superposition peak' = 10466904; 'superposition save' = 2372117; 'superposition save peak' = 4995415; 'superposition saved held' = 10245984; 'superposition saved peak' = 10246048; 'life-x16 held' = 18945856; 'life-x16 peak' = 18945856; 'life-x16 save' = 2051565; 'life-x16 save peak' = 4189031; 'life-x16 saved held' = 18810768; 'life-x16 saved peak' = 18810832; 'superposition-styled held' = 10466984; 'superposition-styled peak' = 10467424; 'superposition-styled save' = 2372233; 'superposition-styled save peak' = 4995647; 'superposition-styled saved held' = 10246504; 'superposition-styled saved peak' = 10246568 } }
+    @{ Date = '2026-11-22'; Reason = ''; Ceilings = @{ 'column held' = 10461068; 'column peak' = 23108116; 'column save' = 3262097; 'column save peak' = 9553553; 'column saved held' = 10435564; 'column saved peak' = 23600524; 'chain held' = 7061846; 'chain peak' = 20217012; 'chain save' = 1963421; 'chain save peak' = 5856043; 'chain saved held' = 7029014; 'chain saved peak' = 20545238; 'sums held' = 4631867; 'sums peak' = 11853437; 'sums save' = 1823742; 'sums save peak' = 4969470; 'sums saved held' = 4599035; 'sums saved peak' = 12082645; 'life held' = 40595633; 'life peak' = 53605477; 'life save' = 32623810; 'life save peak' = 74173634; 'life saved held' = 40460545; 'life saved peak' = 54147757; 'lookups held' = 29476190; 'lookups peak' = 74410078; 'lookups save' = 8901878; 'lookups save peak' = 21484790; 'lookups saved held' = 25946486; 'lookups saved peak' = 75546138; 'criteria held' = 12200378; 'criteria peak' = 23334919; 'criteria save' = 3373104; 'criteria save peak' = 9664560; 'criteria saved held' = 10133730; 'criteria saved peak' = 23843905; 'netlist held' = 39873442; 'netlist peak' = 49701455; 'netlist save' = 2530769; 'netlist save peak' = 6105749; 'netlist saved held' = 39873410; 'netlist saved peak' = 47204081; 'adder held' = 1981418; 'adder peak' = 7003064; 'adder save' = 556550; 'adder save peak' = 1763746; 'adder saved held' = 1981418; 'adder saved peak' = 4695246; 'adder-named held' = 1905260; 'adder-named peak' = 6923779; 'adder-named save' = 477363; 'adder-named save peak' = 1764215; 'adder-named saved held' = 1905260; 'adder-named saved peak' = 4619016; 'lookups-dynamic held' = 29477166; 'lookups-dynamic peak' = 74411054; 'lookups-dynamic save' = 10021878; 'lookups-dynamic save peak' = 22604790; 'lookups-dynamic saved held' = 25947462; 'lookups-dynamic saved peak' = 75547114; 'superposition held' = 10466464; 'superposition peak' = 10466904; 'superposition save' = 2372117; 'superposition save peak' = 4995415; 'superposition saved held' = 10245984; 'superposition saved peak' = 10246048; 'life-x16 held' = 18945856; 'life-x16 peak' = 18945856; 'life-x16 save' = 2051565; 'life-x16 save peak' = 4189031; 'life-x16 saved held' = 18810768; 'life-x16 saved peak' = 18810832; 'superposition-styled held' = 10466984; 'superposition-styled peak' = 10467424; 'superposition-styled save' = 2372233; 'superposition-styled save peak' = 4995647; 'superposition-styled saved held' = 10246504; 'superposition-styled saved peak' = 10246568 } },
+    @{ Date = '2026-12-23'; Reason = ''; Ceilings = @{ 'column held' = 10461068; 'column peak' = 23108116; 'column save' = 3262097; 'column save peak' = 9553553; 'column saved held' = 10435564; 'column saved peak' = 23600524; 'chain held' = 7061846; 'chain peak' = 20217012; 'chain save' = 1963421; 'chain save peak' = 5856043; 'chain saved held' = 7029014; 'chain saved peak' = 20545238; 'sums held' = 4631867; 'sums peak' = 11853437; 'sums save' = 1823742; 'sums save peak' = 4969470; 'sums saved held' = 4599035; 'sums saved peak' = 12082645; 'life held' = 40595633; 'life peak' = 53605477; 'life save' = 32623810; 'life save peak' = 74173634; 'life saved held' = 40460545; 'life saved peak' = 54147757; 'lookups held' = 29476190; 'lookups peak' = 74410078; 'lookups save' = 8901878; 'lookups save peak' = 21484790; 'lookups saved held' = 25946486; 'lookups saved peak' = 75546138; 'criteria held' = 12200378; 'criteria peak' = 23334919; 'criteria save' = 3373104; 'criteria save peak' = 9664560; 'criteria saved held' = 10133730; 'criteria saved peak' = 23843905; 'netlist held' = 39873442; 'netlist peak' = 49701455; 'netlist save' = 2530769; 'netlist save peak' = 6105749; 'netlist saved held' = 39873410; 'netlist saved peak' = 47204081; 'adder held' = 1981418; 'adder peak' = 7003064; 'adder save' = 556550; 'adder save peak' = 1763746; 'adder saved held' = 1981418; 'adder saved peak' = 4695246; 'adder-named held' = 1905260; 'adder-named peak' = 6923779; 'adder-named save' = 477363; 'adder-named save peak' = 1764215; 'adder-named saved held' = 1905260; 'adder-named saved peak' = 4619016; 'lookups-dynamic held' = 29477166; 'lookups-dynamic peak' = 74411054; 'lookups-dynamic save' = 10021878; 'lookups-dynamic save peak' = 22604790; 'lookups-dynamic saved held' = 25947462; 'lookups-dynamic saved peak' = 75547114; 'column-named held' = 10461187; 'column-named peak' = 23108235; 'column-named save' = 3262125; 'column-named save peak' = 9553581; 'column-named saved held' = 10435683; 'column-named saved peak' = 23600643; 'superposition held' = 10466464; 'superposition peak' = 10466904; 'superposition save' = 2372117; 'superposition save peak' = 4995415; 'superposition saved held' = 10245984; 'superposition saved peak' = 10246048; 'life-x16 held' = 18945856; 'life-x16 peak' = 18945856; 'life-x16 save' = 2051565; 'life-x16 save peak' = 4189031; 'life-x16 saved held' = 18810768; 'life-x16 saved peak' = 18810832; 'superposition-styled held' = 10466984; 'superposition-styled peak' = 10467424; 'superposition-styled save' = 2372233; 'superposition-styled save peak' = 4995647; 'superposition-styled saved held' = 10246504; 'superposition-styled saved peak' = 10246568 } }
 )
 
 # --- the programs measured, each one's SHA-256 over LF bytes ---
@@ -429,8 +463,33 @@ $derivedMargin = 0.15
 $dynamicWord = ' dynamic'
 $derivedSame = [ordered]@{ LoadHeld = 'after its load'; Held = 'after two frames'; Peak = 'at the peak'; SavedHeld = 'after a load from its save'; SavedPeak = 'at the peak of a load from its save' }
 $derivedBound = 4096
+# The fixtures written through a defined name (KERNEL.78), each derived by the
+# runners from its twin's rows, a name row for one cell, every $ held, and
+# each formula that wrote the address reading the name: as a fixture written
+# dynamic, a native row and a memory row of its own and no Excel row nor
+# program, its native row measuring its twin's file and its memory row
+# weighing its twin's program. The recalc runner holds it to plan as its twin
+# plans but for its formulas' texts, a name that names cells read as its
+# reference; so its whole frames and edits a second stand no more than the
+# margin under its twin's, both measured in one run, and its bytes its twin's
+# and at most the bound more at every point, its save among them: its name's
+# row, and no cell's.
+$byName = [ordered]@{ 'column-named' = 'column' }
+$byNameMargin = 0.15
+$byNameBound = 4096
+# A fixture the runners derive and hold that no run of both halves has
+# measured yet. Of the runners' check modes its rows are required today: its
+# values, its sums its twin's, its plan, its bytes beside its twin's. Of the
+# baseline, its native row, its memory row, its floors and its ceilings join
+# with the paste that first measures it, and its name leaves this list in
+# that paste: a row, a floor or a ceiling of a fixture still listed here
+# fails. 2026-12-23, KERNEL.78: column-named stood here while the baseline's
+# files were of 2026-11-22's stamp, a native row of that day's file beside no
+# Excel row, and left with the owner's run of both halves the same day. None
+# is listed now.
+$unmeasured = @()
 # Every fixture the native half times: the programs, then the derived.
-$timed = @($fixtures) + @($derived.Keys)
+$timed = @($fixtures) + @($derived.Keys) + @($byName.Keys)
 # The fixtures whose programs name a type (KERNEL.56), each measured typing a
 # value into a fresh cell beside its edit, in both halves.
 $typed = @('netlist')
@@ -442,7 +501,7 @@ $rewritten = @('netlist')
 $emptied = @('netlist')
 # The memory runner's fixtures, every program and the fixtures of rows, each
 # weighed; the fixtures of rows' loads floored (KERNEL.49).
-$weighed = @($fixtures) + @($derived.Keys) + @($rowsFixtures.Keys)
+$weighed = @($fixtures) + @($derived.Keys) + @($byName.Keys) + @($rowsFixtures.Keys)
 $loadFloored = @($rowsFixtures.Keys)
 $modes = @('all', 'one')
 $flagFiles = @('calcpr_built', 'calcpr_calcid', 'calcpr_none')
@@ -461,6 +520,21 @@ function Get-LfDigest([string]$path) {
 function Test-Near([double]$a, [double]$b) {
     if ($b -eq 0) { return ($a -eq 0) }
     return ([math]::Abs($a / $b - 1.0) -le $agreeWithin)
+}
+
+# A derived fixture's native row beside its twin's, both measured in one run:
+# its twin's file, its twin's sums, and its whole frames and edits a second no
+# more than the margin under its twin's, in the words of its claim.
+function Get-BesideProblems($nat, [string]$f, [string]$t, [double]$margin, [string]$twinWord, [string]$claim) {
+    $out = New-Object System.Collections.Generic.List[string]
+    if (-not $nat.ContainsKey($f) -or -not $nat.ContainsKey($t)) { return $out.ToArray() }
+    if ($nat[$f].Sha256 -ne $nat[$t].Sha256) { $out.Add("native $($f): measured the file $($nat[$f].Sha256), not its twin $t's $($nat[$t].Sha256)") }
+    if ([double]$nat[$f].SumBuilt -ne [double]$nat[$t].SumBuilt -or [double]$nat[$f].SumEdited -ne [double]$nat[$t].SumEdited) { $out.Add("native $($f): summed $($nat[$f].SumBuilt) and $($nat[$f].SumEdited) where its twin $t summed $($nat[$t].SumBuilt) and $($nat[$t].SumEdited)") }
+    foreach ($rate in @(@('WholePerSecond', 'formulas a second'), @('EditsPerSecond', 'edits a second'))) {
+        $own = [double]$nat[$f][$rate[0]]; $beside = [double]$nat[$t][$rate[0]]
+        if ($own -lt (1.0 - $margin) * $beside) { $out.Add("native $($f): $own $($rate[1]), more than $($margin * 100)% under the $beside of $t, $($twinWord): $claim") }
+    }
+    return $out.ToArray()
 }
 
 # The whole judgment of a baseline, its history and the programs as they
@@ -485,6 +559,12 @@ function Test-Floors($date, $native, $excel, $rows, $history, $measured, $now) {
         $nat[$r.Fixture] = $r
     }
     foreach ($f in $timed) {
+        # A fixture no run has measured yet has no row to judge, and one found
+        # says its name should have left the list.
+        if ($unmeasured -contains $f) {
+            if ($nat.ContainsKey($f)) { $problems.Add("native $($f): a row of a fixture still listed as unmeasured: take its name off the list in the paste that measures it") }
+            continue
+        }
         if (-not $nat.ContainsKey($f)) { $problems.Add("native $($f): no row"); continue }
         $r = $nat[$f]
         if ([int]$r.Rounds -lt $minRounds) { $problems.Add("native $($f): measured in $($r.Rounds) round(s), fewer than $minRounds") }
@@ -535,14 +615,12 @@ function Test-Floors($date, $native, $excel, $rows, $history, $measured, $now) {
     # The fixtures written dynamic (KERNEL.55): each measuring its twin's file
     # to its sums, its rates no more than the margin under its twin's.
     foreach ($f in $derived.Keys) {
-        $t = $derived[$f]
-        if (-not $nat.ContainsKey($f) -or -not $nat.ContainsKey($t)) { continue }
-        if ($nat[$f].Sha256 -ne $nat[$t].Sha256) { $problems.Add("native $($f): measured the file $($nat[$f].Sha256), not its twin $t's $($nat[$t].Sha256)") }
-        if ([double]$nat[$f].SumBuilt -ne [double]$nat[$t].SumBuilt -or [double]$nat[$f].SumEdited -ne [double]$nat[$t].SumEdited) { $problems.Add("native $($f): summed $($nat[$f].SumBuilt) and $($nat[$f].SumEdited) where its twin $t summed $($nat[$t].SumBuilt) and $($nat[$t].SumEdited)") }
-        foreach ($rate in @(@('WholePerSecond', 'formulas a second'), @('EditsPerSecond', 'edits a second'))) {
-            $dyn = [double]$nat[$f][$rate[0]]; $legacy = [double]$nat[$t][$rate[0]]
-            if ($dyn -lt (1.0 - $derivedMargin) * $legacy) { $problems.Add("native $($f): $dyn $($rate[1]), more than $($derivedMargin * 100)% under the $legacy of $t, its legacy twin: a dynamic formula costs more than its legacy twin") }
-        }
+        foreach ($p in @(Get-BesideProblems $nat $f $derived[$f] $derivedMargin 'its legacy twin' 'a dynamic formula costs more than its legacy twin')) { $problems.Add($p) }
+    }
+    # The fixtures written through a name (KERNEL.78), the same way: a name
+    # that names cells costs what its address costs.
+    foreach ($f in $byName.Keys) {
+        foreach ($p in @(Get-BesideProblems $nat $f $byName[$f] $byNameMargin 'its twin by the address' 'a name costs more than its address')) { $problems.Add($p) }
     }
     # Excel's rows: the same bytes, the same sums.
     $xl = @{}
@@ -583,7 +661,15 @@ function Test-Floors($date, $native, $excel, $rows, $history, $measured, $now) {
     $history = @($history | Where-Object { $null -ne $_ })
     if ($history.Count -eq 0) { $problems.Add('the floor history is empty'); return $problems.ToArray() }
     $keys = New-Object System.Collections.Generic.List[string]
-    foreach ($f in $timed) { $keys.Add("$f whole"); $keys.Add("$f edit") }
+    foreach ($f in $timed) { if ($unmeasured -notcontains $f) { $keys.Add("$f whole"); $keys.Add("$f edit") } }
+    # A fixture no run has measured yet has no floor to hold.
+    foreach ($f in $unmeasured) {
+        foreach ($e in $history) {
+            foreach ($k in @("$f whole", "$f edit")) {
+                if ($null -ne $e.Floors -and $e.Floors.ContainsKey($k)) { $problems.Add("the floor history's entry of $($e.Date): a floor '$k' of a fixture still listed as unmeasured: take its name off the list in the paste that measures it") }
+            }
+        }
+    }
     # A typed fixture's types a second (KERNEL.56).
     foreach ($f in $typed) { $keys.Add("$f type") }
     # A rewritten fixture's frames and writes a second (KERNEL.69).
@@ -649,6 +735,19 @@ function Get-DerivedProblems([string]$who, [string]$f, $s, [string]$t, $legacy) 
     return $out.ToArray()
 }
 
+# A fixture written through a name against its twin by the address
+# (KERNEL.78), of a memory row or a line of the memory runner's check mode: its
+# twin's bytes and at most the bound more at every point, its save's among
+# them, its name's row and no cell's.
+function Get-NamedProblems([string]$who, [string]$f, $s, [string]$t, $twin) {
+    $out = New-Object System.Collections.Generic.List[string]
+    foreach ($point in $twinPoints.Keys) {
+        $more = [long]$s[$point] - [long]$twin[$point]
+        if ($more -lt 0 -or $more -gt $byNameBound) { $out.Add("$who $($f): $($s[$point]) bytes $($twinPoints[$point]), not its twin $t's $($twin[$point]) and at most $byNameBound more, its name's row") }
+    }
+    return $out.ToArray()
+}
+
 # The memory half (KERNEL.49): its rows, the sources they weighed, and the
 # ceilings; the problems, one a line. The load floors are Test-Floors'.
 # What a save costs (KERNEL.72), of a memory row or a line of the memory
@@ -676,6 +775,11 @@ function Test-Memory($rows, $ceilings, $measured, $rowsMeasured, $rowsNow) {
         $mem[$r.Fixture] = $r
     }
     foreach ($f in $weighed) {
+        # A fixture no run has measured yet, as its native row.
+        if ($unmeasured -contains $f) {
+            if ($mem.ContainsKey($f)) { $problems.Add("memory $($f): a row of a fixture still listed as unmeasured: take its name off the list in the paste that measures it") }
+            continue
+        }
         if (-not $mem.ContainsKey($f)) { $problems.Add("memory $($f): no row"); continue }
         $r = $mem[$f]
         if ([long]$r.Formulas -le 0) { $problems.Add("memory $($f): no formula weighed") }
@@ -684,7 +788,7 @@ function Test-Memory($rows, $ceilings, $measured, $rowsMeasured, $rowsNow) {
         if ([int]$r.Rounds -lt $minRounds) { $problems.Add("memory $($f): its load timed in $($r.Rounds) round(s), fewer than $minRounds") }
         if ([math]::Abs([double]$r.ClockSpread) -gt $clockMax -or [math]::Abs([double]$r.ClockDrift) -gt $clockMax) { $problems.Add("memory $($f): the clock moved, spread $($r.ClockSpread)% and drift $($r.ClockDrift)%, more than $clockMax%") }
         if (-not (Test-Near ([double]$r.LoadPerSecond) ([double]$r.Formulas / ([double]$r.Load / 1000.0)))) { $problems.Add("memory $($f): $($r.LoadPerSecond) formulas loaded a second is not $($r.Formulas) formulas in $($r.Load) ms") }
-        $pinned = if ($rowsMeasured.Contains($f)) { $rowsMeasured[$f] } elseif ($measured.Contains($f)) { $measured[$f] } elseif ($derived.Contains($f) -and $measured.Contains($derived[$f])) { $measured[$derived[$f]] } else { '' }
+        $pinned = if ($rowsMeasured.Contains($f)) { $rowsMeasured[$f] } elseif ($measured.Contains($f)) { $measured[$f] } elseif ($derived.Contains($f) -and $measured.Contains($derived[$f])) { $measured[$derived[$f]] } elseif ($byName.Contains($f) -and $measured.Contains($byName[$f])) { $measured[$byName[$f]] } else { '' }
         if ($r.Sha256 -ne $pinned) { $problems.Add("memory $($f): weighed $($r.Sha256), not the source pinned here, $pinned; measure it again") }
         foreach ($p in @(Get-SaveProblems 'memory' $f $r)) { $problems.Add($p) }
     }
@@ -703,6 +807,13 @@ function Test-Memory($rows, $ceilings, $measured, $rowsMeasured, $rowsNow) {
         if (-not $mem.ContainsKey($f) -or -not $mem.ContainsKey($t)) { continue }
         foreach ($p in @(Get-DerivedProblems 'memory' $f $mem[$f] $t $mem[$t])) { $problems.Add($p) }
     }
+    # A fixture written through a name, its twin's bytes and its name's row
+    # (KERNEL.78).
+    foreach ($f in $byName.Keys) {
+        $t = $byName[$f]
+        if (-not $mem.ContainsKey($f) -or -not $mem.ContainsKey($t)) { continue }
+        foreach ($p in @(Get-NamedProblems 'memory' $f $mem[$f] $t $mem[$t])) { $problems.Add($p) }
+    }
     # The fixtures of rows as they stand.
     foreach ($f in $rowsMeasured.Keys) {
         if (-not $rowsNow.Contains($f)) { $problems.Add("the fixture $($f): not found"); continue }
@@ -713,7 +824,15 @@ function Test-Memory($rows, $ceilings, $measured, $rowsMeasured, $rowsNow) {
     $ceilings = @($ceilings | Where-Object { $null -ne $_ })
     if ($ceilings.Count -eq 0) { $problems.Add('the ceiling history is empty'); return $problems.ToArray() }
     $keys = New-Object System.Collections.Generic.List[string]
-    foreach ($f in $weighed) { foreach ($what in $ceilingFields.Keys) { $keys.Add("$f $what") } }
+    foreach ($f in $weighed) { if ($unmeasured -notcontains $f) { foreach ($what in $ceilingFields.Keys) { $keys.Add("$f $what") } } }
+    # A fixture no run has measured yet has no ceiling to hold.
+    foreach ($f in $unmeasured) {
+        foreach ($e in $ceilings) {
+            foreach ($what in $ceilingFields.Keys) {
+                if ($null -ne $e.Ceilings -and $e.Ceilings.ContainsKey("$f $what")) { $problems.Add("the ceiling history's entry of $($e.Date): a ceiling '$f $what' of a fixture still listed as unmeasured: take its name off the list in the paste that measures it") }
+            }
+        }
+    }
     $joinedAt = @{}
     foreach ($k in $keys) {
         for ($j = 0; $j -lt $ceilings.Count; $j++) {
@@ -775,8 +894,12 @@ function Test-Runner([string[]]$lines, $rows) {
     $problems = New-Object System.Collections.Generic.List[string]
     $info = New-Object System.Collections.Generic.List[string]
     $seen = @{}
+    $plans = @{}
     foreach ($l in $lines) {
         if ($l -match '^\(recalc-differs ') { $problems.Add("the runner: $l") }
+        # A fixture written through a name, its plan held to its twin's (KERNEL.78).
+        $m = [regex]::Match($l, '^\(recalc-check-named "([a-z0-9-]+)" "([a-z0-9-]+)" \(rows (\d+)\)\)$')
+        if ($m.Success) { $plans["$($m.Groups[1].Value) $($m.Groups[2].Value)"] = [long]$m.Groups[3].Value }
         if ($l -match '^\(recalc-flag-failed ') { $problems.Add("the runner: $l") }
         $m = [regex]::Match($l, '^\(recalc-check "([a-z0-9-]+)" \(sha256 "([0-9A-F]{64})"\) \(formulas (\d+)\) \(held (\d+)\) \(sum-built ([-0-9.e+]+)\) \(sum-edited ([-0-9.e+]+)\)\)$')
         if ($m.Success) { $seen[$m.Groups[1].Value] = @{ Sha256 = $m.Groups[2].Value; Held = [long]$m.Groups[4].Value; SumBuilt = [double]$m.Groups[5].Value; SumEdited = [double]$m.Groups[6].Value } }
@@ -787,9 +910,19 @@ function Test-Runner([string[]]$lines, $rows) {
         $s = $seen[$f]
         if ($s.Held -le 0) { $problems.Add("the runner: $f held no value") }
         $n = @($rows | Where-Object { $null -ne $_ -and $_.Half -eq 'native' -and $_.Fixture -eq $f })
+        # A fixture no run has measured yet is held to its twin's row: its
+        # sums are its twin's (KERNEL.78).
+        $own = $n.Count -eq 1
+        if (-not $own -and $unmeasured -contains $f -and $byName.Contains($f)) { $n = @($rows | Where-Object { $null -ne $_ -and $_.Half -eq 'native' -and $_.Fixture -eq $byName[$f] }) }
         if ($n.Count -ne 1) { continue }
         if ([double]$n[0].SumBuilt -ne $s.SumBuilt -or [double]$n[0].SumEdited -ne $s.SumEdited) { $problems.Add("the runner: $f sums $($s.SumBuilt) and $($s.SumEdited) today where the baseline measured $($n[0].SumBuilt) and $($n[0].SumEdited)") }
-        if ($n[0].Sha256 -ne $s.Sha256) { $info.Add("  $($f): today's file is $($s.Sha256.Substring(0, 12))..., the measured one $($n[0].Sha256.Substring(0, 12))...; its values are the measured ones (the stamp or the writer moved, not the computation)") }
+        if ($own -and $n[0].Sha256 -ne $s.Sha256) { $info.Add("  $($f): today's file is $($s.Sha256.Substring(0, 12))..., the measured one $($n[0].Sha256.Substring(0, 12))...; its values are the measured ones (the stamp or the writer moved, not the computation)") }
+    }
+    # A fixture written through a name: the runner's own line that its plan is
+    # its twin's but for its formulas' texts (KERNEL.78).
+    foreach ($f in $byName.Keys) {
+        $k = "$f $($byName[$f])"
+        if (-not $plans.ContainsKey($k) -or $plans[$k] -le 0) { $problems.Add("the runner: no line holding $f's plan to $($byName[$f])'s but for its formulas' texts") }
     }
     return @{ Problems = $problems; Info = $info }
 }
@@ -814,6 +947,9 @@ function Test-MemoryRunner([string[]]$lines, $rows, $ceilings) {
         if (-not $seen.ContainsKey($f)) { $problems.Add("the memory runner: no check row for $f"); continue }
         $s = $seen[$f]
         $n = @($rows | Where-Object { $null -ne $_ -and $_.Half -eq 'memory' -and $_.Fixture -eq $f })
+        # A fixture no run has measured yet is held to its twin's row: its
+        # formulas and its source are its twin's (KERNEL.78).
+        if ($n.Count -ne 1 -and $unmeasured -contains $f -and $byName.Contains($f)) { $n = @($rows | Where-Object { $null -ne $_ -and $_.Half -eq 'memory' -and $_.Fixture -eq $byName[$f] }) }
         if ($n.Count -eq 1 -and [long]$n[0].Formulas -ne $s.Formulas) { $problems.Add("the memory runner: $f loads $($s.Formulas) formulas today where the baseline weighed $($n[0].Formulas)") }
         if ($n.Count -eq 1 -and $n[0].Sha256 -ne $s.Sha256) { $problems.Add("the memory runner: $f weighs $($s.Sha256) today, not the measured $($n[0].Sha256)") }
         foreach ($what in $ceilingFields.Keys) {
@@ -841,6 +977,13 @@ function Test-MemoryRunner([string[]]$lines, $rows, $ceilings) {
         $t = $derived[$f]
         if (-not $seen.ContainsKey($f) -or -not $seen.ContainsKey($t)) { continue }
         foreach ($p in @(Get-DerivedProblems 'the memory runner:' $f $seen[$f] $t $seen[$t])) { $problems.Add($p) }
+    }
+    # A fixture written through a name, its twin's bytes and its name's row
+    # today (KERNEL.78).
+    foreach ($f in $byName.Keys) {
+        $t = $byName[$f]
+        if (-not $seen.ContainsKey($f) -or -not $seen.ContainsKey($t)) { continue }
+        foreach ($p in @(Get-NamedProblems 'the memory runner:' $f $seen[$f] $t $seen[$t])) { $problems.Add($p) }
     }
     return @{ Problems = $problems; Info = $info }
 }
@@ -977,9 +1120,17 @@ if ($Control) {
             $copy = @{}; foreach ($k in $twinRow.Keys) { $copy[$k] = $twinRow[$k] }; $copy.Fixture = $f
             $rows.Add($copy)
         }
+        # A fixture written through a name (KERNEL.78), once measured: its
+        # twin's native row, by name.
+        foreach ($f in $byName.Keys) {
+            if ($unmeasured -contains $f) { continue }
+            $twinRow = @($rows | Where-Object { $_.Half -eq 'native' -and $_.Fixture -eq $byName[$f] })[0]
+            $copy = @{}; foreach ($k in $twinRow.Keys) { $copy[$k] = $twinRow[$k] }; $copy.Fixture = $f
+            $rows.Add($copy)
+        }
         foreach ($file in $flagFiles) { $rows.Add(@{ Half = 'excel-flag'; File = $file; C2 = 15; Saved = 'False'; Verdict = 'computed on opening' }) }
         $floors = @{}
-        foreach ($f in $timed) { $floors["$f whole"] = 18000000; $floors["$f edit"] = 180 }
+        foreach ($f in $timed) { if ($unmeasured -notcontains $f) { $floors["$f whole"] = 18000000; $floors["$f edit"] = 180 } }
         foreach ($f in $typed) { $floors["$f type"] = 45 }
         foreach ($f in $rewritten) { $floors["$f rewrite"] = 100000; $floors["$f rewrite write"] = 20 }
         foreach ($f in $emptied) { $floors["$f empty"] = 80000; $floors["$f empty write"] = 200000 }
@@ -990,7 +1141,8 @@ if ($Control) {
         foreach ($k in $rowsFixtures.Keys) { $rowsMeasured[$k] = $rowsFixtures[$k]; $rowsNow[$k] = $rowsFixtures[$k] }
         $ceilings = @{}
         foreach ($f in $weighed) {
-            $source = if ($rowsFixtures.Contains($f)) { $rowsFixtures[$f] } elseif ($derived.Contains($f)) { $programs[$derived[$f]] } else { $programs[$f] }
+            if ($unmeasured -contains $f) { continue }
+            $source = if ($rowsFixtures.Contains($f)) { $rowsFixtures[$f] } elseif ($derived.Contains($f)) { $programs[$derived[$f]] } elseif ($byName.Contains($f)) { $programs[$byName[$f]] } else { $programs[$f] }
             $savedPeak = if ($rowsFixtures.Contains($f)) { 20000064 } else { 30000000 }
             # A fixture written dynamic saves its twin's text and the word on
             # each formula row (KERNEL.55).
@@ -1092,6 +1244,53 @@ if ($Control) {
     $c = New-Clean; $r = @($c.Rows | Where-Object { $_.Half -eq 'memory' -and $_.Fixture -eq 'lookups-dynamic' })[0]; $r.SavePeak = [long]$r.SavePeak + 1; $c.Ceilings[0].Ceilings['lookups-dynamic save peak'] = [long]$r.SavePeak; Expect-Says 'a fixture written dynamic printing its save over its twin''s and the word' $c 'and its text''s'
     $c = New-Clean; $r = @($c.Rows | Where-Object { $_.Half -eq 'memory' -and $_.Fixture -eq 'lookups-dynamic' })[0]; $r.SavePeak = [long]$r.SavePeak - 1; Expect 'a fixture written dynamic printing its save under its twin''s and the word' $c $true
     $c = New-Clean; @($c.Rows | Where-Object { $_.Half -eq 'memory' -and $_.Fixture -eq 'lookups-dynamic' })[0].Sha256 = ('8' * 64); Expect 'a fixture written dynamic weighing a source not its twin''s program' $c $false
+    # The fixture written through a name (KERNEL.78), in both its states,
+    # whichever the list says today. Listed as unmeasured, a clean baseline
+    # holds no row of it, and a row, a floor or a ceiling of it says its name
+    # should have left the list.
+    $listed = $unmeasured
+    $unmeasured = @($byName.Keys)
+    foreach ($f in $unmeasured) {
+        $t = $byName[$f]
+        Expect "a clean baseline with $f listed as unmeasured" (New-Clean) $true
+        $c = New-Clean; $twinRow = @($c.Rows | Where-Object { $_.Half -eq 'native' -and $_.Fixture -eq $t })[0]; $copy = @{}; foreach ($k in $twinRow.Keys) { $copy[$k] = $twinRow[$k] }; $copy.Fixture = $f; $c.Rows.Add($copy); Expect-Says "a native row of $f, still listed as unmeasured" $c "native $($f): a row of a fixture still listed as unmeasured"
+        $c = New-Clean; $twinRow = @($c.Rows | Where-Object { $_.Half -eq 'memory' -and $_.Fixture -eq $t })[0]; $copy = @{}; foreach ($k in $twinRow.Keys) { $copy[$k] = $twinRow[$k] }; $copy.Fixture = $f; $c.Rows.Add($copy); Expect-Says "a memory row of $f, still listed as unmeasured" $c "memory $($f): a row of a fixture still listed as unmeasured"
+        $c = New-Clean; $c.History[0].Floors["$f whole"] = 18000000; Expect-Says "a floor of $f, still listed as unmeasured" $c "a floor '$f whole' of a fixture still listed as unmeasured"
+        $c = New-Clean; $c.Ceilings[0].Ceilings["$f peak"] = 30000000; Expect-Says "a ceiling of $f, still listed as unmeasured" $c "a ceiling '$f peak' of a fixture still listed as unmeasured"
+    }
+    # Measured, as the paste that takes its name off the list leaves it: held
+    # to its twin by the rule's own words, its rates, its file, its sums, its
+    # rows, and its bytes at each point, under its twin's, at the bound and over.
+    $unmeasured = @()
+    foreach ($f in $byName.Keys) {
+        $t = $byName[$f]
+        Expect "a clean baseline with $f measured" (New-Clean) $true
+        $c = New-Clean; Set-Rate $c $f 'whole' 16900000; Expect-Says "$f, its whole frames more than the margin under its twin's" $c 'a name costs more than its address'
+        $c = New-Clean; Set-Rate $c $f 'edit' 169.0; Expect-Says "$f, its edits more than the margin under its twin's" $c 'a name costs more than its address'
+        $c = New-Clean; Set-Rate $c $f 'whole' 17100000; Set-Rate $c $f 'edit' 171.0; Expect "$f within the margin of its twin" $c $true
+        $c = New-Clean; Set-Rate $c $t 'whole' 16900000; Expect "$t more than the margin under $f" $c $true
+        $c = New-Clean; @($c.Rows | Where-Object { $_.Half -eq 'native' -and $_.Fixture -eq $f })[0].Sha256 = ('9' * 64); Expect-Says "$f measuring a file not its twin's" $c "not its twin $t's"
+        $c = New-Clean; @($c.Rows | Where-Object { $_.Half -eq 'native' -and $_.Fixture -eq $f })[0].SumEdited = 1425100001; Expect-Says "$f summing other than its twin" $c "where its twin $t summed"
+        $c = New-Clean; $c.Rows = @($c.Rows | Where-Object { -not ($_.Half -eq 'native' -and $_.Fixture -eq $f) }); Expect-Says "$f with no native row" $c "native $($f): no row"
+        $c = New-Clean; $c.Rows = @($c.Rows | Where-Object { -not ($_.Half -eq 'memory' -and $_.Fixture -eq $f) }); Expect-Says "$f with no memory row" $c "memory $($f): no row"
+        $c = New-Clean; $c.History[0].Floors.Remove("$f edit"); Expect-Says "$f measured and its floor left out" $c "no floor '$f edit'"
+        $c = New-Clean; $c.Ceilings[0].Ceilings.Remove("$f peak"); Expect-Says "$f measured and its ceiling left out" $c "no ceiling '$f peak'"
+        foreach ($point in $twinPoints.Keys) {
+            $c = New-Clean; $r = @($c.Rows | Where-Object { $_.Half -eq 'memory' -and $_.Fixture -eq $f })[0]; $r[$point] = [long]$r[$point] - 1; Expect-Says "$f a byte under its twin's $($twinPoints[$point])" $c "not its twin $t's"
+            foreach ($more in @($byNameBound, ($byNameBound + 1))) {
+                $c = New-Clean; $r = @($c.Rows | Where-Object { $_.Half -eq 'memory' -and $_.Fixture -eq $f })[0]; $r[$point] = [long]$r[$point] + $more
+                foreach ($k in @($c.Ceilings[0].Ceilings.Keys)) { if ($k -like "$f *") { $c.Ceilings[0].Ceilings[$k] = [long]$c.Ceilings[0].Ceilings[$k] + $more } }
+                # A point raised alone would trip a save's own rules before the
+                # twin's: the rule meant is found by its words either way.
+                $p = @(Get-Problems $c | Where-Object { $_ -like "*not its twin $t's*" })
+                if ($more -le $byNameBound -and $p.Count -ne 0) { $failures.Add("control: $f at the bound over its twin's bytes $($twinPoints[$point]) should not say so: $($p -join ' / ')") }
+                elseif ($more -gt $byNameBound -and $p.Count -eq 0) { $failures.Add("control: $f over the bound over its twin's bytes $($twinPoints[$point]) should say so") }
+                else { Write-Output ("  control: {0} {1} its twin's bytes {2}: {3}" -f $f, $(if ($more -le $byNameBound) { 'at the bound over' } else { 'over the bound over' }), $twinPoints[$point], $(if ($more -le $byNameBound) { 'held' } else { 'says so' })) }
+            }
+        }
+        $c = New-Clean; @($c.Rows | Where-Object { $_.Half -eq 'memory' -and $_.Fixture -eq $f })[0].Sha256 = ('8' * 64); Expect-Says "$f weighing a source not its twin's program" $c "memory $($f): weighed"
+    }
+    $unmeasured = $listed
     $c = New-Clean; $c.Now['chain'] = ('0' * 64); Expect 'a program edited' $c $false
     $c = New-Clean; @($c.Rows | Where-Object { $_.Half -eq 'excel-flag' })[1].Verdict = 'maybe'; Expect 'a flag row with no verdict' $c $false
     $c = New-Clean; $c.Rows = @($c.Rows | Where-Object { -not ($_.Half -eq 'excel' -and $_.Fixture -eq 'life') }) + @(@{ Half = 'excel'; Fixture = 'life'; Threads = 'all'; Sha256 = ('D' * 64); Failed = 'Unable to get the Open property of the Workbooks class' }, @{ Half = 'excel'; Fixture = 'life'; Threads = 'one'; Sha256 = ('D' * 64); Failed = 'Unable to get the Open property of the Workbooks class' }); Expect 'a fixture Excel could not open' $c $false
@@ -1166,15 +1365,22 @@ if ($Control) {
         $good = New-Object System.Collections.Generic.List[string]
         foreach ($f in $timed) {
             $n = @($clean.Rows | Where-Object { $_.Half -eq 'native' -and $_.Fixture -eq $f })[0]
+            # A fixture no run has measured yet prints its twin's file and sums.
+            if ($null -eq $n -and $byName.Contains($f)) { $n = @($clean.Rows | Where-Object { $_.Half -eq 'native' -and $_.Fixture -eq $byName[$f] })[0] }
             $good.Add(('(recalc-check "{0}" (sha256 "{1}") (formulas 60000) (held 120000) (sum-built {2}) (sum-edited {3}))' -f $f, $n.Sha256, $n.SumBuilt, $n.SumEdited))
         }
+        foreach ($f in $byName.Keys) { $good.Add(('(recalc-check-named "{0}" "{1}" (rows 5))' -f $f, $byName[$f])) }
         $good.Add('(recalc-check-flags 3)'); $good.Add('(recalc-check-done ' + $timed.Count + ')')
         $fakes = @(
             @{ What = 'a clean runner'; Clean = $true; Lines = $good.ToArray() },
             @{ What = 'a runner whose values differ'; Clean = $false; Lines = @('(recalc-differs "chain: Output!R5C2: the machine holds 1, Calc 2")') },
             @{ What = 'a runner whose sums differ'; Clean = $false; Lines = @($good.ToArray() | ForEach-Object { $_ -replace '\(sum-edited 9603\)', '(sum-edited 9600)' }) },
             @{ What = 'a runner that leaves out a fixture'; Clean = $false; Lines = @($good.ToArray() | Where-Object { $_ -notmatch '"sums"' }) },
-            @{ What = 'a runner that leaves out the fixture written dynamic'; Clean = $false; Lines = @($good.ToArray() | Where-Object { $_ -notmatch '"lookups-dynamic"' }) }
+            @{ What = 'a runner that leaves out the fixture written dynamic'; Clean = $false; Lines = @($good.ToArray() | Where-Object { $_ -notmatch '"lookups-dynamic"' }) },
+            @{ What = 'a runner that leaves out the fixture written through a name'; Clean = $false; Lines = @($good.ToArray() | Where-Object { $_ -notmatch '^\(recalc-check "column-named"' }) },
+            @{ What = 'a runner that prints no line holding the named fixture''s plan to its twin''s'; Clean = $false; Lines = @($good.ToArray() | Where-Object { $_ -notmatch '^\(recalc-check-named ' }) },
+            @{ What = 'a runner whose named fixture''s plan was held over no row'; Clean = $false; Lines = @($good.ToArray() | ForEach-Object { $_ -replace '^(\(recalc-check-named .*)\(rows 5\)\)$', '$1(rows 0))' }) },
+            @{ What = 'a runner whose named fixture sums other than its twin'; Clean = $false; Lines = @($good.ToArray() | ForEach-Object { if ($_ -match '^\(recalc-check "column-named"') { $_ -replace '\(sum-edited 1425100000\)', '(sum-edited 1425100001)' } else { $_ } }) }
         )
         $k = 0
         foreach ($fake in $fakes) {
@@ -1192,6 +1398,8 @@ if ($Control) {
         $weighs = New-Object System.Collections.Generic.List[string]
         foreach ($f in $weighed) {
             $n = @($clean.Rows | Where-Object { $_.Half -eq 'memory' -and $_.Fixture -eq $f })[0]
+            # A fixture no run has measured yet weighs its twin's source.
+            if ($null -eq $n -and $byName.Contains($f)) { $n = @($clean.Rows | Where-Object { $_.Half -eq 'memory' -and $_.Fixture -eq $byName[$f] })[0] }
             $weighs.Add(('(memory-check "{0}" (sha256 "{1}") (formulas 60000) (load-held 20000000) (held 24000000) (peak 30000000) (save {3}) (save-peak {4}) (saved-held 20000000) (saved-peak {2}))' -f $f, $n.Sha256, $n.SavedPeak, $n.Save, $n.SavePeak))
         }
         $weighs.Add('(memory-check-done ' + $weighed.Count + ')')
@@ -1207,7 +1415,12 @@ if ($Control) {
             @{ What = 'a memory runner whose load from a save holds more than the machine that printed it'; Clean = $false; Lines = @($weighs.ToArray() | ForEach-Object { if ($_ -match '"chain"') { $_ -replace '\(saved-held 20000000\)', '(saved-held 24000001)' } else { $_ } }) },
             @{ What = 'a memory runner whose fixture of rows reads back over what it holds'; Clean = $false; Lines = @($weighs.ToArray() | ForEach-Object { if ($_ -match '"life-x16"') { $_ -replace '\(saved-peak 20000064\)', ('(saved-peak ' + (20000000 + $twinBound + 1) + ')') } else { $_ } }) },
             @{ What = 'a memory runner that weighs no save'; Clean = $false; Lines = @($weighs.ToArray() | ForEach-Object { $_ -replace ' \(save 200000\).*\)$', ')' }) },
-            @{ What = 'a memory runner whose fixture written dynamic holds a byte its twin does not'; Clean = $false; Lines = @($weighs.ToArray() | ForEach-Object { if ($_ -match '"lookups-dynamic"') { $_ -replace '\(load-held 20000000\)', '(load-held 19999999)' } else { $_ } }) }
+            @{ What = 'a memory runner whose fixture written dynamic holds a byte its twin does not'; Clean = $false; Lines = @($weighs.ToArray() | ForEach-Object { if ($_ -match '"lookups-dynamic"') { $_ -replace '\(load-held 20000000\)', '(load-held 19999999)' } else { $_ } }) },
+            @{ What = 'a memory runner whose named fixture holds a byte its twin does not, under it'; Clean = $false; Lines = @($weighs.ToArray() | ForEach-Object { if ($_ -match '"column-named"') { $_ -replace '\(load-held 20000000\)', '(load-held 19999999)' } else { $_ } }) },
+            @{ What = 'a memory runner whose named fixture holds the bound over its twin'; Clean = $true; Lines = @($weighs.ToArray() | ForEach-Object { if ($_ -match '"column-named"') { $_ -replace '\(load-held 20000000\)', ('(load-held ' + (20000000 + $byNameBound) + ')') } else { $_ } }) },
+            @{ What = 'a memory runner whose named fixture holds more than the bound over its twin'; Clean = $false; Lines = @($weighs.ToArray() | ForEach-Object { if ($_ -match '"column-named"') { $_ -replace '\(load-held 20000000\)', ('(load-held ' + (20000000 + $byNameBound + 1) + ')') } else { $_ } }) },
+            @{ What = 'a memory runner whose named fixture''s save is more than the bound over its twin''s'; Clean = $false; Lines = @($weighs.ToArray() | ForEach-Object { if ($_ -match '"column-named"') { $_ -replace '\(save 200000\)', ('(save ' + (200000 + $byNameBound + 1) + ')') } else { $_ } }) },
+            @{ What = 'a memory runner whose named fixture loads other formulas than its twin'; Clean = $false; Lines = @($weighs.ToArray() | ForEach-Object { if ($_ -match '"column-named"') { $_ -replace '\(formulas 60000\)', '(formulas 59999)' } else { $_ } }) }
         )
         foreach ($fake in $memoryFakes) {
             $k++
@@ -1220,6 +1433,26 @@ if ($Control) {
             elseif (-not $fake.Clean -and $n -eq 0) { $failures.Add("control: $($fake.What) should fail and passes") }
             else { Write-Output ("  control: {0}: {1}" -f $fake.What, $(if ($fake.Clean) { 'passes' } else { "fails ($n)" })) }
         }
+        # The clean runners again where the named fixture is listed as
+        # unmeasured: its lines held to its twin's rows, the baseline holding
+        # none of its own.
+        $listed = $unmeasured
+        $unmeasured = @($byName.Keys)
+        $bare = New-Clean
+        $pairs = @(
+            @{ What = 'a clean runner where the named fixture is listed as unmeasured'; Lines = $good.ToArray(); Memory = $false },
+            @{ What = 'a clean memory runner where the named fixture is listed as unmeasured'; Lines = $weighs.ToArray(); Memory = $true }
+        )
+        foreach ($pair in $pairs) {
+            $k++
+            $script = Join-Path $tmp "fake$k.ps1"
+            $body = ($pair.Lines | ForEach-Object { "Write-Output '" + ($_ -replace "'", "''") + "'" }) -join "`r`n"
+            [System.IO.File]::WriteAllText($script, $body + "`r`n", (New-Object System.Text.UTF8Encoding($false)))
+            $judged = if ($pair.Memory) { Test-MemoryRunner (Invoke-Runner $script) $bare.Rows $bare.Ceilings } else { Test-Runner (Invoke-Runner $script) $bare.Rows }
+            if ($judged.Problems.Count -ne 0) { $failures.Add("control: $($pair.What) should pass and fails: $($judged.Problems -join ' / ')") }
+            else { Write-Output ("  control: {0}: passes" -f $pair.What) }
+        }
+        $unmeasured = $listed
         # The runners found, run side by side and kept (AS.10).
         $utf8 = New-Object System.Text.UTF8Encoding($false)
         $place = Join-Path $tmp 'root'
@@ -1396,6 +1629,14 @@ if ($rows.Count -gt 0) {
         if ($n.Count -ne 1 -or $l.Count -ne 1) { continue }
         Write-Output ("  {0}: whole {1} ms beside {2}'s {3} ms; the edit {4} ms beside {5} ms" -f $f, $n[0].Whole, $derived[$f], $l[0].Whole, $n[0].Edit, $l[0].Edit)
     }
+    # A fixture written through a name beside its twin (KERNEL.78), or the
+    # word that no run has measured it yet.
+    foreach ($f in $byName.Keys) {
+        if ($unmeasured -contains $f) { Write-Output ("  {0}: no run of both halves has measured it yet; the runners hold its values, its sums, its plan and its bytes to {1}'s today" -f $f, $byName[$f]); continue }
+        $n = @($rows | Where-Object { $_.Half -eq 'native' -and $_.Fixture -eq $f }); $l = @($rows | Where-Object { $_.Half -eq 'native' -and $_.Fixture -eq $byName[$f] })
+        if ($n.Count -ne 1 -or $l.Count -ne 1) { continue }
+        Write-Output ("  {0}: whole {1} ms beside {2}'s {3} ms; the edit {4} ms beside {5} ms" -f $f, $n[0].Whole, $byName[$f], $l[0].Whole, $n[0].Edit, $l[0].Edit)
+    }
     foreach ($r in @($rows | Where-Object { $_.Half -eq 'excel-flag' })) { Write-Output ("  the flag: {0}, Output!C2 read {1} before any calculation: {2}; saved {3}" -f $r.File, $r.C2, $r.Verdict, $r.Saved) }
     # The memory half, a formula's bytes (KERNEL.49).
     foreach ($r in @($rows | Where-Object { $_.Half -eq 'memory' })) {
@@ -1408,5 +1649,6 @@ if ($problems.Count -gt 0) {
     foreach ($p in $problems) { Write-Output "FAIL: $p" }
     exit 1
 }
-Write-Output ("OK: check_recalc_floors: {2} fixtures measured against Excel, {5} written dynamic beside its twin, and {3} weighed, the floors and the ceilings held, the histories {0}; {1}; {4}" -f $appended, $runnerWord, $fixtures.Count, $weighed.Count, $memoryWord, $derived.Count)
+$byNameWord = if (@($byName.Keys | Where-Object { $unmeasured -contains $_ }).Count -gt 0) { 'held by the runners and not measured yet' } else { 'beside its twin' }
+Write-Output ("OK: check_recalc_floors: {2} fixtures measured against Excel, {5} written dynamic beside its twin, {6} written through a name {7}, and {3} weighed, the floors and the ceilings held, the histories {0}; {1}; {4}" -f $appended, $runnerWord, $fixtures.Count, @($weighed | Where-Object { $unmeasured -notcontains $_ }).Count, $memoryWord, $derived.Count, $byName.Count, $byNameWord)
 exit 0

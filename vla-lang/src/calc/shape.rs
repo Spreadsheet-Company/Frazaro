@@ -17,6 +17,14 @@
 //! ([`super::formula::RefExpr::moved`]); the references inside a defined
 //! name's text never move.
 //!
+//! A defined name that names cells is read as its reference (KERNEL.78,
+//! 2026-12-23): where a name's text is one reference to cells of one sheet,
+//! every `$` held, a shape's parse reads the reference in the name's place as
+//! the shape is placed, so the shape is followed, planned and computed as
+//! the formula written with the address is, and a write of the name places
+//! its readers again. Its text keeps the name. Any other name is read by
+//! `Ctx` at each evaluation, its cells every frame's, as before.
+//!
 //! [`super::Calc`] keeps its plan of texts: it evaluates each formula once,
 //! so a parse held would buy it nothing. The plan here is an engine's, kept
 //! for the life of a grid and read again when a write changes a formula; a
@@ -66,7 +74,7 @@ use super::graph::{CellId, Extent, Names};
 use super::lambda::{self, Functions};
 use super::nodes::{self, Alone, Located, Run};
 use super::program::{Program, Why};
-use super::reach::{Reach, Reached};
+use super::reach::{Dim, Reach, Reached};
 use super::spill::{self, Dims, Spills};
 use super::vector::{self, Lanes, Repeats};
 
@@ -747,6 +755,10 @@ impl Shapes {
         // written out; or, with `keep`, its calls of named functions kept.
         let (mut expr, named) = lambda::placed(&text, functions, library, keep);
         if let Ok(e) = expr.as_mut() {
+            // Each defined name that names cells written in as its reference
+            // (KERNEL.78), a function's body's among them, before the sheets
+            // the references name are found.
+            names_written_in(e, model, functions);
             find_sheets(e, model);
         }
         // The calls the parse makes, or the text's tokens where it does not
@@ -1934,6 +1946,125 @@ fn sheets_of<M: Model + ?Sized>(model: &M, r: &RefExpr) -> Option<(u8, u8)> {
     Some((u8::try_from(first).ok()?, u8::try_from(last).ok()?))
 }
 
+/// Each defined name of a parse that names cells written in as its reference
+/// (KERNEL.78), at a shape's placement and never at a step (Alonzo's `AD-7`):
+/// a name [`held_reference`] reads is that reference wherever the parse reads
+/// it, so that the shape is followed, planned and computed as the formula
+/// written with the address is, where a name left to `Ctx` has its cells
+/// computed at every frame (`reach::followed`): a fill of 3,840 cells reading
+/// one cell by its name cost 9.3 ms a frame where the address cost 0.12
+/// (measured 2026-12-22, Alonzo's `CART.5`, its Found 1). The shape's text
+/// keeps the name, which a record and a save print (`SD-31`) and by which a
+/// write of the name finds its readers to place them again
+/// ([`Shapes::readers_of`]), under the names as they then stand.
+///
+/// Left as they stand, each `Ctx`'s as before: a name at an end of `:`, whose
+/// range the parse gave no reach (`formula::RangeExpr::reach`) and an
+/// evaluation labels; a call's function; and a name inside what the inlining
+/// kept of `LET` and `LAMBDA`, which no reach follows. A name a named
+/// function's body reads is written in with the body, wherever its call is
+/// (`lambda::placed` writes in every call the reach would not follow kept);
+/// the body of a function no call writes in, one that calls itself or that a
+/// sheet scopes, is its own parse, and its name `Ctx`'s. The walk keeps its
+/// own stack, so that a chain of operators costs it no depth.
+fn names_written_in<M: Model + ?Sized>(expr: &mut Expr, model: &M, functions: &Functions) {
+    if model.defined_names().is_empty() {
+        return;
+    }
+    let mut stack = vec![expr];
+    while let Some(e) = stack.pop() {
+        let held = match &*e {
+            Expr::Name { name, sheet } => held_reference(model, functions, name, sheet.as_deref()),
+            _ => None,
+        };
+        if let Some(r) = held {
+            *e = Expr::Ref(r);
+            continue;
+        }
+        match e {
+            Expr::Call(_, args) => stack.extend(args.iter_mut()),
+            Expr::Neg(x) | Expr::Pos(x) | Expr::Percent(x) => stack.push(x),
+            Expr::Binary(_, a, b) => {
+                stack.push(a);
+                stack.push(b);
+            }
+            Expr::Apply(a) => stack.extend(a.args.iter_mut()),
+            Expr::Name { .. }
+            | Expr::Ref(_)
+            | Expr::Range(_)
+            | Expr::Let(_)
+            | Expr::Lambda(_)
+            | Expr::Number(_)
+            | Expr::Text(_)
+            | Expr::Bool(_)
+            | Expr::Error(_)
+            | Expr::Empty
+            | Expr::Array(_)
+            | Expr::Local(_) => {}
+        }
+    }
+}
+
+/// The reference a defined name stands for wherever a formula reads it
+/// (KERNEL.78), or `None` for a name that stays `Ctx`'s. It is the name's
+/// text where the parse reads the text as one reference to cells of one
+/// sheet, named in it and held by the grid, every `$` held: a cell, a range,
+/// or whole columns or rows, which is what Excel writes for a name made from
+/// a selection. And only where the name means that text from every sheet,
+/// one shape's cells standing on several: read with a sheet before it, the
+/// name that sheet scopes, else the workbook's, as [`Names::resolve`] finds
+/// it; read with none, the workbook's, where no sheet scopes a name by it
+/// and no named function is called by it, which `Ctx` answers first.
+///
+/// So these stay `Ctx`'s, computed as they were: a formula; a reference that
+/// moves with its reader, by a `$` it lacks, which this engine reads where it
+/// is written, or by naming no sheet, which reads its reader's own; a span
+/// of sheets; a text the parse does not read; a named function; and a name
+/// the grid does not define, `#NAME?`. The grid's names are walked at each
+/// name a parse reads and no table of them is kept: a name's write is then
+/// read at once, and a grid that reads no name holds and spends nothing.
+fn held_reference<M: Model + ?Sized>(
+    model: &M,
+    functions: &Functions,
+    name: &str,
+    sheet: Option<&str>,
+) -> Option<RefExpr> {
+    let scope = match sheet {
+        Some(written) => Some(model.find_sheet(written)?),
+        None => None,
+    };
+    if scope.is_none() && functions.holds(name) {
+        return None;
+    }
+    let (mut scoped, mut workbook) = (None, None);
+    for (printed, text) in model.defined_names() {
+        let (at, bare) = super::graph::split_scope(model, printed);
+        if !bare.eq_ignore_ascii_case(name) {
+            continue;
+        }
+        match (at, scope) {
+            (None, _) => workbook = workbook.or(Some(text)),
+            // Read with no sheet, a name some sheet scopes is another name
+            // on that sheet.
+            (Some(_), None) => return None,
+            (Some(at), Some(asked)) if at == asked => scoped = scoped.or(Some(text)),
+            (Some(_), Some(_)) => {}
+        }
+    }
+    let text = strip_future_prefixes(scoped.or(workbook)?);
+    let Ok(Expr::Ref(r)) = formula::parse(&text) else {
+        return None;
+    };
+    let every_dollar = r.last_sheet.is_none()
+        && Dim::rows(&r).is_some_and(Dim::fixed)
+        && Dim::cols(&r).is_some_and(Dim::fixed);
+    let on_a_sheet = r
+        .sheet
+        .as_deref()
+        .is_some_and(|s| model.find_sheet(s).is_some());
+    (every_dollar && on_a_sheet).then_some(r)
+}
+
 /// `Sheet!A1` for a cell, the sheet quoted as a reference quotes it.
 pub fn spell_cell(model: &Workbook, id: CellId) -> String {
     spell_at(model, id)
@@ -1978,4 +2109,181 @@ fn reads_many_whole(e: &Expr) -> bool {
         e.push_children(&mut stack);
     }
     false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A workbook of three sheets and the names of a case, each a `name`
+    /// row's two texts.
+    fn book(names: &[(&str, &str)]) -> Workbook {
+        let mut wb = Workbook::new();
+        for sheet in ["S", "T", "Q1 Data"] {
+            wb.ensure_sheet(sheet);
+        }
+        for (printed, text) in names {
+            wb.defined_names
+                .push((printed.to_string(), text.to_string()));
+        }
+        wb
+    }
+
+    /// The reference a name read on a formula is written in as, as it was
+    /// written in the name's text; `None` for a name left to `Ctx`.
+    fn held(names: &[(&str, &str)], name: &str, sheet: Option<&str>) -> Option<String> {
+        let wb = book(names);
+        let functions = Functions::of_model(&wb);
+        held_reference(&wb, &functions, name, sheet).map(|r| r.written)
+    }
+
+    #[test]
+    fn a_name_is_its_reference_where_its_text_is_cells_every_dollar_holds() {
+        // KERNEL.78, the rule by its cases: a name's text read as one
+        // reference to cells of one sheet the grid holds, every `$` held, is
+        // that reference; any other text is `Ctx`'s.
+        let cases: [(&str, Option<&str>); 24] = [
+            // A cell, a range, whole columns and whole rows.
+            ("S!$A$1", Some("S!$A$1")),
+            ("S!$A$1:$B$2", Some("S!$A$1:$B$2")),
+            ("S!$B:$C", Some("S!$B:$C")),
+            ("S!$2:$3", Some("S!$2:$3")),
+            // As a formula is written, and a sheet's name quoted.
+            ("=S!$A$1", Some("S!$A$1")),
+            ("'Q1 Data'!$A$1", Some("'Q1 Data'!$A$1")),
+            ("s!$a$1", Some("s!$a$1")),
+            // A reference that moves with its reader: a `$` it lacks, at
+            // either corner, in either dimension.
+            ("S!A1", None),
+            ("S!$A1", None),
+            ("S!A$1", None),
+            ("S!$A$1:B2", None),
+            ("S!$A$1:$B2", None),
+            ("S!A:A", None),
+            ("S!$A:B", None),
+            ("S!1:1", None),
+            // No sheet named: its reader's own.
+            ("$A$1", None),
+            // A sheet the grid lacks, and a span of sheets.
+            ("Gone!$A$1", None),
+            ("S:T!$A$1", None),
+            // A formula, a constant, a name, a function, and a text the
+            // parse does not read.
+            ("S!$A$1*1", None),
+            ("-S!$A$1", None),
+            ("7", None),
+            ("Other", None),
+            ("LAMBDA(x,x+1)", None),
+            ("S!$A$1,S!$B$1", None),
+        ];
+        for (text, want) in cases {
+            assert_eq!(
+                held(&[("Rate", text)], "Rate", None).as_deref(),
+                want,
+                "{text}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_name_is_its_reference_where_it_means_one_text_from_every_sheet() {
+        // KERNEL.78: one shape's cells stand on several sheets, so a name is
+        // written in only where every sheet reads the same text by it. Read
+        // with no sheet before it, the workbook's, and none where a sheet
+        // scopes a name by it, whose own cells read that one; read with a
+        // sheet before it, the name that sheet scopes, else the workbook's.
+        let names = [
+            ("Rate", "S!$A$1"),
+            ("S!Mark", "S!$A$2"),
+            ("Both", "S!$A$3"),
+            ("T!Both", "T!$A$4"),
+            ("Gone!Stray", "S!$A$5"),
+        ];
+        let cases: [(&str, Option<&str>, Option<&str>); 13] = [
+            ("Rate", None, Some("S!$A$1")),
+            ("rate", None, Some("S!$A$1")),
+            ("RATE", Some("T"), Some("S!$A$1")),
+            // A name a sheet scopes and the workbook lacks.
+            ("Mark", None, None),
+            ("Mark", Some("S"), Some("S!$A$2")),
+            ("Mark", Some("T"), None),
+            // A name the workbook holds and a sheet scopes too.
+            ("Both", None, None),
+            ("Both", Some("T"), Some("T!$A$4")),
+            ("Both", Some("S"), Some("S!$A$3")),
+            ("Both", Some("'Q1 Data'"), None),
+            // A sheet the grid lacks: before a name, `#REF!`; scoping one,
+            // the name is the workbook's.
+            ("Rate", Some("Gone"), None),
+            ("Stray", None, Some("S!$A$5")),
+            // A name the grid does not define.
+            ("Absent", None, None),
+        ];
+        for (name, sheet, want) in cases {
+            assert_eq!(
+                held(&names, name, sheet).as_deref(),
+                want,
+                "{name} read with {sheet:?}"
+            );
+        }
+        // The first of two rows by one name, as `Names::resolve` finds it,
+        // the workbook's and a sheet's alike.
+        let twice = [
+            ("Rate", "S!$A$1"),
+            ("rate", "S!$A$9"),
+            ("T!Mark", "S!$B$1"),
+            ("T!mark", "S!$B$9"),
+        ];
+        assert_eq!(held(&twice, "Rate", None).as_deref(), Some("S!$A$1"));
+        assert_eq!(held(&twice, "Mark", Some("T")).as_deref(), Some("S!$B$1"));
+        // A named function is called by its name, which `Ctx` answers
+        // before any name's text: a workbook's list holding a function by
+        // a name it holds cells by too, which a machine refuses, is the
+        // function's, in either order; read with a sheet before it, the
+        // name's text, as `Ctx` reads it.
+        let function = [("Rate", "LAMBDA(x,x+1)")];
+        assert_eq!(held(&function, "Rate", None), None);
+        let both = [("Rate", "S!$A$1"), ("rate", "LAMBDA(x,x+1)")];
+        assert_eq!(held(&both, "Rate", None), None);
+        assert_eq!(held(&both, "Rate", Some("S")).as_deref(), Some("S!$A$1"));
+    }
+
+    #[test]
+    fn a_parse_s_names_are_written_in_wherever_it_computes_them() {
+        // KERNEL.78: each name a parse computes as a value, a call's
+        // argument, an operator's side, a sign's; and none at an end of `:`,
+        // whose range the parse gave no reach.
+        let wb = book(&[
+            ("Rate", "S!$A$1"),
+            ("Box", "S!$A$1:$B$2"),
+            ("Twice", "S!$A$1*2"),
+        ]);
+        let functions = Functions::of_model(&wb);
+        let written_in = |text: &str| {
+            let mut e = formula::parse(text).unwrap_or_else(|c| panic!("{text}: {c}"));
+            names_written_in(&mut e, &wb, &functions);
+            let mut reads = Vec::new();
+            e.each_read(&mut |r| {
+                reads.push(match r {
+                    formula::Read::Ref(r) => r.written.clone(),
+                    formula::Read::Name { name, .. } => format!("<{name}>"),
+                })
+            });
+            reads.sort();
+            reads.join(" ")
+        };
+        for (text, want) in [
+            ("=Rate", "S!$A$1"),
+            ("=Rate*2+T!B7", "S!$A$1 T!B7"),
+            ("=-Rate%", "S!$A$1"),
+            (
+                "=IF(Rate>1,SUM(Box),MAX(Rate,Twice))",
+                "<Twice> S!$A$1 S!$A$1 S!$A$1:$B$2",
+            ),
+            ("=Twice+Absent", "<Absent> <Twice>"),
+            ("=SUM(Rate:$B$2)", "$B$2 <Rate>"),
+        ] {
+            assert_eq!(written_in(text), want, "{text}");
+        }
+    }
 }

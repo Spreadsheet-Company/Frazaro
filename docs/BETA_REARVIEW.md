@@ -52993,6 +52993,158 @@ owner:
 6. `ROW` of a formula's own range is a cycle (the scoping's seventh).
 7. The empty's floor stands a tick of the clock from failing (the second slice's).
 
+**`KERNEL.78`, a defined name that names cells read as its reference: the scoping and the build, 2026-12-23.** Begun
+at the owner's word, "Hand test passes; commit, then go on KERNEL.78 before suggesting next steps", the day after its
+mint.
+
+*What it stood on.* A name a formula reads was the evaluator's alone: `Expr::Name`, which `Ctx::named` answers at each
+evaluation by finding the name's text and computing it. A reach follows nothing through it (`reach::followed`), so a
+shape that reads one name has its cells computed at every frame, every twin's store is kept while it stands, and its
+census row counts them under `every-frame`. Alonzo's `CART.5` measured a fill of 3,840 cells reading one cell by its
+name at 9.3 ms a frame where the cell's reference cost 0.12 (its Found 1, 2026-12-22), and wrote its fills by
+references since. Two things were there to build on. Every shape's parse is made in one place, `Shapes::add`, once a
+shape, where `lambda::placed` writes in the calls of named functions before `find_sheets` finds the sheets. And a
+`name` row written between frames already places the name's readers again, found by their texts (`names_settle`,
+`Shapes::readers_of`, `replace_many`), since a function's body is written in the same way (`KERNEL.29`'s slice 3c).
+
+*The three decisions the mint left to the scoping*, each taken as recommended, the owner's to overrule, none a one-way
+door. The texts: one held area of one sheet, every `$` written; a name that moves with its reader is left for after,
+this engine reading a relative reference where it is written and Excel where its reader stands. A rule's answer sheet
+(`KERNEL.58`): in the slice, at no cost, a rule's test being a shape placed like any other. The census: the address's
+shape, since the plan is the address's; its text column is still the formula as written.
+
+*The rule* (`calc/shape.rs`, `held_reference`). A name is its reference where its text parses to exactly one reference
+that names a sheet the grid holds, no span of sheets, its rows and its columns each held by a `$`: a cell, a range,
+whole columns or whole rows, which is what Excel writes for a name made from a selection. And only where the name
+means that one text from every sheet, a shape's cells standing on several: read with a sheet before it, the name that
+sheet scopes, else the workbook's, as `Names::resolve` finds it; read with none, the workbook's, where no sheet scopes
+a name by it and no named function is called by it, which `Ctx` answers first. Everything else stays `Ctx`'s, computed
+as it was: a formula, a constant, a reference lacking a `$`, one naming no sheet (it reads its reader's own), a span
+of sheets, a text the parse refuses, a name reading a name, a named function, and a name the grid does not define,
+`#NAME?`.
+
+*Where it is written in* (`names_written_in`, called in `Shapes::add` between the calls' writing-in and the sheets'
+finding): a call's arguments, a sign's and a percent's operand, an operator's two sides and a kept `Apply`'s
+arguments; a name a function's body reads goes in with the body wherever its call is written in. Not an end of `:`,
+whose range the parse gave no reach; not a call's function; not inside what the inlining kept of `LET` and `LAMBDA`.
+The walk keeps its own stack, so a chain of operators costs it no depth. No table is kept and no field added: the
+grid's names are walked at each name a parse reads, so a name's write is read at once and a grid that reads no name
+spends nothing (every built bench file defines one name, the stamp's `Frazaro.Build`, which no formula reads). `Expr`,
+`RefExpr` and `Shape` are the sizes they were, and every fixture's bytes stand at their ceilings to the byte. A
+shape's text keeps the name (`SD-31`): a record and a save print the formula as written, and a write of the name finds
+its readers by it, a refused write's rollback placing them again under the names as they stood. The door's values are
+computed as before, by `Ctx`; its census plans such a shape as the address's.
+
+*What it touches.* `vla-lang/src/calc/shape.rs` (the two functions, the call, three tests);
+`vla-lang/src/calc/census.rs` and `vla-lang/src/machine/mod.rs` (tests alone); `vla-lang/tests/laws.rs` (law 19);
+`core/examples/bench/common.rs`, `recalc.rs` and `memory.rs` (the floors' fixture); `tools/bench_recalc.ps1` and
+`tools/check_recalc_floors.ps1`. No VBA module, no golden, no message, no row of the record: a `name` row and a
+`formula` row are spelled as they were.
+
+*The tests.* The rule's three, in `shape.rs`: `a_name_is_its_reference_where_its_text_is_cells_every_dollar_holds`,
+`a_name_is_its_reference_where_it_means_one_text_from_every_sheet` and
+`a_parse_s_names_are_written_in_wherever_it_computes_them`. The machine's six:
+`a_name_that_names_cells_is_read_as_its_reference`, `a_name_a_sheet_scopes_is_written_in_where_its_sheet_is_written`,
+`a_name_written_again_places_its_readers_again`, `a_name_s_write_refused_leaves_its_readers_as_they_were`,
+`a_rule_s_test_reads_a_name_as_its_reference` and
+`a_named_function_s_call_reads_a_name_as_the_formula_written_out_does`. The census's,
+`a_name_that_names_cells_is_planned_as_its_address`. And the item's named oracle, the count of
+`a_frame_computes_the_cells_a_change_reaches_and_no_other`: `E1`, `=TICK()+Rate`, was computed at every frame and is
+computed at the frames its cell changes and at no other, the counts 42, 11, 1, 2, 2, 1, 13, 2 and 23 with a second
+reader, `G1`, of a formula's name, `Twice`, every frame's still. Five tests pinned a name as a read no plan follows
+and keep their case under a formula's name (`S!$A$1*1`): `a_twin_no_formula_reads_keeps_no_store`, which gains the two
+new cases, no twin kept for a name of the sheet's own cell and the twin kept that a name names;
+`each_kind_is_named_by_its_own_formula`; `a_shape_left_to_ctx_is_named_by_the_first_node_a_program_does_not_hold`;
+`a_plan_by_nodes_plans_cell_by_cell_what_it_must_and_nothing_else`; and the census's
+`a_door_s_plan_holds_what_a_load_refuses`.
+
+*The law* (`tests/laws.rs`, law 19, `a_name_that_names_cells_computes_what_its_address_computes`): a generated grid
+written through names beside its twin written with the addresses, every cell of both alike at every frame, the names
+written again between frames, to other cells, to a formula and back, the readers' bands written over. Over 40 seeds of
+6 frames it held 240 frames: at 120 of them, every name naming cells, the two censuses alike but for the texts and no
+cell every frame's; at 110 a name left to the evaluator; 144 names written again, 26 of them turned between a
+reference and a formula, and 56 bands of formulas written over.
+
+*The control.* Nineteen mutants of the rule and the walk, each built and each failing at least one test. Nothing
+written in. Of the rule: a reference with no `$` taken, the rows' `$` and the columns' each not asked, a span of
+sheets taken, a reference naming no sheet taken, a sheet the grid lacks taken, a name a sheet scopes read bare as the
+workbook's, a named function not asked first, the last of two rows for the first (the workbook's, and a sheet's), a
+sheet the grid lacks read as no sheet written, any sheet's name taken for the sheet written, and the workbook's name
+before the sheet's. Of the walk: a call's arguments, a sign's operand, an operator's sides and a kept call's arguments
+each not walked, and a name at an end of a range written in.
+
+*The floors' fixture*, the mint's "a fill by a name beside the fill by its address". `column-named` is derived by both
+runners from `column` as `lookups-dynamic` is from `lookups` (`core/examples/bench/common.rs`, `NAMED` and
+`written_named`): the column's rows with `(name "Rate" "Output!$E$1")` first and each formula of `Output` reading
+`Rate` where it wrote `$E$1`, 20,000 of its 60,000. It has no program and no file of its own and no Excel row: it is
+its twin's built file, read back. The recalc runner holds its values and its two sums to its twin's and its census to
+its twin's but for the formulas' texts, a line of its check mode, `(recalc-check-named "column-named" "column" (rows
+5))`; the memory runner weighs it. `check_recalc_floors` knows it by `$byName`: its whole frame and its edit's within
+15% of its twin's in one run, and at each of the seven points weighed at most 4,096 bytes over its twin's, the name's
+row. The control of the runner's line was run once by hand: the same runner over the engine before the change stops at
+`column-named: its plan is not column's but for its texts`, its plan row `(every-frame 20000)` where the column's says
+`(every-frame 0)`, the item in one figure.
+
+*Measured, 2026-12-23*, twice. First by the build's own run of `tools/bench_recalc.ps1`, in a worktree of its own (3
+rounds on the performance cores, the clock's spread 3.3 to 6.2%): `column` a whole frame in 0.436 ms, the edit's in
+1.156, a load in 150.7; `column-named` 0.441, 1.155 and 154.6. Then by the owner's run of both halves the same day,
+which is the baseline now: `column` 0.421 and 1.127, `column-named` 0.414 and 1.095, the named one the faster by less
+than the run's own spread. Held after the load 10,435,564 bytes beside 10,435,683, 119 more at each point held and 28
+more in the save and its printing, the same in both runs. The instrument writes eleven native rows and fourteen memory
+rows.
+
+*Why the fixture was listed unmeasured, and the paste.* The baseline in the check was 2026-11-22's and `0.15.0`'s
+stamp had moved every fixture's built file since (the column's is `59FD1642` today, the measured one was `684C`), and
+the check holds both halves to one file: a native paste needs Excel's half run beside it, whatever the item. So the
+check gained a state,
+`$unmeasured`: a fixture listed there is held by the runners on every push (its values, its sums, its plan line, its
+bytes inside the bound of its twin's) and has no row, floor or ceiling, any of which fails while it is listed; the
+paste that measures it takes its name off the list. `-Control` proves both states. The alternative is `KERNEL.46`'s
+second slice, the floor's files kept uncommitted until the owner's runs; the state was chosen so that nothing of the
+fixture waits on a run to be held, and it is the owner's to overrule. A local of `Test-Floors` named as the new map
+had shadowed it, the rule holding nothing, which the control's four failing cases showed before the first green run:
+the maps are `$byName` and its kin for that reason. The owner ran both halves the same day and both blocks were pasted
+whole, from their files, the first baseline of `0.15.0`'s files: `column-named`'s two rows, its two floors
+(123,000,000 formulas a second and 775 edits) and its six ceilings joined, and its name left the list, which holds
+none now and stays for the next fixture derived before its run. The control tries both states whichever the list
+says, a clean runner of each kind among the listed state's cases. No floor fell and no ceiling rose.
+
+*Verified once*, in a worktree of its own with its own target: `cargo fmt --all` and `cargo clippy --workspace
+--all-targets -- -D warnings` clean; `cargo test --workspace --no-fail-fast`, every suite passing, the language's 603
+unit tests and 21 laws, the core's 306; `tools\run_checks.ps1`, 61 of 61; both runners' check modes, 11 and 14
+fixtures; `check_recalc_floors -Control`, every clean case passing and every mutant failing.
+
+*Hand test*, the owner's, and none in Excel's modules, no VBA module having moved: `tools\bench_recalc.ps1` and then
+`tools\bench_recalc_excel.ps1`, the machine idle, the blocks pasted from `target\bench_recalc.txt` and
+`target\bench_recalc_excel.txt`, `column-named` leaving `$unmeasured` in that paste; run and pasted 2026-12-23, the
+check and its control green over the paste. *What remains after it:* the pin.
+Alonzo reads the language from crates.io, so the change reaches a cartridge at the release that carries it, Fragments'
+Roll then free to read its playhead by its jack.
+
+*Found*, none minted:
+1. A held reference that names no sheet (`$A$1`) is left to the evaluator, where it reads its reader's own sheet.
+   Written in for a bare read it would be a few lines; read as `S!Name` it is where the plan and the evaluator already
+   disagree about whose sheet is meant, which is older than this item.
+2. A name whose text is another name is left. Following a chain to its reference is about twenty lines and a cycle's
+   guard.
+3. A name read with no sheet, where some sheet scopes a name by it, is left whole, though only that sheet's cells read
+   the other name: a shape's cells may stand on several sheets, and the rule would have to split the shape.
+4. A name at an end of `:` (`Start:End`) is computed by neither the door nor the engine today, each labelling it; the
+   rule leaves it as it found it.
+5. The body of a function no call writes in, one that calls itself or that a sheet scopes, is its own parse, and a
+   name it reads stays the evaluator's.
+6. A relative reference in a name's text is read where it is written, by this engine; Excel reads it from the reader's
+   cell.
+7. The floors' baseline stood a release behind the fixtures' files (above), and will again at the next release's
+   stamp: any item that needs fresh native rows waits on a run of both halves.
+8. The netlist's floors rose on one process's luck, a third time. The owner's run measured its whole frame in 1.369
+   ms where the build's run of the same code an hour before measured 2.339 and the last baseline 2.519, no other
+   fixture moving by more than 6% between the two; so the entry sets `netlist whole` at 12,700,000 formulas a second,
+   over the 10,700,000 that the ruling of 2026-11-16 found out of reach of the code that set it, and `netlist edit`
+   and `netlist rewrite` with it, three floors the build's own run would fail. The next run of the native half will
+   likely ask the owner's ruling again (2026-11-16, 2026-11-18). What would end it is the instrument's: a floor of a
+   fixture whose processes differ taken from the slowest of several processes and not from one, an item's work.
+
 ---
 
 # 🔧 MACHINE · OPTIMIZATION

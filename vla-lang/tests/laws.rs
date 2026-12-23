@@ -95,6 +95,13 @@
 //!     formula reading each through `#`, by an address and through the twin;
 //!     and law 11 holds over them, a spill's cells and its anchor named by the
 //!     changes where it moves (KERNEL.55).
+//! 19. A grid whose formulas read cells by defined names computes what the
+//!     same grid computes with each address written out, value for value at
+//!     every frame, through writes of values, of formulas and of the names
+//!     themselves, a name written again placing its readers under the text
+//!     it then holds; and where every name is cells every `$` holds, the
+//!     grid is planned as its addresses are, its census theirs but for the
+//!     texts and no shape every frame's for a name (KERNEL.78).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -2848,5 +2855,363 @@ fn a_grid_of_spills_saved_at_rest_loads_as_it_was() {
         "{spills} spill rows, {blocks} of blocks, {laid} cells laid, {blocked} blocked, \
          {moved} extents moved, {followed} frames followed and {by_calc} held to Calc: too few \
          for the law to hold over"
+    );
+}
+
+// ---- 19. a defined name that names cells ----------------------------------------
+
+/// One of law 19's names.
+struct Name {
+    /// How a formula reads it: `Rate`, `F!Mine`.
+    read: &'static str,
+    /// Its `name` row's own name.
+    row: &'static str,
+    /// The texts every `$` holds on a sheet they name, which the machine
+    /// reads as the reference (KERNEL.78).
+    held: &'static [&'static str],
+    /// The texts it leaves to the evaluator, each beside the address that
+    /// reads what the name reads from a cell of `F`.
+    left: &'static [(&'static str, &'static str)],
+}
+
+/// Law 19's names. The texts left to the evaluator are a formula, a
+/// reference that lacks a `$`, read where it is written, and one naming no
+/// sheet, its reader's own. `Mine` is `F`'s own name read bare, which the
+/// evaluator finds by its sheet: no row of its own, `F!Mine`'s.
+const NAMES: &[Name] = &[
+    Name {
+        read: "Rate",
+        row: "Rate",
+        held: &["V!$A$1", "V!$B$3", "V!$A$5"],
+        left: &[
+            ("V!$A$1*2", "(V!$A$1*2)"),
+            ("V!A2", "V!$A$2"),
+            ("$A$3", "$A$3"),
+        ],
+    },
+    Name {
+        read: "Box",
+        row: "Box",
+        held: &["V!$A$1:$B$5", "V!$C$1:$D$5", "V!$A$2:$B$6"],
+        left: &[("V!A1:B5", "V!$A$1:$B$5")],
+    },
+    Name {
+        read: "Keys",
+        row: "Keys",
+        held: &["V!$A$1:$A$5", "V!$A:$A"],
+        left: &[],
+    },
+    Name {
+        read: "Vals",
+        row: "Vals",
+        held: &["V!$B$1:$B$5", "V!$B:$B"],
+        left: &[],
+    },
+    Name {
+        read: "Col",
+        row: "Col",
+        held: &["V!$C:$D", "V!$2:$3", "V!$A$1:$B$5"],
+        left: &[("V!C:D", "V!$C:$D")],
+    },
+    Name {
+        read: "Prev",
+        row: "Prev",
+        held: &["F.last!$C$1", "F.last!$D$2", "V.last!$B$2"],
+        left: &[],
+    },
+    Name {
+        read: "Deep",
+        row: "Deep",
+        held: &["K!$A$1", "K!$A$2"],
+        left: &[("K!$A$1+K!$A$2", "(K!$A$1+K!$A$2)")],
+    },
+    Name {
+        read: "F!Mine",
+        row: "F!Mine",
+        held: &["V!$B$2", "V!$A$4"],
+        left: &[],
+    },
+    Name {
+        read: "Mine",
+        row: "F!Mine",
+        held: &[],
+        left: &[],
+    },
+];
+
+/// A band's formula at its first cell, in row `top`, as a template: each
+/// read of a name in braces, `{Rate}`, where the grid of names writes the
+/// name and its twin the address. The names stand where a value is computed:
+/// an operator's side, a call's argument, a choice's test, which a part
+/// every `$` holds compares at the frame's start, a range a call folds,
+/// counts, picks from and searches; beside the cells of the value sheet
+/// around the band's own, the last frame's, and the cell above. A grid whose
+/// every name is cells reads `F`'s own name with its sheet before it; one of
+/// both kinds reads it bare too.
+fn named_expr(r: &mut Rng, top: usize, depth: u32, mixed: bool) -> String {
+    if depth >= 2 || r.below(3) == 0 {
+        return match r.below(if mixed { 9 } else { 8 }) {
+            0 => format!("V!{}{top}", r.pick(&["A", "B", "C"])),
+            1 => format!("F.last!{}{top}", r.pick(&["C", "D", "E"])),
+            2 if top > 1 => format!("C{}", top - 1),
+            3 => "{Rate}".to_string(),
+            4 => "{Prev}".to_string(),
+            5 => "{Deep}".to_string(),
+            6 => "{F!Mine}".to_string(),
+            8 => "{Mine}".to_string(),
+            _ => r.below(10).to_string(),
+        };
+    }
+    let e = |r: &mut Rng| named_expr(r, top, depth + 1, mixed);
+    match r.below(9) {
+        0 => format!("{}+{}", e(r), e(r)),
+        1 => format!("{}*{}", e(r), e(r)),
+        2 => format!("IF({{Rate}}>{},{},{})", r.below(5), e(r), e(r)),
+        3 => format!("MOD({},7)", e(r)),
+        4 => format!("MAX({},SUM({{Box}}))", e(r)),
+        5 => format!("XLOOKUP({},{{Keys}},{{Vals}},-1)", e(r)),
+        6 => format!("COUNTIF({{Col}},{})", e(r)),
+        7 => format!("INDEX({{Box}},MOD({},5)+1,2)", e(r)),
+        _ => format!("SUM({{Col}})+{}", e(r)),
+    }
+}
+
+/// A template written out: each read of a name as the name, for the grid of
+/// names, or as the address its `name` row's text now reads, for the twin.
+fn spelled(template: &str, addresses: Option<&BTreeMap<&str, (String, String)>>) -> String {
+    let (mut out, mut rest) = (String::new(), template);
+    while let Some(open) = rest.find('{') {
+        let close = open + rest[open..].find('}').expect("a closing brace");
+        let read = &rest[open + 1..close];
+        out.push_str(&rest[..open]);
+        match addresses {
+            None => out.push_str(read),
+            Some(now) => {
+                let row = NAMES
+                    .iter()
+                    .find(|n| n.read == read)
+                    .map(|n| n.row)
+                    .expect("a name of the law's");
+                out.push_str(&now[row].1);
+            }
+        }
+        rest = &rest[close + 1..];
+    }
+    out.push_str(rest);
+    out
+}
+
+/// A band's `formula` row, its text its template written out with a term of
+/// its own, so that no two bands are one text in either grid.
+fn band_row(
+    band: &(String, String, usize),
+    addresses: Option<&BTreeMap<&str, (String, String)>>,
+) -> String {
+    let (range, template, n) = band;
+    format!(
+        "(formula \"F\" \"{range}\" \"=({})+0*{n}\")",
+        spelled(template, addresses)
+    )
+}
+
+/// A text for a name, and the address that reads what it reads: one of the
+/// texts every `$` holds, or, in a grid of both kinds, now and then one of
+/// those the machine leaves to the evaluator.
+fn name_text(r: &mut Rng, held: &[&str], left: &[(&str, &str)], mixed: bool) -> (String, String) {
+    if mixed && !left.is_empty() && r.below(2) == 0 {
+        let (text, address) = r.pick(left);
+        return (text.to_string(), address.to_string());
+    }
+    let text = r.pick(held);
+    (text.to_string(), text.to_string())
+}
+
+/// A census less each shape's text, the R1C1 text between a row's fifth and
+/// sixth quotes: what two grids alike but for how their formulas are written
+/// print alike. For texts and sheets that hold no quote, as the law's are.
+fn but_texts(census: &str) -> String {
+    census
+        .lines()
+        .map(|line| {
+            if !line.starts_with("(shape ") {
+                return format!("{line}\n");
+            }
+            let quotes: Vec<usize> = line.match_indices('"').map(|(at, _)| at).collect();
+            format!("{}{}\n", &line[..quotes[4]], &line[quotes[5] + 1..])
+        })
+        .collect()
+}
+
+#[test]
+fn a_name_that_names_cells_computes_what_its_address_computes() {
+    let (mut frames, mut renamed, mut replaced) = (0, 0, 0);
+    let (mut planned, mut every_frame, mut turned) = (0, 0, 0);
+    for seed in 1..=40u64 {
+        let mut r = Rng::new(seed);
+        // Every other grid holds names of both kinds.
+        let mixed = seed % 2 == 0;
+        let rows = 6 + r.below(12);
+        let mut now: BTreeMap<&str, (String, String)> = BTreeMap::new();
+        for name in NAMES.iter().filter(|n| !n.held.is_empty()) {
+            now.insert(name.row, name_text(&mut r, name.held, name.left, mixed));
+        }
+        let mut common =
+            String::from("(sheet \"F\" visible)\n(sheet \"V\" visible)\n(sheet \"K\" visible)\n");
+        for row in 1..=5 {
+            common.push_str(&format!("(cell \"F\" \"A{row}\" {})\n", r.below(10)));
+        }
+        for row in 1..=rows + 2 {
+            for col in VALUES {
+                if r.below(4) != 0 {
+                    common.push_str(&format!("(cell \"V\" \"{col}{row}\" {})\n", r.below(10)));
+                }
+            }
+        }
+        common.push_str("(formula \"K\" \"A1\" \"=SUM(V!$A$1:$B$2)\")\n");
+        common.push_str("(formula \"K\" \"A2\" \"=V!$A$1*2+V!B3\")\n");
+        // The bands of `F`, each a fill of up to six rows: its range, its
+        // template and the term that makes its text its own.
+        let mut bands: Vec<(String, String, usize)> = Vec::new();
+        let (mut top, mut terms) = (1, 0);
+        while top <= rows {
+            let bottom = (top + r.below(6)).min(rows);
+            terms += 1;
+            bands.push((
+                format!("C{top}:H{bottom}"),
+                named_expr(&mut r, top, 0, mixed),
+                terms,
+            ));
+            top = bottom + 1;
+        }
+        let rows_of = |addresses: Option<&BTreeMap<&str, (String, String)>>| {
+            let mut out = common.clone();
+            if addresses.is_none() {
+                for (row, (text, _)) in &now {
+                    out.push_str(&format!("(name \"{row}\" \"{text}\")\n"));
+                }
+            }
+            for band in &bands {
+                out.push_str(&band_row(band, addresses));
+                out.push('\n');
+            }
+            out
+        };
+        let grid = rows_of(None);
+        let mut named = load(&grid, &format!("seed {seed}, by names"));
+        let mut addressed = load(&rows_of(Some(&now)), &format!("seed {seed}, by addresses"));
+        for frame in 1..=6 {
+            assert!(named.step(0).done && addressed.step(0).done);
+            frames += 1;
+            let when = format!("seed {seed}, frame {frame}\n{grid}");
+            assert_eq!(values(&named), values(&addressed), "{when}");
+            let census = named.census();
+            if mixed {
+                if census.contains("(every-frame name)") {
+                    every_frame += 1;
+                }
+            } else {
+                // Every name cells: the plan is the addresses' but for the
+                // texts, and no shape is every frame's for a name.
+                assert_eq!(but_texts(&census), but_texts(&addressed.census()), "{when}");
+                assert!(!census.contains("(every-frame name)"), "{when}\n{census}");
+                planned += 1;
+            }
+            for _ in 0..1 + r.below(3) {
+                let write_both = |named: &mut Machine, addressed: &mut Machine, write: &str| {
+                    for (m, how) in [(&mut *named, "by names"), (&mut *addressed, "by addresses")] {
+                        m.write(write).unwrap_or_else(|e| {
+                            panic!("{when}: {how}: {write}: {}", e.refusal.text)
+                        });
+                    }
+                };
+                match r.below(7) {
+                    // A value written, a name's cell often among them.
+                    0 | 1 => {
+                        let cell = format!("{}{}", r.pick(VALUES), 1 + r.below(rows + 2));
+                        let write = format!("(cell \"V\" \"{cell}\" {})", r.below(10));
+                        write_both(&mut named, &mut addressed, &write);
+                    }
+                    2 => {
+                        let write = format!("(cell \"F\" \"A{}\" {})", 1 + r.below(5), r.below(10));
+                        write_both(&mut named, &mut addressed, &write);
+                    }
+                    // A rectangle of values emptied (KERNEL.46).
+                    3 => {
+                        let (top, left) = (1 + r.below(rows + 1), r.below(VALUES.len() - 1));
+                        let write = format!(
+                            "(empty \"V\" \"{}{top}:{}{}\")",
+                            VALUES[left],
+                            VALUES[left + 1],
+                            top + r.below(2)
+                        );
+                        write_both(&mut named, &mut addressed, &write);
+                    }
+                    // A band written over with another formula.
+                    4 => {
+                        let k = r.below(bands.len());
+                        let first: usize = bands[k].0[1..bands[k].0.find(':').expect("a range")]
+                            .parse()
+                            .expect("a row");
+                        terms += 1;
+                        bands[k].1 = named_expr(&mut r, first, 0, mixed);
+                        bands[k].2 = terms;
+                        named
+                            .write(&band_row(&bands[k], None))
+                            .unwrap_or_else(|e| panic!("{when}: a band: {}", e.refusal.text));
+                        addressed
+                            .write(&band_row(&bands[k], Some(&now)))
+                            .unwrap_or_else(|e| panic!("{when}: a band: {}", e.refusal.text));
+                        replaced += 1;
+                    }
+                    // A name written again: the grid of names takes its
+                    // `name` row alone; its twin, each band that reads it
+                    // written again with the address it now reads.
+                    _ => {
+                        let rows: Vec<&Name> =
+                            NAMES.iter().filter(|n| !n.held.is_empty()).collect();
+                        let name = *r.pick(&rows);
+                        let row = name.row;
+                        let before = now[row].clone();
+                        let after = name_text(&mut r, name.held, name.left, mixed);
+                        if (before.0 == before.1) != (after.0 == after.1) {
+                            turned += 1;
+                        }
+                        now.insert(row, after.clone());
+                        named
+                            .write(&format!("(name \"{row}\" \"{}\")", after.0))
+                            .unwrap_or_else(|e| panic!("{when}: {row}: {}", e.refusal.text));
+                        for band in &bands {
+                            let reads = NAMES.iter().any(|n| {
+                                n.row == row && band.1.contains(&format!("{{{}}}", n.read))
+                            });
+                            if reads {
+                                addressed
+                                    .write(&band_row(band, Some(&now)))
+                                    .unwrap_or_else(|e| {
+                                        panic!("{when}: {row}'s band: {}", e.refusal.text)
+                                    });
+                            }
+                        }
+                        renamed += 1;
+                    }
+                }
+            }
+        }
+    }
+    // Measured 2026-12-23: 240 frames, the 120 of the grids whose every name
+    // is cells planned as their addresses; 144 names written again, 26 of
+    // them between cells and another text; 56 bands written over; and 110
+    // of the other grids' 120 frames holding a name left to the evaluator.
+    assert!(
+        frames == 240
+            && planned == 120
+            && renamed > 120
+            && replaced > 45
+            && every_frame > 90
+            && turned > 20,
+        "{frames} frames, {planned} of them planned as their addresses, {renamed} names written \
+         again, {turned} of them between cells and another text, {replaced} bands written over \
+         and {every_frame} frames with a name left to the evaluator: too few for the law to hold \
+         over"
     );
 }

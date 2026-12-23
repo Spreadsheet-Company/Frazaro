@@ -48,13 +48,14 @@ WHAT IT DOES:
   1. builds the two runners, unless -NoBuild: cargo build --release -p
      frazaro-core --example recalc --example memory;
   2. runs each, opted out and on the performance cores, and reads its rows,
-     the recalc runner's ten and the memory runner's thirteen (the netlist
+     the recalc runner's eleven and the memory runner's fourteen (the netlist
      the seventh program since KERNEL.54's first slice, the adder written
      out and through named functions the eighth and ninth since KERNEL.29's
      second slice, the styled board
      the third fixture of rows since KERNEL.67, and since KERNEL.55's first
      slice the lookups written dynamic, which both runners derive from the
-     lookups' rows);
+     lookups' rows, and since KERNEL.78 the column written through a defined
+     name, which both derive from the column's);
   3. prints the block: the date, the environment, the rows, and the
      floor history as the check holds it with this run's entry added last,
      each floor the run's number less the check's margin of 15%, rounded
@@ -83,9 +84,10 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 $onWindows = [System.Environment]::OSVersion.Platform -eq [System.PlatformID]::Win32NT
 $margin = 0.15
 $fixtures = @('column', 'chain', 'sums', 'life', 'lookups', 'criteria', 'netlist', 'adder', 'adder-named')
-# The fixtures the runners derive and no program writes (KERNEL.55): the
-# lookups written dynamic.
-$derived = @('lookups-dynamic')
+# The fixtures the runners derive and no program writes: the lookups written
+# dynamic (KERNEL.55), and the column written through a defined name
+# (KERNEL.78).
+$derived = @('lookups-dynamic', 'column-named')
 $timed = @($fixtures) + @($derived)
 # The memory runner's fixtures, and those whose loads are floored (KERNEL.49).
 $loadFloored = @('superposition', 'life-x16', 'superposition-styled')

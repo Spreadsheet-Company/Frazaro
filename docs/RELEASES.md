@@ -177,6 +177,15 @@
   on no longer calls SEC.1 and SEC.2 open, which they have not been since
   `0.5.2`: it points to the list in `README.md`, the one place that list
   is kept (DI.7).
+- **A name that names cells costs what its address costs.** For a program
+  built on the language's machine (`vla-lang`): a formula that reads a defined
+  name whose text is one reference with every `$` written, `Rate` for
+  `Rates!$B$2`, is planned as the same formula written with the address. It is
+  computed at the frames the cells it names change and at no other, where
+  every reader of a name was computed at every frame. No cell shows anything
+  else, a save still prints the formula with its name, and a name of any other
+  text, a formula or a reference that moves with its reader, is read as before
+  (KERNEL.78).
 
 ### Known open security items
 
