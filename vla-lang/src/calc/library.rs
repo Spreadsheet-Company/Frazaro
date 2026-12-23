@@ -898,9 +898,10 @@ pub(crate) fn int_of(n: f64) -> Value {
     Value::Number(n.floor())
 }
 
-/// `SIN`'s, of an angle in radians.
+/// `SIN`'s, of an angle in radians: the language's own sine (`super::libm`,
+/// KERNEL.77), the same bits natively and in a browser's module.
 pub(crate) fn sin_of(n: f64) -> Value {
-    finite(n.sin())
+    finite(super::libm::sin(n))
 }
 
 /// `MOD(n, d)`'s: `n - d * INT(n / d)`, so that the result takes the
@@ -1483,12 +1484,12 @@ mod tests {
         assert_eq!(whole_bits(0.0), Ok(0));
         assert_eq!(whole_bits(-0.0), Ok(0));
         assert_eq!(whole_bits(5.0), Ok(5));
-        assert_eq!(BITS_PAST, 2f64.powi(48));
+        assert_eq!(BITS_PAST, (1u64 << 48) as f64);
         assert_eq!(whole_bits(BITS_PAST - 1.0), Ok((1 << 48) - 1));
         for n in [
             BITS_PAST,
             BITS_PAST + 2.0,
-            2f64.powi(53),
+            (1u64 << 53) as f64,
             1e300,
             f64::MAX,
             -1.0,
@@ -1500,9 +1501,9 @@ mod tests {
             1.0 + f64::EPSILON,
             1.0 - f64::EPSILON / 2.0,
             0.1 * 3.0 * 10.0,
-            2f64.powi(47) + 0.5,
-            BITS_PAST - 1.0 + 2f64.powi(-5),
-            BITS_PAST - 2f64.powi(-5),
+            (1u64 << 47) as f64 + 0.5,
+            BITS_PAST - 1.0 + 0.03125,
+            BITS_PAST - 0.03125,
         ] {
             assert_eq!(whole_bits(n), Err(ErrorKind::Num), "{n}");
         }
@@ -1751,8 +1752,8 @@ mod tests {
     fn round_scales_by_the_same_power_on_every_platform() {
         // KERNEL.68: exact to 10^22, the nearest double to its decimal past it,
         // and no power past the 300 digits a cell's number can hold.
-        for d in 0..=22 {
-            assert_eq!(ten_to(f64::from(d)), 10f64.powi(d), "10^{d}");
+        for d in 0..=22u32 {
+            assert_eq!(ten_to(f64::from(d)), 10u128.pow(d) as f64, "10^{d}");
         }
         assert_eq!(ten_to(23.0), 1e23);
         assert_eq!(ten_to(300.0), 1e300);

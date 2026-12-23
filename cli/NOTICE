@@ -10,6 +10,14 @@ src/VLA_Runtime.bas under the BSD Zero Clause License. Documentation is
 CC-BY-4.0. See LICENSES/ for the full texts and REUSE.toml for the
 per-file map.
 
+This product includes a sine and a power, vla-lang/src/calc/libm.rs,
+ported from the Rust libm crate, Copyright (c) 2018 Jorge Aparicio,
+which derives them from musl libc, Copyright (c) 2005-2020 Rich Felker,
+et al., and from the math library of Sun Microsystems, Inc., Copyright
+(C) 1993, 2004. They are licensed under the MIT license, whose text and
+every notice of theirs stand at the head of that file and in
+LICENSES/MIT.txt.
+
 Code that Frazaro generates from your own programs, and the runtime
 helper module it copies into your workbook, are yours: see
 OUTPUT-EXCEPTION.md.

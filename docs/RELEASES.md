@@ -186,6 +186,20 @@
   else, a save still prints the formula with its name, and a name of any other
   text, a formula or a reference that moves with its reader, is read as before
   (KERNEL.78).
+- **`SIN` and `^` are the same number on every machine.** For a program built
+  on the language's machine (`vla-lang`), and for `frazaro calc`: the sine and
+  the power are the language's own text now, where each was the platform's
+  library's, so a frame computed natively is the frame a browser's module
+  computes, to the last bit. A browser's answers do not move; a native
+  build's move to them where the two differed, on 1.3% of the sines and 7.3%
+  of the powers of the tests' tables, by a unit in the last of a double's
+  seventeen digits, under the fifteen a cell shows and a comparison reads. A
+  power is nearly rounded and not rounded: `10^-5` is the double just under a
+  hundred-thousandth's, and a base within half a millionth of 1 raised to an
+  exponent past two billion is right to thirteen digits.
+  The crate still depends on nothing. The one file, `src/calc/libm.rs`, is a
+  port under the MIT license, so the crate's license now reads `Apache-2.0
+  AND MIT` (KERNEL.77).
 
 ### Known open security items
 

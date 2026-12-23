@@ -3,7 +3,10 @@ name = "vla-lang"
 description = "The VLA language with nothing around it: forms, their expansion, the grid, the view record, and the machine that steps a grid"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+# The language is Apache-2.0 and one file of it is not: src/calc/libm.rs, the
+# sine and the power, ported from the Rust libm crate under its MIT license,
+# whose text and notices that file keeps (KERNEL.77; REUSE.toml has the map).
+license = "Apache-2.0 AND MIT"
 repository.workspace = true
 rust-version.workspace = true
 # What crates.io shows and indexes. A package is this directory and nothing

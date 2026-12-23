@@ -1087,7 +1087,7 @@ fn exactly(magnitude: f64, digits: &[u8], point: i32) -> bool {
         if d % five != 0 {
             return false;
         }
-        let scaled = magnitude * 2f64.powi(q as i32);
+        let scaled = magnitude * (1u64 << q) as f64;
         scaled.fract() == 0.0 && scaled < 1e38 && scaled as u128 == d / five
     }
 }

@@ -53159,6 +53159,144 @@ Roll then free to read its playhead by its jack.
    a commit of their own after `f11a3a4`. What would end it is the run's: `run_checks.ps1` counting the halves its
    checks skipped in its last line, a few lines; not built.
 
+**`KERNEL.77`, `SIN` and `^` the same bits on every target: the scoping and the build, 2026-12-23.** Begun at the
+owner's word, "Commit KERNEL.78 now; proceed with KERNEL.77, vendored", the day of its mint and after `KERNEL.78`. The
+mint's one-way door was his and that sentence chose it: the two functions vendored into `calc/`, the crate depending
+on nothing. The mint's other two decisions were taken by their defaults and are his to overrule: the functions the
+library lacks, `COS`, `EXP`, `LN` and `LOG` among them, join after and through the same door, which a test now keeps;
+and a value's tolerance against Excel's own is what the recalc goldens already hold, no row of which moved.
+
+*What stood.* `calc/library.rs` computed `SIN` as `n.sin()` and `calc/eval.rs` computed `^` as `x.powf(y)`: natively
+the platform's C library, and in a `wasm32-unknown-unknown` module the compiler's own port of musl's. Two more lines
+of what a cell computes asked a platform for a power: `value.rs`'s `fifteen_digits`, the comparison's rule, by
+`10f64.powi`, and `numfmt.rs`'s `exactly`, a fraction's digits, by `2f64.powi`. The other seven of the mint's nine
+`powi` calls were the tests'.
+
+*What was read.* The `libm` crate, 0.2.16, from crates.io, its archive's SHA-256
+`b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981`, the registry's own checksum of it, opened as data
+in a directory of its own and nothing of it run. It is the port to Rust of musl's math library, whose sine and power
+are Sun's of 1993 and 2004, and it is what the compiler puts into a module that names no C library: what a browser's
+module has computed all along.
+
+*The port*, `vla-lang/src/calc/libm.rs`, 1,286 lines: `sin` with `k_sin`, `k_cos`, `rem_pio2` and `rem_pio2_large`;
+`pow`; `scalbn`; and the three helpers that read and set a double's words. What it changes is said at its head and is
+all of one kind: an index checked where the source's is unchecked, so no `unsafe`; the reads whose only work was to
+raise a floating-point flag dropped, the language reading no flag; the reduction written for the double alone, its
+table the 66 terms of 2/π a double needs; `scalbn` written for the double where the source's is generic; the store
+that rounds an x87 register dropped (Found 3); and `floor`, `sqrt` and `abs` the standard library's, each IEEE 754's
+own and rounded alike everywhere. No constant and no operation of the method moved, which is the witness's claim and
+not this paragraph's. Each source file's notice from Sun stands above its code, and the MIT license with the crate's
+and musl's copyright lines at the file's head.
+
+*Held as read.* The file was formatted once and is frozen. Its `mod` item says `#[rustfmt::skip]`, which the formatter
+obeys for the whole file: a misformatted line appended to it survived `cargo fmt --all`, after which the file was put
+back and its digest read again. Clippy is told to pass it, its style its source's. `libm_held.rs` pins its SHA-256,
+`a080ebdd35ae1ab761fddbc811bef4c361be198bba135ca61828c0173ec5290f`, and that it holds no carriage return, so a digit
+changed fails `the_sine_and_the_power_are_the_text_that_was_read`; whoever changes the text runs the witness again and
+pins all three digests.
+
+*The oracle*, the mint's "a table of inputs and the bits of each answer ... written once by the module".
+`calc/libm_held.rs`, the tests' alone, makes two tables by rule and keeps no file of them: 424,946 arguments of the
+sine and 365,486 pairs of the power, the first 146,000 of each the measurement's of 2026-10-14, four waves of periods
+from 1,461 to 18,263 days and four drifts, 1.0001 to 1.0004, each over 36,500 days. After them, the sine's: each turn
+of the method with the doubles about it; a zero of each sign, the subnormals' ends, 2^53 and three arguments far past
+it; each multiple of a quarter of π to sixteen turns, two doubles on each side; every exponent a double has, at four
+significands; and four runs of a seeded dice, any double, within 128 of zero, beside each multiple of half of π, and
+from 2^21 to the greatest double. The power's: 29 bases at each of 34 exponents, the edges; the powers of two and of
+ten a double holds and those beside them; a whole base to a whole power of each sign, and to an everyday exponent; a
+rate in thousandths, compounded; a sheet's range, a base from 2^-33 to 2^33 to an exponent within 30 of 0; any double
+not negative; a base beside 1 to an exponent past 2^31; a negative base to a whole power; and answers among the
+subnormals. An answer is its bits, every NaN one pattern, and a table's digest the SHA-256 of its answers, by a
+SHA-256 of the tests' own, the core's copied, the language depending on nothing, held to the standard's vectors.
+
+*The witness*, a probe outside every repository and not kept: the crate's two files included by their paths and the
+tables computed four ways, over the standard library's `sin` and `powf`, their arguments hidden from the compiler, and
+over the port, natively and as a `wasm32-unknown-unknown` module that Node 24 ran, hashing the module's memory with
+its own SHA-256. The module's standard library, the module's port and the native port gave one digest for each table,
+the sines' `b46b9ff5df04620488736e86f792f4ba14ae0e407da671089df84e1071eb2b62` and the powers'
+`424ad4ddf95805f70c2fff88aeea8542af901fa6e607a69d46cdb5735d3688ef`, and the module imports nothing. So the two digests
+the crate pins were written by a module over the standard library's own functions, not by the text they hold
+(`a_sine_is_the_sine_a_browser_s_module_computes`, `a_power_is_the_power_a_browser_s_module_computes`), and no value
+of a module's moves. A further 20,000,000 arguments of each from the dice agreed the same three ways and differed the
+fourth.
+
+*What moves natively*, Windows' C library against the port over the same tables. The sine differs on 5,553 of 424,946
+arguments, 1.3%, never by more than a unit in the last place; on 2,304 of the measurement's 146,000, where the probe
+of 2026-10-14 counted 2,272 (Found 6). The power differs on 26,677 of 365,486 pairs, 7.3%: on 14,183 of the
+measurement's 146,000, that probe's figure exactly; then on 8 of the edges, none of the powers of two, 64 of ten's,
+102 whole to whole, 177 everyday, 143 compounded, 9,662 of the sheet's range, 32 of any double, 601 beside 1, 931 of a
+negative base and 774 of the subnormal answers. Of the 26,677, 26,429 are a unit apart and 248 more than one, each of
+the 248 beside 1 (Found 1). A native build's answers move to these; a module's stay.
+
+*Beside Excel.* `check_recalc_golden` over the built door: 31 goldens reproduced whole, `SIN(0)`, `SIN(1)` and 497
+rows with a power in six fixtures, 475 of them the `bits` fixture's, every row printing the digits it printed and
+agreeing with Excel's saved value. No golden moved, so none is named.
+
+*The other two lines.* `fifteen_digits` weighs two spellings in units of the larger's fifteenth digit and asked a
+power of ten for the smaller's; wherever the rule can say yes the two start at one place or at places one apart, so it
+is written out, the units, a tenth of them, or no, and no table was needed. Held to the line it replaces over
+18,000,000 pairs from a dice, 8,575,010 of them agreeing by both and none answered differently, and by a test of its
+own, `two_spellings_are_weighed_in_the_larger_s_units`. `exactly`'s power of two is a shift. The tests' seven are
+shifts and a whole number's power.
+
+*The ratchet*, `tests/libm.rs`. Its first test loads a machine and holds twenty cells digit for digit: a sine and a
+power alone and in a fill, the far corner's answer, the smallest double, and the three errors a power keeps, `0^0` and
+a negative base to a fraction `#NUM!`, 0 to a negative power `#DIV/0!`. Its second reads every line of the crate's
+`src` and `tests`, comments apart, and refuses a call of 26 methods a platform rounds its own way, `sin` to `sin_cos`,
+of a value or by `f64::`; `sqrt`, `floor` and `abs`, IEEE 754's, are not among them. A `COS` written by the standard
+library's method fails by name, and comes through the same door.
+
+*The license.* The file keeps its source's terms: `LICENSES/MIT.txt`; `REUSE.toml`'s annotation, the file MIT under
+its three copyright lines; a paragraph of `NOTICE` and of its three copies; `vla-lang/Cargo.toml`'s `license =
+"Apache-2.0 AND MIT"`, as the door's manifest says `Apache-2.0 AND MPL-2.0` for what it carries; and
+`vla-lang/README.md`'s Licence section. The README's contract, "The crate has no dependencies", stands and says more:
+nor does it ask the platform for a number.
+
+*Verified once*, in a worktree of its own with its own target and its door built (`KERNEL.78`'s Found 9): `cargo fmt
+--all --check` and `cargo clippy --workspace --all-targets -- -D warnings` clean; `cargo test --workspace`, every
+suite passing, the language's 613 unit tests, nine of them `libm_held`'s, and the core's 306; `tools\run_checks.ps1`,
+61 of 61, the door's half of each asked, `check_spdx`, `check_crate_package` at its floor of 36 and `check_crate_data`
+among them; CI's `wasm` job by hand, both modules built, each importing nothing and exporting its list,
+`check_wasm_exports -Control` green; CI's `package` job by hand, the crate packed and its tests run from the tarball,
+unoptimized, 613 unit tests among them; and two mutants, each put back after: `sin_of` asking the platform's sine
+fails the ratchet by name and `a_cell_s_sine_and_power_are_these`, the twenty cells holding under it, Windows' sine
+being the port's on each; and one digit of the sine's first coefficient changed fails the text's digest and the
+sines'. Not built at the manifest's Rust 1.75, no such toolchain being here; the port says nothing newer than the
+crate already says.
+
+*Hand test*, none of the owner's: no VBA module moved, no golden beside Excel moved, and the module of the witness was
+run by Node here. *What remains:* Alonzo's pin, at the release that carries the change; then its cartridges' rule
+lifted, and a replay holding an unrounded sine natively and in the page, the mint's last oracle. Linux is CI's to
+witness at the push, the tables' tests among its `test` job's.
+
+*Found*, none minted:
+1. The power is right to about thirteen digits in one corner, and the port keeps it. A base within 2^-21 of 1 raised
+   to an exponent past 2^31 takes the method's short branch, where `u = IVLN2_H * t` rounds, the constant of 24
+   significant bits and `t` of up to 33, and the exponent multiplies what the rounding lost. Of the table's 20,000
+   such pairs 601 differ from Windows' library and 248 by more than a unit, the worst by 670 units in the last place;
+   by Python's `decimal` at 120 digits the platform is within half a unit of the true value in the four worst and the
+   port 532 to 670 units from it. `0.9999998293487014^-4142879069.0211945` is 1.0987026160828552E+307 by the port and
+   1.0987026160827717E+307 truly. It is the method's own, in every copy of it and so in a browser's module, which the
+   witness holds the port to on these 20,000 too; kept, the module's values standing. What would end it is a power
+   written for the language, or newer C read and ported by hand, days either way and every value of `^` moved, a
+   module's among them (Found 5).
+2. Nearly rounded is not rounded. The port's `10^k` is not the double nearest the power at 64 of the 641 exponents
+   from -330 to 310, Windows' at 2: `10^-5` is 9.999999999999999E-06, the double under a hundred-thousandth's. A whole
+   base to a whole power that a double holds exactly is exact, every 2^k and 10^0 to 10^22 among them
+   (`a_whole_power_of_a_whole_number_is_exact`). It shows in a record's shortest digits and so in a save, and in no
+   cell as drawn and no comparison, each of which reads fifteen digits.
+3. A 32-bit x86 build without SSE2 is not held: the source stores through memory to round an x87 register and the port
+   does not, as nothing else of the language's arithmetic does. No target the crates are built for is one.
+4. A consumer names the license. The crate's manifest says `Apache-2.0 AND MIT` from the release that carries this,
+   which a consumer that lists the licenses it allows must allow; Alonzo's `NOTICE` and its page's would name the file
+   at the pin, a line of that commit.
+5. The bits become a contract at the first replay that holds one. No committed golden of Alonzo's or Buffet's holds an
+   unrounded sine or power today, Alonzo's rule since 2026-10-14, so until the pin lifts that rule a different power
+   costs this file and its three digests; after it, every replay that holds one. If Found 1 or Found 2 is to be
+   answered, the cheap day is before the pin.
+6. The measurement's sines were 2,272 and are 2,304. The probe of 2026-10-14 was not kept, so which of its angles'
+   rule, its toolchain and Windows' library moved the 32 is not known; the powers' count is its figure exactly.
+
 ---
 
 # 🔧 MACHINE · OPTIMIZATION

@@ -90,6 +90,14 @@
 //! An engine's machine lays a spill as the door does since the item's fifth
 //! slice, the laws holding it to [`Calc`] cell for cell.
 //!
+//! `SIN` and `^` are the language's own since KERNEL.77 (2026-12-23, `libm`):
+//! one sine and one power on every target, a port of musl's held to a digest,
+//! where each target's standard library had computed its own, so that a frame
+//! computed natively is the frame a browser's module computes, to the last
+//! bit. No line of the crate asks a platform's library for a function the
+//! platform rounds its own way (`tests/libm.rs`); a function the library
+//! gains comes through the same door.
+//!
 //! What is not here, by name, each a slice of its own: a `LET`'s value
 //! computed once across `IF`'s branches in a run and a program
 //! and sheet-defined functions (`KERNEL.29`'s later slices); the rest of
@@ -117,6 +125,11 @@ pub(crate) mod helpers;
 pub mod index;
 pub(crate) mod information;
 pub(crate) mod lambda;
+// A port held to a digest and left as it was read: the formatter passes it by.
+#[rustfmt::skip]
+pub(crate) mod libm;
+#[cfg(test)]
+pub(crate) mod libm_held;
 pub mod library;
 pub(crate) mod lookups;
 pub(crate) mod nodes;

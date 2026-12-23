@@ -391,14 +391,42 @@ fn fifteen_digits(a: f64, b: f64) -> bool {
     let (Some((ua, ea)), Some((ub, eb))) = (spelled(a), spelled(b)) else {
         return false;
     };
+    // Each spelling in units of the larger's fifteenth digit: its own where the
+    // two start at one place, a tenth of them where it starts one place lower,
+    // and two places lower or more it is under a tenth of the larger, which no
+    // unit reaches. Written out so, and by no power of ten, a power being a
+    // function each platform rounded its own way (KERNEL.77).
     let e = ea.max(eb);
-    let at = |units: f64, exponent: i32| units / 10f64.powi(e - exponent);
-    (at(ua, ea) - at(ub, eb)).abs() <= 1.0 + 1e-9
+    let at = |units: f64, exponent: i32| match e - exponent {
+        0 => Some(units),
+        1 => Some(units / 10.0),
+        _ => None,
+    };
+    match (at(ua, ea), at(ub, eb)) {
+        (Some(x), Some(y)) => (x - y).abs() <= 1.0 + 1e-9,
+        _ => false,
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn two_spellings_are_weighed_in_the_larger_s_units() {
+        // One place apart, a tenth of the smaller's units: a tenth of a unit
+        // under the larger, and eleven units under it.
+        assert!(fifteen_digits(100000.0, 99999.9999999999));
+        assert!(fifteen_digits(-100000.0, -99999.9999999999));
+        assert!(!fifteen_digits(100000.0, 99999.999999989));
+        assert!(!fifteen_digits(100000.0, -99999.9999999999));
+        // Two places apart or more, never, whatever a power of ten would be:
+        // KERNEL.77 wrote the rule out by no power.
+        assert!(!fifteen_digits(123.0, 1.23));
+        assert!(!fifteen_digits(1e30, 5.0));
+        assert!(!fifteen_digits(1e300, 1e-300));
+        assert!(!fifteen_digits(f64::MAX, f64::from_bits(1)));
+    }
 
     #[test]
     fn the_nine_errors_spell_and_parse() {
@@ -458,7 +486,7 @@ mod tests {
         assert_eq!(number_to_text(1e15), "1E+15");
         assert_eq!(number_to_text(999_999_999_999_999.0), "999999999999999");
         assert_eq!(number_to_text(999_999_999_999_999.9), "1E+15");
-        assert_eq!(number_to_text(2f64.powi(57)), "1.44115188075856E+17");
+        assert_eq!(number_to_text((1u64 << 57) as f64), "1.44115188075856E+17");
         assert_eq!(number_to_text(1e-14), "0.00000000000001");
         assert_eq!(number_to_text(1e-15), "1E-15");
         assert_eq!(number_to_text(1.5e-7), "0.00000015");
