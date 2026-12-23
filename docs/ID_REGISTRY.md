@@ -95,7 +95,7 @@ output:
 | GO | GO.5 | GO.6 |
 | IN | IN.16 | IN.17 |
 | IO | IO.6 | IO.7 |
-| KERNEL | KERNEL.76 | KERNEL.77 |
+| KERNEL | KERNEL.78 | KERNEL.79 |
 | L | L17 (bare) | L18 |
 | LE | LE.12 | LE.13 |
 | LX | LX.16 | LX.17 |
@@ -477,6 +477,17 @@ before, where a cartridge at a rate unrolls the rounds as sheets, nine a wave in
 `KERNEL.76` is for a helper's `LAMBDA` lowered once and run over its places, where `MAKEARRAY` and
 `REDUCE` call it once a place, some twenty-five times what the same wave costs as fills.
 `KERNEL.77` is next free.
+`KERNEL.77` and `KERNEL.78` were minted 2026-12-23 at the owner's word, for immediate
+implementation ("Mint the language requests for immediate (NOW) implementation"), from Alonzo's
+`CART.5`, Fragments, the rack of modules (Alonzo's `docs/REARVIEW.md`, `CART.5`, Found 1 and the
+lifts of that day). `KERNEL.77` is for `SIN` and `^` computed by the language's own sine and power
+on every target, where a native build and the browser's module differed on 1.6% and 9.7% of
+146,000 inputs (measured 2026-10-14, when the fix was chosen and deferred unminted; the number it
+was called that day, `KERNEL.42`, has been another item's since 2026-10-15). `KERNEL.78` is for a
+defined name that names cells read as its reference, where a fill reading a name computes every
+cell at every frame, 9.3 ms where the address costs 0.12. A third request listed with them, a
+default for a named piece, was the language's already (`VLA.9`, 0.13.0) and minted nothing.
+`KERNEL.79` is next free.
 `PORT.13` was minted 2026-10-10 at the owner's word, for the
 writer's fills Excel cannot hold as one shared formula, found when Excel
 refused the Life fixture of `KERNEL.20`'s sixth slice; `PORT.14` is next
