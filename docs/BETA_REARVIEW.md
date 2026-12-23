@@ -53112,7 +53112,10 @@ says, a clean runner of each kind among the listed state's cases. No floor fell 
 *Verified once*, in a worktree of its own with its own target: `cargo fmt --all` and `cargo clippy --workspace
 --all-targets -- -D warnings` clean; `cargo test --workspace --no-fail-fast`, every suite passing, the language's 603
 unit tests and 21 laws, the core's 306; `tools\run_checks.ps1`, 61 of 61; both runners' check modes, 11 and 14
-fixtures; `check_recalc_floors -Control`, every clean case passing and every mutant failing.
+fixtures; `check_recalc_floors -Control`, every clean case passing and every mutant failing. That worktree held no
+door, and the checks that ask the door passed without asking (Found 9): run again the same day over a door built
+from the commit's own source, 61 of 61 once three censuses were written again, and `check_shapes_golden -Control`
+green.
 
 *Hand test*, the owner's, and none in Excel's modules, no VBA module having moved: `tools\bench_recalc.ps1` and then
 `tools\bench_recalc_excel.ps1`, the machine idle, the blocks pasted from `target\bench_recalc.txt` and
@@ -53144,6 +53147,17 @@ Roll then free to read its playhead by its jack.
    and `netlist rewrite` with it, three floors the build's own run would fail. The next run of the native half will
    likely ask the owner's ruling again (2026-11-16, 2026-11-18). What would end it is the instrument's: a floor of a
    fixture whose processes differ taken from the slowest of several processes and not from one, an item's work.
+9. The commit left three censuses stale, which the next item's run found. The rule moves the plan of a formula that
+   reads such a name, and a plan is the census's subject: the lambda fixture's `=rate` (`Functions!A9`), its save's,
+   and the OpenDocument twin's `=Local` (`Model!G2`), each `(reads once)` where it said `(reads each) (every-frame
+   name)`, the plan's `every-frame` one fewer and the name's sheet read by one more; in the workbook twin `Local` is
+   its sheet's name, which the rule leaves, so `fixture` stands. The worktree the item was verified in held no door,
+   `cargo test` building none, and a check that asks the door says SKIPPED for that half and exits 0: the run of
+   every check read 61 of 61 in 16 seconds with no golden of the door's asked, the census's, the recalc's, the
+   build's, the reflect's, the view's, the audit's and the diff's among them. Over a door built from the commit's
+   source the same day every one holds but the three censuses, which the door wrote again, three lines of each, in
+   a commit of their own after `f11a3a4`. What would end it is the run's: `run_checks.ps1` counting the halves its
+   checks skipped in its last line, a few lines; not built.
 
 ---
 

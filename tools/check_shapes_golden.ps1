@@ -183,6 +183,17 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 # of a formula now dynamic reads it by `lookup` where `slot`. The bench programs'
 # censuses hold, the lookups program's 20,000 INDEX of a row read from a cell
 # written dynamic among them.
+# 2026-12-23, KERNEL.78: a defined name that names cells is planned as its
+# reference, so the lambda fixture's `=rate` reads its cell once and is computed
+# when the cell changes: 53 computed every frame where 54, in the save 51 where
+# 52, `Data` read by 14 where 13. The OpenDocument twin's `=Local` likewise, its
+# name the workbook's there, 4 every frame where 5 and `Model` read by 9 where 8;
+# the workbook's own `Local` is its sheet's, which the rule leaves to the
+# evaluator, so `fixture` stands, as `info` does. Three lines of each of the
+# three censuses moved, the lines as many. Written a commit after the rule's:
+# the item's own run of every check stood in a fresh worktree with no door
+# built, where this check's door half says SKIPPED and exits 0 (`cargo test`
+# builds no door). In a fresh tree, `cargo build -p frazaro` before the checks.
 $goldens = @(
     @{ Name = 'saved';         Fixture = 'scripts/reflect/saved.xlsx';        Floor = 5 },
     @{ Name = 'fixture';       Fixture = 'scripts/reflect/fixture.xlsx';      Floor = 25 },
