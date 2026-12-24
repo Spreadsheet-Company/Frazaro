@@ -229,6 +229,7 @@ byte:
 | `frazaro view <program.txt> --sheet <name> [--window <A1:F20>] [--prelude ...] [--phrasebook ...]` | one window of the program's build as the view record, the lines a viewport draws from |
 | `frazaro load <phrasebook.vla> [--prelude <prelude.vla>] [--allow-raw]` | what the phrasebook holds, its proofs run |
 | `frazaro prove <phrasebook.vla|folder> [--prelude <prelude.vla>] [--allow-raw]` | every failing proof, then `PASS n/n` or `FAIL k/n`; a distro folder proved whole, one line a book |
+| `frazaro audit-phrasebook <phrasebook.vla ...|folder> [--prelude <prelude.vla>] [--allow-raw]` | every defect no proof shows, a line each, then `CLEAN` or `DEFECTS n`; a distro folder audited whole, one line a book |
 | `frazaro compile <program.vla> [--prelude <prelude.vla>]` | a program already in VLA, compiled to VBA |
 | `frazaro version`, `frazaro help` | the version; the usage text |
 
@@ -1165,6 +1166,81 @@ refused naming the folder (`distro-manifest-missing`); a manifest this
 version cannot read is refused naming what is wrong
 (`distro-manifest-invalid`); a file the manifest names that is not there is
 refused as a named file is.
+
+### `frazaro audit-phrasebook`
+
+```text
+frazaro audit-phrasebook <phrasebook.vla> [<phrasebook.vla> ...] [--prelude <prelude.vla>] [--allow-raw]
+frazaro audit-phrasebook <folder> [--prelude <prelude.vla>] [--allow-raw]
+```
+
+The phrasebook audit: the first thing the add-in's build asks of an
+edition's phrasebooks, and it refuses to build on any line of it. The
+phrasebooks load in the order given, as the add-in loads them, every proof
+run, and the audit then looks for three defects that no proof shows:
+
+- a rule whose every sentence an earlier rule reads, so that it can never
+  fire; its proofs may still pass, where the earlier rule writes the same;
+- a word of a rule that the expression before it would take (`plus` after an
+  `{e:expr}` slot), so that the rule can never match;
+- a word the engine drops, standing before a slot (`the {r:range}`), so
+  that the slot takes whatever a sentence has in its place.
+
+Each is one line after `AUDIT: `, in the add-in's words, and the last line
+is `CLEAN` (exit 0) or `DEFECTS n` (exit 1). A load that refuses (a failing
+proof, a rule that duplicates another without `override`, a malformed rule)
+prints the refusal and exits 1 with no verdict line, so the one command is
+the build's whole first gate. The prelude is the one inside the executable
+unless `--prelude` names another.
+
+`english.vla` with no such file beside you is the one inside the
+executable, so a phrasebook of your own is audited over the shipped one
+with one file:
+
+```text
+frazaro audit-phrasebook english.vla phrasebook.vla
+```
+
+Where its rule `stamp [cell] {r:cell}` stands after its rule `stamp [range]
+{r:range}`, this prints
+
+```text
+AUDIT: pattern 'stamp [cell] {r:cell}': its own shape 'stamp|{cell}' (synthesized sentence: "stamp "x".") is claimed by an earlier rule, 'stamp [range] {r:range}' [from phrasebook.vla] - this rule can never fire for that shape
+DEFECTS 1
+```
+
+and exits 1: a range's slot takes every cell, so the second rule reads
+nothing. The other way round both are alive and the audit says nothing. It
+asks each shape of a rule twice, first with every reference a name in
+quotes, which any reference slot takes, then with a bare token of the
+slot's own shape (`a1`, `a1:b2`), and reports the shape only when neither
+sentence reaches its rule.
+
+A folder holding `distro.vla` is audited as `prove` proves it: the base
+phrasebook alone, then the overlay and each dialect over the base, one line
+a book, the lines a book adds printed before its line, a library listed and
+not audited, and the total last. In the repository:
+
+```text
+frazaro audit-phrasebook distros\english
+```
+
+prints
+
+```text
+english: CLEAN
+dansk over english: CLEAN
+deutsche over english: CLEAN
+espanol over english: CLEAN
+esperanto over english: CLEAN
+francais over english: CLEAN
+latin over english: CLEAN
+pirate over english: CLEAN
+alien: a library of macros, not audited
+CLEAN
+```
+
+and exits 0.
 
 ### `frazaro compile`
 

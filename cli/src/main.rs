@@ -13,6 +13,7 @@ use std::process::ExitCode;
 use frazaro_core::reflect::{print, ArrayKind, Record, Row, Sink, Value};
 
 mod git;
+mod phrasebook;
 
 const USAGE: &str = "\
 frazaro - a compiler from sentences to spreadsheets
@@ -39,6 +40,21 @@ usage:
                          them, one line a book, a library listed and not
                          scored, the manifest's prelude unless --prelude
                          names one, and the total last
+  frazaro audit-phrasebook <phrasebook.vla> [<phrasebook.vla> ...] [--prelude <prelude.vla>] [--allow-raw]
+  frazaro audit-phrasebook <folder> [--prelude <prelude.vla>] [--allow-raw]
+                         the phrasebook audit (F.4), the first gate of the
+                         add-in's build: the phrasebooks load in the order
+                         given, every proof run, and each defect no proof
+                         shows is a line after AUDIT: - a rule whose every
+                         sentence an earlier rule reads, a word of a rule
+                         that the expression before it would take, a word
+                         dropped before a slot - then CLEAN or DEFECTS n,
+                         exit 0 or 1; english.vla with no such file beside
+                         the caller is the one inside frazaro, so a
+                         phrasebook of your own is audited over it as
+                         english.vla phrasebook.vla; a folder holding
+                         distro.vla is a distro, each book audited as prove
+                         proves it, one line a book, and the total last
   frazaro translate-vla <program.txt> [--prelude <prelude.vla>] [--phrasebook <file.vla> ...] [--allow-raw]
                          the treaty's oracle 1: the program's VLA, the text
                          EnglishToVla writes, to stdout (PORT.6, slice 6e);
@@ -1547,6 +1563,7 @@ fn main() -> ExitCode {
         Some("compile") => compile(&args[1..]),
         Some("load") => load(&args[1..]),
         Some("prove") => prove(&args[1..]),
+        Some("audit-phrasebook") => phrasebook::audit_phrasebook(&args[1..]),
         Some("translate-vla") => translate("translate-vla", &args[1..]),
         Some("translate-vba") => translate("translate-vba", &args[1..]),
         Some("build") => build(&args[1..]),

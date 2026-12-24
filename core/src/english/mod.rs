@@ -18,11 +18,11 @@
 //! with `EnglishToVla`, the refusals, the translate API `VLA_Browser.bas`
 //! exports, and the door.
 //!
-//! `audit` is the tests' alone: the phrasebook audit the add-in's build
-//! stands behind (`AuditCrossRuleShadow`), written again over this matcher.
+//! `audit` is the phrasebook audit the add-in's build stands behind
+//! (`EnglishAuditPhrasebook`, `AuditCrossRuleShadow`), written again over
+//! this matcher: what the door's `audit-phrasebook` asks.
 
-#[cfg(test)]
-mod audit;
+pub mod audit;
 pub mod expr;
 pub mod grammar;
 pub mod matcher;

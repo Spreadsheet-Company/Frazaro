@@ -1,9 +1,16 @@
-//! The phrasebook audit, the tests' alone: VLA_SentenceEngine.bas's
-//! `EnglishAuditPhrasebook` and `EnglishAuditText`, and under them
-//! `AuditCrossRuleShadow` (F.4's shape 1), written again over the port's
-//! matcher, so that `cargo test` judges a phrasebook as the add-in judges
-//! it in `? VlaSelfTests()` and at `VlaBuildAddin`'s first gate, which
-//! refuses a build on any line.
+//! The phrasebook audit: VLA_SentenceEngine.bas's `EnglishAuditPhrasebook`
+//! and `EnglishAuditText`, and under them `AuditCrossRuleShadow` (F.4's
+//! shape 1), written again over the port's matcher. The add-in asks it in
+//! `? VlaSelfTests()` and at `VlaBuildAddin`'s first gate, which refuses a
+//! build on any line; the door asks it as `frazaro audit-phrasebook`, and
+//! the tests below ask it of the phrasebooks the repository ships.
+//!
+//! A report is the warnings a load registered (F.4's shape 2: a word of a
+//! rule that the expression before it would take, a word dropped before a
+//! slot, and under `EnglishAuditText` a rule that duplicates another, which
+//! a load refuses), then the audit's own lines, in the reference's words,
+//! which stand in code here as they do there and as the registration
+//! warnings do in `grammar.rs`.
 //!
 //! The audit asks of each rule whether it can fire at all. Every shape a
 //! rule can present (`Rule::sigs`) whose first word an earlier rule may
@@ -24,9 +31,11 @@
 //! either audit is a change to both: the cases below are
 //! `TestF4CrossRuleShadow`'s pins (src/VLA_Tests_Grammar.bas), each held to
 //! the whole report the reference's words make of it. One thing is this
-//! file's own. A sentence the audit makes that the tokenizer refuses stops
-//! the test by name; the reference passes on under `On Error Resume Next`
-//! and asks the sentence before it again.
+//! file's own. A sentence the audit makes that the tokenizer refuses (a
+//! rule one of whose words holds a character no sentence may) is asked of
+//! no rule and passed over; the reference passes on under `On Error Resume
+//! Next` and asks the sentence before it again. Neither says of such a rule
+//! that it can read nothing.
 //!
 //! Its includes and its rules' texts stand in the test region below, which
 //! `check_kernel_boundary.ps1` and `check_crate_package.ps1` read as a
@@ -135,14 +144,11 @@ fn signature_lead_key(sig: &str) -> (String, bool) {
 
 /// The rule a sentence goes to, by its 1-based index, or 0 for none: the
 /// sentence through `ParseStmt` as the audit sends it, a refusal passed
-/// over, and `mLastRuleIdx` read after it.
+/// over, and `mLastRuleIdx` read after it. A sentence the tokenizer refuses
+/// goes to no rule (this file's own, as its head says).
 fn rule_fired(parser: &mut Parser, sentence: &str) -> usize {
-    let toks = match tokenize(sentence) {
-        Ok(toks) => toks,
-        Err(e) => panic!(
-            "the audit made a sentence the tokenizer refuses, {sentence:?} ({})",
-            e.refusal.text
-        ),
+    let Ok(toks) = tokenize(sentence) else {
+        return 0;
     };
     // LX5.1: `set_tokens` is `CanonicalizeStructuralWords`, and it clears
     // the last rule's index.
@@ -218,39 +224,44 @@ fn audit_cross_rule_shadow(g: &Grammar) -> Vec<String> {
     lines
 }
 
-/// VBA `AuditWarnings`: the warnings a load registered, then the audit's
-/// own, a line each, or nothing when the phrasebook is clean.
-fn audit_warnings(g: &Grammar, shadows: &[String]) -> String {
-    g.lint_warnings()
-        .iter()
-        .chain(shadows)
-        .map(|w| format!("AUDIT: {w}\r\n"))
-        .collect()
+/// What the audit says of a grammar as it stands loaded: the warnings its
+/// loads registered, then one line for each shape of a phrasebook's rule
+/// that an earlier rule claims and its own rule never reaches. Nothing when
+/// the phrasebooks are clean. The grammar is left as it was, where the
+/// reference adds its lines to the warnings it keeps.
+pub fn lines(g: &Grammar) -> Vec<String> {
+    let mut all = g.lint_warnings().to_vec();
+    all.extend(audit_cross_rule_shadow(g));
+    all
 }
 
-/// VBA `EnglishAuditPhrasebook`: a chain of phrasebooks, each a text and
-/// its name, loaded in order into a fresh grammar and audited whole. A load
+/// VBA `AuditWarnings`: the lines as the add-in's build prints them, each
+/// after `AUDIT: ` and ended as the reference ends it, or the empty text.
+pub fn report(lines: &[String]) -> String {
+    lines.iter().map(|w| format!("AUDIT: {w}\r\n")).collect()
+}
+
+/// VBA `EnglishAuditPhrasebook`: a chain of phrasebooks, each a name and
+/// its text, loaded in order into a fresh grammar and audited whole. A load
 /// runs every proof, so a failing proof refuses here before the audit
 /// reports, and so does a rule that duplicates another unmarked.
-fn english_audit_phrasebook(prelude: &str, chain: &[(&str, &str)]) -> Result<String, Refusal> {
+pub fn english_audit_phrasebook(prelude: &str, chain: &[(&str, &str)]) -> Result<String, Refusal> {
     let mut g = Grammar::new(prelude);
-    for (text, source_name) in chain {
+    for (source_name, text) in chain {
         g.load_vocabulary_text(text, source_name)?;
     }
-    let shadows = audit_cross_rule_shadow(&g);
-    Ok(audit_warnings(&g, &shadows))
+    Ok(report(&lines(&g)))
 }
 
 /// VBA `EnglishAuditText`: the same audit of one text. In audit mode a
 /// duplicate a load would refuse is a recorded warning, and the walk goes on.
-fn english_audit_text(prelude: &str, text: &str, source_name: &str) -> Result<String, Refusal> {
+pub fn english_audit_text(prelude: &str, text: &str, source_name: &str) -> Result<String, Refusal> {
     let mut g = Grammar::new(prelude);
     g.audit_mode = true;
     let loaded = g.load_vocabulary_text(text, source_name);
     g.audit_mode = false;
     loaded?;
-    let shadows = audit_cross_rule_shadow(&g);
-    Ok(audit_warnings(&g, &shadows))
+    Ok(report(&lines(&g)))
 }
 
 #[cfg(test)]
@@ -264,7 +275,7 @@ mod tests {
     /// A chain audited as `VlaBuildAddin`'s first gate audits it, and the
     /// build refused on any line.
     fn audited_clean(chain: &[(&str, &str)]) {
-        let names: Vec<&str> = chain.iter().map(|(_, name)| *name).collect();
+        let names: Vec<&str> = chain.iter().map(|(name, _)| *name).collect();
         let report = english_audit_phrasebook(PRELUDE, chain)
             .unwrap_or_else(|e| panic!("{} does not load: {}", names.join(" then "), e.text));
         assert!(
@@ -280,13 +291,92 @@ mod tests {
     fn english_vla_audits_clean() {
         // TestF4RealCorpusShadow: no rule of the phrasebook stands where an
         // earlier rule takes its every sentence.
-        audited_clean(&[(ENGLISH, "english.vla")]);
+        audited_clean(&[("english.vla", ENGLISH)]);
     }
 
     #[test]
     fn the_spanish_edition_s_chain_audits_clean() {
         // distros/espanol/distro.vla: english.vla, then the overlay.
-        audited_clean(&[(ENGLISH, "english.vla"), (ESPANOL, "espanol.vla")]);
+        audited_clean(&[("english.vla", ENGLISH), ("espanol.vla", ESPANOL)]);
+    }
+
+    #[test]
+    fn a_report_is_the_load_s_warnings_and_then_the_audit_s_lines() {
+        // A word an expression would take, which the load registers, and a
+        // rule its twin above takes whole, which the audit finds: the first
+        // stands first, and a grammar asked twice answers the same, nothing
+        // of the audit kept in it.
+        let text = "(english-vla \"zap [range] {r:range}\" (debug-print (range {r})))\n\
+                    (english-vla \"zap [cell] {r:cell}\" (debug-print (range {r})))\n\
+                    (english-vla \"tally {e:expr} plus {f:expr}\" (debug-print (+ {e} {f})))";
+        let mut g = Grammar::new(PRELUDE);
+        g.audit_mode = true;
+        g.load_vocabulary_text(text, "phrasebook").unwrap();
+        g.audit_mode = false;
+        let found = lines(&g);
+        assert_eq!(found.len(), 2, "{found:?}");
+        assert!(
+            found[0].starts_with("pattern 'tally {e:expr} plus {f:expr}': literal 'plus'"),
+            "{}",
+            found[0]
+        );
+        assert!(
+            found[1].starts_with("pattern 'zap [cell] {r:cell}': its own shape 'zap|{cell}'"),
+            "{}",
+            found[1]
+        );
+        assert_eq!(lines(&g), found);
+        assert_eq!(g.lint_warnings().len(), 1);
+        assert_eq!(
+            report(&found),
+            format!("AUDIT: {}\r\nAUDIT: {}\r\n", found[0], found[1])
+        );
+        assert_eq!(report(&[]), "");
+    }
+
+    #[test]
+    fn a_chain_loads_as_the_add_in_loads_it_before_it_is_audited() {
+        // A failing proof refuses, and so does a rule that duplicates another
+        // unmarked: the audit never reports over a phrasebook a load refuses.
+        let unproven = "(english-vla \"zap {n:expr}\" (debug-print {n}))\n\
+                        (test-success \"Zap 5.\" \"(debug-print 6)\")";
+        let refusal = english_audit_phrasebook(PRELUDE, &[("unproven.vla", unproven)]).unwrap_err();
+        assert!(refusal.text.contains("Zap 5."), "{}", refusal.text);
+        let twice = "(english-vla \"zap {n:expr}\" (debug-print {n}))\n\
+                     (english-vla \"zap {n:expr}\" (debug-print {n}))";
+        let refusal = english_audit_phrasebook(PRELUDE, &[("twice.vla", twice)]).unwrap_err();
+        assert_eq!(refusal.id, "english-rule-shadow");
+        // The same text under `EnglishAuditText` is a report, the duplicate a
+        // line of it.
+        let report = english_audit_text(PRELUDE, twice, "phrasebook").unwrap();
+        assert!(report.contains("duplicates"), "{report}");
+        // A book over the one before it: the line names the file each rule
+        // came from.
+        let base = "(english-vla \"zap [range] {r:range}\" (debug-print (range {r})))";
+        let over = "(english-vla \"zap [cell] {r:cell}\" (debug-print (range {r})))";
+        assert_eq!(
+            english_audit_phrasebook(PRELUDE, &[("base.vla", base), ("over.vla", over)]).unwrap(),
+            "AUDIT: pattern 'zap [cell] {r:cell}': its own shape 'zap|{cell}' (synthesized sentence: \"zap \"x\".\") is claimed by an earlier rule, 'zap [range] {r:range}' [from base.vla] - this rule can never fire for that shape\r\n"
+        );
+    }
+
+    #[test]
+    fn a_sentence_the_tokenizer_refuses_is_passed_over() {
+        // A rule one of whose words holds a character no sentence may: the
+        // sentence made of its shape is refused before any rule is asked,
+        // and the audit, which a person's phrasebook reaches at the door,
+        // goes on to the next shape.
+        let text = "(english-vla \"zap the widget {n:expr}\" (debug-print {n}))\n\
+                    (english-vla \"zap $ {n:expr}\" (debug-print {n}))\n\
+                    (english-vla \"zap [range] {r:range}\" (debug-print (range {r})))\n\
+                    (english-vla \"zap [cell] {r:cell}\" (debug-print (range {r})))";
+        assert!(tokenize("zap $ 5.").is_err());
+        let report = english_audit_text(PRELUDE, text, "phrasebook").unwrap();
+        assert_eq!(report.lines().count(), 1, "{report}");
+        assert!(
+            report.starts_with("AUDIT: pattern 'zap [cell] {r:cell}'"),
+            "{report}"
+        );
     }
 
     #[test]
