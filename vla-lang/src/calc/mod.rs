@@ -90,13 +90,18 @@
 //! An engine's machine lays a spill as the door does since the item's fifth
 //! slice, the laws holding it to [`Calc`] cell for cell.
 //!
-//! `SIN` and `^` are the language's own since KERNEL.77 (2026-12-23, `libm`):
-//! one sine and one power on every target, a port of musl's held to a digest,
-//! where each target's standard library had computed its own, so that a frame
-//! computed natively is the frame a browser's module computes, to the last
-//! bit. No line of the crate asks a platform's library for a function the
-//! platform rounds its own way (`tests/libm.rs`); a function the library
-//! gains comes through the same door.
+//! `SIN` and `^` are the language's own since KERNEL.77 (2026-12-23): one
+//! sine and one power on every target, where each target's standard library
+//! had computed its own, so that a frame computed natively is the frame a
+//! browser's module computes, to the last bit. The sine is a port of musl's
+//! held to a digest (`libm`). The power is correctly rounded since the item's
+//! second slice (`power`, over the whole numbers of `wide`): the double
+//! nearest the true power, so that its bits are the mathematics' and no
+//! method's, proven where a power is a double or a tie and certified by a
+//! bound everywhere else (`power.rs`, `WIDEST`); the port's power stays as
+//! the tests' reference. No line of the crate asks a platform's library for
+//! a function the platform rounds its own way (`tests/libm.rs`); a function
+//! the library gains comes through the same door.
 //!
 //! What is not here, by name, each a slice of its own: a `LET`'s value
 //! computed once across `IF`'s branches in a run and a program
@@ -125,8 +130,10 @@ pub(crate) mod helpers;
 pub mod index;
 pub(crate) mod information;
 pub(crate) mod lambda;
-// A port held to a digest and left as it was read: the formatter passes it by.
+// A port held to a digest and left as it was read: the formatter passes it by,
+// and its power, which the tests alone still call, is no dead code to remove.
 #[rustfmt::skip]
+#[allow(dead_code)]
 pub(crate) mod libm;
 #[cfg(test)]
 pub(crate) mod libm_held;
@@ -134,6 +141,12 @@ pub mod library;
 pub(crate) mod lookups;
 pub(crate) mod nodes;
 pub(crate) mod order;
+pub(crate) mod power;
+#[cfg(test)]
+pub(crate) mod power_held;
+// Written by the tests' writer, a number a line: the formatter passes it by.
+#[rustfmt::skip]
+pub(crate) mod power_tables;
 pub(crate) mod program;
 pub(crate) mod reach;
 pub(crate) mod room;
@@ -143,6 +156,7 @@ pub mod stored;
 pub mod texts;
 pub mod value;
 pub(crate) mod vector;
+pub(crate) mod wide;
 
 use std::cell::Cell as Slot;
 use std::collections::{BTreeMap, HashMap};

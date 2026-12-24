@@ -186,20 +186,32 @@
   else, a save still prints the formula with its name, and a name of any other
   text, a formula or a reference that moves with its reader, is read as before
   (KERNEL.78).
-- **`SIN` and `^` are the same number on every machine.** For a program built
-  on the language's machine (`vla-lang`), and for `frazaro calc`: the sine and
-  the power are the language's own text now, where each was the platform's
-  library's, so a frame computed natively is the frame a browser's module
-  computes, to the last bit. A browser's answers do not move; a native
-  build's move to them where the two differed, on 1.3% of the sines and 7.3%
-  of the powers of the tests' tables, by a unit in the last of a double's
-  seventeen digits, under the fifteen a cell shows and a comparison reads. A
-  power is nearly rounded and not rounded: `10^-5` is the double just under a
-  hundred-thousandth's, and a base within half a millionth of 1 raised to an
-  exponent past two billion is right to thirteen digits.
-  The crate still depends on nothing. The one file, `src/calc/libm.rs`, is a
-  port under the MIT license, so the crate's license now reads `Apache-2.0
-  AND MIT` (KERNEL.77).
+- **`SIN` and `^` are the same number on every machine, and `^` is the nearest
+  number there is.** For a program built on the language's machine
+  (`vla-lang`), and for `frazaro calc`: the sine and the power are the
+  language's own text now, where each was the platform's library's, so a frame
+  computed natively is the frame a browser's module computes, to the last bit.
+  A power is correctly rounded: of all the numbers a cell can hold, `x^y` is
+  the one nearest the true power, which anyone can check with a calculator of
+  many digits. Where a power is exactly a number a cell holds, or exactly
+  halfway between two, that is proven; everywhere else an answer is given only
+  once the arithmetic's own margin of error leaves one candidate, in up to
+  4,096 binary digits where the hardest power met takes 160, and no theorem
+  says a harder one cannot exist. So every power of ten is the number
+  its digits spell, `10^-5` being 0.00001 where a browser's module had the
+  number just under it, `x^0.5` is the square root to the last bit and `x^2` is
+  `x*x`. A power that was not the nearest moves, by a unit in the last of a
+  double's seventeen digits, under the fifteen a cell shows and a comparison
+  reads: in a browser 7.3% of the powers of the tests' table, natively on
+  Windows 0.04% of them. One corner of a browser's moves further: a base within
+  a millionth of 1 raised to an exponent past two billion was right to thirteen
+  digits and is right to all of them. A power takes longer to compute than it
+  did, a quarter of a microsecond in a browser where it took a twentieth, and
+  its answer no longer depends on how it is computed. The sine is the nearest
+  number or the one beside it; a browser's sines do not move, and a native
+  build's move to them on 1.3% of the tests' table. The crate still depends on
+  nothing. One file, `src/calc/libm.rs`, the sine's, is a port under the MIT
+  license, so the crate's license reads `Apache-2.0 AND MIT` (KERNEL.77).
 
 ### Known open security items
 

@@ -53297,6 +53297,259 @@ witness at the push, the tables' tests among its `test` job's.
 6. The measurement's sines were 2,272 and are 2,304. The probe of 2026-10-14 was not kept, so which of its angles'
    rule, its toolchain and Windows' library moved the 32 is not known; the powers' count is its figure exactly.
 
+**`KERNEL.77`'s second slice, `^` correctly rounded: the scoping and the build, 2026-12-23.** Begun the day of the
+first, at the owner's word on reading its Found 1 and 2: "I feel like nailing the right approach to powers ASAP, even if
+it takes more work upfront, is key to providing a reliable, scientifically-accurate spreadsheet tool. After all, we
+can't half-ass math in a math tool." The first slice was committed as built (`8748f16`) and this one stands on it. It
+mints nothing: it is the item's, and it answers that entry's Found 1, 2 and 5.
+
+*The decision, taken for him and his to overrule:* the contract is correct rounding. For every base and exponent a
+double holds, `x^y` is the double nearest the true power, a tie going to the even double: the rounding IEEE 754 requires
+of its four operations and its square root, and recommends for a power. Three reasons. It is the standard a scientific
+tool is held to. Anyone with a calculator of many digits can check an answer, with no copy of this code. And it leaves
+no one-way door behind it, where the first slice's Found 5 saw one: the bits are the mathematics' and no method's, so a
+faster method later moves no replay. What it promises by itself, each held by a test: `x^0.5` is the square root a
+processor computes, bit for bit, `x^2` is `x*x`, `x^-1` is `1/x`, every power of two a double holds is exact, and `10^k`
+is the double a sheet reads from the digits `1E<k>` at 641 of 641 exponents, where the port had 577.
+
+*What stood.* `eval.rs`'s `power` called the port's `pow`, Sun's method of 2004: nearly rounded, a double off the
+nearest at 7.3% of the table's pairs, and right to thirteen digits in one corner.
+
+*The design*, `vla-lang/src/calc/power.rs` over `calc/wide.rs`: three ways, each asked only where the one before has no
+answer, and one rule that rounds. Before them, the values that are no number's power, a zero, an infinity, a NaN, a
+negative base, are answered as C's `pow` answers them, which is what the port answered
+(`the_values_that_are_no_number_s_power_are_the_port_s`) and what `eval.rs` turns into Excel's errors; a negative base
+to a whole power is its size's power, signed. Four exponents are one operation, which IEEE 754 rounds itself: 1, -1, 2,
+and a half of a base that is not negative. An exponent under 2^-65 in size moves no answer off 1, and one from 2^65 up
+carries every answer past the doubles' end, since no double's logarithm to the base 2 is past 1,075 and none but 1's is
+within 2^-53 of 0 (`beyond`).
+
+*Exactly* (`exactly`). Write the base m·2^e and the exponent's size n·2^f, m and n odd. A double is an odd whole number
+times 2 to a whole power, up or down, and so is a number standing exactly between two doubles; the power is such a
+number only where m is 1 and e·y is whole; or y is whole and positive; or y is positive and f negative, with m a perfect
+2^-f-th power and e a multiple of 2^-f. The proof: let the power be j·2^k, j odd, and the exponent's size N/q, with q =
+2^-f and N = n where f is negative, q = 1 and N = n·2^f where it is not. Both sides to the q: j^q·2^(kq) is m^N·2^(eN),
+or its reciprocal where y is negative. In a reciprocal the odd parts give j^q·m^N = 1, so m is 1. Otherwise j^q = m^N
+and kq = eN; where q is past 1, N is odd and shares no factor with q, so q divides the count of each prime in m, which
+makes m a q-th power, and q divides e. These are computed in whole numbers of 128 bits and rounded as an exact number
+is; a root is a double's square root, adjusted and held by squaring. A double's top is under 2^53 and a tie's is odd and
+under 2^54, so a power whose top passes 2^128 is neither, and is left to the ways that approach. Every power that is a
+double, and every tie, is therefore this way's, and what the other two meet is never a tie: a way that narrows its error
+must settle it.
+
+*Quickly* (`approached`), in whole numbers of fixed width, nothing on the heap. The base is 2^k·w, w from the root of a
+half to the root of 2. Eight bits of w choose one of 256 intervals and its reciprocal c, a table's number of ten bits,
+so that w·c is 1 + r exactly, r under 2^-8 in size. The logarithm to the base 2 is then k, less c's from a second table
+at 189 bits, plus r·Q(r), Q sixteen terms of the logarithm's series at 126 bits. Q is off by under 1.6 of its units:
+each step drops under a unit and rounds its term by half of one, a step's error reaches the next divided by 256, and the
+terms left out are under 2^-131. So the logarithm, in units of 2^-189, is within 1.6·|r|·2^63 + 1/2 of the truth, an
+error relative to r: a base beside 1, whose k and whose table's entry are nothing, is as near as any other, which is
+where the port lost its digits. Times the exponent's digits, exactly, in 256 bits, and moved to units of 2^-128: a whole
+number and a fraction, known to within a count the code carries, `short`; past 2^48 of them the way stands down, a guard
+no pair meets: the count is about eight times the exponent times r, and a product within 2^11 of 0, past which the power
+is past the doubles and said to be, holds it under 2^15. The fraction's first eight bits choose a 256th root of 2 from a
+third table, at 127 bits, and the rest, times the logarithm of 2, goes through twelve terms of e's series. Their product
+is the power's digits in units of 2^-126, within 3.4 units and 0.35 of one for each unit the exponent is off; the bound
+the code takes is 5 units and half of `short`, rounded up, which keeps the digits within about 2^-113 of the answer.
+Where the bound leaves one double, that is the answer (`settled_quickly`).
+
+*Patiently* (`raised`), the same in whole numbers as wide as it takes (`calc/wide.rs`), by series alone and no table:
+the logarithm of 2 as twice the inverse hyperbolic tangent of a third; the base's own, of a w from 3/4 to 3/2, as twice
+that of (w - 1)/(w + 1); and e's series. Every operation rounds downward, and each function returns with its answer the
+units it may be short by, so that the bound is a sum the code writes down. The width begins at four limbs, 256 bits, and
+doubles until the bound leaves one double. It ends at 64 limbs, 4,096 bits: were powers scattered as dice scatter, the
+nearest that any pair of doubles' power comes to a tie would be about 2^-180 of the answer, which the second width
+passes, and the end is twenty times that in bits. The end keeps a mistake in the file from holding a page forever. What
+is answered there is the tie's answer, the even double of the two the bound leaves; no pair is known to reach it, and
+the tests reach it only by asking the patient way for a tie the exact way had answered.
+
+*The rule that rounds* (`wide::settled`, over `nearest` and `ends`). A number known to within an error is rounded at
+both ends of what it may be, a unit more taken each way, by the exact rule: ties to even, the subnormals and the end of
+the doubles included. Where the two ends give one double so does everything between, rounding never turning back; where
+they differ nothing is answered, and the next way is asked. No floating-point operation decides a bit of an answer but
+those IEEE 754 rounds itself, the one-operation powers; a root's first guess and a count's are a double's, each then
+made exact in whole numbers. So every target computes the same limbs.
+
+*The tables*, `calc/power_tables.rs`, 798 entries: 256 reciprocals, their 256 logarithms, sixteen and twelve terms of
+the two series, the logarithm of 2 and 256 roots of 2. The file is the kernel's writing and no hand's:
+`the_tables_are_the_kernel_s_own_writing` computes every entry by `wide.rs` at six limbs, a rounding refused where the
+kernel's error leaves two readings of it, and holds the file to that text line for line (`VLA_BLESS=1 cargo test -p
+vla-lang --lib power_held` writes it again). Two more writings agree with it entry for entry and share no line with the
+crate: a generator in Python's `decimal` at 150 digits, the scratch that came first and is not kept, and the oracle's
+own (`--tables`), 798 of 798.
+
+*The oracle*, `tools/power_oracle.py`, the repository's first Python, part of no build and run by no check: it reads
+lines of a base, an exponent and an answer, each a double's bits, and says of each whether the answer is the nearest
+double. It shares nothing with the crate. The special values are C99's, written again; the exact cases are Python's
+whole numbers and a root of its own; everything else is `decimal`'s e to the y times the logarithm of x at 50 digits, a
+guard of 10^5 units of the last digit laid on each side in a wider context, both ends rounded by its own rule, the
+digits doubling to 6,400 until the two ends agree. A line it cannot decide fails the run as a wrong one does, and its
+verdict is its last line.
+
+*The witness.* `power_held.rs` makes the first slice's table, 365,486 pairs, and 1,140,000 more from a seeded dice by
+eleven rules (`more_inputs`): any positive double to an exponent aimed anywhere among the doubles and past both their
+ends; any two doubles at all; a base beside 1, from a double off it to 2^30 of them, to an exponent as great as it
+takes; answers aimed within a bit and a half of the greatest double, the least normal, the least subnormal and the tie
+under it; whole exponents, within 60 of 0 and aimed anywhere; halves, quarters and on to thirty-seconds, of a base that
+is such a power exactly and of one that is not; the exact families and the doubles next to them; near-ties by structure,
+a base a few doubles off 1 to a fraction of small parts; answers a tie's distance from 1; exponents within two binades
+of 2^-65 and of 2^65, the ends of the ways' reach; and subnormal bases. A test writes them with their answers where a
+variable asks (`VLA_POWER_WITNESS=<file>`), and the oracle read all 1,505,486: every answer the nearest double,
+1,333,845 decided at 50 digits, 139,850 by whole numbers and 31,791 special values, none wrong and none undecided. The
+digests of those answers are pinned (`TABLE`, `MORE`), so what the oracle read is what the tests hold. Its control:
+every 1,500th line with its answer one double off, 1,004 lines, of which it refused 985 and passed the 19 that are NaN,
+which a bit off leaves NaN. The hard cases the oracle wrote itself (`--cases`), `vla-lang/testdata/power_cases.txt`,
+644: ties and the doubles beside them, powers of ten and of a tenth, the port's far corner, the doubles' ends, a sheet's
+own and the reach's ends; the crate holds each (`the_hard_cases_are_answered_as_the_oracle_wrote_them`).
+
+*Held to each other*, an oracle seeing an answer and not the way it came (`power_held.rs`, fourteen tests at the build
+and sixteen since the second reading below). Every way
+asked alone answers the same double, the patient way at four limbs what the quick way answered at each of 20,000 pairs
+and more. The quick way's digits, and the patient way's at four limbs, stand within their bounds of the patient way's at
+eight (`a_way_s_bound_holds_its_error`). The 167 whole numbers of 54 bits that are a third power or higher of an odd
+number under 2,002, each a tie, are found exactly, and again a binade down, as a root's power and negative, and are
+settled by no way that approaches, a few walked to the widest. And the table's pairs are counted by the way that answers
+them: 1,662 no way's, 991 of them one operation, 3,824 exact, 360,000 quick, none patient.
+
+*Across targets*, a probe outside every repository and not kept, as the first slice's was: the crate's four files
+included by their paths, and the witness file's 1,505,486 pairs answered natively and by a `wasm32-unknown-unknown`
+module that Node 24 ran, hashing the module's memory with its own SHA-256. The module's answers have the two digests the
+crate pins, so each is the nearest double, and the module imports nothing. The port in the same module, and the module's
+own standard library, give the first slice's digest for the table, and are not the nearest double at 26,763 of its pairs
+and at 63,916 of the 1,140,000.
+
+*What the port had wrong*, over the table's 365,486: 26,763 of its answers are not the nearest double, 7.3%, 26,515 the
+double beside it and 248 further, each of the 248 a base within 2^-20 of 1 to an exponent past 2^31
+(`the_port_s_power_was_a_double_off_at_most_but_in_its_far_corner`). Over the 1,140,000 the port misses 63,916, 5.6%,
+531 of them by more than a double and the widest by 672. Windows' own library, by the probe, is not the nearest at 160
+of the table's pairs, 0.044%, and at 3,356 of the 1,140,000, 0.29%, never by more than a double: nearer than the port,
+and still one platform's own. Of the 641 powers of ten the port had 577 and Windows' library 639, which misses `10^23`
+and `10^126`, each by a double.
+
+*What moved.* Every `^` that was not the nearest double, natively and in a module alike: beside the first slice, 26,763
+of the table's pairs; beside the last release, the same 26,763 in a module, whose own power is the port's method, and
+160 in a build for Windows. Two of `tests/libm.rs`'s twenty cells, each said in its comment: `=10^-5`,
+0.000009999999999999999 by the port, is 0.00001; and the far corner's 1.0987026160828552E+307 is
+1.0987026160827717E+307, the first slice's "truly". The port stands as read: `libm.rs` is untouched and its three
+digests with it, its sine the language's, its power the reference the tests compare the new one with and no cell's, the
+`mod` item allowing the dead code by name. No golden moved and no floor. `check_recalc_golden` over a door built from
+this tree reproduced its 31 goldens whole, the 497 rows with a power among them: each is a power of two, of ten or of a
+whole number, an error, or a text read at fifteen digits, `=1/3*10^-5&""` holding its digits over a `10^-5` that moved.
+The three build goldens are reproduced byte for byte, the 36 censuses whole, and `check_recalc_floors`' two runners hold
+every value and every ceiling.
+
+*Measured*, by the same probe on the machine of the build, the workspace's release profile, the best of five passes over
+each table. Natively a power costs 118 ns over the table and 120 over the 1,140,000, where the port's costs 34 and 38
+and Windows' own 13 and 22. In a module under Node 24 it costs 238 and 252 ns, where the port's costs 41 and 48 and the
+module's own the same. So a power is a twelfth of a microsecond dearer natively and a fifth dearer in a browser: 10,000
+of them a frame cost a module 2.5 ms where they cost 0.45. The ways alone, over the table's pairs the quick way answers:
+quickly 121 ns; patiently 15 µs at four limbs, 47 at eight, 165 at sixteen and 3.4 ms at the widest. Of the 1,505,486
+pairs the exact way answered 49,981, the quick way 1,331,862 and the patient way none; 11,452 were one operation and
+112,191 no way's. Asked of every pair of the witness whose base's size and exponent are within the ways' reach,
+1,396,104, whichever way answers it, the quick way held 1,264,804 powers within a bound, said of 131,300 that they are
+past one end of the doubles or the other, and stood down at none; its widest bound was 5,677 units of 2^-126, which is
+2^-113 of an answer. The patient way is the proof's and answered no pair of the witness, where it is held by being asked
+alone; the family that needs it is the second reading's, below. The two modules are 20,494 and 19,934 bytes larger than before the item, 2,356,950 and 1,821,725, the tables
+11,216 of it; the first slice put the port where the compiler's copy of the same text had been, so nearly all of the
+rest is this slice's, by reasoning and no build.
+
+*Verified once*, in a worktree at `8748f16` with its own target and its door built: `cargo fmt --all --check` clean;
+`cargo clippy --workspace --all-targets -- -D warnings` clean, and the language's again with `--features c-abi`, clippy
+having asked one change, a division rounded up said by its name; `cargo test --workspace`, every suite passing, the
+language's 631 unit tests, fourteen of them `power_held`'s and four `wide`'s, and the core's 306; `tools\run_checks.ps1
+-ShowAll`, 61 of 61, the door's half of each asked and nothing skipped but the floors' two runners, which were built
+again and `check_recalc_floors` run alone, both of its check modes run and holding; `check_spdx`, `check_crate_data` and
+`check_crate_package` at its floor of 38 among the 61; CI's `wasm` job by hand, both modules built, each importing
+nothing and exporting its list, `check_wasm_exports -Control` green, the page built from the core and
+`check_web_offline` holding; CI's `package` job by hand, the crate packed, 126 files, and its tests run from the tarball
+unoptimized, the 631 among them; and four mutants, each put back after and its file's digest read again. The exact way
+never asked fails `a_tie_is_found_exactly_and_by_no_way_that_approaches`,
+`the_quick_way_answers_what_the_exact_way_leaves` and `every_way_asked_alone_answers_the_same_double`, while the hard
+cases still hold, the tie's answer at the widest being the right one. The quick way's bound cut to one unit, and the
+patient way's to its series' alone, each fail `a_way_s_bound_holds_its_error` and two tests beside it, and under neither
+does one answer of the 1,505,486 move, which is why those tests are there. One unit added to one root of 2 fails the
+tables' test and no other. Not built at the manifest's Rust 1.75, and not run on Linux, CI's at the push (Found 4).
+
+*Read a second time*, the same day and before the tree was landed, by the session that had asked for the build:
+`power.rs` and `wide.rs` read against the proofs above, and five things of its own, their instruments kept in no
+repository. (1) A second witness that shares no line with the crate or with the oracle: Python's whole numbers alone, no
+`decimal` and no float deciding anything, the logarithm and e's series carried at 500 bits, then 1,400 and 5,200, until
+a bracket of the power 2^-300 of it wide, then 2^-1,200 and 2^-5,000, rounds to one double at both its ends, and the
+exact powers by whole numbers where none does. It read the oracle's 1,505,486 lines, each answered again by the commit's
+own files and found the same, and 205,360 pairs of a generator of its own by nine rules: every answer the nearest
+double, none undecided. Its control, every answer moved a double, refused 198,731 and passed the 6,629 that are NaN. (2)
+How much of a bound an error takes, which the build held on 8,000 pairs and did not measure. Over the witness's
+1,276,782 pairs the ways answer, the quick way's digits stood off the patient way's at eight limbs by 0.51 of the bound
+the code takes at the most, 6 pairs past half of it, and the patient way's at four limbs by 0.21 of its own at the most;
+the second file's 175,297 gave 0.51 and 0.21 again. So the bounds are twice and five times what any pair has needed, and
+neither holds by a hair. (3) The intervals: r at both ends of each of the 256 is under 2^-8, the greatest short of it by
+2,048 units of 2^-63. The way asserts it now where it computes r, and
+`at_both_ends_of_every_interval_r_is_under_a_256th` holds the table to it. (4) A power the patient way answers, where
+the build had met none. A base h under 1 to its own negative is 1 + h - h^3/2 and a little, so `(1 - 2^-53)^-(1 -
+2^-53)` is 1 + 2^-53 - 2^-160: under the tie between 1 and the double over it by a part in 2^160, the 106 binary digits
+past the one that rounds all alike. The generator's rule of answers aimed at a tie met it. The exact way has no answer,
+the base's digits being odd and the exponent negative; the quick way's bound cannot leave one double; the first of the
+patient way's widths does, and the answer is 1. Six of the family, the odd counts 1 to 9 and 101 of 2^-53, are
+`a_power_a_hundred_digits_short_of_a_tie_is_the_patient_way_s`, each answer the second witness's too: the first test in
+which a way that approaches hands a power on and the next answers it. (5) One claim corrected. The README and the
+release note said "for every base and exponent" flatly. What is proven is the exact way's: every power that is a double
+or a tie is found and computed exactly. Every other answer is certified one at a time, given only where a bound leaves
+one double; and the end at 4,096 bits is the design's judgment, as *Patiently* says, the hardest power met taking 160
+and settled at 256. Both documents say so now, and the contract stands as the aim it was. Run on the tree as landed, in
+the worktree: `cargo fmt --all --check`, clippy twice, `cargo test --workspace`, the language's 633 unit tests, sixteen
+of them `power_held`'s.
+
+*Hand test*, none of the owner's: no VBA module moved, no golden beside Excel moved, and Excel was not run. *What
+remains* is the first slice's: Alonzo's pin, at the release that carries both slices, then its cartridges' rule lifted
+and a replay holding an unrounded sine and power natively and in the page. Linux is CI's to witness at the push.
+
+*Found*, none minted:
+1. A power costs more than it did: 0.12 µs natively and 0.25 in a module, where the port's cost 0.035 and 0.045. Making
+   it faster moves no answer, which is what the contract is for, so the work can wait for the cartridge that needs it.
+   Two ways, neither built: the two series with their small terms in numbers of 64 bits and only their last steps at
+   full width, about a third of the quick way's multiplications, half a day with its bound counted again; and a first
+   tier in pairs of doubles, which a module computes as fast as a machine does, with a bound of its own proof, answering
+   nearly every power in two or three times the port's time and leaving the rest to the quick way, two to three days.
+2. The sine is nearly rounded still, and its day is the power's. The first slice's sine is the port's, the nearest
+   double or the one beside it; how often the one beside it is not measured, and could be: an oracle of the sine beside
+   the power's, `decimal`'s series with a π of its own, is about sixty lines and minutes of run. A correctly rounded
+   sine by this kernel has no exact case but 0's, the sine of any other double being no fraction, so no tie to prove; it
+   wants a reduction by π's digits as wide as the argument takes, a quick way with tables of its own, and the patient
+   series. About the power's size, two to three days, a cosine, which the language lacks, half a day more, and every
+   sine not already the nearest moves, a module's among them, where the first slice moved none of a module's. `EXP`,
+   `LN` and `LOG`, which it lacks too, are this kernel's series already, their exact cases few; about a day apiece, and
+   none would owe a port. It has no `SQRT` either: `x^0.5` is its square root, and the function would be a line over the
+   processor's own. If the sine is to be rounded, the cheap day is before Alonzo's pin, as the power's was (the first
+   slice's Found 5).
+3. The frozen file's head says more than is true. `libm.rs` says `^` is computed by its text, and the text is held to a
+   digest, so the sentence stands until the file is frozen again. Its `pow` is the tests' reference and dead in a
+   shipped build. Taking it out and correcting the head is one re-freeze, the text's digest and the first slice's table
+   of powers going with it, and with them the test that says how far the port was; left.
+4. Not built at the manifest's Rust 1.75, no such toolchain being here. The newest the new files say is `div_ceil`, of
+   1.73, `is_some_and`, of 1.70, and `let` with `else`, of 1.65, by the releases' notes and no build.
+5. The oracle is run by hand. No check and no CI job runs Python; the tests hold what it read, by the two digests and
+   the file of cases, so a change that moves an answer fails by name, and whoever makes one writes a witness and runs
+   the oracle before pinning, as whoever changes the port's text runs its witness again. A check that ran it wants
+   Python where CI tests; not built.
+6. `check_crate_package`'s floor of the language's test includes is 38 and its count 42: `tests/appearance.rs` holds six
+   where the floor's note says two, since `KERNEL.58`. Raising the floor to the count is a line.
+7. What the pin moves. Every `^` whose answer by the port was not the nearest double moves at the release that carries
+   this, a module's too, where the first slice moved no value of a module's: 7.3% of the table's pairs by a double, and
+   the far corner by hundreds. No committed golden of Alonzo's or Buffet's holds an unrounded power, Alonzo's rule: the
+   powers its cartridges write are whole powers of whole numbers, 2 to a count and a square, exact before and after;
+   Buffet's root of six is a square root either way; and Buffet's prices are whole cents, `INT` of a start times the
+   index to a beta plus a half, which move only where the port's answer stood within a double of a half cent. The
+   replays' digests at the pin are the witness, and a digest that moves there is a power that was a double off.
+8. Buffet's hand asks the platform, and at its pin the cells will not. `Buffet/oracle/src/buffet.rs` writes the Market
+   sheet's formulas a second time with Rust's own `sin` and `powf`, and its tests hold every unrounded cell of the
+   Market to them natively (`market_held`), the two being one library's at its pin to 0.15.0. At the pin that carries
+   this item the cells are the language's and the hand's are still the platform's: on Windows the sine differs at 1.3%
+   of the table's angles and the power at 0.04% of its pairs, where by the first slice alone it would have been 7.3%, so
+   the market's tests fail at the first cell that differs. What ends it is the hand asking the language, which exports
+   neither function today, `library::sin_of` and `eval::power` being the crate's own: two public functions, a few lines
+   and a decision about the crate's surface, or the hand evaluating a formula through a machine. Not built; it is the
+   pin's, and it was the first slice's as much as this one's.
+
 ---
 
 # 🔧 MACHINE · OPTIMIZATION

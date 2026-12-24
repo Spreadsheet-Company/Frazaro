@@ -1787,8 +1787,8 @@ pub(crate) fn exact_order(x: f64, y: f64) -> Ordering {
 
 /// `^` as Excel has it: `0^0` is `#NUM!`, `0` to a negative power is
 /// `#DIV/0!`, a negative base to a fractional power is `#NUM!`; past them the
-/// language's own power (`super::libm`, KERNEL.77), the same bits natively and
-/// in a browser's module.
+/// language's own power (`super::power`, KERNEL.77), the double nearest the
+/// true power, the same bits natively and in a browser's module.
 pub(crate) fn power(x: f64, y: f64) -> Value {
     if x == 0.0 && y == 0.0 {
         return Value::Error(ErrorKind::Num);
@@ -1796,7 +1796,7 @@ pub(crate) fn power(x: f64, y: f64) -> Value {
     if x == 0.0 && y < 0.0 {
         return Value::Error(ErrorKind::Div0);
     }
-    finite(super::libm::pow(x, y))
+    finite(super::power::pow(x, y))
 }
 
 /// Excel's order of kinds in a comparison: every number is less than every

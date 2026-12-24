@@ -59,16 +59,16 @@ fn a_cell_s_sine_and_power_are_the_same_digits_on_every_target() {
         ("B3", number(-0.11158289958602481)),
         // A half is the square root, IEEE 754's own.
         ("B4", number(core::f64::consts::SQRT_2)),
-        // Nearly rounded and no nearer: the double under a hundred-thousandth's.
-        ("B5", number(0.000009999999999999999)),
+        // A hundred-thousandth's own double, which the port missed by one.
+        ("B5", number(0.00001)),
         // Past 2^53, where the reduction alone decides.
         ("B6", number(-0.8522008497671888)),
         // The least number a cell holds, exactly.
         ("B7", number(f64::from_bits(1))),
-        // The power's far corner, a base beside 1 to an exponent past 2^31:
-        // the nearest double is 1.0987026160827717e307, 670 doubles under
-        // this one, which is right to thirteen digits and the same everywhere.
-        ("B8", number(1.0987026160828552e307)),
+        // The port's far corner, a base beside 1 to an exponent past 2^31,
+        // where it was right to thirteen digits and 670 doubles over this
+        // one: the nearest double.
+        ("B8", number(1.0987026160827717e307)),
         // The errors that stay the errors they are.
         ("B9", error("#NUM!")),
         ("B10", error("#DIV/0!")),

@@ -1,6 +1,8 @@
-//! What holds the language's sine and power to their text (KERNEL.77), the
-//! tests' alone: the digest of `libm.rs` as it was read, and the digests of
-//! its answers over a table of inputs.
+//! What holds the port to its text (KERNEL.77), the tests' alone: the digest
+//! of `libm.rs` as it was read, and the digests of its answers over a table of
+//! inputs. Its sine is the language's. Its power was the language's until the
+//! item's second slice, which rounds a power correctly (`power.rs`), and is
+//! the reference that power is compared with since (`power_held.rs`).
 //!
 //! The table is written here by rule, from whole numbers, a double's bits and
 //! the four operations, so that every target writes the same inputs. Its two
@@ -158,7 +160,7 @@ pub(crate) fn sine_inputs() -> Vec<f64> {
 }
 
 /// The bases the power's edges are read at.
-const EDGE_BASES: [f64; 29] = [
+pub(crate) const EDGE_BASES: [f64; 29] = [
     0.0,
     -0.0,
     1.0,
@@ -191,7 +193,7 @@ const EDGE_BASES: [f64; 29] = [
 ];
 
 /// And the exponents.
-const EDGE_EXPONENTS: [f64; 34] = [
+pub(crate) const EDGE_EXPONENTS: [f64; 34] = [
     0.0,
     -0.0,
     1.0,
@@ -576,7 +578,7 @@ mod tests {
             } else if x == 0.0 && y < 0.0 {
                 Value::Error(ErrorKind::Div0)
             } else {
-                finite(libm::pow(x, y))
+                finite(crate::calc::power::pow(x, y))
             };
             assert_eq!(power(x, y), wanted, "{x}^{y}");
         }
