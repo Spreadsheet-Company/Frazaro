@@ -108,7 +108,7 @@ fn asked(args: &[String]) -> Option<Asked<'_>> {
 }
 
 /// A prelude file read, or the exit code to end with.
-fn read_prelude(path: &str) -> Result<String, ExitCode> {
+pub(super) fn read_prelude(path: &str) -> Result<String, ExitCode> {
     if !is_file(path) {
         return Err(refuse_missing("vla-file-not-found", path));
     }
@@ -121,7 +121,7 @@ fn read_prelude(path: &str) -> Result<String, ExitCode> {
 /// A phrasebook file read and passed through the door's two gates, a
 /// required capability and SEC.2's consent for a `(raw ...)` form, as
 /// `load` and `prove` pass it; or the exit code to end with.
-fn read_book(path: &str, allow_raw: bool) -> Result<String, ExitCode> {
+pub(super) fn read_book(path: &str, allow_raw: bool) -> Result<String, ExitCode> {
     if !is_file(path) {
         return Err(refuse_missing("english-vocab-file-not-found", path));
     }

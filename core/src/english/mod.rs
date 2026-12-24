@@ -22,7 +22,9 @@
 //! (`EnglishAuditPhrasebook`, `AuditCrossRuleShadow`), written again over
 //! this matcher: what the door's `audit-phrasebook` asks. `coverage` is
 //! Phrasebook Test Coverage (`EnglishRuleCoverageReport`) the same way:
-//! which rules of a phrasebook no proof fires.
+//! which rules of a phrasebook no proof fires. `readings` is the port's
+//! own, over the sentences those two make and count: what two phrasebooks
+//! read differently, the door's `diff-phrasebook`.
 
 pub mod audit;
 pub mod coverage;
@@ -31,6 +33,7 @@ pub mod grammar;
 pub mod matcher;
 pub mod program;
 pub mod prolog;
+pub mod readings;
 pub mod refusals;
 pub mod rules;
 pub mod stmt;

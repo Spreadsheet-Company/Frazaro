@@ -230,6 +230,7 @@ byte:
 | `frazaro load <phrasebook.vla> [--prelude <prelude.vla>] [--allow-raw]` | what the phrasebook holds, its proofs run |
 | `frazaro prove <phrasebook.vla|folder> [--prelude <prelude.vla>] [--allow-raw]` | every failing proof, then `PASS n/n` or `FAIL k/n`; a distro folder proved whole, one line a book |
 | `frazaro audit-phrasebook <phrasebook.vla ...|folder> [--prelude <prelude.vla>] [--allow-raw]` | every defect no proof shows, a line each, then `CLEAN` or `DEFECTS n`; a distro folder audited whole, one line a book |
+| `frazaro diff-phrasebook [<old.vla>] <new.vla> [--over <base.vla> ...] [--prelude <prelude.vla>] [--allow-raw] [--counts]` | what two phrasebooks read differently, a row a sentence: `changed`, `lost`, `moved` or `gained` |
 | `frazaro compile <program.vla> [--prelude <prelude.vla>]` | a program already in VLA, compiled to VBA |
 | `frazaro version`, `frazaro help` | the version; the usage text |
 
@@ -1243,6 +1244,79 @@ CLEAN
 ```
 
 and exits 0.
+
+### `frazaro diff-phrasebook`
+
+```text
+frazaro diff-phrasebook <old.vla> <new.vla> [--over <base.vla> ...] [--prelude <prelude.vla>] [--allow-raw] [--counts]
+frazaro diff-phrasebook <new.vla> [--over <base.vla> ...] [--prelude <prelude.vla>] [--allow-raw] [--counts]
+```
+
+What changed in a phrasebook. A proof holds one sentence somebody wrote
+down to one translation; an edit to a rule may change what the rule makes
+of a sentence nobody wrote down. So both phrasebooks load, each over the
+books `--over` names in the order given, and every sentence either can be
+asked is read by both: each shape of each rule made a sentence twice, as
+`audit-phrasebook` makes them, once with every reference a name in quotes
+and once with a bare token of its own shape (`a1`, `a1:b2`), and each
+proof's sentence. A sentence the two read differently is one row, one form
+a line: the kind, the sentence, and its two sides, the first phrasebook's
+and then the second's.
+
+| Row | The sentence |
+| --- | --- |
+| `(changed ...)` | both read it, and write different VLA |
+| `(lost ...)` | the first read it, and the second refuses it |
+| `(moved ...)` | both write the same, by another rule, and the rule that read it still stands in the second |
+| `(gained ...)` | the first refused it, and the second reads it |
+
+A side is `(read "<the rule's pattern>" <the VLA it wrote>)`, with `engine`
+in the pattern's place where a form of the engine's own read the sentence
+(`If`, `Repeat`, `Create`), or `(refused <the refusal's id>)`. What was
+written is compared as a proof compares it, white space apart. The rows
+stand by kind in the order of the table, and in each kind in the order
+asked, which never changes, so the output is a golden too. A rule written
+again in other words has not moved; a rule that lost a sentence to another
+has, and that is how a rule starts to be a line of the audit.
+
+A phrasebook of your own, before and after an edit, over the shipped one:
+
+```text
+frazaro diff-phrasebook before\phrasebook.vla phrasebook.vla --over english.vla
+```
+
+Where the edit made the word `cell` optional in `flag cell {r:cell}`, wrote
+its template again, and took the rule `close month {n:expr}` out, this
+prints
+
+```text
+(changed "flag cell \"x\"." (read "flag cell {r:cell}" (make-bold (range "x"))) (read "flag [cell] {r:cell}" (make-italic (range "x"))))
+(changed "flag cell a1." (read "flag cell {r:cell}" (make-bold (range "a1"))) (read "flag [cell] {r:cell}" (make-italic (range "a1"))))
+(changed "Flag cell B2." (read "flag cell {r:cell}" (make-bold (range "b2"))) (read "flag [cell] {r:cell}" (make-italic (range "b2"))))
+(lost "close month 5." (read "close month {n:expr}" (debug-print 5)) (refused english-parse-error))
+(gained "flag \"x\"." (refused english-parse-error) (read "flag [cell] {r:cell}" (make-italic (range "x"))))
+(gained "flag a1." (refused english-parse-error) (read "flag [cell] {r:cell}" (make-italic (range "a1"))))
+```
+
+the third row a proof's sentence and the rest made from the rules' shapes.
+With one phrasebook named, the first side is the books it stands over,
+alone: `frazaro diff-phrasebook phrasebook.vla --over english.vla` prints
+what the phrasebook adds to the shipped one and what it takes from it, and
+with no `--over` every sentence it reads is a `gained` row. `english.vla`
+with no such file beside you is the one inside the executable, here too.
+
+With `--counts`, one line and nothing from inside either phrasebook:
+`diff-phrasebook: changed 3 lost 1 moved 0 gained 2 asked 3345 loaded 66.3
+ms compared 711.8 ms`, `asked` being the sentences read by both.
+
+The exit code is 0 whenever the comparison ran, rows or none: the rows are
+the answer. A phrasebook that does not load (a malformed rule, a duplicate
+unmarked, a raw form without `--allow-raw`) is a refusal, exit 1. A failing
+proof stops nothing here, since a phrasebook written for an older engine is
+compared all the same: it is one note on stderr for each such book, and
+`frazaro prove` says which proof. Both sides are read by this executable's
+engine, so the rows are what the phrasebooks' texts change and never what
+an engine's release did.
 
 ### `frazaro compile`
 

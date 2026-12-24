@@ -105,7 +105,7 @@ fn slot_category(piece: &str) -> Option<&str> {
 /// optional adds nothing, and the period is `try_phrase`'s own requirement.
 /// With `bare`, a slot whose category has a bare token of its own shape
 /// takes that token: the second sentence the audit asks.
-fn signature_to_sentence(sig: &str, bare: bool) -> String {
+pub(super) fn signature_to_sentence(sig: &str, bare: bool) -> String {
     let mut words: Vec<&str> = Vec::new();
     for piece in pieces_of(sig) {
         if piece.is_empty() {
