@@ -39,6 +39,10 @@ web/index.html
 # the same split: the template is source, the filled page is output.
 tools/bench_view.html
 
+# KERNEL.77: Python's cache of an oracle that another script imports
+# (tools/power_oracle.py, read by the scratch scripts that hold a fixture to it).
+tools/__pycache__/
+
 # Excel lock/temp files (appear while a workbook is open)
 ~$*
 *.tmp

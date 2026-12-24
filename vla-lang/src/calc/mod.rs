@@ -93,15 +93,31 @@
 //! `SIN` and `^` are the language's own since KERNEL.77 (2026-12-23): one
 //! sine and one power on every target, where each target's standard library
 //! had computed its own, so that a frame computed natively is the frame a
-//! browser's module computes, to the last bit. The sine is a port of musl's
-//! held to a digest (`libm`). The power is correctly rounded since the item's
-//! second slice (`power`, over the whole numbers of `wide`): the double
-//! nearest the true power, so that its bits are the mathematics' and no
-//! method's, proven where a power is a double or a tie and certified by a
-//! bound everywhere else (`power.rs`, `WIDEST`); the port's power stays as
-//! the tests' reference. No line of the crate asks a platform's library for
-//! a function the platform rounds its own way (`tests/libm.rs`); a function
-//! the library gains comes through the same door.
+//! browser's module computes, to the last bit. The power is correctly rounded
+//! since the item's second slice (`power`, over the whole numbers of `wide`):
+//! the double nearest the true power, so that its bits are the mathematics'
+//! and no method's, proven where a power is a double or a tie and certified
+//! by a bound everywhere else (`power.rs`, `WIDEST`). The sine is since its
+//! third (`sine`, with the cosine `COS` reads): no sine of a double but 0's
+//! is a double or a tie, and each answer is certified by a bound the same way
+//! (`sine.rs`). The port both began as (`libm`), held to a digest, is the
+//! tests' alone since, their reference, which no other build compiles. No
+//! line of the crate asks a platform's library for a function the platform
+//! rounds its own way (`tests/libm.rs`); a function the library gains comes
+//! through the same door.
+//!
+//! `EXP`, `LN`, `LOG10`, `LOG`, `SQRT`, `PI` and `POWER` came through it with
+//! the item's fourth slice (`exponential`, on the power's kernel): e to a
+//! number and each logarithm the double nearest its true value, a logarithm
+//! to a base that is a rational number found in whole numbers, and every
+//! other answer certified by a bound as a power's is; the square root the
+//! processor's own, which IEEE 754 rounds; `POWER` the power `^` is.
+//!
+//! Since its fifth a power asks a brief way before its quick one (`power.rs`,
+//! `sketched`): the same series a word wide, which leaves one double for most
+//! powers at a fraction of the cost, and sends the rest on. And a program
+//! that is no formula, a game's hand, calls each function's answer as a
+//! number (`math`): the number the cell holds, to the last bit.
 //!
 //! What is not here, by name, each a slice of its own: a `LET`'s value
 //! computed once across `IF`'s branches in a run and a program
@@ -123,6 +139,9 @@ pub(crate) mod database;
 pub mod dates;
 pub mod dense;
 pub mod eval;
+pub(crate) mod exponential;
+#[cfg(test)]
+pub(crate) mod exponential_held;
 pub mod formula;
 pub(crate) mod formulas;
 pub mod graph;
@@ -130,15 +149,17 @@ pub(crate) mod helpers;
 pub mod index;
 pub(crate) mod information;
 pub(crate) mod lambda;
-// A port held to a digest and left as it was read: the formatter passes it by,
-// and its power, which the tests alone still call, is no dead code to remove.
+// A port held to a digest and left as it was read: the formatter passes it by.
+// The tests' alone since KERNEL.77's third slice, the reference the language's
+// own sine and power are compared with, so no other build compiles it.
+#[cfg(test)]
 #[rustfmt::skip]
-#[allow(dead_code)]
 pub(crate) mod libm;
 #[cfg(test)]
 pub(crate) mod libm_held;
 pub mod library;
 pub(crate) mod lookups;
+pub mod math;
 pub(crate) mod nodes;
 pub(crate) mod order;
 pub(crate) mod power;
@@ -151,6 +172,12 @@ pub(crate) mod program;
 pub(crate) mod reach;
 pub(crate) mod room;
 pub mod shape;
+pub(crate) mod sine;
+#[cfg(test)]
+pub(crate) mod sine_held;
+// Written by the tests' writer, a number a line: the formatter passes it by.
+#[rustfmt::skip]
+pub(crate) mod sine_tables;
 pub(crate) mod spill;
 pub mod stored;
 pub mod texts;

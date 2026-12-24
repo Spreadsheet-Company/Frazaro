@@ -143,9 +143,9 @@ fn no_line_of_the_crate_asks_a_platform_for_a_function_it_rounds_its_own_way() {
     assert!(
         asked.is_empty(),
         "a function the platform rounds its own way is asked for, tests included, where the \
-         language computes its own on every target (calc/libm.rs, KERNEL.77): a function the \
-         library gains is written into the language as the sine and the power are, and a whole \
-         power is written out exactly\n{}",
+         language computes its own on every target (calc/sine.rs, calc/power.rs and \
+         calc/exponential.rs, KERNEL.77): a function the library gains is written into the \
+         language as those are, and a whole power is written out exactly\n{}",
         asked.join("\n")
     );
 }

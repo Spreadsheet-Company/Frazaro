@@ -96,13 +96,14 @@ path = ["scripts/recalc/bench/*.vla"]
 SPDX-FileCopyrightText = "2026 Spreadsheet Company"
 SPDX-License-Identifier = "0BSD"
 
-# The language's sine, and the power its own is compared with (KERNEL.77,
+# The sine and the power the language's own are compared with (KERNEL.77,
 # 2026-12-23). vla-lang/src/calc/libm.rs is a port of the Rust libm crate's sin
 # and pow, musl libc's before it and Sun Microsystems' before that, written
-# into the language so that SIN and ^ are the same bits on every target and
-# the crate still depends on nothing. Since the item's second slice ^ is the
-# crate's own text (calc/power.rs), correctly rounded, and the port's pow is
-# what the tests compare it with. The file keeps its source's terms, the MIT
+# into the language so that SIN and ^ were the same bits on every target and
+# the crate still depended on nothing. Since the item's second slice ^ is the
+# crate's own text (calc/power.rs) and since its third SIN is (calc/sine.rs),
+# each correctly rounded, and the port is what the tests compare them with, a
+# file no other build compiles. The file keeps its source's terms, the MIT
 # license, and every notice in its own text, which is why the vla-lang crate's
 # manifest says "Apache-2.0 AND MIT". The tests that hold it (libm_held.rs,
 # tests/libm.rs) are the engine's own.

@@ -279,8 +279,9 @@
   else, a save still prints the formula with its name, and a name of any other
   text, a formula or a reference that moves with its reader, is read as before
   (KERNEL.78).
-- **`SIN` and `^` are the same number on every machine, and `^` is the nearest
-  number there is.** For a program built on the language's machine
+- **`SIN`, `COS`, `^`, `EXP`, `LN` and `LOG` are the same number on every
+  machine, and each is the nearest number there is.** For a program built on
+  the language's machine
   (`vla-lang`), and for `frazaro calc`: the sine and the power are the
   language's own text now, where each was the platform's library's, so a frame
   computed natively is the frame a browser's module computes, to the last bit.
@@ -293,18 +294,33 @@
   says a harder one cannot exist. So every power of ten is the number
   its digits spell, `10^-5` being 0.00001 where a browser's module had the
   number just under it, `x^0.5` is the square root to the last bit and `x^2` is
-  `x*x`. A power that was not the nearest moves, by a unit in the last of a
+  `x*x`. The sine is rounded the same way, for an angle of any size, and has
+  a cosine beside it, `COS`. Eight functions are new to both: `COS`, `EXP`,
+  `LN`, `LOG`, `LOG10`, `SQRT`, `PI` and `POWER`. e to a number and each
+  logarithm are the nearest number as a power is; a logarithm that is a whole
+  number or a fraction is exactly that, `LOG(8,2)` being 3 and `LOG10(1000)`
+  3; and the square root is the processor's own. A power that was not the
+  nearest moves, by a unit in the last of a
   double's seventeen digits, under the fifteen a cell shows and a comparison
   reads: in a browser 7.3% of the powers of the tests' table, natively on
   Windows 0.04% of them. One corner of a browser's moves further: a base within
   a millionth of 1 raised to an exponent past two billion was right to thirteen
-  digits and is right to all of them. A power takes longer to compute than it
-  did, a quarter of a microsecond in a browser where it took a twentieth, and
-  its answer no longer depends on how it is computed. The sine is the nearest
-  number or the one beside it; a browser's sines do not move, and a native
-  build's move to them on 1.3% of the tests' table. The crate still depends on
-  nothing. One file, `src/calc/libm.rs`, the sine's, is a port under the MIT
-  license, so the crate's license reads `Apache-2.0 AND MIT` (KERNEL.77).
+  digits and is right to all of them. A sine that was not the nearest moves
+  the same way, 2.6% of the tests' table in a browser. Excel's own sine and
+  whole power are less exact in places, a sine of an angle in the millions
+  and a power such as `1.0001^10000`: there the two programs agree to
+  eleven digits or more and Frazaro's are the true ones, and `SIN(PI())` is
+  1.2246467991473532E-16 here where Excel says 1.22514845490862E-16. A power
+  takes about
+  twice as long to compute as it did, a seventeenth of a microsecond in a
+  browser, and a sine, a cosine, `EXP` or `LN` a tenth to a sixth of one; no
+  answer depends any longer on how it is computed, so each can be made faster
+  without a number moving. A Rust program that computes a sheet's numbers
+  again, a game's reference, calls the same functions as
+  `vla_lang::calc::math`. The crate still depends on nothing. One file,
+  `src/calc/libm.rs`, is a port under the MIT license, the sine and the power
+  the crate's tests compare its own with, so the crate's license reads
+  `Apache-2.0 AND MIT` (KERNEL.77).
 
 ### Known open security items
 

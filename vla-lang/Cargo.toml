@@ -4,7 +4,7 @@ description = "The VLA language with nothing around it: forms, their expansion, 
 version.workspace = true
 edition.workspace = true
 # The language is Apache-2.0 and one file of it is not: src/calc/libm.rs, the
-# sine, and the power the tests compare the crate's own with, ported from the
+# sine and the power the tests compare the crate's own with, ported from the
 # Rust libm crate under its MIT license, whose text and notices that file
 # keeps (KERNEL.77; REUSE.toml has the map).
 license = "Apache-2.0 AND MIT"

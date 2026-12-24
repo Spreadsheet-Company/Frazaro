@@ -11,9 +11,10 @@
 //! operation decides a bit of an answer, so every target computes the same
 //! limbs.
 //!
-//! The power is the first reader (`power.rs`). A logarithm, an exponential, a
-//! sine and a cosine would be computed the same way: a series here to as many
-//! limbs as [`settled`] asks, the widths doubling until it answers.
+//! The power was the first reader (`power.rs`). e to a number and the
+//! logarithms (`exponential.rs`) and the sine and the cosine (`sine.rs`) are
+//! computed the same way since: a series here to as many limbs as [`settled`]
+//! asks, the widths doubling until it answers.
 
 use core::cmp::Ordering;
 
@@ -175,7 +176,7 @@ pub(crate) fn field(a: &[u64], place: usize) -> u64 {
 /// A double from the digits it keeps and the place of the last of them: a
 /// subnormal where that place is the least a double has, and infinity past
 /// the greatest.
-fn built(kept: u64, last: i64) -> f64 {
+pub(crate) fn built(kept: u64, last: i64) -> f64 {
     debug_assert!(kept <= 1 << 53 && last >= -1074);
     let bits = (((last + 1074) as u64) << 52) + kept;
     if bits >= 0x7ff0_0000_0000_0000 {
@@ -302,6 +303,21 @@ pub(crate) fn log_of(over: u64, under: u64, n: usize) -> (Wide, bool, u64) {
     (sum, over < under, 4 * terms + 8)
 }
 
+/// `a` moved up until its leading bit is the second from the top of its whole
+/// limb, and how many places that was: for a number that is not nothing and
+/// leaves its top bit clear. Two numbers so placed are within a factor of 2
+/// of each other, so that one [`over`] the other fits a whole limb and keeps
+/// every limb of its fraction.
+pub(crate) fn lifted(a: &mut [u64]) -> usize {
+    let length = length(a);
+    debug_assert!(length > 0 && length < 64 * a.len());
+    let places = 64 * a.len() - 1 - length;
+    // The limbs above the leading bit are nothing, and come around to the bottom.
+    a.rotate_right(places / 64);
+    up(a, places % 64);
+    places
+}
+
 /// e to a number between 0 and 1, to that number's limbs, and the units the
 /// answer may be short by where the number is exact.
 ///
@@ -326,9 +342,111 @@ pub(crate) fn e_to(t: &[u64]) -> (Wide, u64) {
     (sum, 4 * count + 8)
 }
 
+/// The arctangent of 1 over `q` to `n` limbs, as the sum of its terms that add
+/// and the sum of those that take away, and how many terms the two hold.
+///
+/// The series 1/q - 1/(3q^3) + 1/(5q^5) and so on. A power is the one before
+/// over q squared, short of it by under 1 1/24 units; a term is that over its
+/// odd number, short by under 1 3/8; and the terms left when a power has gone
+/// to nothing sum to under 1 1/8 units. So each sum is short of its own by
+/// under 1 3/8 units a term and 1 1/8 more, and the one less the other is
+/// within that of the arctangent, either way: under twice the terms and two.
+fn arctangent(q: u64, n: usize) -> (Wide, Wide, u64) {
+    let mut power = whole(n, 1);
+    over_small(&mut power, q);
+    let mut adds = power.clone();
+    let mut takes = vec![0u64; n + 1];
+    let (mut terms, mut odd) = (1u64, 1u64);
+    loop {
+        over_small(&mut power, q * q);
+        if nothing(&power) {
+            break;
+        }
+        odd += 2;
+        let mut term = power.clone();
+        over_small(&mut term, odd);
+        if odd % 4 == 3 {
+            add(&mut takes, &term);
+        } else {
+            add(&mut adds, &term);
+        }
+        terms += 1;
+    }
+    (adds, takes, terms)
+}
+
+/// A half of pi to `n` limbs, and the units it may be off by, either way.
+///
+/// Machin's formula: a quarter of pi is four arctangents of a fifth less the
+/// arctangent of 1 over 239, so a half of pi is eight of the one less two of
+/// the other. Each arctangent comes as two sums, and what adds is summed
+/// before anything is taken away, so the error is the arctangents' own: eight
+/// times the one's and twice the other's.
+pub(crate) fn half_pi(n: usize) -> (Wide, u64) {
+    let (mut adds, mut takes, fifths) = arctangent(5, n);
+    let carried = times_small(&mut adds, 8) | times_small(&mut takes, 8);
+    let (mut others_add, mut others_take, others) = arctangent(239, n);
+    let carried = carried | times_small(&mut others_add, 2) | times_small(&mut others_take, 2);
+    debug_assert_eq!(carried, 0);
+    add(&mut adds, &others_take);
+    add(&mut takes, &others_add);
+    take(&mut adds, &takes);
+    (adds, 8 * (2 * fifths + 2) + 2 * (2 * others + 2))
+}
+
+/// 1 - u/(f(f+1)) + u^2/(f(f+1)(f+2)(f+3)) and so on, for a number `u` under
+/// 5/8 and a first factor `f` of 1 or 2, to the number's limbs, and the units
+/// the answer may be off by, either way, where the number is exact.
+///
+/// A term is the one before times u over its two factors. The product drops
+/// under a unit and the division under another, so the first term is short by
+/// under 1 1/2 units, and a later one, whose factors multiply to 12 at the
+/// least, by under 1 1/4. The terms left when one has gone to nothing, that
+/// one among them, sum to under 2 1/4 units. The terms that add and those that
+/// take away are summed apart, each short of its own, so the one less the
+/// other is within all of it: under twice the count and three.
+fn alternating(u: &[u64], first: u64) -> (Wide, u64) {
+    let n = u.len() - 1;
+    debug_assert!(u[n] == 0 && (n == 0 || u[n - 1] < 5 << 61));
+    let mut term = whole(n, 1);
+    let mut adds = term.clone();
+    let mut takes = vec![0u64; n + 1];
+    let (mut count, mut factor) = (0u64, first);
+    loop {
+        count += 1;
+        term = times(&term, u);
+        over_small(&mut term, factor * (factor + 1));
+        if nothing(&term) {
+            break;
+        }
+        if count % 2 == 1 {
+            add(&mut takes, &term);
+        } else {
+            add(&mut adds, &term);
+        }
+        factor += 2;
+    }
+    take(&mut adds, &takes);
+    (adds, 2 * count + 3)
+}
+
+/// The sine of an angle over the angle, from the angle's square, which is
+/// under 5/8: the series 1 - u/3! + u^2/5! and so on, as [`alternating`]
+/// counts it.
+pub(crate) fn sine_series(square: &[u64]) -> (Wide, u64) {
+    alternating(square, 2)
+}
+
+/// The cosine of an angle from the angle's square, which is under 5/8: the
+/// series 1 - u/2! + u^2/4! and so on, as [`alternating`] counts it.
+pub(crate) fn cosine_series(square: &[u64]) -> (Wide, u64) {
+    alternating(square, 1)
+}
+
 /// `a ÷ b` in the units of both, rounded down, a bit at a time: the tables'
-/// writer's alone, where a quotient is taken once and its time is no one's.
-#[cfg(test)]
+/// writer's, where a quotient is taken once and its time is no one's, and the
+/// patient way's of a logarithm to a base (`exponential.rs`), which is asked
+/// where the quick way's bound leaves two doubles and nowhere else.
 pub(crate) fn over(a: &[u64], b: &[u64]) -> Wide {
     debug_assert_eq!(a.len(), b.len());
     let n = a.len() - 1;

@@ -336,6 +336,18 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 # lowered by one to 81: Data!A13, =INDEX(C1:C3,2), now legacy as Excel stores it typed,
 # and FORMULATEXT of it, A33, labelled, a legacy INDEX being a text Excel may show
 # with an @ (KERNEL.53's reading, which no save of a legacy INDEX settles).
+# 2026-12-23, KERNEL.77, COS, EXP, LN, LOG, LOG10, PI, POWER and SQRT, and SIN by the
+# language's own text: their own fixture, built by the door
+# (scripts/recalc/elementary.txt), 1111 formulas, 1100 agreeing with the values it
+# wrote, ten a spill its neighbors block, #SPILL!, which holds no value, and one a
+# whole column's, which no plan bounds. This is its second form, of 2026-12-24. The
+# owner's first save of it was opened by Excel's repair, which took out five formulas
+# that spelled a number past 9.99999999999999E+307, the greatest Excel lets a formula
+# spell, so they are written within it; of the 1001 formulas left, 981 agreed with
+# Excel's values, and sixteen sines and cosines, two whole powers and POWER(-8,1/3)
+# differed. 105 formulas ask that save's questions, the Functions sheet's columns K,
+# L and M. Excel's save of this form, elementary_saved.xlsx, is the owner's to make
+# and joins this table when it is made, its measured differences left by name.
 #
 # Pin: 'agree' - every verdict agree (a host saved the file and the subset
 # computes all of it); 'no-differ' - no verdict differ (a host's save that
@@ -375,7 +387,8 @@ $goldens = @(
     @{ Name = 'bits_saved';    Fixture = 'scripts/recalc/bits_saved.xlsx';    Golden = 'scripts/recalc/bits_saved_calc.vla';    Floor = 895;  Pin = 'no-differ'; AgreeFloor = 893 },
     @{ Name = 'lambda';        Fixture = 'scripts/recalc/lambda.xlsx';        Golden = 'scripts/recalc/lambda_calc.vla';        Floor = 104;  Pin = 'built';     AgreeFloor = 99 },
     @{ Name = 'lambda_saved';  Fixture = 'scripts/recalc/lambda_saved.xlsx';  Golden = 'scripts/recalc/lambda_saved_calc.vla';  Floor = 102;  Pin = 'no-differ'; AgreeFloor = 101; Left = @('Functions!A57') },
-    @{ Name = 'spills_saved';  Fixture = 'scripts/recalc/spills_saved.xlsx';  Golden = 'scripts/recalc/spills_saved_calc.vla';  Floor = 279;  Pin = 'no-differ'; AgreeFloor = 262 }
+    @{ Name = 'spills_saved';  Fixture = 'scripts/recalc/spills_saved.xlsx';  Golden = 'scripts/recalc/spills_saved_calc.vla';  Floor = 279;  Pin = 'no-differ'; AgreeFloor = 262 },
+    @{ Name = 'elementary';    Fixture = 'scripts/recalc/elementary.xlsx';    Golden = 'scripts/recalc/elementary_calc.vla';    Floor = 1111; Pin = 'built';     AgreeFloor = 1100 }
 )
 
 # --- the study's workbooks: agreement alone, no golden stored -----------------

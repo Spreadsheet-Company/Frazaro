@@ -44,6 +44,17 @@
 //! pages of `BITOR` and `BITXOR` do not say: a number is whole exactly, on all
 //! three, with no tolerance at any magnitude ([`whole_bits`]). They need no arm of
 //! their own in `super::program`, which calls them through their pointers.
+//!
+//! `COS`, `EXP`, `LN`, `LOG`, `LOG10`, `SQRT`, `PI` and `POWER` (KERNEL.77's third
+//! and fourth slices, 2026-12-23) are the elementary functions a formula of a
+//! measurement or a rate is written in, beside `SIN`. Each answers the double
+//! nearest its true value: the cosine by the sine's own text (`super::sine`), e to
+//! a number and the logarithms by the language's own whole numbers
+//! (`super::exponential`), the square root by the processor's, which IEEE 754
+//! rounds so on every target, `POWER` by the operator's own answer
+//! (`super::eval::power`), and `PI` the double nearest pi. Their errors are
+//! Excel's ([`ln_of`], [`log_of`], [`sqrt_of`]). A program that is no formula
+//! calls the same answers as numbers (`super::math`).
 
 use super::array::{self, Array, Lifted};
 use super::eval::{finite, intersection, ranges, values, Arg, Ctx, Known, Library, Param, Reason};
@@ -178,7 +189,9 @@ fn joined(j: usize) -> Param {
 /// down from Excel's library with `ISNUMBER` and `ISBLANK`, so that a door
 /// computes nothing an engine refuses. Since KERNEL.71 `BITAND`, `BITOR` and
 /// `BITXOR` ([`bitwise`]), a mask read by one call, which a program calls through
-/// its pointer.
+/// its pointer. Since KERNEL.77's third and fourth slices `COS`, `EXP`, `LN`,
+/// `LOG`, `LOG10`, `SQRT`, `PI` and `POWER`, each the double nearest its true
+/// value, called the same way.
 pub fn language() -> Library {
     let mut lib = Library::empty();
     lib.register_known("IF", if_, Known::If);
@@ -238,6 +251,14 @@ pub fn language() -> Library {
     lib.register("BITAND", bitand);
     lib.register("BITOR", bitor);
     lib.register("BITXOR", bitxor);
+    lib.register("COS", cos);
+    lib.register("EXP", exp);
+    lib.register("LN", ln);
+    lib.register("LOG", log);
+    lib.register("LOG10", log10);
+    lib.register("PI", pi);
+    lib.register("POWER", power);
+    lib.register("SQRT", sqrt);
     lib.register("DATE", dates::date);
     lib.register("YEAR", dates::year);
     lib.register("MONTH", dates::month);
@@ -517,6 +538,11 @@ const KERNEL_68: [&str; 14] = [
 /// The functions KERNEL.71 brought: a mask read by one call.
 #[cfg(test)]
 const KERNEL_71: [&str; 3] = ["BITAND", "BITOR", "BITXOR"];
+
+/// The functions KERNEL.77's third and fourth slices brought: the cosine, e
+/// to a number, the logarithms, the square root, pi and the power by its name.
+#[cfg(test)]
+const KERNEL_77: [&str; 8] = ["COS", "EXP", "LN", "LOG", "LOG10", "PI", "POWER", "SQRT"];
 
 /// The functions KERNEL.58 brought: a boolean as OpenFormula spells one.
 #[cfg(test)]
@@ -898,10 +924,17 @@ pub(crate) fn int_of(n: f64) -> Value {
     Value::Number(n.floor())
 }
 
-/// `SIN`'s, of an angle in radians: the language's own sine (`super::libm`,
-/// KERNEL.77), the same bits natively and in a browser's module.
+/// `SIN`'s, of an angle in radians: the language's own sine (`super::sine`,
+/// KERNEL.77), the double nearest the true sine and so the same bits natively
+/// and in a browser's module.
 pub(crate) fn sin_of(n: f64) -> Value {
-    finite(super::libm::sin(n))
+    finite(super::sine::sin(n))
+}
+
+/// `COS`'s, of an angle in radians: the language's own cosine (`super::sine`,
+/// KERNEL.77), the double nearest the true cosine, of an angle of any size.
+pub(crate) fn cos_of(n: f64) -> Value {
+    finite(super::sine::cos(n))
 }
 
 /// `MOD(n, d)`'s: `n - d * INT(n / d)`, so that the result takes the
@@ -1203,6 +1236,137 @@ fn bitor(ctx: &Ctx<'_>, args: &[Arg]) -> Result<Value, Reason> {
 /// `BITXOR` ([`bitwise`]).
 fn bitxor(ctx: &Ctx<'_>, args: &[Arg]) -> Result<Value, Reason> {
     bitwise(ctx, args, |a, b| a ^ b)
+}
+
+/// `SQRT`'s answer over the number its argument reads as (KERNEL.77): the
+/// processor's own square root, which IEEE 754 rounds to the nearest double on
+/// every target; of a negative number `#NUM!`.
+pub(crate) fn sqrt_of(n: f64) -> Value {
+    if n < 0.0 {
+        return Value::Error(ErrorKind::Num);
+    }
+    finite(n.sqrt())
+}
+
+/// `EXP`'s: e to a number, the double nearest it (`super::exponential`); past
+/// the greatest double `#NUM!`.
+pub(crate) fn exp_of(n: f64) -> Value {
+    finite(super::exponential::exp(n))
+}
+
+/// `LN`'s: the natural logarithm, the double nearest it; of 0 or of a negative
+/// number `#NUM!`.
+pub(crate) fn ln_of(n: f64) -> Value {
+    if n <= 0.0 {
+        return Value::Error(ErrorKind::Num);
+    }
+    finite(super::exponential::ln(n))
+}
+
+/// `LOG10`'s: the logarithm to the base 10, the double nearest it, a power of
+/// ten's exact; of 0 or of a negative number `#NUM!`.
+pub(crate) fn log10_of(n: f64) -> Value {
+    if n <= 0.0 {
+        return Value::Error(ErrorKind::Num);
+    }
+    finite(super::exponential::log10(n))
+}
+
+/// `LOG`'s, to a base: the double nearest the logarithm, exact where it is a
+/// whole number or a fraction of two. Of 0 or of a negative number, or to such
+/// a base, `#NUM!`; to the base 1, whose own logarithm is 0, `#DIV/0!`.
+pub(crate) fn log_of(n: f64, base: f64) -> Value {
+    if n <= 0.0 || base <= 0.0 {
+        return Value::Error(ErrorKind::Num);
+    }
+    if base == 1.0 {
+        return Value::Error(ErrorKind::Div0);
+    }
+    finite(super::exponential::log(n, base))
+}
+
+/// A function of one number: the wrong count of arguments is `#VALUE!`, and
+/// the argument is coerced as an operand is.
+fn of_one_number(ctx: &Ctx<'_>, args: &[Arg], answer: fn(f64) -> Value) -> Result<Value, Reason> {
+    if args.len() != 1 {
+        return Ok(Value::Error(ErrorKind::Value));
+    }
+    Ok(match number_arg(ctx, args, 0)? {
+        Ok(n) => answer(n),
+        Err(k) => Value::Error(k),
+    })
+}
+
+/// `SQRT` ([`sqrt_of`]).
+fn sqrt(ctx: &Ctx<'_>, args: &[Arg]) -> Result<Value, Reason> {
+    of_one_number(ctx, args, sqrt_of)
+}
+
+/// `COS` ([`cos_of`]).
+fn cos(ctx: &Ctx<'_>, args: &[Arg]) -> Result<Value, Reason> {
+    of_one_number(ctx, args, cos_of)
+}
+
+/// `EXP` ([`exp_of`]).
+fn exp(ctx: &Ctx<'_>, args: &[Arg]) -> Result<Value, Reason> {
+    of_one_number(ctx, args, exp_of)
+}
+
+/// `LN` ([`ln_of`]).
+fn ln(ctx: &Ctx<'_>, args: &[Arg]) -> Result<Value, Reason> {
+    of_one_number(ctx, args, ln_of)
+}
+
+/// `LOG10` ([`log10_of`]).
+fn log10(ctx: &Ctx<'_>, args: &[Arg]) -> Result<Value, Reason> {
+    of_one_number(ctx, args, log10_of)
+}
+
+/// `LOG` ([`log_of`]): a base left out is 10. The number's error comes before
+/// the base's.
+fn log(ctx: &Ctx<'_>, args: &[Arg]) -> Result<Value, Reason> {
+    if args.is_empty() || args.len() > 2 {
+        return Ok(Value::Error(ErrorKind::Value));
+    }
+    let n = match number_arg(ctx, args, 0)? {
+        Ok(n) => n,
+        Err(k) => return Ok(Value::Error(k)),
+    };
+    let base = if args.len() == 1 {
+        10.0
+    } else {
+        match number_arg(ctx, args, 1)? {
+            Ok(base) => base,
+            Err(k) => return Ok(Value::Error(k)),
+        }
+    };
+    Ok(log_of(n, base))
+}
+
+/// `POWER(x, y)`: `x^y`, the operator's own answer and its errors
+/// (`super::eval::power`).
+fn power(ctx: &Ctx<'_>, args: &[Arg]) -> Result<Value, Reason> {
+    if args.len() != 2 {
+        return Ok(Value::Error(ErrorKind::Value));
+    }
+    let x = match number_arg(ctx, args, 0)? {
+        Ok(n) => n,
+        Err(k) => return Ok(Value::Error(k)),
+    };
+    let y = match number_arg(ctx, args, 1)? {
+        Ok(n) => n,
+        Err(k) => return Ok(Value::Error(k)),
+    };
+    Ok(super::eval::power(x, y))
+}
+
+/// `PI()`: the double nearest pi, 3.141592653589793. Given a value, which
+/// Excel's entry refuses and a file may hold, `#VALUE!`.
+fn pi(_: &Ctx<'_>, args: &[Arg]) -> Result<Value, Reason> {
+    if !args.is_empty() {
+        return Ok(Value::Error(ErrorKind::Value));
+    }
+    Ok(Value::Number(core::f64::consts::PI))
 }
 
 /// The row of the first cell of a reference, or of the cell being computed.
@@ -1532,6 +1696,137 @@ mod tests {
         ]);
     }
 
+    /// KERNEL.77's fourth slice: each function's exact answers, its coercions as an
+    /// operand's and Excel's errors; the answers that are no exact number are held
+    /// in `exponential_held.rs` and `tests/elementary.rs`.
+    #[test]
+    fn the_elementary_functions_answer_their_exact_values_and_excel_s_errors() {
+        bits_hold(&[
+            ("EXP(0)", "1"),
+            ("EXP(1)", "2.718281828459045"),
+            ("EXP(-1)", "0.36787944117144233"),
+            ("EXP(709)>8.2E+307", "true"),
+            ("EXP(710)", NUM),
+            ("EXP(-746)", "0"),
+            ("EXP(T!A2)", "148.4131591025766"),
+            ("EXP(T!A4)", "2.718281828459045"),
+            ("EXP(T!A3)", VALUE),
+            ("EXP(T!A6)", DIV0),
+            ("EXP(T!B9)", "1"),
+            ("LN(1)", "0"),
+            ("LN(EXP(1))", "1"),
+            ("LN(2)", "0.6931471805599453"),
+            ("LN(10)", "2.302585092994046"),
+            ("LN(0)", NUM),
+            ("LN(-1)", NUM),
+            ("LN(T!B9)", NUM),
+            ("LN(T!A3)", VALUE),
+            ("LOG10(1)", "0"),
+            ("LOG10(1000)", "3"),
+            ("LOG10(10^22)", "22"),
+            ("LOG10(2)", "0.3010299956639812"),
+            ("LOG10(0)", NUM),
+            ("LOG10(-10)", NUM),
+            ("LOG(100)", "2"),
+            ("LOG(8,2)", "3"),
+            ("LOG(2,8)", "0.3333333333333333"),
+            ("LOG(1/8,2)", "-3"),
+            ("LOG(8,1/2)", "-3"),
+            ("LOG(243,3)", "5"),
+            ("LOG(27,9)", "1.5"),
+            ("LOG(2.25,1.5)", "2"),
+            ("LOG(1,7)", "0"),
+            ("LOG(1,0.5)", "0"),
+            ("LOG(7,7)", "1"),
+            ("LOG(86,2.7182818)", "4.454347342888287"),
+            ("LOG(3,2)", "1.584962500721156"),
+            ("LOG(0)", NUM),
+            ("LOG(-1,2)", NUM),
+            ("LOG(8,0)", NUM),
+            ("LOG(8,-2)", NUM),
+            ("LOG(8,1)", DIV0),
+            ("LOG(1,1)", DIV0),
+            ("LOG(0,1)", NUM),
+            ("LOG(8,T!B9)", NUM),
+            ("LOG(T!A3,1/0)", VALUE),
+            ("LOG(T!A6,T!A3)", DIV0),
+            ("LOG(8,T!A2)", "1.2920296742201791"),
+            ("SQRT(0)", "0"),
+            ("SQRT(16)", "4"),
+            ("SQRT(2)", "1.4142135623730951"),
+            ("SQRT(-0)", "0"),
+            ("SQRT(-1)", NUM),
+            ("SQRT(T!A2)", "2.23606797749979"),
+            ("SQRT(T!A3)", VALUE),
+            ("PI()", "3.141592653589793"),
+            ("PI()*2", "6.283185307179586"),
+            ("COS(0)", "1"),
+            ("COS(1)", "0.5403023058681398"),
+            ("COS(-1)", "0.5403023058681398"),
+            ("COS(PI())", "-1"),
+            ("COS(PI()/2)", "0.00000000000000006123233995736766"),
+            ("COS(PI()/3)", "0.5000000000000001"),
+            ("COS(2^-26)", "0.9999999999999999"),
+            ("COS(2^-27)", "1"),
+            ("COS(1E+22)", "0.523214785395139"),
+            ("SIN(1E+22)", "-0.8522008497671888"),
+            ("SIN(1)^2+COS(1)^2", "1"),
+            ("COS(T!A2)", "0.28366218546322625"),
+            ("COS(T!A3)", VALUE),
+            ("COS(T!A6)", DIV0),
+            ("COS(T!B9)", "1"),
+            ("SUMPRODUCT(COS(T!C1:C3))", "0.5635496490793712"),
+            ("COS()", VALUE),
+            ("COS(1,2)", VALUE),
+            ("COS(IF(TRUE,,2))", "1"),
+            ("POWER(2,10)", "1024"),
+            ("POWER(2,0.5)", "1.4142135623730951"),
+            ("POWER(10,-2)", "0.01"),
+            ("POWER(-8,3)", "-512"),
+            ("POWER(0,0)", NUM),
+            ("POWER(0,-1)", DIV0),
+            ("POWER(-8,1/3)", NUM),
+            ("POWER(10,309)", NUM),
+            ("POWER(T!A2,2)", "25"),
+            ("POWER(T!A3,2)", VALUE),
+            ("POWER(2,T!A6)", DIV0),
+            // A range where a number is read meets a legacy formula's row or
+            // nothing, and is lifted where the reader takes arrays.
+            ("SUM(SQRT(T!C1:C3))", VALUE),
+            ("SUMPRODUCT(SQRT(T!C1:C3))", "14.16227766016838"),
+            ("SUMPRODUCT(LOG10(T!C1:C3))", "3"),
+            ("SUMPRODUCT(LOG(T!C1:C3,T!C2))", "3"),
+            ("SUMPRODUCT(EXP(T!D1:D3))", "58.316431861603284"),
+            ("SUMPRODUCT(POWER(T!C1:C3,2))", "10101"),
+            ("SUMPRODUCT(LN(T!C1:C3))", "6.907755278982138"),
+            // The wrong count of arguments, which Excel refuses at entry, is
+            // a value here as it is for every function of the language.
+            ("EXP()", VALUE),
+            ("EXP(1,2)", VALUE),
+            ("LN()", VALUE),
+            ("LN(1,2)", VALUE),
+            ("LOG10()", VALUE),
+            ("LOG10(1,2)", VALUE),
+            ("LOG()", VALUE),
+            ("LOG(8,2,2)", VALUE),
+            ("SQRT()", VALUE),
+            ("SQRT(1,2)", VALUE),
+            ("PI(1)", VALUE),
+            ("POWER()", VALUE),
+            ("POWER(2)", VALUE),
+            ("POWER(2,3,4)", VALUE),
+            // An argument left empty is nothing, and no base left out.
+            ("LOG(8,)", NUM),
+            ("LOG(,2)", NUM),
+            ("POWER(2,)", "1"),
+            ("POWER(,2)", "0"),
+            ("POWER(,)", NUM),
+            ("EXP(IF(TRUE,,2))", "1"),
+            ("SQRT(CHOOSE(1,,2))", "0"),
+        ]);
+        assert_eq!(core::f64::consts::PI.to_bits(), 0x4009_21fb_5444_2d18);
+    }
+
     #[test]
     fn the_bit_functions_compute_their_pages_examples_and_every_bit_to_the_top() {
         bits_hold(&[
@@ -1798,6 +2093,7 @@ mod tests {
             .chain(KERNEL_60.iter())
             .chain(KERNEL_68.iter())
             .chain(KERNEL_71.iter())
+            .chain(KERNEL_77.iter())
             .chain(KERNEL_58.iter())
             .chain(KERNEL_29.iter())
             .chain(KERNEL_55.iter())

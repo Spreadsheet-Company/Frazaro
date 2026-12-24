@@ -1001,7 +1001,9 @@ information functions (`ISNUMBER`, `ISTEXT`, `ISNONTEXT`, `ISLOGICAL`, `ISBLANK`
 `ISERR`, `ISREF`, `ISEVEN`, `ISODD`, `ERROR.TYPE`, `TYPE`, `NA`) on theirs, `ADDRESS`
 on its own, a cell's address as a text, an address in R1C1 showing
 `(not-computed "an address in R1C1")`, `BITAND`, `BITOR` and `BITXOR` on
-theirs, over whole numbers below 2^48, and the
+theirs, over whole numbers below 2^48, the elementary functions (`COS`, `EXP`,
+`LN`, `LOG`, `LOG10`, `SQRT`, `PI`, `POWER`) on theirs, each the double nearest
+its true value as `SIN` and `^` are, and the
 comparisons, the
 arithmetic, `&` and `%`, with Excel's coercions and its eight error values,
 `#CALC!` among them. A comparison and a criterion hold two numbers equal to

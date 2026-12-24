@@ -54074,6 +54074,350 @@ and a replay holding an unrounded sine and power natively and in the page. Linux
    and a decision about the crate's surface, or the hand evaluating a formula through a machine. Not built; it is the
    pin's, and it was the first slice's as much as this one's.
 
+**`KERNEL.77`'s third slice, the sine correctly rounded and a cosine: the scoping and the build, 2026-12-23.** Begun the
+day of the second, at the owner's word on reading its Found: "proceed with scoping and implementing the unminted founds
+(sine, SQRT, power's speed, etc.)". The second slice was committed as built (`289859b`) and this one stands on it. It
+mints nothing: it is the item's, and it answers that entry's Found 2 for the sine and the cosine. It was built in a
+worktree of its own by a helper under this session's brief, beside the fourth slice's, and the two were joined with the
+fifth in one tree, which is the tree that was verified and landed (the fifth slice's entry says how).
+
+*The decision, taken for him and his to overrule:* the power's contract for `SIN` and for a cosine: the double nearest
+the true value, a tie going to the even double, for an angle of any size, 1E+22 reduced as exactly as 1 is. Excel
+answers `#NUM!` to an angle of 2^27 or more in size. The language answered the platform's sine there before the item and
+answers the nearest double now (Excel the baseline and not the ceiling), and the fixture keeps under 2^27 so that a save
+can agree.
+
+*What stood.* `library.rs`'s `sin_of` called the port's `sin`, nearly rounded: a double off the nearest at 10,839 of
+the first slice's 424,946 angles, 2.6%, and never further. The language had no cosine.
+
+*The design*, `vla-lang/src/calc/sine.rs` over `calc/wide.rs`, rounded by the power's rule. There is no exact way: an
+angle that is a double and not 0 is a fraction, and by the theorem of Lindemann and Weierstrass the sine and the cosine
+of a fraction that is not 0 are transcendental, so neither is a double or stands exactly between two; the sine of 0 is 0
+and the cosine of 0 is 1. Two shortcuts, each proven in its comment: under 2^-26 in size an angle is its own sine, and
+under 2^-27 its cosine is 1. *Quickly* (`approached`), in whole numbers of fixed width, nothing on the heap. An angle at
+most the double under a quarter of pi is its own reduced angle, exactly. Any other is multiplied by 320 binary digits of
+2/pi, read at the angle's own place from a table of 1,344, which is as far as the greatest double's window reaches, so
+that an angle of any size keeps 256 digits of its fraction of a quarter turn; the fraction is folded at a half and
+multiplied by a half of pi, and where over 120 of its leading digits are zeros the way stands down. Then one series of
+seventeen terms in the angle's square, the sine's or the cosine's as the quarter turns say, in units of 2^-127. The
+bound taken is 6 units for the sine of an angle within a quarter of pi and 8 for one reduced, 5 and 6 for the cosine,
+where 5.1, 7.1, 4.3 and 5.7 are counted. *Patiently* (`by_series`), by series alone and no table: a half of pi by
+Machin's formula, the angle's remainder by it by long division, the fold and the series, the width doubling from four
+limbs to the power's `WIDEST` until the bound leaves one double. That no angle needs more is a judgment, as for the
+power: the theorem says no sine is a tie and not how near one can come.
+
+*The tables*, `calc/sine_tables.rs`, 56 entries, the kernel's writing and no hand's: the 21 limbs of 2/pi, a half of pi
+and two series of seventeen, held to the kernel line for line (`VLA_BLESS=1 cargo test -p vla-lang --lib sine_held`
+writes the file again).
+
+*The oracle*, `tools/sine_oracle.py`, beside the power's and of its kind: Python's whole numbers and `decimal`, sharing
+no line with the crate, part of no build and run by hand. It read the 1,567,320 lines a test wrote
+(`VLA_SINE_WITNESS=<file>`), the sine and the cosine of the first slice's 424,946 angles and of 358,714 more by rule:
+each the nearest double, 1,567,116 decided at 160 binary digits and 204 special values, none wrong and none undecided,
+the nearest to a tie a cosine within 2^-54 of a last place of one. It wrote the hard cases,
+`vla-lang/testdata/sine_cases.txt`, 854, and holds the tables (`--tables`), 56 of 56. The digests of the answers are
+pinned (`sine_held.rs`'s `SINES`, `COSINES` and `MORE`).
+
+*Read a second time*, the crate and its oracle having one author: this session's own witness of whole numbers alone
+(`tools/math_witness.py`, the fifth slice's) read the same 1,567,320 lines and held each, 783,660 sines and 783,660
+cosines, none wrong and none undecided; and `sine.rs` was read against its proofs, the shortcuts, the window's
+arithmetic, the fold and the table's reach, with nothing found wrong.
+
+*Held to each other* (`sine_held.rs`, fourteen tests). Every way asked alone answers the same double, the quick way and
+the patient way at four limbs over 86,000 pairs and more, 5,400 of them at eight limbs too and five angles at sixteen,
+32 and 64. The quick way's digits stand within their bounds of the patient way's at eight limbs, the most taken 1.11 of
+6 units, 1.24 of 5, 2.08 of 8 and 1.76 of 6. The patient way's widening, asked from one limb, settles 30,009 of 32,714
+pairs there and the rest at two. And of the witness's 1,567,116 the quick way answers every one, the patient way none.
+
+*Across targets*, by a probe outside every repository and not kept: the crate's files included by their paths, the
+1,567,320 answers a native test wrote answered again by a `wasm32-unknown-unknown` module under Node 24, each the file's
+own bits; and the first slice's table of angles digested natively and in the module, `SINES` in both and `COSINES` in
+both. The module imports nothing.
+
+*What moved.* Every sine that was not the nearest double, natively and in a module alike: 10,839 of the table's 424,946,
+each by one double. `tests/libm.rs`'s twenty cells stand, each the nearest already. No golden moved and no floor. `COS`
+is registered with the fourth slice's functions (`library.rs`'s `cos_of`, the subset's entry, the fixture's column H,
+and the sine's own column I beside it).
+
+*Measured*, by the same probe on the quiet machine, the best of seven passes: over the first slice's angles a sine costs
+63 ns natively, where the port's costs 28 and Windows' own 10, and 165 ns in a module under Node 24, where the port's
+costs 31 and the module's own 34; a cosine 60 and 165.
+
+*Found*, none minted:
+1. The sine and the cosine cost twice the port's natively and five times in a module. A brief way like the power's
+   (the fifth slice), the reduction three words wide and the series in words, would bring a module's near the power's
+   57 ns; about half a day with its bound counted and its tests, and no answer moves.
+2. The fall from the quick way to the patient one is run by no test: no double is known that the quick way leaves. The
+   widening and its end are held from one limb through `widening`, and `Way::Tied`, the power's name for the answer at
+   the widest, is for the sine the widest's end and no tie.
+3. No tangent and no inverse function: `TAN`, `ATAN`, `ATAN2`, `ASIN` and `ACOS` are not in the language. A tangent is
+   the two series and a division with a bound; the inverses want an arctangent's reduction and tables of their own.
+   About a day apiece by the same road, each with its oracle.
+4. Excel's own sine is not the nearest double near a multiple of pi, by repute: `=SIN(PI())` shows 1.22515E-16 where
+   the sine of the double nearest pi is 1.2246467991473532E-16. The fixture holds such rows on purpose, and the owner's
+   save says which differ; they are then left by name, as `lambda_saved`'s recursion is.
+
+**`KERNEL.77`'s fourth slice, `EXP`, `LN`, `LOG`, `LOG10`, `SQRT`, `PI` and `POWER`: the scoping and the build,
+2026-12-23.** At the same word and from the same commit, by a second helper under this session's brief, and it answers
+the second slice's Found 2 for the functions the library lacked. It mints nothing. Beyond the five the owner's list
+named, `LOG10`, `PI` and `POWER` came with them: a formula that says `LOG` says `LOG10` as often, and the other two are
+a constant and the operator by its name.
+
+*The decision, taken for him and his to overrule:* the same contract, the double nearest the true value, for e to a
+number and each logarithm. The square root is the processor's own, which IEEE 754 rounds so on every target; `POWER` is
+the power `^` is (`eval::power`); `PI` is the double nearest pi. Their errors are Excel's: a logarithm of 0 or of a
+negative number, or to such a base, `#NUM!`; to the base 1 `#DIV/0!`; a square root of a negative number `#NUM!`; an
+answer past the doubles `#NUM!`. `LOG` of one argument is to the base 10.
+
+*The design*, `vla-lang/src/calc/exponential.rs`, on the power's kernel, which is split in two for it: the quick way is
+`two_to_the(logarithm(base), exponent)` and the patient way `e_to_the(natural(base), exponent)`, their names and
+answers as they were, the power's two digests unmoved. *What is proven:* e to a rational number other than 0 and the
+natural logarithm of a rational number other than 1 are transcendental (Lindemann and Weierstrass), so `exp(0) = 1` and
+`ln(1) = 0` are those functions' only exact answers and no other is a double or a tie. A logarithm to a base, of
+rational numbers, is rational or transcendental (Gelfond and Schneider), and the rational ones are found in whole
+numbers (`rational`): with the number m·2^e and the base n·2^f, m and n odd, the logarithm is u/v exactly where m = g^u,
+n = g^v and e·v = f·u, or e/f where both are powers of two, and rational nowhere else; it is then one division of two
+small whole numbers, which IEEE 754 rounds. The logarithm to the base 10 is rational at the powers of ten a double
+holds, 1 to 10^22, and there alone. *What is certified:* every other answer comes from a way that approaches, with a
+bound that travels with it, and is given only where the bound leaves one double: quickly, from the quick power's two
+halves, to about 2^-120 of the answer, a logarithm to a base a quotient by long division; patiently, as wide as it
+takes, the width doubling from four limbs to `power::WIDEST`. *What is judged:* that no answer needs more than the
+widest, as for the power; the nearest to a tie met is a logarithm to a base, both beside 1, 2^-154 of the answer off
+one, settled at the first width. e to a number under 2^-54 in size is 1, and from 2^10 up is past the doubles, each
+proven in its comment.
+
+*A ruling in the build:* an answer that is nothing is +0. The helper's `LOG(1, base)` answered a negative zero to a
+base under 1, the quotient of 0 by a negative logarithm, and its oracle had made the same quotient; this session's
+witness, which shares no line with either, refused the one line of 1,100,000. The true value 0 has no sign, so the
+function, the oracle and the pin were corrected (`nothing_has_no_sign`). A cell holds no negative zero either way
+(`eval::finite`); a hand calling the kernel would have seen it.
+
+*The oracle*, `tools/power_oracle.py`, extended (`--exponential-cases`, and lines of `exp`, `ln`, `log10` and `log`
+read beside the powers): 1,100,000 answers a test wrote (`VLA_EXPONENTIAL_WITNESS=<file>`), each the nearest double,
+300,000 of e to a number, 300,000 natural logarithms, 200,000 to the base 10 and 300,000 to a base, 20,375 of them
+exact, none wrong and none undecided; the hard cases, `vla-lang/testdata/exponential_cases.txt`, 891; the tables, two
+constants more (`LOG2_OF_E`, `LOG10_OF_TWO`), 800 of 800 by `--tables`. The digests are pinned
+(`exponential_held.rs`). The power's own witness, written again from the joined tree's kernel, is the second slice's
+file, the oracle passing its 1,505,486.
+
+*Read a second time*, by `tools/math_witness.py`: 1,084,937 of the 1,100,000 lines held, none wrong and none undecided;
+the other 15,063 are `LOG`'s lines where an argument has no logarithm, which that witness passes over and the oracle and
+the tests alone hold.
+
+*Held to each other* (`exponential_held.rs`, seventeen tests): each way asked alone for the same double over 8,000
+arguments of each function and more; each way's digits within its bound of the patient way's at eight limbs, the most
+taken 0.52 of a quick bound and 0.30 of a patient one; 105,933 pairs with a rational logarithm found exactly and each a
+double off found not exact, `rational` held to a finding by primes over 148,353 small pairs; and the answers counted by
+the way that gave them, the patient way answering 913 logarithms to a base, each beside a tie by the table's making, and
+no other function's argument.
+
+*The fixture*, `scripts/recalc/elementary.txt`, built by the door into `elementary.xlsx`: 1,006 formulas, a column a
+function with `COS` and `SIN` beside the seven, the exact values, a ladder of rounded ones, the kinds at each argument,
+the errors and their order, the readers and the lift. `elementary_calc.vla` is the door's record: 995 rows agree with
+the values the build wrote, ten are a spill its neighbors block and one a whole column's, as `bits` reads its own. Its
+census is `shapes/elementary.vla`, 726 lines. It joins `check_recalc_golden` at `built`, `check_shapes_golden` and
+`prove.ps1`. No number in it has more than fifteen digits, none is under the least normal in size, and no angle is 2^27
+or more. Excel's save of it, `elementary_saved.xlsx`, is the owner's to make: one save, what differs folded, a second
+only if a fold changes the fixture.
+
+*Across targets*, by the probe: the 1,100,000 answers answered again in a module, each the file's bits, the four
+digests the crate's pins.
+
+*Measured*, the quiet machine, the best of seven passes over the witness's arguments: e to a number 45 ns natively and
+115 in a module, a natural logarithm 66 and 130, to the base 10 74 and 142, to a base 157 and 321; Windows' own `exp`
+and `ln` cost 7 and 4. The patient way at four limbs, 9 to 18 µs, which the 913 alone meet.
+
+*Found*, none minted:
+1. The four cost six to seventeen times the platform's natively, and a module's twice that again. The power's brief way
+   (the fifth slice) is these functions' halves already: e to a number is its second half and a logarithm its first,
+   each with its bound counted again; about two hours apiece, and no answer moves.
+2. The patient logarithm to the base 10 computes the logarithm of 10 at every call, 18 µs where the others take 9;
+   kept by width it would halve. About an hour; no argument of the tables reaches it.
+3. What Excel's save is to confirm, each the helper's assumption: `LOG(0,1)` and `LOG(-1,1)` are `#NUM!`, the number's
+   error before the base's; `LOG(8,)` and `LOG(,2)` are `#NUM!`; `POWER(,)` is `#NUM!`; `EXP(710)` is `#NUM!`; and
+   Excel's own last digits stay inside the treaty's fifteen.
+4. One guard in `e_to_the`: its move of the error overflowed a shift for a number under 2^-75, which neither `pow` nor
+   `exp` reaches (`beyond` answers under 2^-65, and under 2^-54 e to a number is 1); mended, the same bits where the
+   old line ran.
+
+**`KERNEL.77`'s fifth slice, the power's brief way, a hand's functions, the port the tests' alone and the second
+witness kept: the scoping and the build, 2026-12-23.** At the same word, this session's own, and it answers the second
+slice's Found 1, 3, 6 and 8. It mints nothing.
+
+*What stood.* A power cost a module a quarter of a microsecond, where the port's cost a twentieth (the second slice's
+Found 1). Buffet's hand asked the platform for its sine and its power, which the cells no longer are (Found 8). The
+port's head said `^` is computed by its text (Found 3). The second witness was a scratch file.
+
+*The brief way* (`power.rs`'s `sketched`, `Way::Briefly`), asked after the exact way and before the quick one: the quick
+way's method a word wide wherever a word will do, about 25 multiplications where the quick way makes about 90. The
+logarithm to the base 2 is k, the table's entry moved down, the series' first term at its full width, and r²·S, S the
+terms of r to r^8 in units of 2^-63; times the exponent, exactly, read at 72 bits of fraction; the root of 2 from the
+quick way's table, its top word taken; and six terms of (e^t - 1)/t in units of 2^-63. The bound, counted in the
+comment over the function, is 14 units of 2^-72 and twice `short`, the count the exponent's product carries, about 2^-68
+of the answer where the quick way's is 2^-113; past 2^40 of `short` it stands down. Where the bound leaves one double
+that is the answer, and every other power is the quick way's as before. Each series is a term shorter than first
+written: a mutant that cut a term survived, the bound having room for it, so the term was taken out, the bound counted
+again, and a family of bases at both ends of every interval to exponents in the hundreds added, which fails the term
+cut once more. The rounding of a bound that leaves one double is by shifts where both its ends have one length, at 118
+bits or more, in the normal doubles and off a tie, and the rule's own (`wide::nearest`, twice) everywhere else, the two
+held equal over 600,000 bounds, those across a power of two among them.
+
+*What a module taught.* On `wasm32` a product of two 64-bit words into 128 is a call (`__multi3`), so `product` is
+written by halves there and held equal to the native one by a test. The compiler joins a hand-split exact product back
+into the call, so a series' step is `top_nearly`, three products of halves, short by under three units, the same on
+every target, its shortfall in the bound. At the profile's `opt-level = "s"` the helpers are inlined by name.
+
+*A hand's functions* (`vla-lang/src/calc/math.rs`, public: `sin`, `cos`, `exp`, `ln`, `log10`, `log`, `power`, `sqrt`).
+Each is the answer the library gives its function over the same numbers (`library::sin_of` and its kin,
+`eval::power`), as a number: the cell's number to the last bit, a zero with no sign as a cell's has none, and a NaN
+where the cell holds an error, whichever error. So a game's hand that computes a market's cells again in Rust calls
+these where it called the platform's `sin` and `powf`, and holds natively what a module computes. A crate's public
+surface is a door that closes at a release; these eight are plain functions of numbers, added to nothing.
+
+*The port* (`calc/libm.rs`) is the tests' alone: its `mod` item says `#[cfg(test)]`, no build but theirs compiles it,
+and the allowance of its dead code is gone. Its head is said again, that it is what `SIN` and `^` began as and the
+reference their own are compared with, which is one re-freeze: the text's digest pinned again (`libm_held.rs`'s
+`TEXT`), its code byte for byte the same from the first line that is no comment, and the two tables' digests read
+again natively and in a module, each the pin. The manifest's and `REUSE.toml`'s comments say the same. The file
+travels in the package, so the license reads `Apache-2.0 AND MIT` as before.
+
+*The second witness*, `tools/math_witness.py`: the second slice's second reading kept in the repository beside the
+oracles, run by hand as they are. Python's whole numbers alone, no `decimal` and no float deciding anything: a
+logarithm and e's series, the sine's and the cosine's with a pi of its own by Machin, each carried at 500 bits, then
+1,400 and 5,200, until a bracket rounds to one double at both its ends, and the exact cases by whole numbers. It reads
+the lines the three tests write, a power's, a sine's and a cosine's, e to a number's and a logarithm's, fails on a line
+it cannot read, and its verdict is its last line. It is what found the negative zero (the fourth slice).
+
+*Held* (`power_held.rs`, eighteen tests, the brief way's among them): every way asked alone answers the same double;
+the brief way's digits within its bound of the patient way's at eight limbs; the table's pairs counted by the way that
+answers them, 359,986 the brief way's and 14 the quick way's of the 360,000 the quick way had answered; a product by
+halves the product; and the rounding by shifts the rule's own. The bound over the whole witness, by the probe:
+1,396,104 pairs within the ways' reach, one double left at 1,183,520, two at 81,284, which the quick way then answers,
+131,300 past the doubles and none stood down; of its bound a realized error took 0.64 at the most. Fourteen mutants of
+the brief way, each failing a named test and the file put back; twelve of the hand's functions, `COS` and the subset,
+eleven failing a named test and one equivalent, a cosine being never a zero, an infinity or, of a number, a NaN. A
+hand's functions are held to the cells of the same formulas, digit for digit, and at their edges
+(`tests/elementary.rs`'s `a_hand_s_functions_are_a_cell_s_numbers`).
+
+*No answer moved.* The two digests of the power's answers stand (`TABLE`, `MORE`), natively and in a module, and
+205,338 pairs of a new seed were read by the witness, each the nearest double, its control of 38 answers moved a double
+refusing each.
+
+*Measured*, the probe on the quiet machine, the best of seven passes, the power before being the second slice's as
+committed. Natively a power costs 45 ns over the table and 53 over the 1,140,000, where it cost 98 and 98; the port's
+costs 21 and 27 and Windows' own 10 and 19. In a module under Node 24 it costs 57 and 76 ns, where it cost 218 and 209;
+the port's costs 26 and 32 and the module's own 28 and 34. So 10,000 powers a frame cost a module 0.6 ms where they
+cost 2.2. Of the table's pairs the brief way answers all but 14 of those a way approaches, and of the 1,140,000, made
+to be hard, 891,417 of 971,862. The two modules are 2,373,648 and 1,841,138 bytes, 16,698 and 19,413 more than after
+the second slice, for the three slices together, the port no longer in either.
+
+*Verified once*, on the joined tree in a worktree at `289859b` with its own target: `cargo fmt --all --check` clean;
+`cargo clippy --workspace --all-targets -- -D warnings` clean and the language's again with `--features c-abi`; `cargo
+test --workspace`, 1,121 passing and none failing, the language's 667 unit tests (633 before), fourteen of them
+`sine_held`'s, seventeen `exponential_held`'s and eighteen `power_held`'s, and the core's 306; both modules built, each
+importing nothing and exporting its list; the door and the floors' two runners built; `tools\run_checks.ps1 -ShowAll`,
+61 of 61, nothing skipped and nothing stale, the fixture's rows among them and `check_crate_package` at a floor raised
+to its count, 45 (Found 6); CI's `package` job by hand, the crate packed, 135 files, and its 811 tests run from the
+tarball. Every function's answers, 4,472,806 of them, were answered again natively and in a module from the joined
+tree, each the bits the oracles read. Not built at the manifest's Rust 1.75, and not run on Linux, CI's at the push.
+
+*Hand test*, the owner's: Excel's save of `scripts\recalc\elementary.xlsx`, with nothing to type. *What remains:* that
+save and its fold; Alonzo's pin at the release that carries the item, its cartridges' rule lifted then; Buffet's hand
+moved to `calc::math` at its own pin.
+
+*Found*, none minted:
+1. The functions of the third and fourth slices want the brief way's treatment, as their entries say: half a day for
+   the sine and the cosine, two hours apiece for e to a number and the logarithms.
+2. A second tier in pairs of doubles, the second slice's other way, is not built: two to three days with a proof of its
+   own, for perhaps half of what the brief way costs now.
+3. `SIN` and `COS` are not lanes: a fill of sines is computed a cell at a time through the function's pointer, where a
+   lane would call the kernel in a loop. `SIN` is a `Known` head of the planner and `COS` a plain registration; a
+   cartridge that says a cosine in a fill pays the call. Measured by no one yet.
+4. The port could go. It is the tests' reference and no build's; taking it out would end the MIT file, the four
+   notices and the license's second half, at the cost of the tests that say how far the port was. About two hours and
+   one decision, the owner's.
+5. The oracles are run by hand still (the second slice's Found 5), three scripts now.
+
+**`KERNEL.77`, the elementary fixture's first save and its second form, 2026-12-24.** The owner opened
+`scripts\recalc\elementary.xlsx` in Excel 365 and saved it, and wrote: "elementary.xlsx opened with the attached error
+modal ... Commit as you see fit if the error modal is of no import before suggesting next steps." The modal was Excel's
+repair ("We found a problem with some content"), its log one line: "Removed Records: Formula from
+/xl/worksheets/frazaro_3.xml part". It was of import, to the fixture and not to the functions. The slices are
+committed with the fixture written again, and one save remains.
+
+*What Excel took out.* Read from the save, cell against cell: five formulas of the Functions sheet are values there,
+`B20` `LN(1E+308)`, `B21` `LN(1.79769313486231E+308)`, `C11` `LOG10(1E+308)`, `C30` `LOG10(1.79769313486231E+308)` and
+`E19` `SQRT(1.79769313486231E+308)`, each kept at the value the build had written. Each spells a number past
+9.99999999999999E+307, the greatest Excel lets a cell or a formula spell; the greatest double, 1.7976931348623157E+308,
+is reached there by a formula alone. The fixture's rule against what Excel refuses at entry did not know this one, and
+the door built the workbook without a word (Found 1).
+
+*What the save showed.* The door over the save: 1,001 formulas, 981 agreeing with Excel's values to the treaty's
+fifteen digits, 19 differing, and the whole column's spill unchecked; the ten spills a neighbor blocks agree, `#SPILL!`
+in both. Every row of `EXP`, `LN`, `LOG10`, `LOG`, `SQRT` and `PI` agrees, and the fourth slice's assumptions (its Found
+3) stand: `LOG(0,1)` and `LOG(-1,1)` are `#NUM!`, `LOG(8,)`, `LOG(,2)` and `POWER(,)` are `#NUM!`, and `EXP(710)` is
+`#NUM!`. The nineteen are of three kinds.
+1. Sixteen sines and cosines, where Excel reduces an angle by a π that is short. `SIN(PI())` is 1.22514845490862E-16
+   there, the old coprocessor's answer, π to some 66 bits, where the sine of that double is 1.2246467991473532E-16;
+   and the difference grows with the angle, a part in 10^14 of the answer at 100,000 and parts in 10^12 at 2^27 - 1,
+   where the two agree to eleven digits. The cells: `H16`, `H21`, `H26:H30`, `I14`, `I15`, `I20` and `I25:I30`. The
+   language's are the oracle's.
+2. Two whole powers. `POWER(1.0001,10000)` is 2.7181459268243562 in Excel and 2.7181459268249255 in the language;
+   `POWER(0.9,1000)` is 1.7478712517227353E-46 and 1.7478712517226947E-46. Excel's two are reproduced to the bit by
+   squaring and multiplying in doubles from the exponent's lowest bit up (a scratch script, each 0 doubles from
+   Excel's), which leaves them 1,282 and 209 doubles from the true power; the language answers the true power's
+   double. `POWER(1+2^-52,2^52)` agrees, so Excel does not multiply at every whole exponent; where it stops is not
+   measured (Found 2).
+3. `POWER(-8,1/3)`: -1.9999999999999998 in Excel, `#NUM!` in the language. Excel answers the root of a negative number
+   where the power is one over an odd whole number. This is a difference of meaning and no rounding's, the operator's
+   since `KERNEL.6`, and no fixture had asked it.
+
+*Decisions.*
+1. The five formulas are written within what Excel spells: `LN(9.99999999999999E+307)`, `LOG10(1E+307)`, and the
+   greatest double by powers of two, `(2-2^-52)*2^1023`, under `LN`, `LOG10` and `SQRT`. The fixture's header says the
+   rule.
+2. A second save, and the last. The first's stop rule was one save and a second only if a fold changed the fixture,
+   and this one does. What the first save asks is written into the fixture before the second, 105 formulas in three
+   columns of the Functions sheet. K, 79, is `POWER` of a negative number to a power that is no whole number: one over
+   an odd number (3 to 100,001, 2^31 - 1, 2^31 + 1 and 2^53 - 1, among them 49, 93, 99 and 103, whose reciprocal's
+   reciprocal is not the number again in doubles, which tells a rule that divides from one that compares), one over an
+   even number, a fraction that is neither, and the powers beside a third and a fifth, by digits from two to fifteen
+   and by a double at a time from 2^-54 to 2^-20, which say how near one over an odd number a power must stand; then
+   other bases and a base and a power read from cells. L, 17, is the operator's, the same question, `-8^(1/3)` among
+   them. M, 9, is an angle of 2^27 and past it, where the third slice took Excel's `#NUM!` by repute and no save had
+   measured it. The language answers `#NUM!` to all of K and L today and a number to all of M.
+3. That save's stop rule, said before it: a rule Excel's answers show is built from that save alone, a negative
+   number's odd root for `^` and `POWER` alike; a probe it answers by no rule the columns settle is left by name; and
+   no third save is asked for.
+4. The sines, the cosines and the two powers stay the nearest double, each cell to be left out of the saved fixture's
+   pin by name: Excel's digits there are its arithmetic's error and no rule of a sheet's. The owner's to overrule,
+   and one ruling is worth his thought. A whole power could be multiplied as Excel multiplies it, which is the same
+   bits on every target too, and Excel's own to the bit wherever Excel multiplies; it would cost the true power, 1,282
+   doubles at `1.0001^10000`, and it would need Excel's rule of where it stops, a save of its own.
+5. The first save is not committed. It is a save of the fixture's first form, five values where formulas stood and
+   none of the 105; its reading is this entry, and the save the fixture's row waits for is the second.
+
+*Witness.* The fixture built again by the door: 1,111 formulas, 1,100 agreeing with the values it wrote, ten blocked
+spills and one whole column's; `check_recalc_golden` and `check_shapes_golden` hold it at floors of 1,111 and 830 lines
+(826 shapes over 1,095 cells, nineteen runs). The slices' tree with it, merged onto the main of that hour (`b23ae3c`,
+a peer's three commits since the slices were begun): `cargo fmt`, `clippy` twice, `cargo test --workspace`, both
+modules, the door and `run_checks.ps1 -ShowAll`, every step passing. Excel was not run by this session at any point:
+the readings above are the door's over the owner's file.
+
+*Hand test*, the owner's: the fixture opened once more in Excel 365, with no repair expected, and saved over
+`elementary_saved.xlsx`.
+
+*Found*, none minted:
+1. The door builds a formula Excel will not open. A number spelled past 9.99999999999999E+307 in a formula's text is
+   written into the workbook as it stands, and Excel opens the file by repair and takes the formula out. A refusal at
+   the build where the writer meets one, with its message and its golden: an hour or two, unbuilt. Excel's
+   specification also keeps fifteen digits of a number; what it does with a formula that spells more is unmeasured.
+2. Where Excel multiplies a whole power and where it stops: unmeasured, and wanted only if the owner rules that a
+   whole power is Excel's.
+3. Nothing opens a built workbook in Excel but the owner. The five formulas passed every check the repository has,
+   and a sixth form of the same mistake would too: the rule of what Excel refuses at entry is held by the fixture
+   writers' care alone.
+
 ---
 
 # 🔧 MACHINE · OPTIMIZATION

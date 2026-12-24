@@ -158,7 +158,8 @@ owner's Excel save of it (bits_saved.xlsx, no row differing). KERNEL.29: one
 more, LET's, LAMBDA's and their helpers' fixture, which the core writes with its
 defined names (scripts/recalc/lambda.xlsx), and one more, the owner's Excel save
 of it (lambda_saved.xlsx, its third, repaired, one row differing, the recursion its
-stop rule keeps, left by name).
+stop rule keeps, left by name). KERNEL.77: one more, the elementary functions'
+fixture (scripts/recalc/elementary.xlsx).
 #>
 param(
     [string]$Impl = '',
@@ -423,7 +424,8 @@ function Get-Oracles([string]$root) {
         @('scripts/recalc/bits.xlsx',          'bits_calc'),
         @('scripts/recalc/bits_saved.xlsx',    'bits_saved_calc'),
         @('scripts/recalc/lambda.xlsx',        'lambda_calc'),
-        @('scripts/recalc/lambda_saved.xlsx',  'lambda_saved_calc'))) {
+        @('scripts/recalc/lambda_saved.xlsx',  'lambda_saved_calc'),
+        @('scripts/recalc/elementary.xlsx',    'elementary_calc'))) {
         $list.Add(@{ Kind = 'calc'; Label = (($c[0] -replace '^scripts/', '') + ' -> recalc/' + $c[1] + '.vla')
                      Input = $c[0]; Golden = ('scripts/recalc/' + $c[1] + '.vla') })
     }
@@ -828,6 +830,7 @@ switch (`$kind) {
             'bits_saved'     { 'scripts/recalc/bits_saved_calc.vla' }
             'lambda'         { 'scripts/recalc/lambda_calc.vla' }
             'lambda_saved'   { 'scripts/recalc/lambda_saved_calc.vla' }
+            'elementary'     { 'scripts/recalc/elementary_calc.vla' }
             default          { exit 3 }
         }
         `$g = [System.IO.File]::ReadAllText((Join-Path `$root `$which))

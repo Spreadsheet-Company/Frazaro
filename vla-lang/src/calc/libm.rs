@@ -1,6 +1,11 @@
-//! The language's own sine and power (KERNEL.77, 2026-12-23): `SIN` and `^`
-//! computed by one text on every target, so that a frame computed natively is
-//! the frame a browser's module computes, to the last bit.
+//! What the language's sine and power began as (KERNEL.77, 2026-12-23), kept
+//! as the reference its own are compared with: `SIN` and `^` were computed by
+//! this one text on every target, so that a frame computed natively was the
+//! frame a browser's module computes, to the last bit. A power is `power.rs`'s
+//! since the item's second slice and a sine `sine.rs`'s since its third, each
+//! the double nearest the true value, where this text answers that double or
+//! the one beside it. No cell reads this file since: the crate's tests alone
+//! compile it.
 //!
 //! A port, and no work of this project's: musl libc's `sin` and `pow`, which
 //! are FreeBSD's msun's and Sun Microsystems' fdlibm before it, as the Rust
@@ -24,8 +29,9 @@
 //! This file is held to a digest by the crate's tests (`libm_held.rs`), and
 //! its answers to two more over a table of inputs, the digests a browser's
 //! module wrote. Nothing here is edited for style, which is why the formatter
-//! and the linter pass it by: a change to it is a change to a number in a
-//! cell, and it is made by reading the source again.
+//! and the linter pass it by: a change to it is a change to what the
+//! language's own sine and power are measured against, and it is made by
+//! reading the source again.
 //!
 //! How near an answer is, as the source says and as this item measured: the
 //! sine and the power are nearly rounded, an answer the nearest double or the
@@ -34,7 +40,8 @@
 //! one far corner the power is right to thirteen digits and no further: a
 //! base within 2^-21 of 1 to an exponent past 2^31, where the source's
 //! `IVLN2_H * t` rounds and the exponent multiplies what the rounding lost.
-//! The answers are kept as they are, the module's own, and not corrected.
+//! The answers are kept as they are, the module's own, and not corrected:
+//! what a cell holds in their place is the language's own text's.
 //!
 //! SPDX-License-Identifier: MIT
 //!

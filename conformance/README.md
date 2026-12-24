@@ -2970,3 +2970,59 @@ goldens, as they were at slice 8c.
 `--git`, on `diff` and on `reflect`, is a door's mode and not an oracle (`PORT.19`, slice 1): the same rows for git to
 show, each on one line whatever a text holds, with the rows that name the file. `cli/README.md` states them and
 `tools/check_git_reader.ps1` holds them, asked by git itself.
+
+## Amendment of 2026-12-23: oracle 12's elementary functions (`KERNEL.77`, its third, fourth and fifth slices)
+
+**The functions.** `COS(number)`, `EXP(number)`, `LN(number)`, `LOG10(number)`, `LOG(number, [base])`,
+`SQRT(number)`, `PI()` and `POWER(number, power)`, beside `SIN(number)` and `^`, which the subset had. Each argument
+is read as an operand reads: a truth value 1 or 0, a text spelling a number its number, another text `#VALUE!`, an
+error that error, the first argument's before the second's. An empty cell, an empty place of an array and an argument
+left out read 0. `LOG` of one argument is to the base 10. An array given lifts each, and a formula of a range spills
+as Excel 365 stores it typed.
+
+**The value.** Each answers the double nearest the true value, a tie going to the even double: `SIN` and `COS` of an
+angle in radians of any size, e to a number, each logarithm, and a power. `SQRT` is the square root IEEE 754 rounds,
+`PI` the double nearest pi, `POWER` the power `^` is. A row's computed value is printed in the shortest digits that
+read back as its double, so a second implementation prints this oracle's rows only by computing that double, which
+is what the rounding is for: the value is the mathematics' and can be checked with arithmetic of many digits and no
+copy of the reference's code. Against a value a host saved the tolerance stands, fifteen significant digits.
+
+**The errors.** `LN`, `LOG10` and `LOG` of 0 or of a negative number are `#NUM!`, and `LOG` to such a base; `LOG`
+to the base 1 is `#DIV/0!`, the number's error before the base's; `SQRT` of a negative number is `#NUM!`; `POWER`'s
+are the operator's, `#NUM!` for 0 to the power 0 and for a negative base to a fraction, `#DIV/0!` for 0 to a negative
+power; and an answer past the greatest double is `#NUM!`, `EXP(710)` among them. A wrong count of arguments is
+`#VALUE!`.
+
+**Where the language answers and Excel does not.** Excel is said to answer `#NUM!` to a sine or a cosine of an angle of
+2^27 or more in size. The language answers the nearest double there as anywhere, and the fixture asks Excel in a
+column of its own, M.
+
+**Where Excel's arithmetic is short** (the owner's first save, 2026-12-24). Excel reduces an angle by a pi of some 66
+bits, so its sine and cosine leave the true value as the angle grows, a part in 10^14 at 100,000 and parts in 10^12 at
+2^27 - 1, and at a multiple of pi they differ from the first digit: `SIN(PI())` is 1.22514845490862E-16 there and
+1.2246467991473532E-16 here, the sine of that double. A whole power Excel multiplies out in doubles, square by square
+from the exponent's lowest bit, so `POWER(1.0001,10000)` is 2.7181459268243562 there and 2.7181459268249255 here, the
+true power's double. The language keeps the nearest double, and each such cell is left out of the saved fixture's pin
+by name.
+
+**The root of a negative number**, open. Excel answers `POWER(-8,1/3)` with -1.9999999999999998, the root of a negative
+number where the power is one over an odd whole number; the language answers `#NUM!` to a negative base at every power
+that is no whole number, `^` and `POWER` alike. That is a difference of meaning and not of rounding. The fixture's
+columns K and L ask Excel which powers it takes, and the rule its save shows is the one this oracle will state.
+
+**The fixture.** `scripts/recalc/elementary.txt`, built by the door into `elementary.xlsx`, holds 1,111 formulas: a
+Data sheet of the values read; a Functions sheet of 752, a column a function, the exact values, a ladder of rounded
+ones, the kinds at each argument, the errors and their order, and the three columns that ask Excel, K, L and M, 105
+formulas; a Readers sheet of 118, the lift read by `SUM`, `SUMPRODUCT`, `INDEX`, `ROWS` and `COLUMNS`, `FORMULATEXT` of
+five and the consumers' shapes; and a Lift sheet of 232, a function over a range as Excel 365 reads it typed, and
+fills. `elementary_calc.vla` is the door's record of it: 1,100 rows `agree` with the values the build wrote, ten are a
+spill its neighbors block, `#SPILL!`, which holds no value, and one a whole column's, `(not-computed "a spill no plan
+bounds")`. No number a formula spells is past 9.99999999999999E+307 in size, the greatest Excel lets one spell: the
+fixture's first form spelled 1E+308 in five formulas, and Excel opened it by repair and took them out. Of the 1,001
+formulas left in that save, 981 agreed with Excel's values. Excel's save of the fixture as it stands joins the table
+when the owner makes it.
+
+**What it does not hold.** A text a locale reads; a union of references; a whole column read as arrays; a number
+written with more than fifteen digits or past 9.99999999999999E+307; an argument or an answer under
+2.2250738585072014E-308 in size but 0; an angle of 2^27 or more outside the column that asks; and a call of too few or
+too many arguments, which Excel refuses at entry and the language answers `#VALUE!`, held by a unit test.

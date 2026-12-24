@@ -38,7 +38,9 @@
 //! which enter on their fixture alone as `IFS` did, Excel having added them
 //! in 2013, after both corpora were gathered; `ADDRESS` (`KERNEL.60`) and
 //! `BITAND`, `BITOR` and `BITXOR` (`KERNEL.71`), on their fixtures alone too, in
-//! neither table, for what a game asked of them; and the
+//! neither table, for what a game asked of them; `COS`, `EXP`, `LN`, `LOG`,
+//! `LOG10`, `SQRT`, `PI` and `POWER` (`KERNEL.77`), the elementary functions,
+//! each the double nearest its true value, at the owner's word; and the
 //! information functions (`KERNEL.68`), with `ROUND`, `IFS`, `ISNUMBER` and
 //! `ISBLANK` moved down from this file, so that a door computes nothing an engine
 //! refuses and this file's library is the language's, the seam kept for what comes
@@ -68,9 +70,9 @@ pub struct Entry {
 
 /// The declared subset: the language's functions, its day-one fourteen first,
 /// then the hundred and eight `KERNEL.8` brought, the two `KERNEL.53` brought, the
-/// one `KERNEL.60` brought, the fourteen of `KERNEL.68` and the three of
-/// `KERNEL.71`, `KERNEL.29`'s and the one of `KERNEL.55`, each keeping the
-/// evidence that admitted it.
+/// one `KERNEL.60` brought, the fourteen of `KERNEL.68`, the three of
+/// `KERNEL.71` and the eight of `KERNEL.77`, `KERNEL.29`'s and the one of
+/// `KERNEL.55`, each keeping the evidence that admitted it.
 pub const SUBSET: &[Entry] = &[
     Entry {
         name: "IF",
@@ -583,6 +585,38 @@ pub const SUBSET: &[Entry] = &[
     Entry {
         name: "BITXOR",
         evidence: "a mask read by one call, KERNEL.71 for Alonzo's CART.14.1; scripts/recalc/bits.txt",
+    },
+    Entry {
+        name: "COS",
+        evidence: "the elementary functions, KERNEL.77 at the owner's word, 2026-12-23; scripts/recalc/elementary.txt",
+    },
+    Entry {
+        name: "EXP",
+        evidence: "the elementary functions, KERNEL.77 at the owner's word, 2026-12-23; scripts/recalc/elementary.txt",
+    },
+    Entry {
+        name: "LN",
+        evidence: "the elementary functions, KERNEL.77 at the owner's word, 2026-12-23; scripts/recalc/elementary.txt",
+    },
+    Entry {
+        name: "LOG",
+        evidence: "the elementary functions, KERNEL.77 at the owner's word, 2026-12-23; scripts/recalc/elementary.txt",
+    },
+    Entry {
+        name: "LOG10",
+        evidence: "the elementary functions, KERNEL.77 at the owner's word, 2026-12-23; scripts/recalc/elementary.txt",
+    },
+    Entry {
+        name: "PI",
+        evidence: "the elementary functions, KERNEL.77 at the owner's word, 2026-12-23; scripts/recalc/elementary.txt",
+    },
+    Entry {
+        name: "POWER",
+        evidence: "the elementary functions, KERNEL.77 at the owner's word, 2026-12-23; scripts/recalc/elementary.txt",
+    },
+    Entry {
+        name: "SQRT",
+        evidence: "the elementary functions, KERNEL.77 at the owner's word, 2026-12-23; scripts/recalc/elementary.txt",
     },
     Entry {
         name: "ISTEXT",

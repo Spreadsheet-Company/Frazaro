@@ -597,3 +597,14 @@ pub(crate) const ROOTS: [u128; 256] = [
     0xfe9e115c7b8f884badd25995e79d2f09,
     0xff4ecb59511ec8a5301ba217ef18dd7c,
 ];
+
+/// The logarithm of e to the base 2, in units of 2^-189 to the nearest, a
+/// number of 192 bits least limb first: e to a number is 2 to the number
+/// times this (KERNEL.77's fourth slice, `exponential.rs`).
+pub(crate) const LOG2_OF_E: [u64; 3] = [
+    0x3ad5deaa375a5696, 0xefa1ffb41a474fa2, 0x2e2a8eca5705fc2e,
+];
+
+/// The logarithm of 2 to the base 10, in units of 2^-129 to the nearest: a
+/// logarithm to the base 10 is the one to the base 2 times this.
+pub(crate) const LOG10_OF_TWO: u128 = 0x9a209a84fbcff7988f8959ac0b7c9178;

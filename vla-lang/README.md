@@ -328,9 +328,12 @@ refused in the same words.
   `ISBLANK`, `ISREF`, `ERROR.TYPE`, `TYPE`, `NA` and the rest, what a value or a
   reference is), `ROUND` and `IFS`, and a cell's address as a text from its row and its
   column (`calc::texts`: `ADDRESS`, an address in R1C1 labelled), a boolean as a function
-  (`calc::information`: `TRUE()` and `FALSE()`), and a mask read by one call
+  (`calc::information`: `TRUE()` and `FALSE()`), a mask read by one call
   (`calc::library`: `BITAND`, `BITOR` and `BITXOR`, over whole numbers below
-  2^48). A crate above registers more, as
+  2^48), and the elementary functions (`calc::sine`, `calc::exponential`:
+  `COS`, `EXP`, `LN`, `LOG`, `LOG10`, `SQRT`, `PI` and `POWER`, each the double
+  nearest its true value, as `SIN` and `^` are). A crate above registers
+  more, as
   `frazaro-core` registers Excel's library by measurement. A lookup or a
   criterion asked of one range again and again searches the range's
   index (`calc::Indexes`), built at its second probe in one evaluation and
@@ -478,10 +481,11 @@ fn main() {
 
 Bytes in, bytes out, nothing else. The crate has no dependencies, and
 nothing in it reads a file, a clock, a socket or a random number at run
-time. Nor does it ask the platform for a number: `SIN` and `^` are computed
-by the crate's own text, where a standard library's sine and power are the C
-library's natively and the compiler's own in a wasm module and differ in a
-last bit. So a grid computes the same bits natively and in a browser, and a
+time. Nor does it ask the platform for a number: `SIN`, `COS`, `^`, `EXP` and
+the logarithms are computed by the crate's own text, where a standard
+library's are the C library's natively and the compiler's own in a wasm
+module and differ in a last bit. So a grid computes the same bits natively
+and in a browser, and a
 frame recorded in one holds in the other. `^` is correctly rounded
 (`src/calc/power.rs`): the double nearest the true power, a tie going to the
 even one, so that `x^0.5` is the square root a processor computes, `x^2` is
@@ -494,9 +498,15 @@ No theorem says how near a power can come to a tie, so that end is a
 judgment and no proof: the nearest met agrees with a tie for 106 binary
 digits past the one that rounds and is settled at 256 bits, and a power that
 4,096 could not tell from a tie would be answered as the tie is, by one of
-the two doubles beside it. `SIN` is nearly rounded, the nearest double or
-the one beside it (`src/calc/libm.rs`, a port of musl's by way of the Rust
-`libm` crate, held to a digest). The two tables it needs, the head table and
+the two doubles beside it. `SIN`, `COS`, `EXP`, `LN`, `LOG10` and `LOG` are
+rounded the same way (`src/calc/sine.rs`, `src/calc/exponential.rs`): it is
+proven that none of their answers is a double or a tie but a few exact ones,
+e to nothing, the logarithm of 1, a logarithm that is a fraction, which are
+found in whole numbers; every other answer is given where its bound leaves
+one double, to the same 4,096 bits and the same judgment. `SQRT` is the
+processor's own, which IEEE 754 rounds. A Rust program reads the same numbers
+from `vla_lang::calc::math`, each the number a cell holds, a NaN where the
+cell holds an error. The two tables the crate needs, the head table and
 its half of the message catalogue, are embedded at build time from `data/`,
 inside the crate, exported from the add-in's own code and held to it by the
 repository's checks. `vla_lang::VERSION` is the crate's version, which is
@@ -563,7 +573,7 @@ longer run with `--ignored`).
 ## Licence
 
 Apache-2.0, and one file under the MIT license: `src/calc/libm.rs`, the
-sine, and the power the tests compare the crate's own with, ported from the
+sine and the power the tests compare the crate's own with, ported from the
 Rust `libm` crate, which has them from musl libc and Sun Microsystems before
 it; the file keeps the license's text and each notice. The repository's
 `REUSE.toml` maps every file to its licence.

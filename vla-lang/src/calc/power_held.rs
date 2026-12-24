@@ -22,7 +22,8 @@ use core::fmt::Write as _;
 use super::libm;
 use super::libm_held::{digest, held_bits, power_inputs, powers, Dice};
 use super::libm_held::{EDGE_BASES, EDGE_EXPONENTS};
-use super::power::{approached, beyond, parts, pow, raised, ways, Approached, Parts, Way, WIDEST};
+use super::power::{approached, beyond, parts, pow, raised, settled_quickly, sketched, ways};
+use super::power::{product, product_by_halves, Approached, Parts, Way, WIDEST};
 use super::power_tables::{FOLD, RECIPROCALS};
 use super::wide::{self, Wide};
 
@@ -185,7 +186,43 @@ fn tables_text() -> String {
         let entry = rounded(&root, root_short + 3 * two_short + 3, 127);
         writeln!(text, "    0x{:032x},", narrow(&entry)).unwrap();
     }
-    text.push_str("];\n");
+    text.push_str(
+        "];\n\
+         \n\
+         /// The logarithm of e to the base 2, in units of 2^-189 to the nearest, a\n\
+         /// number of 192 bits least limb first: e to a number is 2 to the number\n\
+         /// times this (KERNEL.77's fourth slice, `exponential.rs`).\n\
+         pub(crate) const LOG2_OF_E: [u64; 3] = [\n",
+    );
+    let entry = rounded(&inverse, 3 * two_short + 2, 189);
+    assert!(wide::nothing(&entry[3..]));
+    writeln!(
+        text,
+        "    0x{:016x}, 0x{:016x}, 0x{:016x},",
+        entry[0], entry[1], entry[2]
+    )
+    .unwrap();
+    text.push_str(
+        "];\n\
+         \n\
+         /// The logarithm of 2 to the base 10, in units of 2^-129 to the nearest: a\n\
+         /// logarithm to the base 10 is the one to the base 2 times this.\n",
+    );
+    // The logarithm of 10 is three of 2's and that of 5/4, short by the sum of
+    // their errors; 2's over it is off by under that sum and 2's own.
+    let (five, _, five_short) = wide::log_of(5, 4, LIMBS);
+    let mut ten = two.clone();
+    let carry = wide::times_small(&mut ten, 3);
+    assert_eq!(carry, 0);
+    wide::add(&mut ten, &five);
+    let quotient = wide::over(&two, &ten);
+    let entry = rounded(&quotient, 4 * two_short + five_short + 2, 129);
+    writeln!(
+        text,
+        "pub(crate) const LOG10_OF_TWO: u128 = 0x{:032x};",
+        narrow(&entry)
+    )
+    .unwrap();
     text
 }
 
@@ -523,14 +560,14 @@ mod tests {
         let table = power_inputs();
         let more = more_inputs();
         let sample = table.iter().step_by(19).chain(more.iter().step_by(53));
-        let (mut tried, mut exact, mut ties) = (0, 0, 0);
+        let (mut tried, mut brief, mut exact, mut ties) = (0, 0, 0, 0);
         for &(x, y) in sample.filter(|&&(x, y)| asked(x, y)) {
             let (answer, way) = from(Way::Exactly, x, y);
             if way == Way::Exactly {
                 // What the exact way answers, a way that approaches answers
                 // alike or not at all: a tie is no way's to settle but its.
                 let (base, exponent, down) = (parts(x), parts(y.abs()), y < 0.0);
-                let quick = approached(base, exponent, down).and_then(|near| match near {
+                let narrow = |near| match near {
                     Approached::Over => Some(f64::INFINITY),
                     Approached::Under => Some(0.0),
                     Approached::Near {
@@ -538,7 +575,9 @@ mod tests {
                         digits,
                         error,
                     } => wide::settled(&[digits as u64, (digits >> 64) as u64], place, error),
-                });
+                };
+                let brief = sketched(base, exponent, down).and_then(narrow);
+                let quick = approached(base, exponent, down).and_then(narrow);
                 let patient = match raised(base, exponent, down, 4) {
                     Approached::Over => Some(f64::INFINITY),
                     Approached::Under => Some(0.0),
@@ -548,7 +587,7 @@ mod tests {
                         error,
                     } => wide::settled(&digits, place, error),
                 };
-                for alone in [quick, patient] {
+                for alone in [brief, quick, patient] {
                     match alone {
                         Some(z) => assert_eq!(z.to_bits(), answer.to_bits(), "{x:?}^{y:?}"),
                         None => ties += 1,
@@ -557,15 +596,24 @@ mod tests {
                 exact += 1;
                 continue;
             }
-            assert_eq!(way, Way::Quickly, "{x:?}^{y:?}");
+            // What the brief way answers the quick way answers alike, and
+            // the patient way what either does.
+            if way == Way::Briefly {
+                let (quick, quick_way) = from(Way::Quickly, x, y);
+                assert_eq!(quick.to_bits(), answer.to_bits(), "{x:?}^{y:?}");
+                assert_eq!(quick_way, Way::Quickly, "{x:?}^{y:?}");
+                brief += 1;
+            } else {
+                assert_eq!(way, Way::Quickly, "{x:?}^{y:?}");
+            }
             let (patient, patient_way) = from(Way::Patiently(4), x, y);
             assert_eq!(patient.to_bits(), answer.to_bits(), "{x:?}^{y:?}");
             assert_eq!(patient_way, Way::Patiently(4), "{x:?}^{y:?}");
             tried += 1;
         }
         assert!(
-            tried > 20_000 && exact > 1_000 && ties > 20,
-            "{tried} tried, {exact} exact, {ties} ties"
+            tried > 20_000 && brief > 19_000 && exact > 1_000 && ties > 30,
+            "{tried} tried, {brief} of them briefly, {exact} exact, {ties} ties"
         );
     }
 
@@ -574,8 +622,33 @@ mod tests {
         let table = power_inputs();
         let more = more_inputs();
         let sample = table.iter().step_by(89).chain(more.iter().step_by(113));
-        let mut tried = 0;
-        for &(x, y) in sample.filter(|&&(x, y)| asked(x, y)) {
+        let mut pairs: Vec<(f64, f64)> = sample.copied().collect();
+        // And the bases at both ends of each of the 256 intervals, where r is
+        // at its widest, to exponents in the hundreds, where the logarithm's
+        // error is the most of the brief way's bound: a series a term short
+        // is past its bound there, and nowhere a sample finds.
+        let sampled = pairs.len();
+        let mut dice = Dice(23);
+        for interval in 0..256u64 {
+            for field in [1022u64, 1023] {
+                for round in 0..4 {
+                    let aside = dice.next() >> 44;
+                    let low = if round % 2 == 0 {
+                        aside
+                    } else {
+                        (1 << 44) - 1 - aside
+                    };
+                    let x = f64::from_bits((field << 52) | (interval << 44) | low);
+                    let y = (300 + dice.next() % 600) as f64 + dice.unit();
+                    pairs.push((x, if round < 2 { y } else { -y }));
+                }
+            }
+        }
+        let (mut tried, mut at_the_ends) = (0, 0);
+        for (at, &(x, y)) in pairs.iter().enumerate() {
+            if !asked(x, y) {
+                continue;
+            }
             let (base, exponent, down) = (parts(x), parts(y.abs()), y < 0.0);
             let Approached::Near {
                 place: truer_place,
@@ -586,6 +659,18 @@ mod tests {
                 continue;
             };
             let truer = (&truer[..], truer_place, truer_error);
+            if let Some(Approached::Near {
+                place,
+                digits,
+                error,
+            }) = sketched(base, exponent, down)
+            {
+                let digits = [digits as u64, (digits >> 64) as u64];
+                assert!(
+                    holds((&digits, place, error), truer),
+                    "the brief way's digits of {x:?}^{y:?} are past their bound of {error}"
+                );
+            }
             if let Some(Approached::Near {
                 place,
                 digits,
@@ -610,8 +695,133 @@ mod tests {
                 );
             }
             tried += 1;
+            at_the_ends += u32::from(at >= sampled);
         }
-        assert!(tried > 8_000, "{tried} tried");
+        assert!(
+            tried > 10_000 && at_the_ends > 2_000,
+            "{tried} tried, {at_the_ends} of them at the ends of an interval"
+        );
+    }
+
+    #[test]
+    fn a_product_by_halves_is_the_product() {
+        // What a wasm32 module multiplies by, held here to the product of
+        // 128 bits every other target has: words of every length, and the
+        // ends of a word and of its halves.
+        let ends = [
+            0,
+            1,
+            2,
+            0xffff_ffff,
+            0x1_0000_0000,
+            0x1_0000_0001,
+            u64::MAX - 1,
+            u64::MAX,
+        ];
+        let mut dice = Dice(17);
+        let mut pairs: Vec<(u64, u64)> = Vec::new();
+        for a in ends {
+            for b in ends {
+                pairs.push((a, b));
+            }
+            pairs.push((a, dice.next()));
+        }
+        for _ in 0..500_000 {
+            pairs.push((
+                dice.next() >> (dice.next() % 64),
+                dice.next() >> (dice.next() % 64),
+            ));
+        }
+        for (a, b) in pairs {
+            let whole = u128::from(a) * u128::from(b);
+            let words = (whole as u64, (whole >> 64) as u64);
+            assert_eq!(product_by_halves(a, b), words, "{a:#x} times {b:#x}");
+            assert_eq!(product(a, b), words, "{a:#x} times {b:#x}");
+        }
+    }
+
+    #[test]
+    fn the_rounding_by_shifts_is_the_rule_s_own() {
+        // Digits of every length, half of them of the lengths the shifts
+        // answer, at places among the normal doubles, the subnormals and past
+        // both ends, each within an error from none to most of the number;
+        // the numbers that stand exactly on a half, or a unit off one, where
+        // the shifts must stand down or agree; and the bounds that reach
+        // across a power of 2, whose two ends are of two lengths and of two
+        // spacings of the doubles, which the rule itself answers.
+        let mut dice = Dice(13);
+        let (mut one, mut two, mut on_a_half) = (0, 0, 0);
+        let (mut across, mut across_settled) = (0, 0);
+        for round in 0..600_000u32 {
+            let length = if round % 2 == 0 {
+                118 + (dice.next() % 11) as u32
+            } else {
+                1 + (dice.next() % 128) as u32
+            };
+            let mut digits =
+                ((u128::from(dice.next()) << 64) | u128::from(dice.next())) >> (128 - length);
+            digits |= 1 << (length - 1);
+            // An error of as many bits as a double drops of the number, or fewer.
+            let reach = dice.next() % u64::from(length.saturating_sub(50).max(2));
+            let mut error = u128::from(dice.next()) >> (64 - reach.min(64));
+            if round % 3 == 0 && length > 60 {
+                // An end exactly between two doubles, or a unit beside it.
+                let dropped = length - 53;
+                let half = 1u128 << (dropped - 1);
+                digits = (digits >> dropped << dropped) | half;
+                error = (dice.next() % 4) as u128;
+                digits = match dice.next() % 5 {
+                    0 => digits + error + 1,
+                    1 => digits - error - 1,
+                    2 => digits + error,
+                    3 => digits - error,
+                    _ => digits,
+                };
+                on_a_half += 1;
+            } else if round % 3 == 1 && length > 60 {
+                // A power of 2 and some quarters of the half of the doubles'
+                // spacing under it, either way, within some quarters more.
+                let quarter = 1u128 << (length - 57);
+                let power = 1u128 << (length - 1);
+                let aside = u128::from(dice.next() % 13) * quarter + u128::from(dice.next() % 3);
+                digits = if dice.next() % 2 == 0 {
+                    power + aside
+                } else {
+                    power - aside
+                };
+                error = u128::from(dice.next() % 13) * quarter + u128::from(dice.next() % 3);
+                let under = digits - error - 1;
+                if under.leading_zeros() != (digits + error + 1).leading_zeros() {
+                    across += 1;
+                    let ends = wide::settled(&[digits as u64, (digits >> 64) as u64], 0, error);
+                    across_settled += u32::from(length >= 119 && ends.is_some());
+                }
+            }
+            let place = match round % 7 {
+                0 => -1074 - i64::from(length) + (dice.next() % 60) as i64,
+                1 => 1024 - i64::from(length) - (dice.next() % 3) as i64,
+                _ => (dice.next() % 2000) as i64 - 1000 - i64::from(length),
+            };
+            let rule = wide::settled(&[digits as u64, (digits >> 64) as u64], place, error);
+            let shifts = settled_quickly(digits, place, error);
+            assert_eq!(
+                shifts.map(f64::to_bits),
+                rule.map(f64::to_bits),
+                "{digits:#x} at 2^{place} within {error}"
+            );
+            match rule {
+                Some(_) => one += 1,
+                None => two += 1,
+            }
+        }
+        assert!(
+            one > 250_000 && two > 340_000 && on_a_half > 150_000,
+            "{one} settled, {two} left open, {on_a_half} on a half"
+        );
+        assert!(
+            across > 75_000 && across_settled > 5_500,
+            "{across} across a power of 2, {across_settled} of them one double at a length the shifts take"
+        );
     }
 
     /// The whole numbers a to the n that take fifty-four bits and are odd:
@@ -645,22 +855,28 @@ mod tests {
             assert_eq!(pow(x * x, y * 0.5), even, "{a}^2 to {n}/2");
             let signed = if n % 2 == 1 { -even } else { even };
             assert_eq!(pow(-x, y), signed, "(-{a})^{n}");
-            // The quick way's bound cannot leave one double, at any tie.
+            // The brief way's bound cannot leave one double, at any tie, nor
+            // the quick way's.
             let (base, exponent) = (parts(x), parts(y));
-            let Some(Approached::Near {
-                place,
-                digits,
-                error,
-            }) = approached(base, exponent, false)
-            else {
-                panic!("{a}^{n} past the quick way");
-            };
-            let digits = [digits as u64, (digits >> 64) as u64];
-            assert_eq!(wide::settled(&digits, place, error), None, "{a}^{n}");
+            for near in [
+                sketched(base, exponent, false),
+                approached(base, exponent, false),
+            ] {
+                let Some(Approached::Near {
+                    place,
+                    digits,
+                    error,
+                }) = near
+                else {
+                    panic!("{a}^{n} past a way that approaches");
+                };
+                let digits = [digits as u64, (digits >> 64) as u64];
+                assert_eq!(wide::settled(&digits, place, error), None, "{a}^{n}");
+            }
             // Nor the patient way's, at any width: a few are walked to the
             // widest, where the tie's answer is given.
             if i % 40 == 0 {
-                assert_eq!(from(Way::Quickly, x, y), (even, Way::Tied), "{a}^{n}");
+                assert_eq!(from(Way::Briefly, x, y), (even, Way::Tied), "{a}^{n}");
             }
         }
         // A tie among the subnormals, and the one under the least of them.
@@ -691,6 +907,7 @@ mod tests {
             let under = f64::from_bits(1.0f64.to_bits() + (count - 1) / 2);
             let patiently = (under, Way::Patiently(4));
             assert_eq!(from(Way::Exactly, x, -x), patiently, "{count}");
+            assert_eq!(from(Way::Briefly, x, -x), patiently, "{count}");
             assert_eq!(from(Way::Quickly, x, -x), patiently, "{count}");
             assert_eq!(pow(x, -x), under, "{count}");
             // The same pair asked for more width answers the same double.
@@ -723,10 +940,10 @@ mod tests {
     }
 
     #[test]
-    fn the_quick_way_answers_what_the_exact_way_leaves() {
+    fn the_brief_way_answers_what_the_exact_way_leaves() {
         // Of the table: the pairs that are no way's, the exact way's, the
-        // quick way's and the patient way's.
-        let mut counts = [0usize; 4];
+        // brief way's, the quick way's and the patient way's.
+        let mut counts = [0usize; 5];
         for (x, y) in power_inputs() {
             // A negative base's power is its size's, signed; and four
             // exponents are one operation each.
@@ -742,11 +959,12 @@ mod tests {
             }
             match from(Way::Exactly, x, y).1 {
                 Way::Exactly => counts[1] += 1,
-                Way::Quickly => counts[2] += 1,
-                Way::Patiently(_) | Way::Tied => counts[3] += 1,
+                Way::Briefly => counts[2] += 1,
+                Way::Quickly => counts[3] += 1,
+                Way::Patiently(_) | Way::Tied => counts[4] += 1,
             }
         }
-        assert_eq!(counts, [1662, 3824, 360_000, 0]);
+        assert_eq!(counts, [1662, 3824, 359_986, 14, 0]);
     }
 
     #[test]
@@ -823,6 +1041,7 @@ mod tests {
             // And where the operation is not asked by name: a square root is
             // the nearest double, so the way that approaches finds it too.
             if asked(x, 0.5) {
+                assert_eq!(from(Way::Briefly, x, 0.5).0, x.sqrt(), "the root of {x:?}");
                 assert_eq!(from(Way::Quickly, x, 0.5).0, x.sqrt(), "the root of {x:?}");
             }
         }

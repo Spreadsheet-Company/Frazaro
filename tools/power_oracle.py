@@ -1,10 +1,13 @@
 """
-power_oracle.py - the witness of the language's power (KERNEL.77's second slice).
+power_oracle.py - the witness of the language's power (KERNEL.77's second
+slice), and of e to a number and the logarithms (its fourth).
 
 DEV-ONLY ORACLE, as tools/proofs_lp.ps1 is for the proofs: nothing in Frazaro
 calls it, no check runs it and the crates do not need Python. It is run by
 hand when the power's method changes, and what it says is pinned in the crate
-as two digests and a file of cases (vla-lang/src/calc/power_held.rs).
+as two digests and a file of cases (vla-lang/src/calc/power_held.rs); and when
+e to a number's or a logarithm's changes, pinned as four digests and a file of
+cases (vla-lang/src/calc/exponential_held.rs).
 
 WHY. The language's claim is that x^y is the double nearest the true power, a
 tie going to the even double. A claim about the mathematics wants a witness
@@ -24,20 +27,38 @@ exponential correctly at any number of digits:
 So a tie the first rule misses cannot pass unnoticed: it never leaves the
 second.
 
+E TO A NUMBER AND THE LOGARITHMS are held the same way. e^x, ln x and log10 x
+are decimal arithmetic's own, at fifty digits and on up the same ladder; a
+logarithm to a base is one natural logarithm over another. Where a logarithm
+to a base is a rational number, the number and the base whole powers of one
+whole number at places in the same proportion, it is found in whole numbers
+and rounded exactly, and decimal arithmetic's answer is required to agree.
+The values with no such answer are C's exp, log and log10, and for a
+logarithm to a base the quotient IEEE 754 makes of C's two answers, but that
+a quotient which is nothing is +0: the true value 0 has no sign, so the
+logarithm of 1 is +0 to a base under 1 as it is to one over it.
+
 USE, from the repository's root, Python 3.9 or later and nothing installed:
 
   python -I tools/power_oracle.py <witness file>
       Every line "x y z", each a double's sixteen hex digits, is read as
       x^y = z and held. The crate writes such a file of its two tables with
         VLA_POWER_WITNESS=<file> cargo test -p vla-lang --lib power_held
+      A line that begins with a name is that function's: "exp x z",
+      "ln x z", "log10 x z" and "log x base z". The crate writes its four
+      tables of them with
+        VLA_EXPONENTIAL_WITNESS=<file> cargo test -p vla-lang --lib exponential_held
 
   python -I tools/power_oracle.py --cases vla-lang/testdata/power_cases.txt
       Writes the hard cases with the oracle's own answers, which a test of
       the crate holds the power to.
 
+  python -I tools/power_oracle.py --exponential-cases vla-lang/testdata/exponential_cases.txt
+      Writes the hard cases of e to a number and the logarithms likewise.
+
   python -I tools/power_oracle.py --tables vla-lang/src/calc/power_tables.rs
-      Computes every entry of the quick power's tables again and holds the
-      file to them.
+      Computes every entry of the quick power's tables again, the two
+      logarithms' constants among them, and holds the file to them.
 
 The last line printed is the verdict, PASS or FAIL.
 """
@@ -47,6 +68,7 @@ import re
 import struct
 import sys
 from decimal import MAX_EMAX, MIN_EMIN, ROUND_HALF_EVEN, Context, Decimal, localcontext
+from fractions import Fraction
 
 SIGN = 1 << 63
 INF = 0x7FF0000000000000
@@ -254,6 +276,185 @@ def oracle(x_bits, y_bits):
     return bits, how
 
 
+def bracketed(value, wider, less, more):
+    """The bits both ends of a positive value's guard round to, where they
+    round to one double; else None."""
+    low = wider.multiply(value, less)
+    high = wider.multiply(value, more)
+    assert low < value < high
+    low_bits = nearest_ratio(*low.as_integer_ratio())
+    if low_bits == nearest_ratio(*high.as_integer_ratio()):
+        return low_bits
+    return None
+
+
+def by_ladder(compute):
+    """A value that is not 0, computed in each rung's context to within a few
+    of its last digits, until its guard's two ends round to one double: the
+    bits with the value's sign, and the digits; or None and the digits where
+    6,400 do not decide."""
+    for digits, context, wider, less, more in RUNGS:
+        value = compute(context)
+        bits = bracketed(value.copy_abs(), wider, less, more)
+        if bits is not None:
+            return (bits | SIGN if value < 0 else bits), digits
+    return None, LADDER[-1]
+
+
+def exp_oracle(x_bits):
+    """e to x as C's exp says it: the bits, and how they were found."""
+    x = double_of(x_bits)
+    if x != x:
+        return NAN, "special"
+    if x == 0:
+        return ONE, "special"
+    # e^710 is 2^1024.3, past the greatest double and half its last place;
+    # e^-746 is 2^-1076.2, under half the least double. Infinities are these.
+    if x >= 710:
+        return INF, "special"
+    if x <= -746:
+        return 0, "special"
+    exact = Decimal(x)
+    return by_ladder(lambda context: context.exp(exact))
+
+
+def no_logarithm(x):
+    """What C answers for the natural logarithm of a number where that is no
+    finite number other than 0: a NaN for a NaN and for a negative number, an
+    infinity for 0 and for infinity, 0 for 1. None for every other number."""
+    if x != x or x < 0:
+        return math.nan
+    if x == 0:
+        return -math.inf
+    if x == math.inf:
+        return math.inf
+    if x == 1:
+        return 0.0
+    return None
+
+
+def held_bits(number):
+    return NAN if number != number else bits_of(number)
+
+
+def ln_oracle(x_bits):
+    """The natural logarithm of x as C's log says it."""
+    x = double_of(x_bits)
+    special = no_logarithm(x)
+    if special is not None:
+        return held_bits(special), "special"
+    exact = Decimal(x)
+    return by_ladder(lambda context: context.ln(exact))
+
+
+def log10_oracle(x_bits):
+    """The logarithm of x to the base 10 as C's log10 says it. A power of ten
+    a double holds, 10 to 10^22, is found in whole numbers, and decimal
+    arithmetic is required to agree."""
+    x = double_of(x_bits)
+    special = no_logarithm(x)
+    if special is not None:
+        return held_bits(special), "special"
+    exact = Decimal(x)
+    bits, how = by_ladder(lambda context: context.log10(exact))
+    if x == math.floor(x) and x >= 10:
+        whole = int(x)
+        k = len(str(whole)) - 1
+        if whole == 10**k:
+            assert bits == nearest_whole(k, 0), "the oracle's two ways part"
+            return nearest_whole(k, 0), "exact"
+    return bits, how
+
+
+def rational_logarithm(x_bits, base_bits):
+    """The logarithm of x to a base as a Fraction where it is a rational
+    number, else None; both positive, finite and not 1.
+
+    With x = m * 2**e and the base n * 2**f, m and n odd, it is p/q where
+    x**q == base**p: m**q == n**p and e*q == f*p. Two powers of two give e/f.
+    Else m and n are whole powers of one whole number, at most its 33rd, so
+    the least q is at most 33; it is searched to 53."""
+    m, e = odd_parts(x_bits)
+    n, f = odd_parts(base_bits)
+    if m == 1 and n == 1:
+        return Fraction(e, f)
+    if m == 1 or n == 1:
+        return None
+    ratio = math.log(m) / math.log(n)
+    for q in range(1, 54):
+        p = round(q * ratio)
+        if p >= 1 and m**q == n**p:
+            return Fraction(p, q) if e * q == f * p else None
+    return None
+
+
+def ieee_quotient(a, b):
+    """The bits of a / b as IEEE 754 divides two numbers each of which is a
+    NaN, an infinity, a zero, or 1 with a sign."""
+    if a != a or b != b:
+        return NAN
+    if (math.isinf(a) and math.isinf(b)) or (a == 0 and b == 0):
+        return NAN
+    sign = SIGN if (math.copysign(1.0, a) < 0) != (math.copysign(1.0, b) < 0) else 0
+    if math.isinf(a) or b == 0:
+        return INF | sign
+    if a == 0 or math.isinf(b):
+        return sign
+    return ONE | sign
+
+
+def log_oracle(x_bits, base_bits):
+    """The logarithm of x to a base: one natural logarithm over another, as
+    IEEE 754 divides what C answers for the two where either is no finite
+    number other than 0; else the bits and how they were found."""
+    x, base = double_of(x_bits), double_of(base_bits)
+    top, bottom = no_logarithm(x), no_logarithm(base)
+    if top is not None or bottom is not None:
+        # An ordinary logarithm brings its sign to such a quotient, and no more.
+        if top is None:
+            top = -1.0 if x < 1 else 1.0
+        if bottom is None:
+            bottom = -1.0 if base < 1 else 1.0
+        bits = ieee_quotient(top, bottom)
+        # A quotient that is nothing has no sign, whatever divided it.
+        return (0 if bits == SIGN else bits), "special"
+    exact_x, exact_base = Decimal(x), Decimal(base)
+    # Each logarithm and their quotient are within half a last digit, so the
+    # quotient is within 2 * 10^(1 - digits) of itself; the guard is 10^(5 - digits).
+    bits, how = by_ladder(
+        lambda context: context.divide(context.ln(exact_x), context.ln(exact_base))
+    )
+    rational = rational_logarithm(x_bits, base_bits)
+    if rational is not None:
+        exact = nearest_ratio(abs(rational.numerator), rational.denominator)
+        if rational < 0:
+            exact |= SIGN
+        assert bits == exact, "the oracle's two ways part"
+        return exact, "exact"
+    return bits, how
+
+
+def power_text(x, y):
+    return f"{double_of(x)!r} ^ {double_of(y)!r}"
+
+
+# A witness line's function by its first word: how many arguments it reads
+# before its answer, its oracle, what it is called in a verdict and how one of
+# its lines is spelled for a person. A line with no such word is a power's.
+KINDS = {
+    "power": (2, oracle, "powers", power_text),
+    "exp": (1, exp_oracle, "of e to a number", lambda x: f"e ^ {double_of(x)!r}"),
+    "ln": (1, ln_oracle, "natural logarithms", lambda x: f"ln {double_of(x)!r}"),
+    "log10": (1, log10_oracle, "logarithms to the base 10", lambda x: f"log10 {double_of(x)!r}"),
+    "log": (
+        2,
+        log_oracle,
+        "logarithms to a base",
+        lambda x, b: f"log {double_of(x)!r} to the base {double_of(b)!r}",
+    ),
+}
+
+
 def held(path):
     """Hold every line of a witness file; the verdict's words and whether it
     passed."""
@@ -263,33 +464,58 @@ def held(path):
             fields = line.split("#")[0].split()
             if not fields:
                 continue
-            x, y, z = (int(field, 16) for field in fields)
+            kind = fields[0] if fields[0] in KINDS else "power"
+            if kind != "power" or fields[0] == "power":
+                fields = fields[1:]
+            *arguments, z = (int(field, 16) for field in fields)
+            arity, answer, _, spelled = KINDS[kind]
+            assert len(arguments) == arity, line
             if z & ~SIGN > INF:
                 z = NAN
             lines += 1
-            bits, how = oracle(x, y)
-            counts[how] = counts.get(how, 0) + 1
+            bits, how = answer(*arguments)
+            counts[(kind, how)] = counts.get((kind, how), 0) + 1
             if bits is None:
-                undecided.append((x, y, z))
+                undecided.append((kind, arguments, z))
             elif bits != z:
-                wrong.append((x, y, z, bits))
+                wrong.append((kind, arguments, z, bits))
             if lines % 100000 == 0:
                 print(f"  {lines} read, {len(wrong)} wrong", file=sys.stderr, flush=True)
-    for x, y, z, bits in wrong[:40]:
+    for kind, arguments, z, bits in wrong[:40]:
+        name = "" if kind == "power" else kind + " "
         print(
-            f"WRONG {x:016x} {y:016x}: the file has {z:016x}, the nearest double is {bits:016x}"
-            f"  ({double_of(x)!r} ^ {double_of(y)!r})"
+            f"WRONG {name}{' '.join(f'{a:016x}' for a in arguments)}: the file has {z:016x}, "
+            f"the nearest double is {bits:016x}  ({KINDS[kind][3](*arguments)})"
         )
-    for x, y, z in undecided[:40]:
-        print(f"UNDECIDED at {LADDER[-1]} digits: {x:016x} {y:016x} {z:016x}")
-    ways = ", ".join(
-        f"{count} {'at ' + str(how) + ' digits' if isinstance(how, int) else how}"
-        for how, count in sorted(counts.items(), key=lambda item: str(item[0]))
-    )
+    for kind, arguments, z in undecided[:40]:
+        name = "" if kind == "power" else kind + " "
+        print(
+            f"UNDECIDED at {LADDER[-1]} digits: "
+            f"{name}{' '.join(f'{a:016x}' for a in arguments)} {z:016x}"
+        )
+
+    def ways(kind):
+        return ", ".join(
+            f"{count} {'at ' + str(how) + ' digits' if isinstance(how, int) else how}"
+            for (its, how), count in sorted(counts.items(), key=lambda item: str(item[0][1]))
+            if its == kind
+        )
+
+    kinds = [kind for kind in KINDS if any(its == kind for its, _ in counts)]
     passed = lines > 0 and not wrong and not undecided
+    if kinds == ["power"]:
+        found = ways("power")
+        if passed:
+            return f"PASS: {lines} powers, each the nearest double ({found})", True
+        return f"FAIL: {len(wrong)} wrong and {len(undecided)} undecided of {lines} ({found})", False
+    found = "; ".join(
+        f"{sum(count for (its, _), count in counts.items() if its == kind)} "
+        f"{KINDS[kind][2]}: {ways(kind)}"
+        for kind in kinds
+    )
     if passed:
-        return f"PASS: {lines} powers, each the nearest double ({ways})", True
-    return f"FAIL: {len(wrong)} wrong and {len(undecided)} undecided of {lines} ({ways})", False
+        return f"PASS: {lines} answers, each the nearest double ({found})", True
+    return f"FAIL: {len(wrong)} wrong and {len(undecided)} undecided of {lines} ({found})", False
 
 
 def the_cases():
@@ -393,6 +619,166 @@ def write_cases(path):
     return f"PASS: {count} cases written to {path}", True
 
 
+def the_exponential_cases():
+    """The hard cases of e to a number and the logarithms, a heading and its
+    lines at a time: a function's name and its arguments' bits."""
+    ulp = 2.0**-52
+
+    def beside(number, steps):
+        return double_of(bits_of(number) + steps)
+
+    def of(kind, *numbers):
+        return (kind,) + tuple(bits_of(float(number)) for number in numbers)
+
+    near_one = []
+    for k in range(1, 33):
+        for unit in (2.0**-53, 2.0**-54):
+            near_one += [of("exp", k * unit), of("exp", -k * unit)]
+    yield (
+        "e to a few halves of the distance between 1 and the doubles beside it: "
+        "an answer beside 1, and beside a tie by the square of the number"
+    ), near_one
+
+    powers = []
+    for j in range(1, 61):
+        powers += [of("exp", 2.0**-j), of("exp", -(2.0**-j))]
+    yield "e to a power of two, 2^-26 the nearest of them to a tie, 2^-80 of the answer", powers
+
+    ends = []
+    log_two = Decimal(2).ln(Context(prec=40))
+    for end in (1024, -1022, -1074, -1075):
+        aimed = float(Decimal(end) * log_two)
+        for steps in (-2, -1, 0, 1, 2):
+            ends.append(of("exp", beside(aimed, steps)))
+    ends += [of("exp", x) for x in (709.0, 710.0, -708.0, -745.0, -746.0, 1023.0, -1023.0)]
+    ends += [of("exp", x) for x in (1024.0, -1024.0, 1e300, -1e300, 2.0**-55, -(2.0**-55))]
+    ends += [of("exp", x) for x in (5e-324, -5e-324, 2.0**-1022, 1.7976931348623157e308)]
+    ends += [of("exp", x) for x in (float("inf"), float("-inf"), float("nan"), 0.0, -0.0)]
+    yield "e to the doubles' ends, the ways' reach and the values that are no number", ends
+
+    days = [of("exp", x) for x in (1, 2, 3, 10, 100, 700, 0.5, 0.1, 0.05, 0.25, 1.5, 20, 50)]
+    days += [of("exp", -x) for x in (1, 2, 3, 10, 100, 700, 0.5, 0.1, 0.05, 0.25, 1.5, 20, 50)]
+    days += [of("exp", x) for x in (math.pi, math.e, math.log(2), math.log(10), 1 / 3, 2 / 3)]
+    days += [of("exp", rate / 1200.0) for rate in (3.0, 4.5, 6.0, 7.25)]
+    days += [of("exp", 7.5417527749959590085206221e-10)]
+    yield "e to a sheet's own", days
+
+    beside_one = []
+    for k in range(1, 33):
+        beside_one += [of("ln", 1.0 + k * ulp), of("ln", 1.0 - k * ulp / 2.0)]
+    for j in range(1, 13):
+        k = 2**j * (2**j + 1)
+        beside_one += [of("ln", 1.0 + k * ulp), of("ln", 1.0 - k * ulp)]
+    yield (
+        "The natural logarithm beside 1: the distance, less half its square; "
+        "2^j(2^j + 1) doubles over 1 the nearest of them to a tie"
+    ), beside_one
+
+    plain = [of("ln", x) for x in (2, 3, 5, 7, 10, 100, 1000, 0.5, 0.1, 0.25, 1.5, 1e300, 1e-300)]
+    plain += [of("ln", x) for x in (math.e, math.pi, beside(math.e, 1), beside(math.e, -1))]
+    plain += [of("ln", x) for x in (5e-324, 2.0**-1022, 1.7976931348623157e308, 2.0**1023)]
+    plain += [of("ln", 2.0**k) for k in (-1074, -1000, -52, -1, 1, 52, 1000)]
+    plain += [of("ln", beside(2.0**k, 1)) for k in (-1000, -52, -1, 1, 52, 1000)]
+    plain += [of("ln", x) for x in (0.0, -0.0, 1.0, -1.0, float("inf"), float("-inf"), float("nan"))]
+    plain += [of("ln", float(n)) for n in range(11, 41)]
+    yield "The natural logarithm of a sheet's own, of the doubles' ends and of no number", plain
+
+    tens = [of("log10", 10.0**k) for k in range(0, 23)]
+    for k in (1, 2, 3, 15, 16, 22):
+        tens += [of("log10", beside(10.0**k, 1)), of("log10", beside(10.0**k, -1))]
+    tens += [of("log10", float(f"1e{k}")) for k in (-323, -308, -100, -23, -5, -2, -1, 23, 24, 100, 308)]
+    yield (
+        "The logarithm to the base 10 of a power of ten: exact from 1 to 10^22, "
+        "and of the doubles beside one"
+    ), tens
+
+    plain = [of("log10", x) for x in (2, 3, 5, 7, 20, 50, 0.5, 0.2, 0.3, 1.5, 1e300, 5e-324)]
+    plain += [of("log10", x) for x in (math.sqrt(10), 1 / 3, math.e, math.pi, 31.622776601683793)]
+    plain += [of("log10", 1.0 + k * ulp) for k in range(1, 17)]
+    plain += [of("log10", 1.0 - k * ulp / 2.0) for k in range(1, 17)]
+    plain += [of("log10", float(n)) for n in range(11, 41)]
+    plain += [of("log10", x) for x in (0.0, -0.0, 1.0, -10.0, float("inf"), float("nan"))]
+    plain += [of("log10", x) for x in (2.0**-1022, 1.7976931348623157e308, 2.0**10, 2.0**-10)]
+    yield "The logarithm to the base 10 of a sheet's own, beside 1 and of no number", plain
+
+    rational = [of("log", x, b) for x, b in ((8, 2), (2, 8), (0.125, 2), (8, 0.5), (243, 3))]
+    rational += [of("log", x, b) for x, b in ((27, 9), (9, 27), (2.25, 1.5), (0.5625, 0.75))]
+    rational += [of("log", x, b) for x, b in ((1024, 2), (2, 1024), (7, 7), (0.1, 0.1))]
+    rational += [of("log", x, b) for x, b in ((3.0**33, 3), (3, 3.0**33), (3.0**33, 27))]
+    rational += [of("log", x, b) for x, b in ((5e-324, 2), (2.0**1023, 5e-324), (2, 2.0**-1022))]
+    rational += [of("log", 10.0**k, 10) for k in (1, 2, 3, 22)]
+    rational += [of("log", 10.0**k, 100) for k in (1, 3, 22)]
+    rational += [of("log", 1e22, 1e11), of("log", 1e11, 1e22), of("log", 4, 0.5)]
+    for x, b in ((8, 2), (243, 3), (27, 9), (2.25, 1.5), (1000, 10), (1e22, 10)):
+        rational += [of("log", beside(float(x), 1), b), of("log", x, beside(float(b), 1))]
+        rational += [of("log", beside(float(x), -1), b), of("log", x, beside(float(b), -1))]
+    yield (
+        "The logarithm to a base that is a rational number, found in whole numbers, "
+        "and those of the doubles beside, which are none"
+    ), rational
+
+    ties = []
+    for odd in range(1, 50, 2):
+        c = 2 * odd
+        ties.append(of("log", 1.0 - c * ulp / 2.0, 1.0 + 2 * c * ulp))
+    yield (
+        "The nearest to a tie met: a number c doubles under 1 to the base 2c doubles "
+        "over it, c twice an odd number, 2^-154 of the answer past a tie"
+    ), ties
+
+    halves = []
+    for b in range(1, 32, 2):
+        halves.append(of("log", 1.0 + b * ulp, 1.0 + 2 * b * ulp))
+        halves.append(of("log", 1.0 - b * ulp / 2.0, 1.0 - b * ulp))
+        halves.append(of("log", 1.0 + 2 * b * ulp, 1.0 + b * ulp))
+        halves.append(of("log", 1.0 + b * ulp, 1.0 - 2 * b * ulp))
+    yield (
+        "Both beside 1: the quotient of two small whole numbers and a little, "
+        "beside a double or 2^-106 of the answer from a tie"
+    ), halves
+
+    plain = [of("log", x, b) for x in (2, 3, 10, 86, 100, 0.5, 1e300, 5e-324) for b in (2.7182818, math.e, 3, 7)]
+    plain += [of("log", x, 2) for x in (3, 5, 6, 7, 10, 1000, 0.1, 1e-300, 1.7976931348623157e308)]
+    plain += [of("log", x, 10) for x in (2, 3, 5, 0.5, 31.622776601683793, 1e23, 1e-5)]
+    plain += [of("log", x, 1.0 + ulp) for x in (2, 10, 0.5, 1.7976931348623157e308, 5e-324)]
+    plain += [of("log", x, 1.0 - ulp / 2.0) for x in (2, 10, 0.5, 1.7976931348623157e308, 5e-324)]
+    plain += [of("log", 1.0 + ulp, b) for b in (2, 10, 0.5, 1.7976931348623157e308, 5e-324)]
+    plain += [of("log", 1.0 - ulp / 2.0, b) for b in (2, 10, 0.5, 1.7976931348623157e308, 5e-324)]
+    nothing = (0.0, -0.0, 1.0, -1.0, float("inf"), float("nan"), 2.0, 0.5)
+    plain += [of("log", x, b) for x in nothing for b in nothing if not (x in (2.0, 0.5) and b in (2.0, 0.5))]
+    yield "The logarithm to a base of a sheet's own, to a base beside 1 and of no number", plain
+
+
+def write_exponential_cases(path):
+    lines = [
+        "# The hard cases of e to a number and the logarithms (KERNEL.77's fourth",
+        "# slice), written by tools/power_oracle.py --exponential-cases and by no",
+        "# hand: a function's name, its arguments and the double nearest its true",
+        "# value, each a double's sixteen hex digits, with the line as a person would",
+        "# write it. The answers are the oracle's own, Python's whole numbers and",
+        "# decimal arithmetic; the test",
+        "# the_hard_cases_are_answered_as_the_oracle_wrote_them holds each function to",
+        "# its lines (vla-lang/src/calc/exponential_held.rs).",
+    ]
+    count, undecided = 0, 0
+    for heading, cases in the_exponential_cases():
+        lines += ["", "# " + heading + "."]
+        for kind, *arguments in cases:
+            _, answer, _, spelled = KINDS[kind]
+            bits, _ = answer(*arguments)
+            if bits is None:
+                undecided += 1
+                continue
+            fields = " ".join(f"{argument:016x}" for argument in arguments)
+            lines.append(f"{kind} {fields} {bits:016x}  # {spelled(*arguments)}")
+            count += 1
+    with open(path, "w", encoding="ascii", newline="\r\n") as file:
+        file.write("\n".join(lines) + "\n")
+    if undecided:
+        return f"FAIL: {undecided} cases undecided, {count} written to {path}", False
+    return f"PASS: {count} cases written to {path}", True
+
+
 def the_tables():
     """The quick power's tables, each entry by decimal arithmetic at 150
     digits: the names and their whole numbers."""
@@ -419,6 +805,8 @@ def the_tables():
         ]
         log_of_two = rounded(log_two * (1 << 128))
         roots = [rounded((log_two * j / 256).exp() * (1 << 127)) for j in range(256)]
+        log2_of_e = rounded((1 << 189) / log_two)
+        log10_of_two = rounded(log_two / Decimal(10).ln() * (1 << 129))
     exp_series = [
         ((1 << 128) + math.factorial(k)) // (2 * math.factorial(k)) for k in range(12)
     ]
@@ -430,6 +818,8 @@ def the_tables():
         "LOG_OF_TWO": [log_of_two],
         "EXP_SERIES": exp_series,
         "ROOTS": roots,
+        "LOG2_OF_E": [log2_of_e],
+        "LOG10_OF_TWO": [log10_of_two],
     }
 
 
@@ -446,7 +836,7 @@ def hold_tables(path):
             int(number.replace("0x", ""), 16) if "0x" in number else int(number)
             for number in re.findall(r"-?(?:0x[0-9a-f]+|\d+)", found.group(1))
         ]
-        if name == "LOGARITHMS":
+        if name in ("LOGARITHMS", "LOG2_OF_E"):
             numbers = [
                 numbers[i] | (numbers[i + 1] << 64) | (numbers[i + 2] << 128)
                 for i in range(0, len(numbers), 3)
@@ -468,6 +858,8 @@ def hold_tables(path):
 def main(arguments):
     if len(arguments) == 2 and arguments[0] == "--cases":
         verdict, passed = write_cases(arguments[1])
+    elif len(arguments) == 2 and arguments[0] == "--exponential-cases":
+        verdict, passed = write_exponential_cases(arguments[1])
     elif len(arguments) == 2 and arguments[0] == "--tables":
         verdict, passed = hold_tables(arguments[1])
     elif len(arguments) == 1 and not arguments[0].startswith("-"):

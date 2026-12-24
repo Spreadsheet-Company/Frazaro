@@ -1,8 +1,9 @@
 //! What holds the port to its text (KERNEL.77), the tests' alone: the digest
 //! of `libm.rs` as it was read, and the digests of its answers over a table of
-//! inputs. Its sine is the language's. Its power was the language's until the
-//! item's second slice, which rounds a power correctly (`power.rs`), and is
-//! the reference that power is compared with since (`power_held.rs`).
+//! inputs. Its power was the language's until the item's second slice, which
+//! rounds a power correctly (`power.rs`), and its sine until the third, which
+//! rounds a sine correctly (`sine.rs`); each is the reference the language's
+//! own is compared with since (`power_held.rs`, `sine_held.rs`).
 //!
 //! The table is written here by rule, from whole numbers, a double's bits and
 //! the four operations, so that every target writes the same inputs. Its two
@@ -438,7 +439,7 @@ mod tests {
 
     /// `sha256sum vla-lang/src/calc/libm.rs`, the file stored and checked out
     /// with line feeds alone.
-    const TEXT: &str = "a080ebdd35ae1ab761fddbc811bef4c361be198bba135ca61828c0173ec5290f";
+    const TEXT: &str = "e898d5b60efa3c7b606da5309e72d5b120a3c063f071220bd0296e7690e3ff3b";
 
     /// The sines' table as a browser's module answered it.
     const SINES: &str = "b46b9ff5df04620488736e86f792f4ba14ae0e407da671089df84e1071eb2b62";
@@ -469,9 +470,9 @@ mod tests {
             hex(&sha256(text)),
             TEXT,
             "vla-lang/src/calc/libm.rs is not the file this digest was written over. A change \
-             to it changes a number in a cell on every target: read the source it was ported \
-             from again, run the tables in a browser's module, and write the three digests \
-             together (docs/BETA_REARVIEW.md, KERNEL.77)"
+             to it changes what the language's own sine and power are compared with: read the \
+             source it was ported from again, run the tables in a browser's module, and write \
+             the three digests together (docs/BETA_REARVIEW.md, KERNEL.77)"
         );
     }
 
@@ -570,7 +571,7 @@ mod tests {
     #[test]
     fn a_cell_s_sine_and_power_are_these() {
         for &x in &sine_inputs() {
-            assert_eq!(sin_of(x), finite(libm::sin(x)), "SIN({x})");
+            assert_eq!(sin_of(x), finite(crate::calc::sine::sin(x)), "SIN({x})");
         }
         for &(x, y) in &power_inputs() {
             let wanted = if x == 0.0 && y == 0.0 {

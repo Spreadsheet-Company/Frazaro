@@ -194,6 +194,11 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 # the item's own run of every check stood in a fresh worktree with no door
 # built, where this check's door half says SKIPPED and exits 0 (`cargo test`
 # builds no door). In a fresh tree, `cargo build -p frazaro` before the checks.
+# 2026-12-23, KERNEL.77: the elementary functions' fixture, 830 lines (726 before
+# its second form of 2026-12-24, the probes of the Functions sheet's K, L and M): nineteen
+# runs, the Lift sheet's fills, and every other formula a cell alone, each call a
+# program's through its pointer, unlowered only where a text, an error, an array
+# or an argument left out stands in it.
 $goldens = @(
     @{ Name = 'saved';         Fixture = 'scripts/reflect/saved.xlsx';        Floor = 5 },
     @{ Name = 'fixture';       Fixture = 'scripts/reflect/fixture.xlsx';      Floor = 25 },
@@ -225,6 +230,7 @@ $goldens = @(
     @{ Name = 'bits_saved';    Fixture = 'scripts/recalc/bits_saved.xlsx';    Floor = 621 },
     @{ Name = 'lambda';        Fixture = 'scripts/recalc/lambda.xlsx';        Floor = 106 },
     @{ Name = 'lambda_saved';  Fixture = 'scripts/recalc/lambda_saved.xlsx';  Floor = 104 },
+    @{ Name = 'elementary';    Fixture = 'scripts/recalc/elementary.xlsx';    Floor = 830 },
     @{ Name = 'column';        Program = 'scripts/recalc/bench/column.txt';   Floor = 5 },
     @{ Name = 'chain';         Program = 'scripts/recalc/bench/chain.txt';    Floor = 5 },
     @{ Name = 'sums';          Program = 'scripts/recalc/bench/sums.txt';     Floor = 6 },
