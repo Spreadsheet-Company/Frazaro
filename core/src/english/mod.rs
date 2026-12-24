@@ -17,7 +17,12 @@
 //! the part of `ParseStmt` a proof reaches), then the statement grammar
 //! with `EnglishToVla`, the refusals, the translate API `VLA_Browser.bas`
 //! exports, and the door.
+//!
+//! `audit` is the tests' alone: the phrasebook audit the add-in's build
+//! stands behind (`AuditCrossRuleShadow`), written again over this matcher.
 
+#[cfg(test)]
+mod audit;
 pub mod expr;
 pub mod grammar;
 pub mod matcher;
