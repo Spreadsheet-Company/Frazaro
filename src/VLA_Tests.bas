@@ -1,6 +1,12 @@
 Attribute VB_Name = "VLA_Tests"
 Option Explicit
-Public Const VLA_TESTS_VERSION As String = "G-PARAPHRASE"
+Public Const VLA_TESTS_VERSION As String = "U.36"
+' U.36: TestUndoMadeMarks, dispatched after TestSheetContext, holds
+' VLA_IDE's VlaIdeMadeMarks, the markers a Run's end makes for the sheets
+' the Run made: a sheet marked under its own name, never one whose name
+' stood before the Run or has a marker already, and under a stand-in
+' where a marker's name cannot hold the sheet's or the name is a part in
+' use.
 ' G-PARAPHRASE: TestSheetContext, dispatched after TestUndoReach, holds
 ' the two readers of the sheet a program works on, VLA_IDE's
 ' VlaIdeSheetContext (the rows of a translation that work on a sheet or
@@ -710,6 +716,7 @@ Public Function VlaSelfTest() As Boolean
     TestOwnSheets
     TestUndoReach
     TestSheetContext
+    TestUndoMadeMarks
     TestGoldens
     TestRuleUsage
     TestMessageSeam
@@ -3342,6 +3349,51 @@ End Sub
 ' has a tab and a bar where it has a line's end, for a pin a person reads.
 Private Function SheetContextSaid(ByVal rows As String) As String
     SheetContextSaid = Replace(Replace(rows, vbTab, " "), vbLf, "|")
+End Function
+
+' ---------------------------------------------------------------------
+'  U.36: the markers a Run's end makes for the sheets the Run made
+'  (VLA_IDE.VlaIdeMadeMarks): which of them are marked, and under what
+'  part of a marker's name. Which worksheets a Run made is told by the
+'  sheets themselves, on a workbook: TestUndoMadeSheetsHost.
+' ---------------------------------------------------------------------
+Private Sub TestUndoMadeMarks()
+    Const LONG_A As String = "Quarterly Summary 2026"
+    Const LONG_B As String = "Quarterly Summary 2027"
+    CheckV "undo made: a sheet the Run made is marked under its own name", _
+           U36Marks("Summary (2)", "visible:Summary|visible:Frazaro", "", "", "Main"), "Summary (2):Summary (2)"
+    CheckV "undo made: one whose name stood before the Run is not, though the sheet is new", _
+           U36Marks("Summary", "visible:Summary|visible:Frazaro", "", "", "Main"), ""
+    CheckV "undo made: whatever the case of either, and hidden or not", _
+           U36Marks("SUMMARY|data", "hidden:summary|very hidden:Data", "", "", "Main"), ""
+    CheckV "undo made: nor one the snapshot marked, which has its marker", _
+           U36Marks("Backup|Summary (2)", "visible:Summary", "backup", "backup", "Main"), "Summary (2):Summary (2)"
+    CheckV "undo made: each sheet once, in the order given, and a name of no letters none", _
+           U36Marks("B (2)||A (2)|b (2)", "visible:A|visible:B", "", "", "Main"), "B (2):B (2)|A (2):A (2)"
+    CheckV "undo made: nothing made, nothing marked", U36Marks("", "visible:A", "", "", "Main"), ""
+    CheckV "undo made: the two long names are 22 characters, one more than a marker's holds under the tag Main", _
+           Len(LONG_A) & "," & Len(LONG_B) & "," & (31 - Len("VLAd_Main_")), "22,22,21"
+    CheckV "undo made: a name a marker's can just hold stands under its own", _
+           U36Marks(Left$(LONG_A, 21), "", "", "", "Main"), Left$(LONG_A, 21) & ":" & Left$(LONG_A, 21)
+    CheckV "undo made: a name too long for a marker's stands under a stand-in", _
+           U36Marks(LONG_A, "", "", "", "Main"), "~1:" & LONG_A
+    CheckV "undo made: under a longer tag a shorter name is too long", _
+           U36Marks("Summary (2) copy", "", "", "", "Budget2026"), "~1:Summary (2) copy"
+    CheckV "undo made: two long names take two stand-ins, a short one between them its own name", _
+           U36Marks(LONG_A & "|Notes|" & LONG_B, "", "", "", "Main"), "~1:" & LONG_A & "|Notes:Notes|~2:" & LONG_B
+    CheckV "undo made: a stand-in passes over the parts the snapshot's sheets bear and the stand-ins its roster lists", _
+           U36Marks(LONG_A, "", "", "~1|data|~2", "Main"), "~3:" & LONG_A
+    CheckV "undo made: a sheet called as a part in use is marked under a stand-in, since that part says another sheet", _
+           U36Marks("~1|DATA", "", "", "~1|data", "Main"), "~2:~1|~3:DATA"
+    CheckV "undo made: a sheet called as a stand-in would be keeps its name, and the stand-ins pass over it", _
+           U36Marks(LONG_A & "|~1|" & LONG_B, "", "", "", "Main"), "~2:" & LONG_A & "|~1:~1|~3:" & LONG_B
+End Sub
+
+' U.36: VlaIdeMadeMarks' rows joined with |, each list given as one text
+' with | between its rows.
+Private Function U36Marks(ByVal made As String, ByVal roster As String, ByVal marked As String, _
+                          ByVal parts As String, ByVal tag As String) As String
+    U36Marks = U32Join(VLA_IDE.VlaIdeMadeMarks(U35Rows(made), U35Rows(roster), U35Rows(marked), U35Rows(parts), tag))
 End Function
 
 ' U.35: the roster's stand-in rows, from one text with | between them.

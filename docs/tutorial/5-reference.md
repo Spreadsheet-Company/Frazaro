@@ -1198,9 +1198,9 @@ The row validates, the run stops at it and says why, and the stop puts the
 sheets back.
 
 **Undo Last Run** puts back a sheet's name, its place among the tabs,
-whether it was hidden, and what was cleared from it. It removes a sheet a
-sentence added and a copy a sentence named. The copy `copy sheet` leaves
-under Excel's own name stays until someone deletes it.
+whether it was hidden, and what was cleared from it. It removes every
+sheet the run made: a sheet a sentence added, a copy a sentence named,
+and the copy `copy sheet` leaves under Excel's own name.
 
 `open workbook` opens the file as the person would by hand (from
 `0.16.0`): whether the macros in it run is Excel's Trust Center's answer,
@@ -1769,11 +1769,11 @@ Use these labels exactly when telling a person what to press.
   were, the sheet you were on in front, and reaches the most recent run
   only. The program's own sheet is never one of them: a sentence changed
   since the run stays changed.
-- A sheet the run created, the sheet it works on included, is removed
-  again by a stop or by Undo. One is not: the copy that `Copy sheet Jan.`
-  leaves under Excel's own name, *Jan (2)*, stays until someone deletes
-  it (`0.16.0`). Nor is a sheet made after the run ended, by hand or by a
-  button's sentences (`0.16.0`).
+- A sheet the run created is removed again by a stop or by Undo: the
+  sheet it works on, a sheet a sentence added, and the copy that `Copy
+  sheet Jan.` leaves under Excel's own name, *Jan (2)* (`0.16.0`). A sheet
+  made after the run ended, by hand or by a button's sentences, is not
+  (`0.16.0`).
 - Undo does not reach a file saved, an email drafted, or another
   workbook.
 - A run that stops puts the sheets back and names the row.

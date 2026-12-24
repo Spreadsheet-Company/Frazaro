@@ -758,10 +758,9 @@ only sheet showing, and giving a sheet a name that another sheet already
 has.
 
 **Undo Last Run** puts back the names, the order of the tabs, what was
-hidden and what was cleared, and removes a sheet a sentence added and a
-copy a sentence named. One thing stays: the copy that `Copy sheet
-"Template".` leaves under Excel's own name. Delete it by hand if you do
-not want it.
+hidden and what was cleared, and removes every sheet the run made: a
+sheet a sentence added, a copy a sentence named, and the copy that `Copy
+sheet "Template".` leaves under Excel's own name, *Template (2)*.
 
 ### Sentences that reach outside the workbook
 
@@ -1577,8 +1576,8 @@ email.
 |---|---|
 | The Output sheet, and every sheet the program names | A workbook saved or exported to disk |
 | Sheets the run deleted | An email draft it opened |
-| It removes sheets the run created, the sheet it worked on included | Another workbook the program opened |
-| The tabs' order, which of them show, and the sheet you were on | A copy the run made under Excel's own name, like *Data (2)* |
+| It removes every sheet the run created: the sheet it worked on, and a copy Excel named, like *Data (2)* | Another workbook the program opened |
+| The tabs' order, which of them show, and the sheet you were on | A sheet added after the run ended, by hand or by a button |
 
 It covers the most recent run of that program, and each program in a
 workbook has its own. It never puts back the program's own *Frazaro*

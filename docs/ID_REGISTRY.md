@@ -105,7 +105,7 @@ output:
 | S | S6 (bare) | S7 |
 | SEC | SEC.35 | SEC.36 |
 | SIG | SIG.8 | SIG.9 (SIG.6, SIG.7 reserved — see below) |
-| U | U.35 | U.36 |
+| U | U.36 | U.37 |
 | V | V8 (bare) | V9 |
 | VLA | VLA.20 | VLA.21 |
 
@@ -169,8 +169,15 @@ three Undo fixes"), for the three of those findings they chose: a sheet
 whose name is too long for its Undo copy's, the sheet a program in another
 language works on, and a sheet made by hand that Undo Last Run deleted. It
 is under PRODUCT · INTERFACE, and `TER-12` keeps its other half. What it
-found is under its record's *Found* and took no number; `U.36` is next
-free.
+found is under its record's *Found* and took no number.
+
+`U.36` was minted 2026-12-23 at the owner's word ("Commit G-PARAPHRASE,
+then build the Undo change"), from their live test of `G-PARAPHRASE`, where
+Undo Last Run left standing the copy that `Duplicate sheet Summary.` had
+made under Excel's own name: a Run's end marks the sheets it made under
+names it did not say, so that Undo removes them. It is under PRODUCT ·
+INTERFACE. What it found is under its record's *Found* and took no number;
+`U.37` is next free.
 
 `DI.7` was minted 2026-12-18 at the owner's word ("Yes, go ahead with the
 installer changes"), for what the Microsoft Store's checklist had asked of

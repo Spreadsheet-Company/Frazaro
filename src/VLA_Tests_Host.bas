@@ -1,6 +1,14 @@
 Attribute VB_Name = "VLA_Tests_Host"
 Option Explicit
-Public Const VLA_TESTS_HOST_VERSION As String = "U.35"
+Public Const VLA_TESTS_HOST_VERSION As String = "U.36"
+' U.36: TestUndoMadeSheetsHost, dispatched after TestUndoReachHost, holds
+' on a scratch workbook what a Run's end marks: a copy under Excel's own
+' name, a copy whose name is too long for a marker's, under a stand-in,
+' and a sheet added under a name the program never said; and what it
+' leaves unmarked: a sheet that stood before the Run under a new name, a
+' new sheet under a name that stood before it, and Frazaro's log. Undo
+' then removes what the Run made and no sheet made by hand after it, and
+' a stopped Run's put-back does the same.
 ' U.35: TestUndoReachHost, dispatched last, holds on a scratch workbook a
 ' sheet with a name too long for a snapshot's own copied under a stand-in
 ' and put back with its cells, a long name marked the same way, and a
@@ -486,6 +494,7 @@ Public Function VlaSelfTestHost() As Boolean
     TestSheetSentencesHost
     TestUndoOwnTabHost
     TestUndoReachHost
+    TestUndoMadeSheetsHost
 
     Debug.Print "===== HOST SELF-TEST: " & mPass & " passed, " & mFail & " failed ====="
     If mFail > 0 Then
@@ -6232,6 +6241,155 @@ Private Function UndoReachNames(ByVal wb As Workbook) As String
         r = r + 1
     Loop
     UndoReachNames = t
+End Function
+
+' ---------------------------------------------------------------------
+'  U.36: a Run's end marks the sheets the Run made under names it did not
+'  say, on a scratch workbook, through the doors a Run goes through: the
+'  snapshot, which hands back the sheets that stand; the run's acts,
+'  natively; then VlaIdeDropUnmadeMarkers and VlaIdeMarkMadeSheets, as a
+'  finished Run ends. Marked: a copy under Excel's own name, a copy whose
+'  name is too long for a marker's (under a stand-in, which the roster's
+'  sheet names), and a sheet added under a name the program never said.
+'  Not marked: the sheet the program named, which the snapshot marked; a
+'  sheet that stood before the Run and was renamed; a new sheet under a
+'  name that stood before the Run; Frazaro's log. Undo then removes what
+'  is marked and leaves the rest, a sheet made by hand after the Run
+'  among them. With no sheets handed over, nothing is marked; and a
+'  stopped Run's order, the marks and then the put-back at once, removes
+'  what that Run had made. Every reading is of a sheet's being there, its
+'  visibility or a cell, never of the tab order (TestUndoRosterHost says
+'  why). AS.6-guarded, as TestSheetHelpersHost is.
+' ---------------------------------------------------------------------
+Private Sub TestUndoMadeSheetsHost()
+    Const LONG_NAME As String = "Quarterly Budget FY2026 All"
+    Dim priorWb As Workbook
+    Set priorWb = ActiveWorkbook
+    Dim wb As Workbook
+    Dim d As String
+    Dim rep As VlaUndoReport
+    On Error GoTo failed
+
+    Set wb = SheetScratchWorkbook()
+    SheetAddNamed wb, LONG_NAME
+    wb.Worksheets(LONG_NAME).Range("A1").Value = "the budget"
+    SheetAddNamed wb, "Delta"
+    wb.Worksheets("Delta").Range("A1").Value = "delta"
+
+    ' The snapshot of a program that clears one sheet and adds another by
+    ' name, and the sheets it hands back.
+    Dim stoodBefore As Collection
+    VLA_IDE.VlaIdeTakeRunSnapshot wb, "(clear-sheet ""Beta"")" & vbCrLf & _
+        "(add-sheet-called ""Named"")", "U36", "Frazaro (U36)", "", stoodBefore
+    Dim handed As Long
+    If Not stoodBefore Is Nothing Then handed = stoodBefore.Count
+    CheckV "undo made: the snapshot hands back the sheets that stand, and no sheet of its own among them", handed, 5
+
+    ' The run's acts, natively: the two the program names, then five it
+    ' does not. A copy is the active sheet once made, which is how each
+    ' is read here.
+    wb.Worksheets("Beta").Cells.Clear
+    SheetAddNamed wb, "Named"
+    Dim copyName As String, longCopy As String
+    wb.Worksheets("Alpha").Copy After:=wb.Worksheets("Alpha")
+    copyName = SheetActiveName(wb)
+    wb.Worksheets(LONG_NAME).Copy After:=wb.Worksheets(LONG_NAME)
+    longCopy = SheetActiveName(wb)
+    wb.Worksheets("Alpha").Activate
+    SheetAddNamed wb, "Scratch"
+    wb.Worksheets("Gamma").Name = "Renamed"
+    SheetRemove wb, "Delta"
+    SheetAddNamed wb, "Delta"
+    wb.Worksheets("Delta").Range("A1").Value = "another delta"
+    SheetAddNamed wb, "VLA_Log"
+    CheckV "undo made: the fixture's copies are called as Excel calls a copy, the long one past what a marker's name holds", _
+           copyName & "|" & longCopy & "|" & (Len(longCopy) > 31 - Len("VLAd_U36_")), "Alpha (2)|" & LONG_NAME & " (2)|True"
+
+    ' A finished Run's end.
+    Dim alertsWere As Boolean, screenWas As Boolean
+    Dim activeWas As String
+    alertsWere = Application.DisplayAlerts
+    screenWas = Application.ScreenUpdating
+    activeWas = SheetActiveName(wb)
+    VLA_IDE.VlaIdeDropUnmadeMarkers wb, "U36"
+    VLA_IDE.VlaIdeMarkMadeSheets wb, "U36", stoodBefore
+    Report "undo made: a Run's end marks the copy under Excel's own name and the sheet added under a name the program never said", _
+           UndoSheetVis(wb, "VLAd_U36_" & copyName) = xlSheetVeryHidden And UndoSheetVis(wb, "VLAd_U36_Scratch") = xlSheetVeryHidden, _
+           "order: " & SheetOrder(wb)
+    Report "undo made: and the copy whose name is too long for a marker's, under a stand-in", _
+           UndoSheetVis(wb, "VLAd_U36_~1") = xlSheetVeryHidden, "order: " & SheetOrder(wb)
+    CheckV "undo made: which the roster's sheet names beside its lines, and no other", _
+           SheetCellText(wb, "VLAs_U36_Sheets", "B1") & "|" & SheetCellText(wb, "VLAs_U36_Sheets", "B2"), "~1:" & longCopy & "|"
+    Report "undo made: a sheet that stood before the Run and was renamed is not marked, nor a new sheet under a name that stood before it, nor Frazaro's log", _
+           UndoSheetVis(wb, "VLAd_U36_Renamed") = -2 And UndoSheetVis(wb, "VLAd_U36_Delta") = -2 And UndoSheetVis(wb, "VLAd_U36_VLA_Log") = -2, _
+           "order: " & SheetOrder(wb)
+    CheckV "undo made: four markers in all, the one the snapshot left for the sheet the program named among them", _
+           UndoMarkerCount(wb, "U36") & "|" & UndoSheetVis(wb, "VLAd_U36_Named"), "4|" & xlSheetVeryHidden
+    CheckV "undo made: with Excel's alerts, its screen updating and the active sheet as that end found them", _
+           (Application.DisplayAlerts = alertsWere) & "," & (Application.ScreenUpdating = screenWas) & "," & SheetActiveName(wb), "True,True," & activeWas
+    VLA_IDE.VlaIdeMarkMadeSheets wb, "U36", stoodBefore
+    CheckV "undo made: asked again, that end marks nothing more", _
+           UndoMarkerCount(wb, "U36") & "|" & SheetCellText(wb, "VLAs_U36_Sheets", "B2"), "4|"
+
+    ' A sheet made by hand after the Run, and Undo.
+    SheetAddNamed wb, "By hand"
+    wb.Worksheets("By hand").Range("A1").Value = "made by hand"
+    d = VLA_IDE.VlaIdePutBackLastRun(wb, "U36", rep)
+    CheckV "undo made: Undo finishes and removes the sheets the Run made, named by the program or not", _
+           d & "|" & UndoSheetVis(wb, "Named") & "|" & UndoSheetVis(wb, copyName) & "|" & UndoSheetVis(wb, longCopy) & "|" & UndoSheetVis(wb, "Scratch"), _
+           "|-2|-2|-2|-2"
+    CheckV "undo made: with the sheet the program cleared back as it was", SheetCellText(wb, "Beta", "A1"), "beta"
+    CheckV "undo made: it leaves the renamed sheet, the new sheet under the old name, the log and the sheet made by hand after the Run", _
+           SheetCellText(wb, "Renamed", "A1") & "|" & SheetCellText(wb, "Delta", "A1") & "|" & (UndoSheetVis(wb, "VLA_Log") <> -2) & "|" & SheetCellText(wb, "By hand", "A1"), _
+           "gamma|another delta|True|made by hand"
+    Report "undo made: the dialog names the four it removed, each by its own name, and no other", _
+           InStr(rep.removed, "Named") > 0 And InStr(rep.removed, copyName) > 0 And InStr(rep.removed, longCopy) > 0 And InStr(rep.removed, "Scratch") > 0 _
+           And UBound(Split(rep.removed, ", ")) = 3 And InStr(rep.removed, "~1") = 0 And Len(rep.rosterProblem) = 0, UndoReportText(rep)
+    CheckV "undo made: and says, as before, that the renamed sheet's old name is gone", rep.missing, "Gamma"
+    CheckV "undo made: no marker is left", UndoMarkerCount(wb, "U36"), 0
+
+    ' A Run that stops. Its snapshot hands the sheets back again; with
+    ' none handed over, a Run's end marks nothing.
+    Dim stoodBefore2 As Collection
+    Dim stopCopy As String
+    VLA_IDE.VlaIdeTakeRunSnapshot wb, "(clear-sheet ""Beta"")", "U36", "Frazaro (U36)", "", stoodBefore2
+    wb.Worksheets("Beta").Cells.Clear
+    wb.Worksheets("Beta").Copy After:=wb.Worksheets("Beta")
+    stopCopy = SheetActiveName(wb)
+    wb.Worksheets("Alpha").Activate
+    VLA_IDE.VlaIdeMarkMadeSheets wb, "U36", Nothing
+    CheckV "undo made: with no sheets handed over, a Run's end marks nothing", _
+           stopCopy & "|" & UndoSheetVis(wb, "VLAd_U36_" & stopCopy), "Beta (2)|-2"
+    ' A stopped Run's order: the marks, then the put-back at once.
+    VLA_IDE.VlaIdeMarkMadeSheets wb, "U36", stoodBefore2
+    Dim rep2 As VlaUndoReport
+    d = VLA_IDE.VlaIdePutBackLastRun(wb, "U36", rep2)
+    CheckV "undo made: a Run that stops has what it made removed by its put-back, which says so", _
+           d & "|" & UndoSheetVis(wb, stopCopy) & "|" & rep2.removed & "|" & SheetCellText(wb, "Beta", "A1"), "|-2|Beta (2)|beta"
+    CheckV "undo made: and the sheets that stood before that Run are left, the one made by hand among them", _
+           SheetCellText(wb, "By hand", "A1") & "|" & SheetCellText(wb, "Renamed", "A1") & "|" & SheetCellText(wb, "Delta", "A1"), _
+           "made by hand|gamma|another delta"
+
+    SheetCloseAll wb, Nothing, Nothing, priorWb
+    Exit Sub
+failed:
+    d = Err.Description
+    Report "undo made: unexpected error", False, d
+    On Error Resume Next
+    SheetCloseAll wb, Nothing, Nothing, priorWb
+    On Error GoTo 0
+End Sub
+
+' U.36: how many markers a program's snapshot has now.
+Private Function UndoMarkerCount(ByVal wb As Workbook, ByVal tag As String) As Long
+    Dim i As Long
+    Dim nm As String
+    For i = 1 To wb.Worksheets.Count
+        nm = wb.Worksheets(i).Name
+        If VLA_IDE.VlaIdeSnapshotKind(nm) = "d" Then
+            If VLA_IDE.VlaIdeTagsMatch(VLA_IDE.VlaIdeSnapshotTag(nm), tag) Then UndoMarkerCount = UndoMarkerCount + 1
+        End If
+    Next
 End Function
 
 ' U.34: the name of a sheet held since before a put-back, "(gone)" when the

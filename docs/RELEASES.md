@@ -120,9 +120,9 @@
     aimed at one of Frazaro's own sheets is refused sooner, as the next
     note says.
   - *Undo Last Run* puts back the names, the tab order and what was
-    hidden, and takes away a sheet a sentence added and a copy a sentence
-    named. A copy made by `Copy sheet Jan.` alone, under Excel's name,
-    stays: delete it by hand if you do not want it.
+    hidden, and takes away every sheet the run made: a sheet a sentence
+    added, a copy a sentence named, and the copy that `Copy sheet Jan.`
+    alone leaves under Excel's name, *Jan (2)* (U.36).
   - *Not yet:* the two values are read with `Set … to` and then used, so
     `If the number of sheets is more than 3, …` is two sentences; and a
     sheet's name is the word in the sentence, never a name the program
@@ -160,6 +160,14 @@
   that ran before: a sheet that a button's sentences, or a `When the sheet
   changes:` block, make after the run has ended is no longer removed by
   *Undo Last Run*, where it was when the program's text named it (U.35).
+- **Undo Last Run removes every sheet the run made.** The copy that
+  `Duplicate sheet Summary.` or `Copy sheet Jan.` makes is named by Excel,
+  *Summary (2)*, while the program runs. *Undo Last Run* left it standing:
+  it removed a sheet only where the program's text says the sheet's name.
+  It now removes every sheet the run made, whatever the sheet is called,
+  and a run that stops does the same when it puts the sheets back. A sheet
+  that was there before the run is never removed, renamed or not, and
+  neither is a sheet you make after the run has ended (U.36).
 - **"Replace … in the formulas of …" can no longer write a formula Frazaro
   refuses everywhere else.** Since 0.8.0 a formula a program writes is
   refused by name when it reaches outside the workbook on its own:

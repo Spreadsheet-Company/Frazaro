@@ -1,6 +1,21 @@
 Attribute VB_Name = "VLA_IDE"
 Option Explicit
-Public Const VLA_IDE_VERSION As String = "G-PARAPHRASE"
+Public Const VLA_IDE_VERSION As String = "U.36"
+' U.36: Undo Last Run removes every sheet the Run made. It removed a
+' sheet whose name the scan had read before the Run, and left one made
+' under a name the program did not say: the copy that Duplicate sheet
+' Summary. makes, which Excel calls Summary (2) during the Run, and a
+' sheet a row names from a value. A Run's end marks such a sheet now
+' (MarkMadeSheets), so the put-back takes it with the others, a stopped
+' Run's at once. What a Run made is told by the sheet and never by its
+' name: the snapshot hands the Run the worksheets that stood before it,
+' by object (SheetsStanding), and a sheet is marked only where it is
+' none of those and its name is none the roster has, so that a sheet
+' renamed in the Run and a sheet put back from its copy are never
+' Undo's to delete. Which names are marked, and under what stand-in
+' where a name is too long, is VlaIdeMadeMarks, pure. A sheet a person
+' makes after the Run has no marker, as before.
+'
 ' G-PARAPHRASE: the sheet a program works on is read from its translation.
 ' The phrasebook now takes "Work on Sheet1.", "Work on tab Results.",
 ' "Switch to worksheet Data." and "Go to Data." beside "Work on sheet
@@ -1329,7 +1344,10 @@ Private Sub RunProgram(ByVal wantTrace As Boolean)
     ' and its sheet's name cannot be asked after that.
     Dim runTag As String
     runTag = VlaIdeProgramTag(ws.Name)
-    TakeRunSnapshot hb, progText, vla, runTag, ws.Name
+    ' U.36: and it hands back the sheets that stand now, by which the
+    ' Run's end tells the sheets the Run made (MarkMadeSheets).
+    Dim runBefore As Collection
+    TakeRunSnapshot hb, progText, vla, runTag, ws.Name, runBefore
 
     ' The workspace sheet: "Output" by default, or whatever the
     ' program declares with "Work on sheet <name>." U.28: made AFTER
@@ -1428,7 +1446,7 @@ Private Sub RunProgram(ByVal wantTrace As Boolean)
         stopCut = InStr(stopRep, vbLf)
         If stopCut = 0 Then stopCut = Len(stopRep) + 1
         stopSentence = VlaIdeSplitStepText(Left$(stopRep, stopCut - 1), stopLine)
-        ReportStoppedRun hb, ws, stopLine, stopSentence, Mid$(stopRep, stopCut + 1)
+        ReportStoppedRun hb, ws, stopLine, stopSentence, Mid$(stopRep, stopCut + 1), runBefore
         If wantTrace Then ShowTraceWindow hb
         Exit Sub
     End If
@@ -1436,6 +1454,9 @@ Private Sub RunProgram(ByVal wantTrace As Boolean)
     ' make go, so that Undo Last Run removes the sheets this Run made and
     ' no sheet a person makes after it (DropUnmadeMarkers says why).
     DropUnmadeMarkers hb, runTag
+    ' U.36: and a sheet the Run made under a name it did not say is
+    ' marked, so that Undo removes that one too (MarkMadeSheets).
+    MarkMadeSheets hb, runTag, runBefore
     If wantTrace Then ShowTraceWindow hb
     ' VerifyReports stale-read fix (VLA_Runtime's own header note has
     ' the full incident): only stamped on a run that reached HERE
@@ -1466,7 +1487,7 @@ failed:
     ' U.25: a failure that escaped the program's own handler while it
     ' ran is a stop too, with no step to name.
     If running Then
-        ReportStoppedRun hb, ws, 0, "", d
+        ReportStoppedRun hb, ws, 0, "", d, runBefore
     Else
         VlaShowError d
     End If
@@ -1556,7 +1577,9 @@ Private Sub InterpretProgram(ByVal wantTrace As Boolean)
     ' before the Run, as RunProgram reads it.
     Dim runTag As String
     runTag = VlaIdeProgramTag(ws.Name)
-    TakeRunSnapshot hb, progText, vla, runTag, ws.Name
+    ' U.36: the sheets that stand now, for the Run's end - as RunProgram.
+    Dim runBefore As Collection
+    TakeRunSnapshot hb, progText, vla, runTag, ws.Name, runBefore
 
     ' U.28: the workspace sheet after the snapshot - RunProgram's says why.
     Dim outName As String
@@ -1587,6 +1610,8 @@ Private Sub InterpretProgram(ByVal wantTrace As Boolean)
     running = False
     ' U.35: the Run has finished - as RunProgram's, which says why.
     DropUnmadeMarkers hb, runTag
+    ' U.36: and the sheets it made are marked - as RunProgram's.
+    MarkMadeSheets hb, runTag, runBefore
     ' IN.7: a program declaring "When the sheet changes:" arms its
     ' handler the moment it is interpreted - re-running it (this same
     ' sub, "Interpret Instructions"/"Interpret and Trace") replaces any
@@ -1631,7 +1656,7 @@ failed:
     End If
     On Error GoTo 0
     If running Then
-        ReportStoppedRun hb, ws, VLA_Interpreter.VlaInterpreterLine(), "", d
+        ReportStoppedRun hb, ws, VLA_Interpreter.VlaInterpreterLine(), "", d, runBefore
     Else
         VlaShowError d
     End If
@@ -1718,11 +1743,15 @@ End Sub
 ' handed VlaReportStop. sentence may be "", and is then read from the
 ' row. Never raises - it runs inside a Run's failure handling, where a
 ' raise would reach the user as VBA's own dialog.
+' U.36: stoodBefore is what the snapshot handed the Run. The sheets the
+' Run made before it stopped are marked first (MarkMadeSheets), so that
+' this put-back removes them with the rest.
 Private Sub ReportStoppedRun(hb As Workbook, ws As Worksheet, ByVal lineNo As Long, _
-                             ByVal sentence As String, ByVal what As String)
+                             ByVal sentence As String, ByVal what As String, stoodBefore As Collection)
     Dim rep As VlaUndoReport
     Dim why As String
     On Error Resume Next
+    MarkMadeSheets hb, VlaIdeProgramTag(ws.Name), stoodBefore
     why = PutBackLastRun(hb, VlaIdeProgramTag(ws.Name), rep)
     Dim r As Long
     r = FIRST_ROW + lineNo - 1
@@ -3892,7 +3921,10 @@ End Function
 '  the program's own tab, whose instructions a person may have edited since
 '  the Run, nor another program's unless a cell reference names it. U.35:
 '  a Run that finishes takes away the markers of the sheets it did not
-'  make, so that Undo removes no sheet a person makes after it.
+'  make, so that Undo removes no sheet a person makes after it. U.36:
+'  and a Run's end marks each sheet it made under a name the scan did
+'  not read, a copy Excel named or a sheet a row named from a value, so
+'  that Undo removes every sheet the Run made.
 ' =====================================================================
 
 ' V2: snapshot names carry the program's tag - VLAu_<tag>_<sheet> -
@@ -3913,8 +3945,10 @@ End Function
 ' made a moment earlier - and raised nothing, leaving the real copy
 ' visible as "<sheet> (2)" and a blank snapshot for Undo to put back. A scanned name no sheet can have is not a target at all
 ' (VlaIdeCanBeSheetName): its tombstone's rename was certain to fail.
+' U.36: stoodBefore comes back holding every worksheet that stands before
+' the Run, by object, read with the roster before anything is made.
 Private Sub TakeRunSnapshot(hb As Workbook, ByVal programText As String, ByVal translation As String, _
-                            ByVal tag As String, ByVal programName As String)
+                            ByVal tag As String, ByVal programName As String, ByRef stoodBefore As Collection)
     Dim scr As Boolean, da As Boolean
     scr = Application.ScreenUpdating
     da = Application.DisplayAlerts
@@ -3950,6 +3984,7 @@ Private Sub TakeRunSnapshot(hb As Workbook, ByVal programText As String, ByVal t
     Dim rosterRows As Collection
     Dim rosterActive As String
     Set rosterRows = ReadRosterRows(hb, rosterActive)
+    Set stoodBefore = SheetsStanding(hb)
     Dim snap As Worksheet
     curTarget = rPre & ROSTER_WORD
     Set snap = hb.Worksheets.Add(After:=hb.Worksheets(hb.Worksheets.Count))
@@ -4807,7 +4842,8 @@ End Sub
 ' then: Undo never moves or writes a very-hidden sheet, Frazaro's own
 ' storage, and leaves one the run showed or hid where it is. Sheets not
 ' on the roster are left alone (the owner's call, 2026-10-07: only a
-' tombstoned name is removed). Each move is decided against the order as
+' tombstoned name is removed; since U.36 a Run's end tombstones every
+' sheet the Run made). Each move is decided against the order as
 ' the moves before it leave it, so a rerun with nothing changed decides
 ' nothing. Names compare without case, as Excel's do. Pure.
 Public Function VlaIdeRosterPlan(recRows As Collection, ByVal recActive As String, _
@@ -5054,10 +5090,12 @@ End Sub
 ' U.32: the snapshot and the put-back with a public door each, so the
 ' host suite can take a Run's snapshot on a scratch workbook and put it
 ' back without a Run, a button or a dialog. G-TABS slice 1: the
-' translation, where a test has one, as a Run hands it over.
+' translation, where a test has one, as a Run hands it over. U.36:
+' stoodBefore, where a test asks for it, the sheets that stood at the
+' snapshot, as a Run keeps them for its end.
 Public Sub VlaIdeTakeRunSnapshot(hb As Workbook, ByVal programText As String, ByVal tag As String, ByVal programName As String, _
-                                 Optional ByVal translation As String = "")
-    TakeRunSnapshot hb, programText, translation, tag, programName
+                                 Optional ByVal translation As String = "", Optional ByRef stoodBefore As Collection)
+    TakeRunSnapshot hb, programText, translation, tag, programName, stoodBefore
 End Sub
 
 Public Function VlaIdePutBackLastRun(hb As Workbook, ByVal tag As String, ByRef rep As VlaUndoReport) As String
@@ -5068,6 +5106,12 @@ End Function
 ' run, for the host suite.
 Public Sub VlaIdeDropUnmadeMarkers(hb As Workbook, ByVal tag As String)
     DropUnmadeMarkers hb, tag
+End Sub
+
+' U.36: and what a Run's end does for the sheets the Run made, for the
+' host suite, which hands it what the snapshot's door handed back.
+Public Sub VlaIdeMarkMadeSheets(hb As Workbook, ByVal tag As String, stoodBefore As Collection)
+    MarkMadeSheets hb, tag, stoodBefore
 End Sub
 
 ' U.35: the part of a snapshot's name that says its sheet: the sheet's own
@@ -5158,6 +5202,257 @@ Private Sub DropUnmadeMarkers(hb As Workbook, ByVal tag As String)
             tombV.Visible = xlSheetVeryHidden
         End If
     Next
+    Application.ScreenUpdating = scr
+    Application.DisplayAlerts = da
+    On Error GoTo 0
+End Sub
+
+' =====================================================================
+'  U.36: the sheets a Run made. Undo removes a sheet where a marker says
+'  it was not there before the Run, and the snapshot leaves a marker for
+'  every name the scan reads that no sheet bears. A sheet made under a
+'  name the program did not say had none: the copy Duplicate sheet
+'  Summary. makes is called Summary (2) by Excel, during the Run, and a
+'  row can name a sheet from a value. Such a sheet stood after Undo. A
+'  Run's end marks it now, finished or stopped.
+'
+'  What a Run made is told by the sheet, never by its name. A name that
+'  is new at the Run's end proves nothing: a row that renames a sheet to
+'  a name it computes leaves the old sheet under a new one, and a marker
+'  there, with no copy of the sheet behind it, would have Undo delete a
+'  sheet that stood before the Run. So the snapshot hands the Run the
+'  worksheets themselves (SheetsStanding), and a sheet is marked only
+'  when it is none of them. And never under a name the roster has: Undo
+'  puts a copy back under such a name before it removes what is marked,
+'  and would remove the sheet it had just put back.
+' =====================================================================
+
+' U.36: every worksheet that is no snapshot sheet, by object: the sheets
+' a Run finds, the same ones the roster names (ReadRosterRows).
+Private Function SheetsStanding(hb As Workbook) As Collection
+    Dim r As Collection
+    Set r = New Collection
+    Dim i As Long
+    For i = 1 To hb.Worksheets.Count
+        If Len(VlaIdeSnapshotKind(hb.Worksheets(i).Name)) = 0 Then r.Add hb.Worksheets(i)
+    Next
+    Set SheetsStanding = r
+End Function
+
+' U.36: is this very sheet, by object, one of those that stood before the
+' Run? A sheet the Run deleted is still held among them, and is no other
+' sheet's object. Yes until each has answered No: a comparison that
+' fails is a doubt, and a doubt is decided against a marker.
+Private Function SheetStoodBefore(stoodBefore As Collection, sh As Worksheet) As Boolean
+    Dim v As Variant
+    Dim same As Boolean
+    On Error Resume Next
+    For Each v In stoodBefore
+        same = True
+        same = (v Is sh)
+        If same Then
+            SheetStoodBefore = True
+            Exit For
+        End If
+    Next
+    On Error GoTo 0
+End Function
+
+' U.36: the markers a Run's end makes. madeNames are the worksheets that
+' did not stand before the Run, by name, in tab order. One is marked
+' unless its name stood before the Run (rosterRows, "<visibility>:<name>"
+' each) or has a marker already (markedNames, the sheets this program's
+' markers are of). Returns a row a marker, "<part>:<sheet>": the part of
+' the marker's name after the tag, which is the sheet's own name where a
+' snapshot's name can hold it and no snapshot of this program bears it,
+' and otherwise the next stand-in, ~1, ~2 and on, passing over takenParts
+' (every part this program's copies and markers bear and every stand-in
+' the roster's sheet lists, its marker gone or not) and over the names
+' marked here. A row whose halves differ is a stand-in's, in the form
+' the roster's sheet keeps one. Names compare without case. Pure.
+Public Function VlaIdeMadeMarks(madeNames As Collection, rosterRows As Collection, markedNames As Collection, _
+                                takenParts As Collection, ByVal tag As String) As Collection
+    Dim marks As Collection
+    Set marks = New Collection
+    Dim v As Variant
+    Dim nm As String
+    ' The names that are not a Run's end's to mark.
+    Dim stood As Collection
+    Set stood = New Collection
+    For Each v In rosterRows
+        AddTarget stood, RosterName(CStr(v))
+    Next
+    For Each v In markedNames
+        AddTarget stood, CStr(v)
+    Next
+    ' The names to mark, each once, in the order given.
+    Dim toMark As Collection
+    Set toMark = New Collection
+    For Each v In madeNames
+        nm = CStr(v)
+        If Len(nm) > 0 Then
+            If Not CollHasKeyIde(stood, VLA_Identity.Fold(nm)) Then AddTarget toMark, nm
+        End If
+    Next
+    ' The parts in use, and with them what a stand-in passes over.
+    Dim parts As Collection, taken As Collection
+    Set parts = New Collection
+    Set taken = New Collection
+    For Each v In takenParts
+        AddTarget parts, CStr(v)
+        AddTarget taken, CStr(v)
+    Next
+    For Each v In toMark
+        AddTarget taken, CStr(v)
+    Next
+    Dim aliasNo As Long
+    Dim standIn As String
+    Dim ownName As Boolean
+    For Each v In toMark
+        nm = CStr(v)
+        ownName = VlaIdeSnapshotNameFits(nm, tag)
+        If ownName Then ownName = Not CollHasKeyIde(parts, VLA_Identity.Fold(nm))
+        If ownName Then
+            marks.Add nm & ":" & nm
+        Else
+            standIn = VlaIdeSnapshotAlias(taken, aliasNo)
+            marks.Add standIn & ":" & nm
+        End If
+    Next
+    Set VlaIdeMadeMarks = marks
+End Function
+
+' U.36: a Run's end, for the sheets the Run made under names it did not
+' say. stoodBefore is what the snapshot handed the Run; with none, a
+' snapshot that handed nothing back, no sheet is marked and Undo is as it
+' was. A worksheet is the Run's when it is none of those, no snapshot
+' sheet and none of Frazaro's own, and VlaIdeMadeMarks says which get a
+' marker and under what part. A marker is made as the snapshot makes
+' one, the sheet Excel adds for it named and hidden at once, and a
+' stand-in is written beside the roster's lines, where the put-back
+' reads it. Called where a Run ends: finished, on either backend, and
+' stopped, before the put-back, which then removes what the stopped Run
+' had made. The active sheet is given back, since Worksheets.Add makes
+' its sheet the active one, and with nothing to mark the workbook is not
+' written to at all.
+' Its own error scope, each step tried whatever the one before it did,
+' and every doubt decided against a marker: a sheet that cannot be asked
+' whether it stood before, a roster that cannot be read, or a marker
+' that cannot be named (it is removed again) leaves Undo as it was for
+' that sheet.
+Private Sub MarkMadeSheets(hb As Workbook, ByVal tag As String, stoodBefore As Collection)
+    If stoodBefore Is Nothing Then Exit Sub
+    Dim scr As Boolean, da As Boolean
+    scr = Application.ScreenUpdating
+    da = Application.DisplayAlerts
+    On Error Resume Next
+    ' The count read first: it is 0 where the program closed its own
+    ' workbook, and the loop is then never entered.
+    Dim sheetCount As Long
+    sheetCount = hb.Worksheets.Count
+    Dim rost As Worksheet
+    Dim madeNames As Collection, tombNames As Collection, takenParts As Collection
+    Set madeNames = New Collection
+    Set tombNames = New Collection
+    Set takenParts = New Collection
+    Dim i As Long
+    Dim sh As Worksheet
+    Dim nm As String
+    Dim snapKind As String
+    Dim notTheRuns As Boolean
+    For i = 1 To sheetCount
+        Set sh = Nothing
+        Set sh = hb.Worksheets(i)
+        nm = ""
+        nm = sh.Name
+        snapKind = VlaIdeSnapshotKind(nm)
+        If Len(nm) = 0 Then
+            ' A sheet whose name cannot be read is nobody's to mark.
+        ElseIf Len(snapKind) > 0 Then
+            If VlaIdeTagsMatch(VlaIdeSnapshotTag(nm), tag) Then
+                If snapKind = "u" Or snapKind = "d" Then takenParts.Add Mid$(nm, Len(UNDO_PREFIX) + Len(tag) + 2)
+                If snapKind = "d" Then tombNames.Add nm
+                If snapKind = "s" Then Set rost = sh
+            End If
+        Else
+            ' Not the Run's until both questions are answered No: a
+            ' sheet that stood before the Run, and one of Frazaro's own.
+            ' A question that fails leaves its answer as it was set.
+            notTheRuns = True
+            notTheRuns = SheetStoodBefore(stoodBefore, sh)
+            If Not notTheRuns Then
+                notTheRuns = True
+                notTheRuns = IsFrazaroSheetName(hb, nm)
+            End If
+            If Not notTheRuns Then madeNames.Add nm
+        End If
+    Next
+    If madeNames.Count = 0 Then GoTo marked
+    If rost Is Nothing Then GoTo marked
+
+    ' The names that stood before the Run, off the Run's own roster,
+    ' which the put-back reads too.
+    Dim rosterRows As Collection
+    Dim rosterActive As String
+    Dim why As String
+    why = "not read"
+    why = VlaIdeRosterParse(ReadRosterText(rost), rosterRows, rosterActive)
+    If Len(why) > 0 Then GoTo marked
+    If rosterRows Is Nothing Then GoTo marked
+    Dim aliasRows As Collection
+    Set aliasRows = New Collection
+    Set aliasRows = ReadAliasRows(rost)
+    Dim v As Variant
+    Dim rec As String
+    Dim cut As Long
+    For Each v In aliasRows
+        rec = CStr(v)
+        cut = InStr(rec, ":")
+        If cut > 1 Then takenParts.Add Left$(rec, cut - 1)
+    Next
+    Dim markedNames As Collection
+    Set markedNames = New Collection
+    For Each v In tombNames
+        markedNames.Add VlaIdeMarkedSheet(CStr(v), tag, aliasRows)
+    Next
+    Dim marks As Collection
+    Set marks = VlaIdeMadeMarks(madeNames, rosterRows, markedNames, takenParts, tag)
+    If marks Is Nothing Then GoTo marked
+    If marks.Count = 0 Then GoTo marked
+
+    Application.ScreenUpdating = False
+    Application.DisplayAlerts = False
+    Dim activeWas As String
+    activeWas = ActiveSheetNameOf(hb)
+    Dim aliasCount As Long
+    aliasCount = aliasRows.Count
+    Dim snap As Worksheet
+    Dim part As String, sheetNm As String
+    For Each v In marks
+        rec = CStr(v)
+        cut = InStr(rec, ":")
+        part = Left$(rec, cut - 1)
+        sheetNm = Mid$(rec, cut + 1)
+        Set snap = Nothing
+        Set snap = hb.Worksheets.Add(After:=hb.Worksheets(hb.Worksheets.Count))
+        If Not snap Is Nothing Then
+            Err.Clear
+            snap.Name = DEL_PREFIX & tag & "_" & part
+            If Err.Number <> 0 Then
+                ' Not named, so no marker: and no stray sheet either.
+                Err.Clear
+                snap.Delete
+            Else
+                If VLA_Identity.Fold(part) <> VLA_Identity.Fold(sheetNm) Then
+                    aliasCount = aliasCount + 1
+                    rost.Cells(aliasCount, ROSTER_NAMES_COL).Value = "'" & rec
+                End If
+                snap.Visible = xlSheetVeryHidden
+            End If
+        End If
+    Next
+    ActivateQuietly hb, activeWas
+marked:
     Application.ScreenUpdating = scr
     Application.DisplayAlerts = da
     On Error GoTo 0
@@ -5278,7 +5573,8 @@ End Sub
 ' is copied, and the name a row gives, so it is tombstoned. Per head, the
 ' argument positions that name such a sheet. A copy's source, a moved
 ' sheet and the sheets hide and show touch are the roster's, since their
-' content does not change, and a bare copy's name is Excel's own. Only a
+' content does not change, and a bare copy's name is Excel's own, known
+' at the Run's end and marked there (U.36, MarkMadeSheets). Only a
 ' quoted name counts: a name held in a variable is not known before the
 ' run. Heads compare without case, as symbols do; the runtime calls under
 ' the macros are read too, since a raw row can call them. The rows are
