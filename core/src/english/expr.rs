@@ -15,7 +15,8 @@
 //! the sentence.
 
 use super::matcher::{
-    alt_desc, is_cell_part, is_num_tok, is_str_tok, is_word_tok, render_tok, vla_string_lit, Parser,
+    alt_desc, is_cell_part, is_num_tok, is_str_tok, is_word_tok, ref_shape_ok, render_tok,
+    vla_string_lit, Parser,
 };
 use super::rules::{slot_tok, surface_match};
 use super::tokenize::{line_suf, PARA_TOK};
@@ -187,6 +188,13 @@ impl<'g> Parser<'g> {
         self.dict_names.iter().any(|d| d == w)
     }
 
+    /// VBA `RangeSaidBare` (G-PARAPHRASE): is the word at `p` a range said
+    /// with no word before it, "B2:B10" or "B2"? A bare word of the shape
+    /// a range's slot takes; a quoted text is a text.
+    fn range_said_bare(&self, p: usize) -> bool {
+        !self.word_at(p).is_empty() && ref_shape_ok("range", self.tok(p))
+    }
+
     /// VBA `ParsePrimCore`.
     fn parse_prim_core(&mut self, pos: &mut usize) -> Result<Option<String>, Refusal> {
         let t = self.tok(*pos).to_string();
@@ -299,7 +307,15 @@ impl<'g> Parser<'g> {
                 }
             } else {
                 *pos += 1;
-                Ok(Some(t))
+                // G-PARAPHRASE: a word shaped like a cell is the cell, read
+                // as "cell B2" is read. No name has that shape (CheckName
+                // refuses each one where it is made), so no word a program
+                // names is read differently.
+                if is_cell_part(&fold(&t)) {
+                    Ok(Some(format!("(range {})", vla_string_lit(&t))))
+                } else {
+                    Ok(Some(t))
+                }
             }
         } else {
             Ok(None)
@@ -416,6 +432,12 @@ impl<'g> Parser<'g> {
 
     /// VBA `TryFunctionPhrase` (LX.14): the phrases beginning with this
     /// word, longest first; the first whose words all match completes.
+    /// G-PARAPHRASE: the word "range" that ends a phrase's words before a
+    /// range's hole may be left out where the range is said bare, so "sum
+    /// of B2:B10" is "sum of range B2:B10". Only there: a function word
+    /// with no such phrase reads no bare range, and anywhere else a bare
+    /// range is no value, so that a rule whose slot takes a range goes on
+    /// answering for it.
     fn try_function_phrase(&mut self, pos: &mut usize) -> Result<Option<String>, Refusal> {
         let word = self.tok(*pos).to_string();
         let Some(bucket) = self.g.phrase_bucket(&word) else {
@@ -424,11 +446,19 @@ impl<'g> Parser<'g> {
         let bucket: Vec<usize> = bucket.to_vec();
         for idx in bucket {
             let words = self.g.phrases()[idx - 1].words.clone();
+            let takes_range = self.g.phrases()[idx - 1].hole_cat == "range";
             let mut p = *pos + 1;
             let mut all_words = true;
-            for w in words.iter().skip(1) {
+            for (wi, w) in words.iter().enumerate().skip(1) {
                 self.skip_articles(&mut p);
                 if self.tok(p) != w {
+                    if takes_range
+                        && w == "range"
+                        && wi + 1 == words.len()
+                        && self.range_said_bare(p)
+                    {
+                        break;
+                    }
                     all_words = false;
                     break;
                 }
@@ -696,7 +726,7 @@ impl<'g> Parser<'g> {
 
     /// VBA `RefuseCellShaped` (LX.13): the one refusal for a word shaped
     /// like a cell where a name is made or a value is read.
-    fn refuse_cell_shaped(&mut self, word: &str, ln: u32) -> Refusal {
+    pub(super) fn refuse_cell_shaped(&mut self, word: &str, ln: u32) -> Refusal {
         let loc = if ln > 0 {
             self.err_line = ln;
             line_suf(ln)

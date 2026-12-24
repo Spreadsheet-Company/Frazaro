@@ -110,8 +110,9 @@ output:
 | VLA | VLA.20 | VLA.21 |
 
 Word-suffix families in use (next member follows the same pattern, not a
-number): `G-` (FILES/FORMAT/FORMULA/PATH/PIVOT/RENDER/ROWLOOP/SORTFILTER/
-STRUCT/TABLES/TABS/TAIL), `L-` (FILE-HELPERS/PIVOT-HELPERS/SHEET-HELPERS/
+number): `G-` (FILES/FORMAT/FORMULA/PARAPHRASE/PATH/PIVOT/RENDER/ROWLOOP/
+SORTFILTER/STRUCT/TABLES/TABS/TAIL/WORDORDER), `L-` (FILE-HELPERS/
+PIVOT-HELPERS/SHEET-HELPERS/
 TIER2/TIER3), `P-` (BULK/DICT/INCLUDE/KW/NTH/PRED/PRELUDE/PROBE/PROF/QUOTE/
 SUBDOC/TOK/TRYELSE/WHENLET), `SD-` (numeric, governed separately as the
 standing-decision register — SD-16 is next, after SD-15 (dynamic-dispatch
@@ -180,6 +181,21 @@ items open. It is under PRODUCT · DISTRIBUTION. `DI.6` is the macro
 project's signature and stays apart; the uninstall's leftovers stay
 `SEC.33`'s. What it found is under its record's *Found* and took no number;
 `DI.8` is next free.
+
+`G-PARAPHRASE` was minted 2026-12-23 from the owner's two asks after his
+first demo of Frazaro, where the first sentence a person typed, `Work on
+Sheet1.`, was refused: the sheet worked on said with `sheet`, with `tab` or
+with neither, and `Switch to` beside it; and "fill in as many legal sentence
+variants as we can now so the tool doesn't feel broken on first use". He
+named no ID: the name is the builder's and his to change, a word-suffixed
+member of the `G-` family as rule 3 asks, under LANGUAGE · GRAMMAR. It is
+three laws of the phrasebook and no rule: a cell or a range named without
+its keyword, a sheet called a tab or a worksheet, and the sheet worked on
+named with the keyword or with none. Its second pass, at his word the same
+day ("Add all of the still-refused sentences too to prepare for LE.12"),
+keeps the ID: 58 rules at the phrasebook's end, the name before its word
+and the verbs a person tries first, and five arms of the engine. What it
+found is under its record's *Found* and took no number.
 
 **`SEC` is a wholly new family, minted the same day as this second refresh's
 own `SIG` mint, both declared in the prefix inventory at the moment of

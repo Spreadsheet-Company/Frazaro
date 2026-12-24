@@ -33,7 +33,7 @@ REFUSED	0	english-define-not-top-level	'Define ...' must be at the top level, no
 === program english-unexpected-token-block
 REFUSED	0	english-unexpected-token-block	Unexpected 'done' - is there a stray 'Done.' or a missing block?
 === program english-parse-error
-REFUSED	1	english-parse-error	Don't understand: 'flibber wobble.' No loaded sentence starts with 'flibber' - press What can I say? on the Frazaro tab to see all 264 sentences this program understands. (line 1)
+REFUSED	1	english-parse-error	Don't understand: 'flibber wobble.' No loaded sentence starts with 'flibber' - press What can I say? on the Frazaro tab to see all 323 sentences this program understands. (line 1)
 === program english-expected-near
 REFUSED	1	english-expected-near	Expected a name after 'called' near: '5.' (line 1)
 === program english-expected-word-near
@@ -157,7 +157,7 @@ REFUSED	-	english-override-ambiguous	the override 'wobble {x:expr} [twice]' is a
 === phrasebook english-override-matches-builtin
 REFUSED	-	english-override-matches-builtin	the override 'show {e:expr}' matches the built-in rule 'show {e:expr}' - the built-in core is not overridable; write a differently-worded rule instead
 === phrasebook english-rule-shadow
-REFUSED	-	english-rule-shadow	pattern 'make cell {r:cell} {d:bold|italic}' duplicates 'make cell {r:cell} {d:bold|italic}' (same shape: make|cell|{cell}|bold) - the earlier rule always wins
+REFUSED	-	english-rule-shadow	pattern 'make cell {r:cell} {d:bold|italic}' duplicates 'make [cell] {r:cell} {d:bold|italic}' (same shape: make|cell|{cell}|bold) - the earlier rule always wins
   If this replacement is intentional, use this rule's own <lingua>-vla-override directive instead of <lingua>-vla.
 === phrasebook english-template-not-well-formed
 REFUSED	-	english-template-not-well-formed	template does not parse as well-formed VLA: 
@@ -199,7 +199,7 @@ REFUSED	-	english-test-failed	english-test-failed line 1: test FAILED
 === phrasebook english-test-failed-to-translate
 REFUSED	-	english-test-failed-to-translate	english-test-failed-to-translate line 1: test FAILED to translate
   sentence: Flibber the wobble.
-  error:    Don't understand: 'flibber wobble.' No loaded sentence starts with 'flibber' - press What can I say? on the Frazaro tab to see all 264 sentences this program understands. (line 1)
+  error:    Don't understand: 'flibber wobble.' No loaded sentence starts with 'flibber' - press What can I say? on the Frazaro tab to see all 323 sentences this program understands. (line 1)
 === phrasebook english-failtest-translated
 REFUSED	-	english-failtest-translated	english-failtest-translated line 1: fail: proof FAILED - the sentence translated instead of refusing
   sentence: Log 1.
@@ -208,7 +208,7 @@ REFUSED	-	english-failtest-translated	english-failtest-translated line 1: fail: 
 REFUSED	-	english-failtest-message-drifted	english-failtest-message-drifted line 1: fail: proof FAILED - the refusal message drifted
   sentence: Flibber the wobble.
   wanted:   zzz-not-in-the-message
-  message:  Don't understand: 'flibber wobble.' No loaded sentence starts with 'flibber' - press What can I say? on the Frazaro tab to see all 264 sentences this program understands. (line 1)
+  message:  Don't understand: 'flibber wobble.' No loaded sentence starts with 'flibber' - press What can I say? on the Frazaro tab to see all 323 sentences this program understands. (line 1)
 === phrasebook english-vocab-test-fail-empty-fragment
 REFUSED	-	english-vocab-test-fail-empty-fragment	english-vocab-test-fail-empty-fragment line 1: a test-fail proof protects the MESSAGE, not just the refusal - give a non-empty fragment
 === phrasebook english-vocab-nesting-too-deep

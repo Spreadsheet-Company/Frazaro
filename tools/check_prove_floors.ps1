@@ -67,10 +67,15 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 # sub-grammars, EnglishToVla): every file whole - espanol 30, english 482.
 # 2026-12-11, G-TABS slice 1: english 507, the thirteen sheet rules' 25
 # proofs with it.
+# 2026-12-23, G-PARAPHRASE: english 678, the 166 sentences and 5 refusals
+# that prove the wordings 124 rules gained, and Switch to.
+# 2026-12-23, G-PARAPHRASE's second pass: english 800, the 121 sentences
+# and one refusal more that prove the 58 rules at the file's end, the
+# fourteen widened again and the engine's arms they lean on.
 $floors = [ordered]@{
     'scripts/polyglotta/dansk.vla'     = 20
     'scripts/polyglotta/deutsche.vla'  = 20
-    'scripts/polyglotta/english.vla'   = 507
+    'scripts/polyglotta/english.vla'   = 800
     'scripts/polyglotta/espanol.vla'   = 30
     'scripts/polyglotta/esperanto.vla' = 20
     'scripts/polyglotta/francais.vla'  = 20

@@ -426,7 +426,7 @@ finds the edges of the language by walking into them.
 | What was understood | `I understood 'put 1'` | How far you were right. |
 | What was expected | `then I expected one of 'into'/'in'` | The grammar at that point. |
 | What was found | `but found 'onto'` | Your word. |
-| What to write | `Did you mean: 'put {e:expr} into\|in cell {r:cell}'` | The nearest rule. |
+| What to write | `Did you mean: 'put {e:expr} into\|in [cell] {r:cell}'` | The nearest rule. |
 | Where | `(line 12)` | The row. |
 
 **The voice is first person.** *I understood*, *I don't understand*. It

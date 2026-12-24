@@ -27,7 +27,7 @@ use super::rules::{
     bare_alt_match, bare_surfaces, is_alt_cat, opt_tok, slot_tok, surface_forms, surface_match,
 };
 use super::tokenize::{line_suf, Tokens, PARA_TOK};
-use super::words::{is_color_word, is_conditions_grammar_word, slot_desc};
+use super::words::{is_color_word, is_conditions_grammar_word, is_reserved_name, slot_desc};
 use crate::form::{Form, List};
 use crate::intrinsics::{fold, is_numeric};
 use crate::messages::{raise, Refusal};
@@ -424,6 +424,9 @@ pub struct Parser<'g> {
     pub(super) declared: Vec<String>,
     /// `mErrLine`: the line of the most recent refusal.
     pub(super) err_line: u32,
+    /// `mCellNamed`: the word shaped like a cell that a rule of this walk
+    /// would have made a name of, empty when none has (G-PARAPHRASE).
+    pub(super) cell_named: String,
     /// `mCurLine`: the sentence's program line, 0 for a proof.
     pub(super) cur_line: u32,
     /// `mInRecovery`: inside an "If that fails:" paragraph.
@@ -499,6 +502,7 @@ impl<'g> Parser<'g> {
             assigned: Vec::new(),
             declared: Vec::new(),
             err_line: 0,
+            cell_named: String::new(),
             cur_line: 0,
             in_recovery: false,
             dict_names: Vec::new(),
@@ -878,6 +882,13 @@ impl<'g> Parser<'g> {
             if cat != "text" && !ref_shape_ok(cat, t) {
                 return false;
             }
+            // G-PARAPHRASE: "this sheet" is the sheet one is on, and never a
+            // sheet called this. A name may stand before its word ("the Data
+            // tab"), so the bare word is refused where a sheet is named; in
+            // quotes it is a name like any other.
+            if cat == "sheet" && t == "this" {
+                return false;
+            }
             *val = vla_string_lit(t);
             *p += 1;
             return true;
@@ -1175,6 +1186,25 @@ impl<'g> Parser<'g> {
         }
         p += 1;
 
+        // G-PARAPHRASE: a name shaped like a cell is never made (LX.13), and
+        // the rule that would have made it no longer ends the walk. It
+        // steps aside, the walk keeps the word, and the lesson is raised
+        // only when no later rule takes the sentence: "Set A1 to 5." is the
+        // phrasebook's "set [cell] {r:cell} to {e:expr}", and "Add border to
+        // A1." its "add border to". A reserved word is refused below, as it
+        // was.
+        for v in &var_names {
+            if is_reserved_name(v) {
+                break;
+            }
+            if is_cell_part(&fold(v)) {
+                if self.cell_named.is_empty() {
+                    self.cell_named = fold(v);
+                }
+                return Ok(None);
+            }
+        }
+
         // Success: the var slots' names are made (CheckName runs only now,
         // after the whole rule matched), then the bindings go into the
         // template via the cached forms.
@@ -1212,6 +1242,7 @@ impl<'g> Parser<'g> {
         self.best_progress = -1;
         self.best_expect.clear();
         self.best_ties.clear();
+        self.cell_named.clear();
         let mut dsp_star = *pos;
         self.skip_articles(&mut dsp_star);
         let key = fold(self.tok(dsp_star));
@@ -1241,6 +1272,7 @@ impl<'g> Parser<'g> {
                 break;
             }
             if let Some(txt) = self.try_phrase(next, pos)? {
+                self.cell_named.clear();
                 return Ok(Some(txt));
             }
             last = next;
@@ -1249,6 +1281,12 @@ impl<'g> Parser<'g> {
             } else {
                 ui += 1;
             }
+        }
+        // G-PARAPHRASE: no rule took the sentence, so the lesson a rule
+        // stepped aside with is the sentence's refusal, as it was (LX.13).
+        if !self.cell_named.is_empty() {
+            let word = std::mem::take(&mut self.cell_named);
+            return Err(self.refuse_cell_shaped(&word, self.cur_line));
         }
         Ok(None)
     }

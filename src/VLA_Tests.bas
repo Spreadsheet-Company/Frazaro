@@ -1,6 +1,16 @@
 Attribute VB_Name = "VLA_Tests"
 Option Explicit
-Public Const VLA_TESTS_VERSION As String = "U.35"
+Public Const VLA_TESTS_VERSION As String = "G-PARAPHRASE"
+' G-PARAPHRASE: TestSheetContext, dispatched after TestUndoReach, holds
+' the two readers of the sheet a program works on, VLA_IDE's
+' VlaIdeSheetContext (the rows of a translation that work on a sheet or
+' go to one, in the order of the program's lines) and VlaIdeDeclaredSheet
+' (a Run's workspace, the first sheet worked on and never one only gone
+' to). TestSheetMacros holds both over the phrasebook's own sentences in
+' their new wordings, "Work on Sheet1.", "Switch to tab Results.",
+' "Go to worksheet Data.", with Undo's scan of a sentence that says tab
+' or worksheet and Validate's refusal of Frazaro's own sheets in them.
+'
 ' U.35: TestUndoReach, dispatched after TestOwnSheets, holds which names a
 ' snapshot's own can hold, the stand-ins a longer one goes under and the
 ' sheet each stands for, the sheet a marker is of, and the scan of the two
@@ -699,6 +709,7 @@ Public Function VlaSelfTest() As Boolean
     TestUndoRoster
     TestOwnSheets
     TestUndoReach
+    TestSheetContext
     TestGoldens
     TestRuleUsage
     TestMessageSeam
@@ -3268,6 +3279,70 @@ Private Sub TestUndoReach()
     CheckV "scan: an English sentence's sheet is one target, found by its word and by its row", _
            VlaIdeScanTargets("Work on sheet Jan.", "(begin (vlaensuresheet ""jan"") (activate-sheet ""jan""))"), "jan"
 End Sub
+
+' =====================================================================
+'  G-PARAPHRASE: the sheet a program works on, read from its translation.
+'  VlaIdeSheetContext is what a Run's workspace and S4.3's gate read now,
+'  where each read the sentences for the words "work on sheet": the rows
+'  that work on a sheet or go to one, a row a line, "<line> <act> <name>"
+'  parted by tabs, in the order of the program's lines. Pure, no workbook;
+'  TestSheetMacros holds it over the phrasebook's own sentences, in every
+'  wording, with the four rows Undo's scan gained.
+' =====================================================================
+Private Sub TestSheetContext()
+    Dim workOn As String
+    workOn = "(sub main ()" & vbLf & "  (at-line 1" & vbLf & _
+             "  (begin (vlaensuresheet ""sheet1"") (activate-sheet ""sheet1"")))" & vbLf & _
+             "  (at-line 2" & vbLf & "  (set! (range ""a1"") 23)))"
+    CheckV "sheet context: a sentence that works on a sheet is its two rows, at its line", _
+           SheetContextSaid(VlaIdeSheetContext(workOn)), "1 work on sheet1|1 go to sheet1"
+    CheckV "sheet context: a program that names no sheet has none", _
+           SheetContextSaid(VlaIdeSheetContext("(sub main ()" & vbLf & "  (at-line 1" & vbLf & "  (set! (range ""a1"") 23)))")), ""
+    CheckV "sheet context: nor has no translation at all", SheetContextSaid(VlaIdeSheetContext("")), ""
+    CheckV "sheet context: a quoted name keeps its capitals and its spaces", _
+           SheetContextSaid(VlaIdeSheetContext("(at-line 4" & vbLf & "  (begin (vlaensuresheet ""Q1 Data"") (activate-sheet ""Q1 Data"")))")), _
+           "4 work on Q1 Data|4 go to Q1 Data"
+    CheckV "sheet context: a sentence that goes to a sheet is one row", _
+           SheetContextSaid(VlaIdeSheetContext("(at-line 3" & vbLf & "  (activate-sheet ""data""))")), "3 go to data"
+    CheckV "sheet context: the rows come in the order of the lines, a To block being translated ahead", _
+           SheetContextSaid(VlaIdeSheetContext("(sub prepare ()" & vbLf & "  (at-line 5" & vbLf & "  (activate-sheet ""late"")))" & vbLf & _
+                                               "(sub main ()" & vbLf & "  (at-line 2" & vbLf & "  (begin (vlaensuresheet ""early"") (activate-sheet ""early""))))")), _
+           "2 work on early|2 go to early|5 go to late"
+    CheckV "sheet context: a sheet named by a value is not known before the Run", _
+           SheetContextSaid(VlaIdeSheetContext("(at-line 1" & vbLf & "  (begin (vlaensuresheet nm) (activate-sheet (sheet-name))))")), ""
+    CheckV "sheet context: the vocabulary's macro definitions add none", _
+           SheetContextSaid(VlaIdeSheetContext("(at-line 1" & vbLf & "  (log 1))" & vbLf & _
+                                               "(defmacro (prepare)" & vbLf & "  ""a ) in its words""" & vbLf & "  (vlaensuresheet ""Scratch""))")), ""
+    CheckV "sheet context: a row inside a text is no row", _
+           SheetContextSaid(VlaIdeSheetContext("(at-line 1" & vbLf & "  (log ""(vlaensuresheet "" ""x""))")), ""
+    CheckV "sheet context: the head is matched whole, and without case", _
+           SheetContextSaid(VlaIdeSheetContext("(at-line 1" & vbLf & "  (VlaEnsureSheet ""A""))" & vbLf & "(at-line 2" & vbLf & _
+                                               "  (vlaensuresheets ""B""))" & vbLf & "(at-line 3" & vbLf & "  (activate-sheet-now ""C""))")), "1 work on A"
+    CheckV "sheet context: a translation that marks no line stands at line 0", _
+           SheetContextSaid(VlaIdeSheetContext("(begin (vlaensuresheet ""Data"") (activate-sheet ""Data""))")), _
+           "0 work on Data|0 go to Data"
+    CheckV "sheet context: rows of one line keep the order they were written in", _
+           SheetContextSaid(VlaIdeSheetContext("(at-line 1" & vbLf & "  (begin (activate-sheet ""a"") (vlaensuresheet ""b"") (activate-sheet ""c"")))")), _
+           "1 go to a|1 work on b|1 go to c"
+    ' A Run's workspace (VlaIdeDeclaredSheet): the first sheet a program
+    ' works on, and never one it only goes to.
+    CheckV "sheet context: a Run's workspace is the sheet its program works on", VlaIdeDeclaredSheet(workOn), "sheet1"
+    CheckV "sheet context: the first one, by the program's lines", _
+           VlaIdeDeclaredSheet("(sub prepare ()" & vbLf & "  (at-line 5" & vbLf & "  (begin (vlaensuresheet ""late"") (activate-sheet ""late""))))" & vbLf & _
+                               "(sub main ()" & vbLf & "  (at-line 2" & vbLf & "  (begin (vlaensuresheet ""early"") (activate-sheet ""early""))))"), "early"
+    CheckV "sheet context: a sheet a program goes to is not its workspace", _
+           VlaIdeDeclaredSheet("(at-line 1" & vbLf & "  (activate-sheet ""data""))" & vbLf & _
+                               "(at-line 2" & vbLf & "  (begin (vlaensuresheet ""Q1 Data"") (activate-sheet ""Q1 Data"")))"), "Q1 Data"
+    CheckV "sheet context: a program that works on no sheet declares none", _
+           VlaIdeDeclaredSheet("(at-line 1" & vbLf & "  (activate-sheet ""data""))"), ""
+    CheckV "sheet context: nor does no translation", VlaIdeDeclaredSheet(""), ""
+End Sub
+
+' G-PARAPHRASE: VlaIdeSheetContext's answer on one line, a space where it
+' has a tab and a bar where it has a line's end, for a pin a person reads.
+Private Function SheetContextSaid(ByVal rows As String) As String
+    SheetContextSaid = Replace(Replace(rows, vbTab, " "), vbLf, "|")
+End Function
 
 ' U.35: the roster's stand-in rows, from one text with | between them.
 Private Function U35Rows(ByVal joined As String) As Collection
@@ -6256,14 +6331,23 @@ End Sub
 
 ' ---------------------------------------------------------------------
 '  LX.13: a word shaped like a cell (one to three letters, then one to
-'  seven digits) is never a name. It is refused where a name is made and
-'  where a value is read, and each refusal is read for its id, the word
-'  it names (as written and as a cell) and the line the IDE marks red.
+'  seven digits) is never a name. It is refused where a name is made,
+'  and each refusal is read for its id, the word it names (as written
+'  and as a cell) and the line the IDE marks red.
 '  Then the sentences that must keep working: a cell after the word
 '  "cell", quoted text, a longer name - and, with english.vla loaded, a
 '  sheet and a pivot field called Q1 and the one sentence where an
 '  earlier rule reads the word as a value before a later rule matches it
 '  as a range. Loading english.vla runs its two LX.13 test-fail proofs.
+'  G-PARAPHRASE: where a value is read such a word is the cell, as
+'  "cell A1" is, so the three refusals of a value read are readings
+'  here. A rule that would make a name of one steps aside for a later
+'  rule, so with english.vla loaded "Set A1 to 5." puts 5 into A1, and
+'  where no rule reads a cell the lesson is the refusal as it was, on
+'  its own line. Beside them the engine's other arms of that item: the
+'  word range left out of a function phrase, the Create declaration
+'  standing aside for a sheet, and "this" never a sheet's name. Every
+'  expectation is the port's answer (core/src/english).
 ' ---------------------------------------------------------------------
 Private Sub TestLx13CellShapedNames()
     EnglishResetGrammar
@@ -6279,12 +6363,24 @@ Private Sub TestLx13CellShapedNames()
     CheckCellShapedRefused "To stamp, with q1 of 1:" & vbLf & "  Log 2.", "q1", "Q1", 1
     CheckCellShapedRefused "Define h2 as 5.", "h2", "H2", 1
 
-    ' Values, where each is read - a block body's sentence names its own
-    ' line. Only the built-in phrases are loaded here, so no Put: that is
-    ' a phrasebook rule, and its two cases wait for english.vla below.
-    CheckCellShapedRefused "Set total to 1." & vbLf & "If A1 is 5, log ""five"".", "a1", "A1", 2
-    CheckCellShapedRefused "Set total to fy24 times 2.", "fy24", "FY24", 1
-    CheckCellShapedRefused "Repeat 2 times:" & vbLf & "  Log 1." & vbLf & "  Set total to b2 plus 1.", "b2", "B2", 3
+    ' Values, where each is read: the cell (G-PARAPHRASE; each of these
+    ' three was refused). Only the built-in phrases are loaded here, so
+    ' no Put: that is a phrasebook rule, and its cases wait for
+    ' english.vla below.
+    AssertEnglish "lx.13: a bare cell in a condition is the cell", _
+        "Set total to 1." & vbLf & "If A1 is 5, log ""five"".", "(if (= (range ""a1"") 5)"
+    AssertEnglish "lx.13: a bare cell in arithmetic is the cell", _
+        "Set total to fy24 times 2.", "(set! total (* (range ""fy24"") 2))"
+    AssertEnglish "lx.13: a bare cell in a block's sentence is the cell", _
+        "Repeat 2 times:" & vbLf & "  Log 1." & vbLf & "  Set total to b2 plus 1.", "(set! total (+ (range ""b2"") 1))"
+    ' A name made in a later sentence is refused on that sentence's line.
+    CheckCellShapedRefused "Set total to 1." & vbLf & "Add 5 to B2.", "b2", "B2", 2
+    ' With no rule for it, a sheet created is the rules' refusal and no
+    ' longer the Create declaration's.
+    CheckRefusedAs "g-paraphrase: with the built-in phrases alone, Create a sheet is not understood", _
+        "Create a sheet called Report.", "english-parse-error", 1
+    AssertEnglish "g-paraphrase: a declaration is still the Create declaration's", _
+        "Create a number called total.", "(dim total Double)"
 
     ' Still sayable.
     AssertEnglish "lx.13: a cell after the word cell still reads as a value", "Set total to cell A1 plus 1.", "(set! total (+ (range ""a1"") 1))"
@@ -6300,8 +6396,43 @@ Private Sub TestLx13CellShapedNames()
     On Error GoTo 0
     Report "lx.13: english.vla loads, its two cell-shaped test-fail proofs included", Len(loadErr) = 0, loadErr
     If Len(loadErr) = 0 Then
-        CheckCellShapedRefused "Put A1 plus B1 into cell C1.", "a1", "A1", 1
+        AssertEnglish "lx.13: bare cells read under a phrasebook rule are the cells", _
+            "Put A1 plus B1 into cell C1.", "(set! (range ""c1"") (+ (range ""a1"") (range ""b1"")))"
         CheckCellShapedRefused "Remember range A1:A3 as fy24.", "fy24", "FY24", 1
+        ' G-PARAPHRASE: the built-in "set {v:var} to {e:expr}" steps
+        ' aside, and the phrasebook's "set [cell] {r:cell} to {e:expr}"
+        ' takes the sentence.
+        AssertEnglish "g-paraphrase: Set A1 to 5 puts 5 into the cell", _
+            "Set A1 to 5.", "(set! (range ""a1"") 5)"
+        AssertEnglish "g-paraphrase: a cell written bare is read bare", _
+            "Set A1 to 5." & vbLf & "Set total to A1.", "(set! total (range ""a1""))"
+        ' Where no rule reads a cell, the lesson, on the sentence's line.
+        CheckCellShapedRefused "Add 5 to B2.", "b2", "B2", 1
+        CheckCellShapedRefused "Set A1 to 5." & vbLf & "Increase B2 by 10.", "b2", "B2", 2
+        ' The word a walk keeps is that walk's: the next sentence's
+        ' refusal is its own.
+        CheckRefusedAs "g-paraphrase: a sentence after a cell is set is refused for itself", _
+            "Set A1 to 5." & vbLf & "Flibber wobble.", "english-parse-error", 2
+        ' The word range left out of a function phrase, and only there.
+        AssertEnglish "g-paraphrase: the sum of a range said bare", _
+            "Set total to the sum of B2:B10.", "(set! total (sum-of (range ""b2:b10"")))"
+        AssertEnglish "g-paraphrase: a phrase with a closing clause over a range said bare", _
+            "Set spread to standard deviation of B2:B50 as a sample.", _
+            "(set! spread (sample-standard-deviation-of (range ""b2:b50"")))"
+        AssertEnglish "g-paraphrase: a name under the same word is the function word's", _
+            "Set total to sum of revenues.", "(set! total (sum-of revenues))"
+        CheckRefusedAs "g-paraphrase: a function word with no such phrase reads no bare range", _
+            "Set n to count of B2:B10.", "english-parse-error", 1
+        ' The Create declaration stands aside for a sheet, and for nothing else.
+        AssertEnglish "g-paraphrase: Create a sheet called Report adds the sheet", _
+            "Create a sheet called Report.", "(add-sheet-called ""report"")"
+        CheckRefusedAs "g-paraphrase: Create a chart is still the Create declaration's refusal", _
+            "Create a chart called Sales.", "english-create-unknown-kind", -1
+        ' "this sheet" is never a sheet called this.
+        CheckRefusedAs "g-paraphrase: this is not a sheet's name", _
+            "Work on this sheet.", "english-parse-error", 1
+        AssertEnglish "g-paraphrase: in quotes it is a name like any other", _
+            "Work on ""this"".", "(vlaensuresheet ""this"")"
         AssertEnglish "lx.13: a cell after the word cell is still a cell", "Put 5 into cell A1.", "(set! (range ""a1"") 5)"
         AssertEnglish "lx.13: a sheet called Q1 is still a sheet", "Work on sheet Q1.", "(vlaensuresheet ""q1"")"
         AssertEnglish "lx.13: a pivot field called Q1 still reaches the pivot rule", _
@@ -6392,6 +6523,24 @@ Private Sub TestU29StatusBarBack()
     back = VLA_IDE.VlaIdeStatusBarBack("Reading the ledger...")
     CheckV "u.29: words that were there before the run are shown again", _
            TypeName(back) & ":" & CStr(back), "String:Reading the ledger..."
+End Sub
+
+' G-PARAPHRASE: one program refused, by its id and by the line the IDE
+' will mark red; a line below 0 asks for no line.
+Private Sub CheckRefusedAs(ByVal label As String, ByVal program As String, _
+                           ByVal wantId As String, ByVal wantLine As Long)
+    Dim en As Long, d As String, gotId As String, gotLine As Long
+    VLA_Messages.VlaClearLastRaisedMsg
+    On Error Resume Next
+    Err.Clear
+    EnglishToVla program
+    en = Err.Number
+    d = Err.Description
+    On Error GoTo 0
+    gotId = VLA_Messages.VlaLastRaisedMsgId()
+    gotLine = EnglishLastErrorLine()
+    Report label, en <> 0 And gotId = wantId And (wantLine < 0 Or gotLine = wantLine), _
+           "err " & en & " [" & gotId & "] line " & gotLine & ": " & d
 End Sub
 
 ' LX.13: one program refused by id, by the word it names - as written and
@@ -13273,6 +13422,35 @@ Private Sub TestSheetMacros()
         CheckSheetSentenceScan "Set n to the number of sheets.", ""
         CheckSheetRowScan "Work on sheet Jan.", "jan"
         CheckSheetRowScan "Go to sheet Data.", "data"
+        ' G-PARAPHRASE: the same sheets from every wording. A sentence that
+        ' says tab or worksheet is read by its rows alone, the scan of the
+        ' sentences knowing a sheet by the word sheet; four of those rows
+        ' Undo's scan did not read before, and they keep Frazaro's own out.
+        CheckSheetRowScan "Work on Jan.", "jan"
+        CheckSheetRowScan "Switch to tab Jan.", "jan"
+        CheckSheetRowScan "Go to worksheet Data.", "data"
+        CheckSheetSentenceScan "Rename tab Jan to January.", "jan,january"
+        CheckSheetSentenceScan "Delete worksheet Old.", "old"
+        CheckSheetSentenceScan "Put 5 into B2 of tab Data.", "data"
+        CheckSheetSentenceScan "Copy A1:D10 to worksheet Archive.", "archive"
+        CheckSheetSentenceScan "Set tab-color of tab Data to ""red"".", "data"
+        CheckSheetSentenceScan "Protect worksheet Data with password ""abc"".", "data"
+        CheckSheetSentenceScan "Set tab-color of tab Frazaro to ""red"".", ""
+        CheckSheetSentenceScan "Protect tab ""Frazaro (Payroll)"" with password ""abc"".", ""
+        CheckSheetSentenceScan "Set remote to B2 of tab Data.", ""
+        CheckSheetContextOf "Work on Sheet1.", "1 work on sheet1|1 go to sheet1"
+        CheckSheetContextOf "Work on sheet Sheet1.", "1 work on sheet1|1 go to sheet1"
+        CheckSheetContextOf "Switch to tab ""Q1 Data"".", "1 work on Q1 Data|1 go to Q1 Data"
+        CheckSheetContextOf "Go to Data.", "1 go to data"
+        CheckSheetContextOf "Put 5 into B2.", ""
+        CheckSheetContextOf "Put 5 into B2." & vbCrLf & "Switch to worksheet Results.", "2 work on results|2 go to results"
+        CheckWorkspaceOf "Work on Sheet1." & vbCrLf & "Put 23 into cell A1.", "sheet1"
+        CheckWorkspaceOf "Go to Data." & vbCrLf & "Switch to tab Results." & vbCrLf & "Work on Later.", "results"
+        CheckWorkspaceOf "Go to Data." & vbCrLf & "Put 5 into B2.", ""
+        CheckOwnSheetSentence "Delete tab Frazaro.", OwnSheetAct("frazaro", "delete")
+        CheckOwnSheetSentence "Work on ""Frazaro (New)"".", OwnSheetAct("Frazaro (New)", "work on")
+        CheckOwnSheetSentence "Switch to worksheet ""Frazaro (New)"".", OwnSheetAct("Frazaro (New)", "work on")
+        CheckOwnSheetSentence "Put 5 into B2 of tab Frazaro.", OwnSheetAct("frazaro", "write to")
         CheckOwnSheetSentence "Hide sheet Frazaro.", OwnSheetAct("frazaro", "hide")
         CheckOwnSheetSentence "Show sheet ""Frazaro (Payroll)"".", OwnSheetAct("Frazaro (Payroll)", "show")
         CheckOwnSheetSentence "Rename sheet Frazaro to January.", OwnSheetAct("frazaro", "rename")
@@ -13315,6 +13493,26 @@ Private Sub CheckSheetRowScan(ByVal sentence As String, ByVal expected As String
     vla = TryEnglish("sheet sentences: " & sentence, sentence)
     If Len(vla) = 0 Then Exit Sub
     CheckV "sheet sentences: Undo's scan of the translation of '" & sentence & "', the sentence unread", VlaIdeScanTargets("", vla), expected
+End Sub
+
+' G-PARAPHRASE: a program translated by the loaded phrasebook, and the
+' sheets it works on or goes to as a Run's workspace and S4.3's gate read
+' them from that translation (SheetContextSaid's one line).
+Private Sub CheckSheetContextOf(ByVal program As String, ByVal expected As String)
+    Dim vla As String
+    vla = TryEnglish("sheet context: " & program, program)
+    If Len(vla) = 0 Then Exit Sub
+    CheckV "sheet sentences: the sheets '" & Replace(program, vbCrLf, " / ") & "' works on or goes to", _
+           SheetContextSaid(VlaIdeSheetContext(vla)), expected
+End Sub
+
+' G-PARAPHRASE: a program translated by the loaded phrasebook, and the
+' sheet a Run of it takes for its workspace, "" for the Output sheet.
+Private Sub CheckWorkspaceOf(ByVal program As String, ByVal expected As String)
+    Dim vla As String
+    vla = TryEnglish("sheet workspace: " & program, program)
+    If Len(vla) = 0 Then Exit Sub
+    CheckV "sheet sentences: the workspace of '" & Replace(program, vbCrLf, " / ") & "'", VlaIdeDeclaredSheet(vla), expected
 End Sub
 
 ' U.34: one sentence translated by the loaded phrasebook, the second line

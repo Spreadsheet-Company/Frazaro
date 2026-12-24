@@ -1065,8 +1065,10 @@ mod tests {
         // owner's step 0 reading confirms them). The prelude's 46 became 45
         // at VLA.8's second slice, 36 macros and 9 functions, its list
         // library's three continuations retired and quote-filter's two added.
+        // The golden's 248 became 249 at G-PARAPHRASE's second pass, the
+        // phrasebook's one new macro, fit-columns-of.
         let golden = read_forms(GOLDEN).unwrap();
-        assert_eq!(golden.len(), 248);
+        assert_eq!(golden.len(), 249);
         let prelude = read_forms(PRELUDE).unwrap();
         assert_eq!(prelude.len(), 45);
         for forms in [&golden, &prelude] {

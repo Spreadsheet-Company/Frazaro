@@ -6,6 +6,91 @@
 
 ### What changed
 
+- **A cell, a sheet and the sheet you work on can each be said more than
+  one way.** `Work on Sheet1.` was refused, for want of the word `sheet`
+  before the name, and so was `Put 23 into A1.`, for want of `cell`. Five
+  freedoms now run through the phrasebook, 124 of the 254 sentence shapes
+  it had, and 58 new shapes take the words a person tries first. Every
+  sentence that worked before works as it did.
+  - *A cell or a range without its word.* Where a sentence acts on a
+    place, `cell` and `range` may be left out: `Put 23 into A1.`, `Make A1
+    bold.`, `Clear A1:C10.`, `Sort A1:C50 by column B with header.`
+  - *A cell read without its word.* `Put B2 into C3.`, `Set total to B2
+    plus 1.`, `If B2 is empty, show "blank".` A word shaped like a cell is
+    the cell wherever a sentence can take one, so `Set A1 to 5.` puts 5
+    into A1. It follows that `Set q1 to 5.` writes into cell Q1: a figure
+    kept under a name wants a name that is no cell, `q1-total`. After `sum
+    of`, `average of`, `largest of`, `smallest of`, `median of` and
+    `standard deviation of`, a range needs no word either: `Set total to
+    the sum of B2:B10.`
+  - *A tab, a worksheet.* Where a sentence says `sheet` it takes `tab` and
+    `worksheet` too: `Delete tab Old.`, `Hide worksheet Workings.`, `Put 5
+    into B2 of tab Data.`, `Set n to the number of tabs.`
+  - *A sheet without its word.* `Hide Workings.`, `Rename Jan to
+    January.`, `Move Jan after Dec.`, `Put 5 into B2 of Data.`, `Copy
+    A1:C10 to Archive.` Four sentences keep the word, since the same words
+    without it mean something else or could take away the wrong thing:
+    `Delete sheet Old.`, `Copy sheet Jan.`, `Show sheet Notes.` and `Clear
+    everything from sheet Scratch.` And after `Copy A1:C10 to`, a name in
+    quotes is a range's name, so a sheet whose name needs its quotes keeps
+    the word there: `Copy A1:C10 to sheet "Q1 Data".`
+  - *The name before its word.* `Switch to the Data tab.`, `Hide the Notes
+    sheet.`, `Delete the Old tab.` Said that way, `Work on`, `Switch to`
+    and `Use` go to a sheet that is there and make none, so `Switch to the
+    next sheet.` stops for want of a sheet called `next` and adds nothing.
+  - *The sheet you work on.* `Work on Sheet1.`, `Work on tab Sheet1.` and
+    `Work on sheet Sheet1.` mean the same, as do `Go to Data.` and `Go to
+    sheet Data.` And a new sentence, `Switch to Sheet1.`, with `sheet`,
+    `tab`, `worksheet` or none, means what `Work on` means: the sheet is
+    made if the workbook has none of that name, and the run starts on it.
+    `Go to` goes to a sheet that is already there, as before. `Use sheet
+    Data.` means `Work on`, and `Select`, `Activate` and `Open` mean `Go
+    to`: `Select sheet Data.`, `Open the Data tab.`
+  - *More verbs for the same acts.* `Write 5 in B2.`, `Enter "Total" into
+    A1.`, `Type 5 into B2.`; `Set B2 to 5.`, `Set the formula of B2 to
+    "=A2*2".`, `Let total be 5.`; `Bold A1.`, `Italicize A1:C1.`, `Color A1
+    yellow.`, `Highlight A1:C1 yellow.`, `Fill A1 with yellow.`; `Erase
+    A1:C10.`; `Remove row 3.`, `Insert a row above row 3.`, `Add a row at
+    row 3.`; `Autofit columns A:C.`, `Autofit all columns.`, `Resize column
+    A to fit.`, `Make column A 20 wide.`, `Freeze the header row.`;
+    `Duplicate sheet Jan.`, `Remove sheet Old.`, `Create a new sheet called
+    Report.`; `Save the workbook.`
+  - *What keeps its word.* One pair: `Copy cell A1 to cell C1.` copies the
+    value, and `Copy A1 to C1.` copies as Excel's Copy does, formulas and
+    formats with it. A range read for its values anywhere but after those
+    six figures: `Remember range B2:B9 as figures.` And a name is still
+    never shaped like a cell. `Add 5 to B2.` and `Increase B2 by 10.`
+    change a name, so they are refused with the advice they always gave;
+    for a cell, write `Set B2 to B2 plus 10.`
+  - *Naming a sheet* is as it was: one word, or a name in quotes, and a
+    name of two words always in quotes, `Work on "Q1 Data".` Any one word
+    after `Work on` is a sheet's name, so `Work on A1.` works on a sheet
+    called `a1`. One word is never a sheet's name unless it is quoted:
+    `this`. `Work on this sheet.` is refused, a program being on its sheet
+    already, where `Go to sheet this.` used to look for a sheet called
+    `this`.
+  - *Where a run starts.* A run starts on the sheet its program works on,
+    and makes no `Output` sheet beside it. That is now read from what the
+    sentence means and no longer from the English words `Work on sheet`,
+    so it holds for each wording above, for a `Work on` inside a one-line
+    `If`, and in the Spanish edition, whose `Trabaja en la hoja Results.`
+    used to start on an `Output` sheet it had made. *Validate
+    Instructions* refuses each wording aimed at one of Frazaro's own
+    sheets, and *Undo Last Run* reaches the sheets they name.
+  - *If you keep a phrasebook of your own* that already teaches one of
+    these wordings, say a rule `work on {s:sheet}`, it is refused when it
+    loads, as a duplicate of the built-in sentence that now reads the same
+    words. Delete your rule. Written as an override, as the refusal
+    offers, yours replaces the built-in sentence whole, and `Work on sheet
+    Sheet1.` is then refused. The same holds for a rule of yours that
+    teaches one of the new sentences, say `select sheet {s:sheet}`: the
+    refusal names the built-in sentence it duplicates. A rule that only
+    begins with one of the new verbs, `write {e:expr} to log`, loads as
+    before.
+  - *Not yet:* a sheet's name of two words without quotes, `Work on Q1
+    Data.`; arithmetic said to a cell, `Add 5 to B2.`; and `Delete cell
+    B2.`, since Excel's Delete moves the cells beside it: say `Clear B2.`
+    or `Delete B2 and shift cells up.` (G-PARAPHRASE).
 - **Thirteen new sentences about sheets.** `Rename sheet Jan to January.`
   `Copy sheet Jan.` puts a copy right after the sheet it copies, under the
   name Excel gives it (`Jan (2)`), and `Copy sheet Jan and call it Feb.`

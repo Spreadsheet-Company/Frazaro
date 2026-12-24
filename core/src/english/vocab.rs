@@ -619,19 +619,25 @@ mod tests {
         // test-success and 22 test-fail proofs (EnglishVocabStats, read
         // after EnglishLoadVocabulary). G-TABS slice 1 (2026-12-11) added
         // thirteen sheet rules over those macros, with 22 test-success and
-        // 3 test-fail proofs: 253 rules, 482 and 25.
+        // 3 test-fail proofs: 253 rules, 482 and 25. G-PARAPHRASE
+        // (2026-12-23) widened 124 rules where they stand and added one,
+        // Switch to, with 166 test-success and 5 test-fail proofs: 254
+        // rules, 648 and 30. Its second pass, the same day, widened
+        // fourteen of those again and added 58 at the file's end with one macro,
+        // fit-columns-of, 121 test-success proofs and one test-fail: 312
+        // rules, 232 macros, 769 and 31.
         let mut g = fresh();
         let n = load(&mut g, ENGLISH, "english.vla").unwrap_or_else(|e| panic!("{}", e.text));
-        assert_eq!(n, 253);
-        assert_eq!(g.rule_count(), 264);
-        assert_eq!(g.vocab_macro_count(), 231);
-        assert_eq!(proofs(&g), (482, 25));
+        assert_eq!(n, 312);
+        assert_eq!(g.rule_count(), 323);
+        assert_eq!(g.vocab_macro_count(), 232);
+        assert_eq!(proofs(&g), (769, 31));
         assert_eq!(g.fn_of_count(), 20);
         assert_eq!(g.phrases().len(), 8);
         assert_eq!(g.keyword_alias_count(), 0);
         assert_eq!(
             g.vocab_stats(),
-            "loaded: 253 rules, 231 macros, 482 tests (25 expected fails) from english.vla"
+            "loaded: 312 rules, 232 macros, 769 tests (31 expected fails) from english.vla"
         );
         assert!(g.lint_warnings().is_empty(), "{:?}", g.lint_warnings());
         // The three generators made their rules and proofs.
@@ -650,7 +656,7 @@ mod tests {
         assert!(shapes.contains(&"standard deviation of ... as sample|population"));
         assert!(shapes.contains(&"last filled row of column <column>"));
         // The expanded record is one line per real directive.
-        assert_eq!(g.expanded_blob().lines().count(), 253 + 231 + 482 + 25 + 14);
+        assert_eq!(g.expanded_blob().lines().count(), 312 + 232 + 769 + 31 + 14);
     }
 
     #[test]

@@ -1107,8 +1107,8 @@ Loads a phrasebook through the core's loader as Load Phrasebook loads it,
 with the door's two gates first: a required capability refuses always, and a
 `(raw ...)` form refuses unless `--allow-raw` gives the consent. Every proof
 in the phrasebook runs at load, and a failing one refuses the load with its
-words. On success the line the add-in shows: `loaded: 253 rules, 231
-macros, 482 tests (25 expected fails) from <file>`, followed by the
+words. On success the line the add-in shows: `loaded: 312 rules, 232
+macros, 769 tests (31 expected fails) from <file>`, followed by the
 grammar's lint warnings when there are any. Exit 0, or 1 on a refusal.
 
 ### `frazaro prove`
@@ -1130,7 +1130,7 @@ the refusal and exits 1 with no verdict line. An engine proof file
 version: `frazaro: 'prove' attempts a phrasebook's proofs; engine proofs are
 not attempted in this version (PORT.9)`, exit 3, which the repository's
 conformance runner reads as *not attempted*, never as passed. Today
-`english.vla` is `PASS 482/482` and each dialect passes its own.
+`english.vla` is `PASS 800/800` and each dialect passes its own.
 
 A folder holding `distro.vla` is a distro, the unit the build tools take
 (`distros/english/README.md` says what one is and how to make your own),
@@ -1146,7 +1146,7 @@ frazaro prove distros\english
 prints
 
 ```text
-english: PASS 482/482
+english: PASS 800/800
 dansk over english: PASS 20/20
 deutsche over english: PASS 20/20
 espanol over english: PASS 30/30
@@ -1155,7 +1155,7 @@ francais over english: PASS 20/20
 latin over english: PASS 20/20
 pirate over english: PASS 20/20
 alien: a library of macros, not scored
-PASS 632/632
+PASS 950/950
 ```
 
 and exits 0; a book that fails prints its failures before its line and

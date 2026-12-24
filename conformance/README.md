@@ -1085,7 +1085,7 @@ The contract gains the folder form of one command:
 
 - `<impl> prove <folder>`, the folder holding `distro.vla`, proves the
   distro whole and writes one line a book: the base phrasebook alone, as
-  oracle 3 proves a file (`english: PASS 482/482`), then the overlay and
+  oracle 3 proves a file (`english: PASS 800/800`), then the overlay and
   each dialect loaded over the base, as the page and the add-in load them
   (`pirate over english: PASS 20/20`), a library listed and not scored, and
   as its last line the total, `PASS n/n` or `FAIL k/n`, where n is the sum

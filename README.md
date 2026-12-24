@@ -530,7 +530,7 @@ it appears in [english.vla](scripts/polyglotta/english.vla):
 
 ```text
 (english-vla
-    "make cell {r:cell} {d:bold|italic}"
+    "make [cell] {r:cell} {d:bold|italic}"
     (make-{d} (range {r})))
 (test-success
     "Make cell A1 bold."
@@ -539,8 +539,9 @@ it appears in [english.vla](scripts/polyglotta/english.vla):
 
 `{r:cell}` is a hole that must look like a cell. `{d:bold|italic}`
 accepts either word and carries the one it matched into the template.
-Patterns can also hold optional words and alternative spellings, so one
-rule covers `into` and `in`, or `center` and `centered`.
+`[cell]` is a word a person may leave out, so the same rule reads `Make
+A1 bold.` Patterns can also hold alternative spellings, so one rule
+covers `into` and `in`, or `center` and `centered`.
 
 **A rule ships only with its proofs.** The `test-success` line says
 exactly what the sentence must translate to; a `test-fail` line pins a

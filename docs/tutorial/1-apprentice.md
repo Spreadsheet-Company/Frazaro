@@ -209,6 +209,16 @@ sheet called **Output**, which Frazaro makes for it.
 sheet at a place you choose and stays where it was. Lesson 9 has it, with
 the other sentences that arrange sheets.
 
+**Also from `0.16.0`**, the sentence may be said the way you would say it
+aloud. `Work on Sales.`, `Work on tab Sales.` and `Switch to worksheet
+Sales.` all mean `Work on sheet Sales.`, and `Go to Data.` means `Go to
+sheet Data.` The words `tab` and `worksheet` stand for `sheet` in every
+sentence that names one, and the word `cell` or `range` may be left out
+before a cell or a range, written to or read: `Put 5 into B2.`, `Put B2
+into C3.` The name may stand before its word, `Switch to the Sales tab.`,
+which goes to a sheet that is there and never makes one. A name of two
+words still takes quotes: `Work on "Q1 Data".`
+
 While a program runs, its own *Frazaro* sheet is protected, so a program
 cannot overwrite its own sentences. For the same reason a program may not
 name a Frazaro sheet as its workplace:
@@ -257,18 +267,25 @@ Set remote to cell B2 of sheet Data.
 later sentence: `Put total into cell B2.`
 
 **From `0.7.1`, a name can never look like a cell.** A word of one to three
-letters and then digits, such as `A1`, `q1` or `fy24`, is a cell. So
-`Set A1 to 5.` is refused before anything runs, and the refusal says what to
-write instead:
+letters and then digits, such as `A1`, `q1` or `fy24`, is a cell. **From
+`0.16.0`** it is read as that cell wherever a sentence can take a cell:
+`Set A1 to 5.` puts 5 into cell A1, and `Set total to B2 plus 1.` reads cell
+B2. So `Set q1 to 5.` writes into cell Q1. To keep a quarter's figure under
+a name, hyphenate it: `Set q1-total to 5.` Sheets, tables and pivots may
+still be called `Q1`.
 
-> 'a1' is shaped like a cell, so it cannot be a name. To mean cell A1, write
-> the word cell in front of it: 'Put 5 into cell A1.' or 'Set total to cell
-> A1 plus 1.' To keep a value under a name, choose one that is not shaped
-> like a cell, like 'a1-total'.
+A sentence that can only make a name is refused before anything runs, and
+the refusal says what to write instead. `Create a number called q1.` answers:
 
-To put 5 in the cell, write `Put 5 into cell A1.` To keep a quarter's figure
-under a name, hyphenate it: `Set q1-total to 5.` Sheets, tables and pivots
-may still be called `Q1`.
+> 'q1' is shaped like a cell, so it cannot be a name. To mean cell Q1, write
+> the word cell in front of it: 'Put 5 into cell Q1.' or 'Set total to cell
+> Q1 plus 1.' To keep a value under a name, choose one that is not shaped
+> like a cell, like 'q1-total'.
+
+`Add 5 to B2.` and `Increase B2 by 10.` are refused the same way, since they
+change a name; for a cell write `Set B2 to B2 plus 10.` In a release before
+`0.16.0` every sentence here is refused with that advice, `Set A1 to 5.`
+among them, and a cell takes the word `cell` wherever it is read.
 
 ### A formula into many cells
 
@@ -406,9 +423,9 @@ Set shout to uppercase of name-part.
 Set v to cell B2 plus 1.
 ```
 
-A cell is always read with the word `cell` in front of it. A bare `B2` is
-refused, as Lesson 5 explains: it could only be a name, and a name can never
-look like a cell.
+A cell is read with the word `cell` in front of it, and from `0.16.0`
+without it as well: `Set v to B2 plus 1.` A release before that refuses the
+bare `B2`, as Lesson 5 explains.
 
 ### Rounding
 
@@ -450,8 +467,10 @@ Set amount to cell in column D row r.
 | `row of "Widget" in column A` | Gives 0 when nothing is found, so test for it: `If found-row is 0, …` |
 | `last filled row of column A` | The sentence that lets a program work on data whose length it does not know in advance. |
 
-One cell is read the same way, with its word in front: `Set amount to cell
-D2.` A bare `D2` is refused (Lesson 5).
+One cell is read the same way: `Set amount to cell D2.`, or from `0.16.0`
+`Set amount to D2.` From `0.16.0` the word `range` may be left out as well
+after `sum of`, `average of`, `largest of`, `smallest of`, `median of` and
+`standard deviation of`: `Set grand to sum of B2:B3.`
 
 A range you will use more than once is worth remembering by name. This is
 the opening of sample 02:
@@ -1371,8 +1390,8 @@ again, and the next one, if there is one, will show itself.
 | `Filter range A1:D50 where column C is "West".` | … then I expected 'to' … | `Filter range A1:D50 to show rows where …` |
 | `Count seek from 1 to 10:` | 'seek' is a reserved word in Excel's programming language … | `seek-row` |
 | `Set rows to 5.` | 'rows' already means something to Excel, and the code Frazaro writes for your sentences uses it by that name … | `row-count` |
-| `Set A1 to 5.` | 'a1' is shaped like a cell, so it cannot be a name. To mean cell A1, write the word cell in front of it … | `Put 5 into cell A1.` |
-| `Set total to B2 plus 1.` | 'b2' is shaped like a cell, so it cannot be a name … | `Set total to cell B2 plus 1.` |
+| `Create a number called q1.` | 'q1' is shaped like a cell, so it cannot be a name. To mean cell Q1, write the word cell in front of it … | `Create a number called q1-total.` |
+| `Increase B2 by 10.` | 'b2' is shaped like a cell, so it cannot be a name … | `Set B2 to B2 plus 10.` |
 | `Give back total.` outside a step | 'Give back' only makes sense inside a value-returning action … | `Show total.`, or move it into a step. |
 | `Stop the loop.` outside a loop | 'Stop the loop.' only makes sense inside a loop … | `Stop.` ends the program. |
 | `Create a button called "Go" at cell D3.` | a button isn't created with 'Create ... called ...' - use 'Make a button "<caption>" at cell <cell>.' instead | `Make a button "Go" at cell D3.` |

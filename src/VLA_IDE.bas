@@ -1,6 +1,24 @@
 Attribute VB_Name = "VLA_IDE"
 Option Explicit
-Public Const VLA_IDE_VERSION As String = "U.35"
+Public Const VLA_IDE_VERSION As String = "G-PARAPHRASE"
+' G-PARAPHRASE: the sheet a program works on is read from its translation.
+' The phrasebook now takes "Work on Sheet1.", "Work on tab Results.",
+' "Switch to worksheet Data." and "Go to Data." beside "Work on sheet
+' Results.", and tab or worksheet wherever a sentence said sheet. Three
+' readers here knew the sheet by the English words alone. A Run looked for
+' a line that began "work on sheet" to learn its workspace, so any other
+' wording was given an Output sheet beside the sheet it named
+' (VlaIdeDeclaredSheet). S4.3's gate looked for "work on sheet" and "go to
+' sheet", so any other wording aimed at one of Frazaro's display sheets
+' passed it (ForbiddenSheetTarget). Undo's scan of the sentences looked
+' for a name after the word "sheet", so a value put into a cell of a tab,
+' a range copied to one, a tab's color and a worksheet protected had no
+' copy (ScanHelperRows, four rows more, Frazaro's own sheets kept out of
+' them as the sentence scan keeps them out). The first two read
+' VlaIdeSheetContext now, pure: the rows of a translation that work on a
+' sheet or go to one, in the order of the program's lines. The gate still
+' reads the sentences as well, for the name as it was typed.
+'
 ' U.35: three things Undo Last Run did not reach. A sheet whose name was
 ' too long to stand in its copy's own (over 21 characters for the first
 ' program, 15 for one whose name is ten letters) had no copy and no
@@ -1323,7 +1341,7 @@ Private Sub RunProgram(ByVal wantTrace As Boolean)
     ' before the run". A workspace sheet that already existed is
     ' copied and put back, as ever.
     Dim outName As String
-    outName = DeclaredOutputSheet(progText)
+    outName = VlaIdeDeclaredSheet(vla)
     If Len(outName) = 0 Then outName = OUT_SHEET
     Dim outWs As Worksheet
     Set outWs = GetOrCreateSheet(outName)
@@ -1542,7 +1560,7 @@ Private Sub InterpretProgram(ByVal wantTrace As Boolean)
 
     ' U.28: the workspace sheet after the snapshot - RunProgram's says why.
     Dim outName As String
-    outName = DeclaredOutputSheet(progText)
+    outName = VlaIdeDeclaredSheet(vla)
     If Len(outName) = 0 Then outName = OUT_SHEET
     Dim outWs As Worksheet
     Set outWs = GetOrCreateSheet(outName)
@@ -2895,7 +2913,7 @@ Private Function DoCheck(ws As Worksheet, Optional ByRef vlaOut As String, _
         If Len(sWhy) > 0 Then
             sRow = FIRST_ROW + sLine - 1
             If sRow < FIRST_ROW Or sRow > lastRow Then sRow = lastRow
-            If Not ForbiddenSheetTarget(ws, sRow, gRow, gName) Then
+            If Not ForbiddenSheetTarget(ws, sRow, vlaOut, gRow, gName) Then
                 For r = FIRST_ROW To sRow - 1
                     If Len(Trim$(CStr(ws.Cells(r, 2).Value))) > 0 Then MarkOK ws, r
                 Next
@@ -2910,7 +2928,7 @@ Private Function DoCheck(ws As Worksheet, Optional ByRef vlaOut As String, _
         ' the wreckage with "Automation error". One Check-time gate
         ' ends the whole class - covering the declaration AND mid-
         ' program "Go to sheet" hops.
-        If ForbiddenSheetTarget(ws, lastRow, gRow, gName) Then
+        If ForbiddenSheetTarget(ws, lastRow, vlaOut, gRow, gName) Then
             For r = FIRST_ROW To gRow - 1
                 If Len(Trim$(CStr(ws.Cells(r, 2).Value))) > 0 Then MarkOK ws, r
             Next
@@ -3022,11 +3040,33 @@ End Function
 ' Scans the sheet rows directly (row IS line since S3.3), so the
 ' refusal marks the exact offending row. Names are compared after
 ' stripping the trailing period and optional quotes, case-blind.
-Private Function ForbiddenSheetTarget(ws As Worksheet, ByVal lastRow As Long, _
+' G-PARAPHRASE: and the translation's rows after them (VlaIdeSheetContext),
+' for every wording the scan of the rows does not know: "Work on
+' Phrasebook.", "Switch to tab ...", "Go to worksheet ...", a sentence of
+' another phrasebook's language. The earlier row is the one answered, and
+' at one row the sentence's own, which has the name as it was typed.
+Private Function ForbiddenSheetTarget(ws As Worksheet, ByVal lastRow As Long, ByVal translation As String, _
                                       ByRef rowOut As Long, ByRef nameOut As String) As Boolean
     Dim hb As Workbook
     Set hb = HostBook()
     Dim r As Long
+    Dim said As Variant
+    Dim parts() As String
+    For Each said In Split(VlaIdeSheetContext(translation), vbLf)
+        parts = Split(CStr(said), vbTab, 3)
+        If UBound(parts) = 2 Then
+            r = FIRST_ROW + CLng(Val(parts(0))) - 1
+            If r >= FIRST_ROW And r <= lastRow Then
+                If IsFrazaroSheetName(hb, parts(2)) Then
+                    rowOut = r
+                    nameOut = parts(2)
+                    ForbiddenSheetTarget = True
+                    lastRow = r
+                    Exit For
+                End If
+            End If
+        End If
+    Next
     For r = FIRST_ROW To lastRow
         Dim raw As String
         raw = Trim$(CStr(ws.Cells(r, 2).Value))
@@ -3276,6 +3316,88 @@ Private Function PastText(ByRef text As String, ByVal q As Long) As Long
         End If
     Loop
     PastText = q
+End Function
+
+' =====================================================================
+'  G-PARAPHRASE: the sheets a program works on or goes to, as its
+'  translation says them. "Work on sheet Results.", "Work on Results.",
+'  "Switch to tab Results." and the same sentence in another phrasebook's
+'  language are one helper row, (vlaensuresheet "results"), and a sentence
+'  that goes to a sheet is (activate-sheet "data"). A Run's workspace and
+'  S4.3's gate read the sentences for the words "work on sheet" and "go to
+'  sheet", so every other wording made an Output sheet nobody asked for
+'  and passed the gate. VlaIdeSheetContext returns those rows, a row a
+'  line of its answer: the program's line, the act ("work on" or "go to")
+'  and the sheet's name, parted by tabs, in the order of the program's
+'  lines, since a "To ...:" is translated ahead of the sentences above it.
+'  Only a quoted name counts: a name held in a word is not known before
+'  the Run. A sentence's bare name arrives in lower case and its quoted
+'  name as written, which is what the scan of the sentences answered.
+'  Pure, for the self-test.
+' =====================================================================
+Public Function VlaIdeSheetContext(ByVal translation As String) As String
+    Dim text As String
+    text = WithoutMacroDefinitions(translation)
+    Dim blanks As String
+    blanks = " " & vbTab & vbCr & vbLf
+    Dim p As Long, h As Long, q As Long
+    Dim curLine As Long
+    Dim hd As String, act As String
+    Dim found As Collection
+    Dim rowLines() As Long
+    Dim rowTexts() As String
+    Dim n As Long, k As Long
+    p = 1
+    Do While p <= Len(text)
+        q = PastText(text, p)
+        If q > p Then
+            p = q
+        ElseIf Mid$(text, p, 1) <> "(" Then
+            p = p + 1
+        Else
+            h = p + 1
+            Do While h <= Len(text)
+                If InStr(blanks, Mid$(text, h, 1)) = 0 Then Exit Do
+                h = h + 1
+            Loop
+            q = h
+            Do While q <= Len(text)
+                If InStr(blanks & "()" & Chr$(34), Mid$(text, q, 1)) > 0 Then Exit Do
+                q = q + 1
+            Loop
+            hd = VLA_Identity.Fold(Mid$(text, h, q - h))
+            act = ""
+            If hd = "at-line" Then
+                curLine = CLng(Val(Mid$(text, q, 12)))
+            ElseIf hd = "vlaensuresheet" Then
+                act = "work on"
+            ElseIf hd = "activate-sheet" Then
+                act = "go to"
+            End If
+            If Len(act) > 0 Then
+                Set found = New Collection
+                ReadHelperArgs text, q, "1", found
+                If found.Count > 0 Then
+                    ' Kept in the order of the lines, a row after the rows
+                    ' already read of its own line.
+                    ReDim Preserve rowLines(0 To n)
+                    ReDim Preserve rowTexts(0 To n)
+                    k = n
+                    Do While k > 0
+                        If rowLines(k - 1) <= curLine Then Exit Do
+                        rowLines(k) = rowLines(k - 1)
+                        rowTexts(k) = rowTexts(k - 1)
+                        k = k - 1
+                    Loop
+                    rowLines(k) = curLine
+                    rowTexts(k) = CStr(curLine) & vbTab & act & vbTab & CStr(found.Item(1))
+                    n = n + 1
+                End If
+            End If
+            p = q
+        End If
+    Loop
+    If n > 0 Then VlaIdeSheetContext = Join(rowTexts, vbLf)
 End Function
 
 ' V1: the translated VLA rides out through the optional vla parameter,
@@ -5072,7 +5194,7 @@ Private Sub ScanSheetNames(ByVal text As String, targets As Collection)
     ' minted phantom targets named "and", "already", "the" - each
     ' quietly minting a tombstone sheet, then paraded in the Undo
     ' dialog as sheets "the run had created". Comments are prose;
-    ' the scan now drops them first (DeclaredOutputSheet always did).
+    ' the scan now drops them first (the workspace's reader always did).
     ' Deliberately still scanned: quoted text values - a sheet name
     ' inside a string can be a real reach, and over-snapshotting is
     ' the safe direction (restoring an untouched sheet is a no-op).
@@ -5166,7 +5288,13 @@ End Sub
 ' scan finds after the English word "sheet" and so missed in every other
 ' phrasebook's language: "Trabaja en la hoja Datos." is those two rows,
 ' and its sheet had no copy. A sentence of a new shape that writes to a
-' sheet it names needs its row's head here.
+' sheet it names needs its row's head here. G-PARAPHRASE: and the four
+' rows left that the sentence scan alone covered, now that a sentence may
+' say tab or worksheet where it said sheet: a value put into a cell of a
+' sheet, a range copied to one, a tab's color, and (worksheets "...")
+' under a sheet protected or unprotected. Validate lets the last two name
+' one of Frazaro's own sheets, which the sentence scan keeps out of the
+' targets (ScanSheetNames, U.34), so these four keep it out as well.
 Private Sub ScanHelperRows(ByVal text As String, targets As Collection)
     Dim heads As Variant
     heads = Array("add-sheet-called", "1", "add-sheet-at", "1", "copy-sheet-named", "2", _
@@ -5174,10 +5302,15 @@ Private Sub ScanHelperRows(ByVal text As String, targets As Collection)
                   "vlaaddsheetat", "1", "vlacopysheet", "4", "vlarenamesheet", "1,2", _
                   "vlaclearsheet", "1", "vladeletesheet", "1", _
                   "vlaensuresheet", "1", "activate-sheet", "1")
+    Dim guarded As Variant
+    guarded = Array("put-into-cell-of-sheet", "3", "copy-range-to-sheet", "2", _
+                    "set-tab-color", "1", "worksheets", "1")
     Dim lc As String
     lc = VLA_Identity.Fold(text)
     Dim h As Long, p As Long, q As Long
     Dim hd As String
+    Dim found As Collection
+    Dim nmV As Variant
     p = 1
     Do
         p = InStr(p, lc, "(")
@@ -5190,6 +5323,22 @@ Private Sub ScanHelperRows(ByVal text As String, targets As Collection)
                 If q <= Len(lc) Then
                     If InStr(" " & vbTab & vbCr & vbLf & ")", Mid$(lc, q, 1)) > 0 Then
                         ReadHelperArgs text, q, CStr(heads(h + 1)), targets
+                        Exit For
+                    End If
+                End If
+            End If
+        Next
+        For h = LBound(guarded) To UBound(guarded) Step 2
+            hd = CStr(guarded(h))
+            If Mid$(lc, p + 1, Len(hd)) = hd Then
+                q = p + 1 + Len(hd)
+                If q <= Len(lc) Then
+                    If InStr(" " & vbTab & vbCr & vbLf & ")", Mid$(lc, q, 1)) > 0 Then
+                        Set found = New Collection
+                        ReadHelperArgs text, q, CStr(guarded(h + 1)), found
+                        For Each nmV In found
+                            If Not OnlyFrazaroNames(CStr(nmV)) Then AddTarget targets, CStr(nmV)
+                        Next
                         Exit For
                     End If
                 End If
@@ -5356,8 +5505,8 @@ Private Function WithoutMacroDefinitions(ByVal translation As String) As String
     WithoutMacroDefinitions = Join(kept, vbLf)
 End Function
 
-' Comment lines are prose: drop them before the target scan. Same
-' rule DeclaredOutputSheet has always used.
+' Comment lines are prose: drop them before the target scan, as the
+' workspace's reader did while it read the sentences.
 Private Function StripCommentLines(ByVal t As String) As String
     Dim lines() As String
     lines = Split(Replace(Replace(t, vbCrLf, vbLf), vbCr, vbLf), vbLf)
@@ -6295,8 +6444,8 @@ End Function
 '      fine (a coworker may use it later), and so is a note that says
 '      "approved": a note is a label, never a gate.
 '    - Values are filled in HERE, at import, so the sheet shows the
-'      filled sentence. Every reference stays literal - Check,
-'      DeclaredOutputSheet and Rehearse all see what will run - and a
+'      filled sentence. Every reference stays literal - Check, the
+'      Run's workspace and Rehearse all see what will run - and a
 '      value's scope is its own section's text, which no blank line can
 '      end. A value goes in as one whole literal, never as raw text: Q3.
 '      Final pasted raw would end the sentence at its full stop.
@@ -7039,22 +7188,24 @@ Private Sub PourProgram(ws As Worksheet, ByVal text As String)
     Next
 End Sub
 
-' The sheet a program declares as its workspace via "Work on sheet
-' <name>." (first declaration wins), or "" when it relies on the
-' default. Comment lines don't count.
-Private Function DeclaredOutputSheet(ByVal text As String) As String
-    Dim lines() As String
-    lines = Split(Replace(Replace(text, vbCrLf, vbLf), vbCr, vbLf), vbLf)
-    Dim i As Long
-    Dim ln As String, lc As String
-    Dim q As Long
-    For i = LBound(lines) To UBound(lines)
-        ln = Trim$(lines(i))
-        If Len(ln) > 0 And Left$(ln, 1) <> "#" Then
-            lc = VLA_Identity.Fold(ln)
-            If Left$(lc, 14) = "work on sheet " Then
-                q = 15
-                DeclaredOutputSheet = ReadNameAt(lc, ln, q)
+' The sheet a program declares as its workspace (first declaration wins),
+' or "" when it relies on the default: the sheet of its first sentence
+' that works on one. G-PARAPHRASE: read from the program's translation
+' (VlaIdeSheetContext), so that "Work on sheet <name>.", "Work on
+' <name>.", "Switch to tab <name>." and the same sentence in another
+' phrasebook's language declare alike. It was read from the sentences,
+' for a line that began with the words "work on sheet", and a program
+' that said it any other way was given an Output sheet beside its own.
+' A sheet a program goes to is not its workspace: Go to makes no sheet.
+' Pure, and public for its pins (TestSheetContext).
+Public Function VlaIdeDeclaredSheet(ByVal translation As String) As String
+    Dim said As Variant
+    Dim parts() As String
+    For Each said In Split(VlaIdeSheetContext(translation), vbLf)
+        parts = Split(CStr(said), vbTab, 3)
+        If UBound(parts) = 2 Then
+            If parts(1) = "work on" Then
+                VlaIdeDeclaredSheet = parts(2)
                 Exit Function
             End If
         End If

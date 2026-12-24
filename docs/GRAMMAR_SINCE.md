@@ -45,6 +45,15 @@ This file is what makes the gate tight.*
    phrase. A carried rule that never reached a release has no row to keep:
    its row goes, as `G-PROLOG` slice 2's four did, and the phrase's own row
    dates its sentences.
+   **A rule widened where it stands** (`G-PARAPHRASE`) is the same case: its
+   pattern gains an optional word or an alternative (`work on sheet
+   {s:sheet}` became `work on [sheet|tab|worksheet] {s:sheet}`), every
+   sentence it took it still takes, and the rows here are keyed on a
+   pattern's text. The shipped pattern's row keeps its date and gains
+   `carried-by:` naming the wider pattern, which has a row of its own at the
+   release the new wordings first worked in. So a `carried-by:` names a live
+   phrase or a live rule, and the check fails one that names neither. A
+   rule widened before it reached a release has only its wider row.
 
 ## How this was seeded, and how to reproduce it
 
@@ -308,71 +317,120 @@ where it leads under Compile, to the guarded open, which the release notes
 say in the user's words. `add [new] sheet called {s:sheet}` keeps its
 `0.5.0` beside its two new siblings, and still goes to its new sheet, which
 they do not.
+Then `G-PARAPHRASE`, in the same `0.16.0`: 124 rules widened where they stand
+and one new one. A sentence may leave out the word `cell` or `range` before
+a reference (`put {e:expr} into|in [cell] {r:cell}`), say `tab` or
+`worksheet` where it said `sheet` (`hide sheet|tab|worksheet {s:sheet}`),
+and name the sheet it works on or goes to with any of the three words or
+none (`work on [sheet|tab|worksheet] {s:sheet}`, `go to ...`, and the new
+`switch to ...`, which means what `work on` means). The 111 patterns that
+had reached a release keep their rows and their dates and gain `carried-by:`
+(rule 3), each beside its wider pattern's `0.16.0` row; the thirteen of
+`G-TABS`'s first slice, widened before any release, stand under their wider
+patterns alone, still thirteen rows of that slice. `copy cell {a:cell} to
+cell {b:cell}` is not widened: its two words are what tell it from `copy
+[range] {a:range} to [range] {b:range}`, so its row stands as it was.
+Then its second pass, in the same `0.16.0`: fourteen rules widened again
+where they stand, the sheet's word optional (`hide [sheet|tab|worksheet]
+{s:sheet}`) and `named` beside `called`, each row written under its pattern
+as it stands now, since none had reached a release under the first pass's;
+and 58 new rules, all at the end of the phrasebook, after every rule that
+was there, so that no sentence a release reads is read by one of them
+first: a sheet's name said before its word (`hide {s:sheet}
+sheet|tab|worksheet`) and the verbs a person tries first (`select`, `use`,
+`duplicate`, `remove`, `create`, `write`, `set [cell] {r:cell} to`, `let`,
+`bold`, `italicize`, `color`, `fill … with`, `erase`, `insert row`,
+`autofit`, `resize`, `freeze`, `save workbook`). Three readings of that
+pass are the engine's and have no row here: a word shaped like a cell read
+as the cell, the word `range` left out of a function phrase (`sum of
+B2:B10`), and `Create a sheet called …` left to the rules.
 
 ### Phrasebook rules
 
 ```
-0.16.0  add [new] sheet called {n:sheet} after sheet {s:sheet}
-0.16.0  add [new] sheet called {n:sheet} before sheet {s:sheet}
-0.5.0  add [new] sheet called {s:sheet}
+0.5.0  add [new] sheet called {s:sheet}  carried-by: add [new] sheet|tab|worksheet called|named {s:sheet}
+0.16.0  add [new] sheet|tab|worksheet called|named {n:sheet} after [sheet|tab|worksheet] {s:sheet}
+0.16.0  add [new] sheet|tab|worksheet called|named {n:sheet} before [sheet|tab|worksheet] {s:sheet}
+0.16.0  add [new] sheet|tab|worksheet called|named {s:sheet}
 0.5.0  add a row to table {n:text}
-0.5.6  add border around cell|range {r:range}
-0.5.6  add border colored {c:color} around cell|range {r:range}
-0.5.0  add border to range {r:range}
+0.16.0  add border around [cell|range] {r:range}
+0.5.6  add border around cell|range {r:range}  carried-by: add border around [cell|range] {r:range}
+0.16.0  add border colored {c:color} around [cell|range] {r:range}
+0.5.6  add border colored {c:color} around cell|range {r:range}  carried-by: add border colored {c:color} around [cell|range] {r:range}
+0.16.0  add border to [cell|range] {r:range}
+0.5.0  add border to range {r:range}  carried-by: add border to [cell|range] {r:range}
 0.5.6  add borders colored {c:color} to every cell in [range] {r:range}
 0.5.6  add borders to every cell in [range] {r:range}
-0.5.6  add filter/s to range {r:range}
+0.16.0  add filter/s to [cell|range] {r:range}
+0.5.6  add filter/s to range {r:range}  carried-by: add filter/s to [cell|range] {r:range}
 0.5.0  add {d:rows|columns|filters} of {f:text-list} to pivot {n:text}
-0.5.6  add {d:top|bottom|left|right} border colored {c:color} to cell|range {r:range}
-0.5.6  add {d:top|bottom|left|right} border to cell|range {r:range}
+0.16.0  add {d:top|bottom|left|right} border colored {c:color} to [cell|range] {r:range}
+0.5.6  add {d:top|bottom|left|right} border colored {c:color} to cell|range {r:range}  carried-by: add {d:top|bottom|left|right} border colored {c:color} to [cell|range] {r:range}
+0.16.0  add {d:top|bottom|left|right} border to [cell|range] {r:range}
+0.5.6  add {d:top|bottom|left|right} border to cell|range {r:range}  carried-by: add {d:top|bottom|left|right} border to [cell|range] {r:range}
 0.5.0  add {f:text-list} to pivot {n:text} as {d:sum|count|average}
-0.5.6  align cell|range {r:range} to {d:top|middle|bottom}
-0.5.0  align cell|range {r:range} {d:left|right|center/ed}
+0.16.0  align [cell|range] {r:range} to {d:top|middle|bottom}
+0.16.0  align [cell|range] {r:range} {d:left|right|center/ed}
+0.5.6  align cell|range {r:range} to {d:top|middle|bottom}  carried-by: align [cell|range] {r:range} to {d:top|middle|bottom}
+0.5.0  align cell|range {r:range} {d:left|right|center/ed}  carried-by: align [cell|range] {r:range} {d:left|right|center/ed}
 0.5.0  ask {q:expr} and put answer into {v:var}
 0.5.0  band every other row of {r:range} {n:expr}
-0.7.0  capitalize each word in cell|range {r:range} after any {k:space|non-letter}
+0.16.0  capitalize each word in [cell|range] {r:range} after any {k:space|non-letter}
+0.7.0  capitalize each word in cell|range {r:range} after any {k:space|non-letter}  carried-by: capitalize each word in [cell|range] {r:range} after any {k:space|non-letter}
 0.7.0  capitalize each word in column {c:column} after any {k:space|non-letter}
-0.5.0  center cell|range {r:range}
+0.16.0  center [cell|range] {r:range}
+0.5.0  center cell|range {r:range}  carried-by: center [cell|range] {r:range}
 0.5.0  change the source of pivot {n:text} to {r:range}
+0.16.0  clear [cell|range] {r:range}
 0.5.0  clear cell in column {c:column} row {n:expr}
-0.5.0  clear cell|range {r:range}
-0.5.0  clear color of cell {r:cell}
-0.16.0  clear everything from sheet {s:sheet}
+0.5.0  clear cell|range {r:range}  carried-by: clear [cell|range] {r:range}
+0.16.0  clear color of [cell] {r:cell}
+0.5.0  clear color of cell {r:cell}  carried-by: clear color of [cell] {r:cell}
+0.16.0  clear everything from sheet|tab|worksheet {s:sheet}
 0.5.0  clear everything from {r:range}
-0.5.6  clear fill-color of cell|range {r:range}
+0.16.0  clear fill-color of [cell|range] {r:range}
+0.5.6  clear fill-color of cell|range {r:range}  carried-by: clear fill-color of [cell|range] {r:range}
 0.5.6  clear filter condition/s
-0.5.0  clear formatting of range {r:range}
+0.16.0  clear formatting of [range] {r:range}
+0.5.0  clear formatting of range {r:range}  carried-by: clear formatting of [range] {r:range}
 0.5.0  clear pivot {n:text}
 0.5.0  clear status bar
 0.5.0  close this workbook
 0.5.0  collapse {f:text-list} in pivot {n:text}
-0.5.0  convert range {r:range} to values
+0.16.0  convert [range] {r:range} to values
+0.5.0  convert range {r:range} to values  carried-by: convert [range] {r:range} to values
+0.16.0  copy [range] {a:range} to [range] {b:range}
+0.16.0  copy [range] {a:range} to {b:cell} transposed
+0.16.0  copy [range] {r:range} to [sheet|tab|worksheet] {s:sheet}
 0.5.0  copy cell {a:cell} to cell {b:cell}
 0.5.0  copy column widths of {a:range} to {b:range}
 0.5.0  copy formatting of {a:range} to {b:range}
 0.5.0  copy formulas of {a:range} to {b:cell}
 0.5.6  copy only visible cells of [range] {a:range} to [cell] {b:cell}
-0.5.0  copy range {a:range} to range {b:range}
-0.5.0  copy range {a:range} to {b:cell} transposed
-0.5.0  copy range {r:range} to sheet {s:sheet}
+0.5.0  copy range {a:range} to range {b:range}  carried-by: copy [range] {a:range} to [range] {b:range}
+0.5.0  copy range {a:range} to {b:cell} transposed  carried-by: copy [range] {a:range} to {b:cell} transposed
+0.5.0  copy range {r:range} to sheet {s:sheet}  carried-by: copy [range] {r:range} to [sheet|tab|worksheet] {s:sheet}
 0.5.0  copy row {r:expr} to row {n:expr}
-0.16.0  copy sheet {s:sheet}
-0.16.0  copy sheet {s:sheet} and call it {n:sheet}
+0.16.0  copy sheet|tab|worksheet {s:sheet}
+0.16.0  copy [sheet|tab|worksheet] {s:sheet} and call it {n:sheet}
 0.5.0  delete blank rows in {r:range}
 0.5.0  delete column {c:column}
 0.5.0  delete pivot {n:text}
 0.5.0  delete row {n:expr}
 0.5.0  delete row {r:expr} of table {n:text}
 0.5.0  delete rows {a:expr} through {b:expr}
-0.5.0  delete sheet {s:sheet}
+0.5.0  delete sheet {s:sheet}  carried-by: delete sheet|tab|worksheet {s:sheet}
+0.16.0  delete sheet|tab|worksheet {s:sheet}
 0.5.0  delete {n:expr} row
 0.5.0  delete {r:range} and shift cells left
 0.5.0  delete {r:range} and shift cells up
 0.5.0  email {who:expr} with subject {s:expr} and message {m:expr}
 0.5.0  email {who:expr} with subject {s:expr} and message {m:expr} and attachment {p:expr}
 0.5.0  expand {f:text-list} in pivot {n:text}
-0.5.0  export this sheet as pdf {p:expr}
-0.5.0  fill {d:down|right} range {r:range}
+0.5.0  export this sheet as pdf {p:expr}  carried-by: export this sheet|tab|worksheet as pdf {p:expr}
+0.16.0  export this sheet|tab|worksheet as pdf {p:expr}
+0.16.0  fill {d:down|right} [range] {r:range}
+0.5.0  fill {d:down|right} range {r:range}  carried-by: fill {d:down|right} [range] {r:range}
 0.5.0  fill {r:range} with a growth series starting at {n:expr}
 0.5.0  fill {r:range} with a growth series starting at {n:expr} with step {s:expr}
 0.5.0  fill {r:range} with a series starting at {n:expr}
@@ -383,139 +441,211 @@ they do not.
 0.5.0  fit all columns
 0.5.0  fit column {c:column}
 0.5.0  fit row {r:expr}
-0.5.0  format cell {r:cell} as {d:currency|percent|date}
-0.5.6  format cell|range {r:range} as accounting in {d:dollars|euros|pounds}
-0.5.6  format cell|range {r:range} as accounting in {d:dollars|euros|pounds} with {n:expr} decimal/s
-0.5.6  format cell|range {r:range} as general
-0.5.6  format cell|range {r:range} as number
-0.5.6  format cell|range {r:range} as number with thousands separators
-0.5.6  format cell|range {r:range} as number with {n:expr} decimal/s
-0.5.6  format cell|range {r:range} as number with {n:expr} decimal/s and thousands separators
-0.5.6  format cell|range {r:range} as percent with {n:expr} decimal/s
-0.5.6  format cell|range {r:range} as text for new entries
-0.5.6  format cell|range {r:range} as time
-0.5.6  format cell|range {r:range} as {d:dollars|euros|pounds}
-0.5.6  format cell|range {r:range} as {d:dollars|euros|pounds} with {n:expr} decimal/s
-0.5.6  format cell|range {r:range} as {d:short|long|iso} date
-0.5.6  format cell|range {r:range} using {n:text}
-0.5.6  format range {r:range} as percent
+0.16.0  format [cell] {r:cell} as {d:currency|percent|date}
+0.16.0  format [cell|range] {r:range} as accounting in {d:dollars|euros|pounds}
+0.16.0  format [cell|range] {r:range} as accounting in {d:dollars|euros|pounds} with {n:expr} decimal/s
+0.16.0  format [cell|range] {r:range} as general
+0.16.0  format [cell|range] {r:range} as number
+0.16.0  format [cell|range] {r:range} as number with thousands separators
+0.16.0  format [cell|range] {r:range} as number with {n:expr} decimal/s
+0.16.0  format [cell|range] {r:range} as number with {n:expr} decimal/s and thousands separators
+0.16.0  format [cell|range] {r:range} as percent with {n:expr} decimal/s
+0.16.0  format [cell|range] {r:range} as text for new entries
+0.16.0  format [cell|range] {r:range} as time
+0.16.0  format [cell|range] {r:range} as {d:dollars|euros|pounds}
+0.16.0  format [cell|range] {r:range} as {d:dollars|euros|pounds} with {n:expr} decimal/s
+0.16.0  format [cell|range] {r:range} as {d:short|long|iso} date
+0.16.0  format [cell|range] {r:range} using {n:text}
+0.16.0  format [range] {r:range} as percent
+0.5.0  format cell {r:cell} as {d:currency|percent|date}  carried-by: format [cell] {r:cell} as {d:currency|percent|date}
+0.5.6  format cell|range {r:range} as accounting in {d:dollars|euros|pounds}  carried-by: format [cell|range] {r:range} as accounting in {d:dollars|euros|pounds}
+0.5.6  format cell|range {r:range} as accounting in {d:dollars|euros|pounds} with {n:expr} decimal/s  carried-by: format [cell|range] {r:range} as accounting in {d:dollars|euros|pounds} with {n:expr} decimal/s
+0.5.6  format cell|range {r:range} as general  carried-by: format [cell|range] {r:range} as general
+0.5.6  format cell|range {r:range} as number  carried-by: format [cell|range] {r:range} as number
+0.5.6  format cell|range {r:range} as number with thousands separators  carried-by: format [cell|range] {r:range} as number with thousands separators
+0.5.6  format cell|range {r:range} as number with {n:expr} decimal/s  carried-by: format [cell|range] {r:range} as number with {n:expr} decimal/s
+0.5.6  format cell|range {r:range} as number with {n:expr} decimal/s and thousands separators  carried-by: format [cell|range] {r:range} as number with {n:expr} decimal/s and thousands separators
+0.5.6  format cell|range {r:range} as percent with {n:expr} decimal/s  carried-by: format [cell|range] {r:range} as percent with {n:expr} decimal/s
+0.5.6  format cell|range {r:range} as text for new entries  carried-by: format [cell|range] {r:range} as text for new entries
+0.5.6  format cell|range {r:range} as time  carried-by: format [cell|range] {r:range} as time
+0.5.6  format cell|range {r:range} as {d:dollars|euros|pounds}  carried-by: format [cell|range] {r:range} as {d:dollars|euros|pounds}
+0.5.6  format cell|range {r:range} as {d:dollars|euros|pounds} with {n:expr} decimal/s  carried-by: format [cell|range] {r:range} as {d:dollars|euros|pounds} with {n:expr} decimal/s
+0.5.6  format cell|range {r:range} as {d:short|long|iso} date  carried-by: format [cell|range] {r:range} as {d:short|long|iso} date
+0.5.6  format cell|range {r:range} using {n:text}  carried-by: format [cell|range] {r:range} using {n:text}
+0.5.6  format range {r:range} as percent  carried-by: format [range] {r:range} as percent
 0.5.0  freeze the first {n:expr} rows
 0.5.0  freeze top row
-0.5.0  go to sheet {s:sheet}
+0.16.0  go to [sheet|tab|worksheet] {s:sheet}
+0.5.0  go to sheet {s:sheet}  carried-by: go to [sheet|tab|worksheet] {s:sheet}
 0.5.0  group rows {a:expr} through {b:expr}
-0.16.0  hide sheet {s:sheet}
+0.16.0  hide [sheet|tab|worksheet] {s:sheet}
 0.5.0  hide the total row of table {n:text}
-0.5.6  indent cell|range {r:range} by {n:expr}
+0.16.0  indent [cell|range] {r:range} by {n:expr}
+0.5.6  indent cell|range {r:range} by {n:expr}  carried-by: indent [cell|range] {r:range} by {n:expr}
 0.5.0  insert column before {c:column}
 0.5.0  insert row [at] {n:expr=1}
 0.5.0  insert {n:expr} rows at row {r:expr}
-0.5.0  keep only rows of range {r:range} where column {f:expr} is {v:expr}
-0.5.0  make a button [called] {c:text} at cell {r:cell}
+0.16.0  keep only rows of [range] {r:range} where column {f:expr} is {v:expr}
+0.5.0  keep only rows of range {r:range} where column {f:expr} is {v:expr}  carried-by: keep only rows of [range] {r:range} where column {f:expr} is {v:expr}
+0.16.0  make [cell] {r:cell} {d:bold|italic}
+0.16.0  make [cell] {r:cell} {d:red|yellow|black|blue|cyan|green|magenta|white}
+0.16.0  make [cell|range] {r:range} not {d:bold|italic}
+0.16.0  make [cell|range] {r:range} {k:uppercase|lowercase}
+0.16.0  make [cell|range] {r:range} {k:upper|lower} case
+0.16.0  make [range] {r:range} {d:bold|italic}
+0.16.0  make [range] {r:range} {d:red|yellow|black|blue|cyan|green|magenta|white}
+0.16.0  make a button [called] {c:text} at [cell] {r:cell}
+0.5.0  make a button [called] {c:text} at cell {r:cell}  carried-by: make a button [called] {c:text} at [cell] {r:cell}
 0.5.0  make a pivot table from {r:range} at {b:cell} called {n:text}
 0.5.0  make a pivot table from {r:range} at {b:cell} called {n:text} with rows of {a:text-list} and columns of {c:text-list} and values of {v:text-list}
 0.5.0  make cell in column {c:column} row {n:expr} bold
-0.5.0  make cell {r:cell} {d:bold|italic}
-0.5.0  make cell {r:cell} {d:red|yellow|black|blue|cyan|green|magenta|white}
-0.5.6  make cell|range {r:range} not {d:bold|italic}
-0.7.0  make cell|range {r:range} {k:uppercase|lowercase}
-0.7.0  make cell|range {r:range} {k:upper|lower} case
+0.5.0  make cell {r:cell} {d:bold|italic}  carried-by: make [cell] {r:cell} {d:bold|italic}
+0.5.0  make cell {r:cell} {d:red|yellow|black|blue|cyan|green|magenta|white}  carried-by: make [cell] {r:cell} {d:red|yellow|black|blue|cyan|green|magenta|white}
+0.5.6  make cell|range {r:range} not {d:bold|italic}  carried-by: make [cell|range] {r:range} not {d:bold|italic}
+0.7.0  make cell|range {r:range} {k:uppercase|lowercase}  carried-by: make [cell|range] {r:range} {k:uppercase|lowercase}
+0.7.0  make cell|range {r:range} {k:upper|lower} case  carried-by: make [cell|range] {r:range} {k:upper|lower} case
 0.7.0  make column {c:column} {k:uppercase|lowercase}
 0.7.0  make column {c:column} {k:upper|lower} case
-0.5.6  make range {r:range} {d:bold|italic}
-0.5.6  make range {r:range} {d:red|yellow|black|blue|cyan|green|magenta|white}
+0.5.6  make range {r:range} {d:bold|italic}  carried-by: make [range] {r:range} {d:bold|italic}
+0.5.6  make range {r:range} {d:red|yellow|black|blue|cyan|green|magenta|white}  carried-by: make [range] {r:range} {d:red|yellow|black|blue|cyan|green|magenta|white}
 0.5.0  make row {r:expr} a header row
 0.5.0  make {a:range} look like {b:range}
+0.16.0  move [range] {a:range} to {b:cell}
 0.5.0  move column {c:column} before column {d:column}
-0.5.0  move range {a:range} to {b:cell}
-0.16.0  move sheet {s:sheet} after sheet {t:sheet}
-0.16.0  move sheet {s:sheet} before sheet {t:sheet}
-0.5.0  name range {r:range} as {n:text}
+0.5.0  move range {a:range} to {b:cell}  carried-by: move [range] {a:range} to {b:cell}
+0.16.0  move [sheet|tab|worksheet] {s:sheet} after [sheet|tab|worksheet] {t:sheet}
+0.16.0  move [sheet|tab|worksheet] {s:sheet} before [sheet|tab|worksheet] {t:sheet}
+0.16.0  name [range] {r:range} as {n:text}
+0.5.0  name range {r:range} as {n:text}  carried-by: name [range] {r:range} as {n:text}
 0.5.0  open workbook {p:expr}
-0.7.0  optimize cell {r:cell}
-0.5.2  paint cell {r:cell} {e:expr}
-0.5.0  paste values of range {a:range} into range {b:range}
-0.5.0  print this sheet
-0.5.0  put formula {f:text} into|in cell {r:cell}
-0.8.0  put formula {f:text} into|in cell {r:cell} and fill down to last filled row of column {k:column}
-0.7.1  put formula {f:text} into|in range {r:range}
+0.16.0  optimize [cell] {r:cell}
+0.7.0  optimize cell {r:cell}  carried-by: optimize [cell] {r:cell}
+0.16.0  paint [cell] {r:cell} {e:expr}
+0.5.2  paint cell {r:cell} {e:expr}  carried-by: paint [cell] {r:cell} {e:expr}
+0.16.0  paste values of [range] {a:range} into [range] {b:range}
+0.5.0  paste values of range {a:range} into range {b:range}  carried-by: paste values of [range] {a:range} into [range] {b:range}
+0.5.0  print this sheet  carried-by: print this sheet|tab|worksheet
+0.16.0  print this sheet|tab|worksheet
+0.16.0  put formula {f:text} into|in [cell] {r:cell}
+0.16.0  put formula {f:text} into|in [cell] {r:cell} and fill down to last filled row of column {k:column}
+0.16.0  put formula {f:text} into|in [range] {r:range}
+0.5.0  put formula {f:text} into|in cell {r:cell}  carried-by: put formula {f:text} into|in [cell] {r:cell}
+0.8.0  put formula {f:text} into|in cell {r:cell} and fill down to last filled row of column {k:column}  carried-by: put formula {f:text} into|in [cell] {r:cell} and fill down to last filled row of column {k:column}
+0.7.1  put formula {f:text} into|in range {r:range}  carried-by: put formula {f:text} into|in [range] {r:range}
 0.7.1  put formula {f:text} into|in rows {a:expr} to|through {b:expr} of column {c:column}
 0.5.0  put sum of range {r:range} into|in cell {c:cell}  carried-by: sum of range {r:range}
-0.5.0  put today into|in cell {r:cell}
+0.16.0  put today into|in [cell] {r:cell}
+0.5.0  put today into|in cell {r:cell}  carried-by: put today into|in [cell] {r:cell}
 0.7.1  put {d:average|largest|smallest} of range {r:range} into|in cell {c:cell}  carried-by: average of range {r:range} | largest of range {r:range} | smallest of range {r:range}
-0.8.0  put {d:sum|average} of range {r:range} where range {c:range} matches {e:expr} into|in cell {t:cell}
+0.16.0  put {d:sum|average} of [range] {r:range} where [range] {c:range} matches {e:expr} into|in [cell] {t:cell}
+0.8.0  put {d:sum|average} of range {r:range} where range {c:range} matches {e:expr} into|in cell {t:cell}  carried-by: put {d:sum|average} of [range] {r:range} where [range] {c:range} matches {e:expr} into|in [cell] {t:cell}
 0.5.0  put {e:expr} in status bar
-0.5.0  put {e:expr} into|in cell {r:cell}
-0.5.0  put {e:expr} into|in cell {r:cell} of sheet {s:sheet}
+0.16.0  put {e:expr} into|in [cell] {r:cell}
+0.16.0  put {e:expr} into|in [cell] {r:cell} of [sheet|tab|worksheet] {s:sheet}
+0.16.0  put {e:expr} into|in [range] {r:range}
+0.5.0  put {e:expr} into|in cell {r:cell}  carried-by: put {e:expr} into|in [cell] {r:cell}
+0.5.0  put {e:expr} into|in cell {r:cell} of sheet {s:sheet}  carried-by: put {e:expr} into|in [cell] {r:cell} of [sheet|tab|worksheet] {s:sheet}
 0.5.0  put {e:expr} into|in column number {c:expr} row {n:expr}
 0.5.0  put {e:expr} into|in column {c:column} row {n:expr}
-0.5.0  put {e:expr} into|in range {r:range}
+0.5.0  put {e:expr} into|in range {r:range}  carried-by: put {e:expr} into|in [range] {r:range}
 0.8.0  recalculate all open workbooks
-0.8.0  recalculate this sheet
+0.8.0  recalculate this sheet  carried-by: recalculate this sheet|tab|worksheet
+0.16.0  recalculate this sheet|tab|worksheet
 0.5.0  refresh every pivot table
 0.5.0  refresh everything
 0.5.0  refresh pivot {n:text}
-0.5.0  remember range {r:range} as {v:var}
+0.16.0  remember [range] {r:range} as {v:var}
+0.5.0  remember range {r:range} as {v:var}  carried-by: remember [range] {r:range} as {v:var}
 0.5.0  remember rows {a:expr} to {b:expr} of column {c:column} as {v:var}
-0.5.0  remove duplicates from range {r:range}
-0.5.0  remove duplicates from range {r:range} by column {k:expr}
-0.7.0  remove extra spaces from cell|range {r:range}
+0.16.0  remove duplicates from [range] {r:range}
+0.16.0  remove duplicates from [range] {r:range} by column {k:expr}
+0.5.0  remove duplicates from range {r:range}  carried-by: remove duplicates from [range] {r:range}
+0.5.0  remove duplicates from range {r:range} by column {k:expr}  carried-by: remove duplicates from [range] {r:range} by column {k:expr}
+0.16.0  remove extra spaces from [cell|range] {r:range}
+0.7.0  remove extra spaces from cell|range {r:range}  carried-by: remove extra spaces from [cell|range] {r:range}
 0.7.0  remove extra spaces from column {c:column}
 0.5.6  remove filter/s
-0.7.0  remove non-printing characters from cell|range {r:range}
+0.16.0  remove non-printing characters from [cell|range] {r:range}
+0.7.0  remove non-printing characters from cell|range {r:range}  carried-by: remove non-printing characters from [cell|range] {r:range}
 0.7.0  remove non-printing characters from column {c:column}
 0.5.0  remove trailing empty rows and columns
-0.5.6  remove {d:underline|strikethrough|borders} from cell|range {r:range}
+0.16.0  remove {d:underline|strikethrough|borders} from [cell|range] {r:range}
+0.5.6  remove {d:underline|strikethrough|borders} from cell|range {r:range}  carried-by: remove {d:underline|strikethrough|borders} from [cell|range] {r:range}
 0.5.0  remove {f:text-list} from pivot {n:text}
 0.5.0  rename pivot {n:text} to {m:text}
-0.16.0  rename sheet {s:sheet} to {n:sheet}
+0.16.0  rename [sheet|tab|worksheet] {s:sheet} to {n:sheet}
+0.16.0  replace {a:expr} with {b:expr} in [range] {r:range}
 0.5.0  replace {a:expr} with {b:expr} in column {c:column}
+0.16.0  replace {a:expr} with {b:expr} in formulas of [range] {r:range}
 0.7.1  replace {a:expr} with {b:expr} in formulas of column {c:column}
-0.7.1  replace {a:expr} with {b:expr} in formulas of range {r:range}
-0.7.1  replace {a:expr} with {b:expr} in formulas on this sheet
-0.5.0  replace {a:expr} with {b:expr} in range {r:range}
-0.7.1  replace {a:expr} with {b:expr} on this sheet
-0.5.6  rotate text in cell|range {r:range} by {n:expr} degrees
+0.7.1  replace {a:expr} with {b:expr} in formulas of range {r:range}  carried-by: replace {a:expr} with {b:expr} in formulas of [range] {r:range}
+0.7.1  replace {a:expr} with {b:expr} in formulas on this sheet  carried-by: replace {a:expr} with {b:expr} in formulas on this sheet|tab|worksheet
+0.16.0  replace {a:expr} with {b:expr} in formulas on this sheet|tab|worksheet
+0.5.0  replace {a:expr} with {b:expr} in range {r:range}  carried-by: replace {a:expr} with {b:expr} in [range] {r:range}
+0.7.1  replace {a:expr} with {b:expr} on this sheet  carried-by: replace {a:expr} with {b:expr} on this sheet|tab|worksheet
+0.16.0  replace {a:expr} with {b:expr} on this sheet|tab|worksheet
+0.16.0  rotate text in [cell|range] {r:range} by {n:expr} degrees
+0.5.6  rotate text in cell|range {r:range} by {n:expr} degrees  carried-by: rotate text in [cell|range] {r:range} by {n:expr} degrees
 0.5.0  save a copy as {p:expr}
 0.5.0  save this workbook
 0.5.0  save this workbook as {p:expr}
-0.5.0  set fill-color of cell {r:cell} to {e:expr}
-0.5.6  set fill-color of range {r:range} to {e:expr}
-0.5.6  set font of cell|range {r:range} to {n:text}
-0.5.0  set font size of cell {r:cell} to {n:expr}
-0.5.6  set font size of range {r:range} to {n:expr}
-0.5.0  set font-color of cell {r:cell} to {e:expr}
-0.5.6  set font-color of range {r:range} to {e:expr}
+0.16.0  set fill-color of [cell] {r:cell} to {e:expr}
+0.16.0  set fill-color of [range] {r:range} to {e:expr}
+0.5.0  set fill-color of cell {r:cell} to {e:expr}  carried-by: set fill-color of [cell] {r:cell} to {e:expr}
+0.5.6  set fill-color of range {r:range} to {e:expr}  carried-by: set fill-color of [range] {r:range} to {e:expr}
+0.16.0  set font of [cell|range] {r:range} to {n:text}
+0.5.6  set font of cell|range {r:range} to {n:text}  carried-by: set font of [cell|range] {r:range} to {n:text}
+0.16.0  set font size of [cell] {r:cell} to {n:expr}
+0.16.0  set font size of [range] {r:range} to {n:expr}
+0.5.0  set font size of cell {r:cell} to {n:expr}  carried-by: set font size of [cell] {r:cell} to {n:expr}
+0.5.6  set font size of range {r:range} to {n:expr}  carried-by: set font size of [range] {r:range} to {n:expr}
+0.16.0  set font-color of [cell] {r:cell} to {e:expr}
+0.16.0  set font-color of [range] {r:range} to {e:expr}
+0.5.0  set font-color of cell {r:cell} to {e:expr}  carried-by: set font-color of [cell] {r:cell} to {e:expr}
+0.5.6  set font-color of range {r:range} to {e:expr}  carried-by: set font-color of [range] {r:range} to {e:expr}
 0.5.0  set height of row {n:expr} to {h:expr}
 0.5.0  set style of table {n:text} to {s:text}
-0.5.0  set tab-color of sheet {s:sheet} to {e:expr}
+0.5.0  set tab-color of sheet {s:sheet} to {e:expr}  carried-by: set tab-color of [sheet|tab|worksheet] {s:sheet} to {e:expr}
+0.16.0  set tab-color of [sheet|tab|worksheet] {s:sheet} to {e:expr}
 0.5.0  set width of column {c:column} to {w:expr}
+0.16.0  set {v:var} to [cell] {r:cell} of [sheet|tab|worksheet] {s:sheet}
+0.16.0  set {v:var} to [range] {r:range} as one list
+0.16.0  set {v:var} to [range] {r:range} as one list separated by {s:expr}
+0.16.0  set {v:var} to average of [range] {r:range} where [range] {c:range} matches {e:expr}
 0.5.0  set {v:var} to average of range {r:range}  carried-by: average of range {r:range}
-0.8.0  set {v:var} to average of range {r:range} where range {c:range} matches {e:expr}
-0.5.0  set {v:var} to cell {r:cell} of sheet {s:sheet}
-0.7.1  set {v:var} to column of first cell in range {r:range} containing {t:expr}
+0.8.0  set {v:var} to average of range {r:range} where range {c:range} matches {e:expr}  carried-by: set {v:var} to average of [range] {r:range} where [range] {c:range} matches {e:expr}
+0.5.0  set {v:var} to cell {r:cell} of sheet {s:sheet}  carried-by: set {v:var} to [cell] {r:cell} of [sheet|tab|worksheet] {s:sheet}
+0.16.0  set {v:var} to column of first cell in [range] {r:range} containing {t:expr}
+0.7.1  set {v:var} to column of first cell in range {r:range} containing {t:expr}  carried-by: set {v:var} to column of first cell in [range] {r:range} containing {t:expr}
 0.7.0  set {v:var} to column {c:column} as one list
 0.7.0  set {v:var} to column {c:column} as one list separated by {s:expr}
 0.5.0  set {v:var} to column {c:text} of table {n:text}
-0.5.0  set {v:var} to count of range {c:range} matching {e:expr}
-0.7.1  set {v:var} to count of {k:empty|filled} cells in range {r:range}
+0.16.0  set {v:var} to count of [range] {c:range} matching {e:expr}
+0.5.0  set {v:var} to count of range {c:range} matching {e:expr}  carried-by: set {v:var} to count of [range] {c:range} matching {e:expr}
+0.16.0  set {v:var} to count of {k:empty|filled} cells in [range] {r:range}
+0.7.1  set {v:var} to count of {k:empty|filled} cells in range {r:range}  carried-by: set {v:var} to count of {k:empty|filled} cells in [range] {r:range}
 0.7.0  set {v:var} to first {n:expr} characters of {t:expr}
 0.5.0  set {v:var} to first {n:expr} letters of {t:expr}
+0.16.0  set {v:var} to how many cells in [range] {r:range} contain {t:expr}
 0.7.1  set {v:var} to how many cells in column {c:column} contain {t:expr}
-0.7.1  set {v:var} to how many cells in range {r:range} contain {t:expr}
+0.7.1  set {v:var} to how many cells in range {r:range} contain {t:expr}  carried-by: set {v:var} to how many cells in [range] {r:range} contain {t:expr}
 0.5.0  set {v:var} to last filled row of column {c:column}  carried-by: last filled row of column {c:column}
 0.7.0  set {v:var} to last {n:expr} characters of {t:expr}
 0.5.0  set {v:var} to last {n:expr} letters of {t:expr}
-0.5.0  set {v:var} to lookup of {e:expr} in range {r:range} column {k:expr}
-0.16.0  set {v:var} to name of this sheet
-0.16.0  set {v:var} to number of sheets
+0.16.0  set {v:var} to lookup of {e:expr} in [range] {r:range} column {k:expr}
+0.5.0  set {v:var} to lookup of {e:expr} in range {r:range} column {k:expr}  carried-by: set {v:var} to lookup of {e:expr} in [range] {r:range} column {k:expr}
+0.16.0  set {v:var} to name of this sheet|tab|worksheet
+0.16.0  set {v:var} to number of sheets|tabs|worksheets
 0.5.0  set {v:var} to position of {a:expr} in {t:expr}
-0.7.0  set {v:var} to range {r:range} as one list
-0.7.0  set {v:var} to range {r:range} as one list separated by {s:expr}
+0.7.0  set {v:var} to range {r:range} as one list  carried-by: set {v:var} to [range] {r:range} as one list
+0.7.0  set {v:var} to range {r:range} as one list separated by {s:expr}  carried-by: set {v:var} to [range] {r:range} as one list separated by {s:expr}
+0.16.0  set {v:var} to row of first cell in [range] {r:range} containing {t:expr}
 0.7.1  set {v:var} to row of first cell in column {c:column} containing {t:expr}
-0.7.1  set {v:var} to row of first cell in range {r:range} containing {t:expr}
+0.7.1  set {v:var} to row of first cell in range {r:range} containing {t:expr}  carried-by: set {v:var} to row of first cell in [range] {r:range} containing {t:expr}
 0.5.0  set {v:var} to row of {e:expr} in column {c:column}
+0.16.0  set {v:var} to sum of [range] {r:range} where [range] {c:range} matches {e:expr}
 0.5.0  set {v:var} to sum of range {r:range}  carried-by: sum of range {r:range}
-0.5.0  set {v:var} to sum of range {r:range} where range {c:range} matches {e:expr}
+0.5.0  set {v:var} to sum of range {r:range} where range {c:range} matches {e:expr}  carried-by: set {v:var} to sum of [range] {r:range} where [range] {c:range} matches {e:expr}
 0.7.0  set {v:var} to text {d:before|after} last {a:expr} in {t:expr}
 0.7.0  set {v:var} to text {d:before|after} {a:expr} in {t:expr}
 0.5.0  set {v:var} to trimmed {t:expr}
@@ -527,50 +657,126 @@ they do not.
 0.7.0  set {v:var} to {t:expr} with non-printing characters removed
 0.5.0  set {v:var} to {t:expr} with {a:expr} replaced by {b:expr}
 0.5.0  show all rows
-0.5.0  show every {shown:text} in {table:text} with {filtercol:text} over {val:expr} as {alias:text} in cell {r:cell}
-0.5.0  show every {table:text} {shown:text} whose {filtercol:text} is over {val:expr} as {alias:text} in cell {r:cell}
-0.5.0  show everyone who reports to {person:expr} directly or not in {table:text} as {alias:text} in cell {r:cell}
-0.6.0  show in cell {r:cell} {q:question} by applying the rules in {rules:range} to the data tables {t:text-list}
+0.16.0  show every {shown:text} in {table:text} with {filtercol:text} over {val:expr} as {alias:text} in [cell] {r:cell}
+0.5.0  show every {shown:text} in {table:text} with {filtercol:text} over {val:expr} as {alias:text} in cell {r:cell}  carried-by: show every {shown:text} in {table:text} with {filtercol:text} over {val:expr} as {alias:text} in [cell] {r:cell}
+0.16.0  show every {table:text} {shown:text} whose {filtercol:text} is over {val:expr} as {alias:text} in [cell] {r:cell}
+0.5.0  show every {table:text} {shown:text} whose {filtercol:text} is over {val:expr} as {alias:text} in cell {r:cell}  carried-by: show every {table:text} {shown:text} whose {filtercol:text} is over {val:expr} as {alias:text} in [cell] {r:cell}
+0.16.0  show everyone who reports to {person:expr} directly or not in {table:text} as {alias:text} in [cell] {r:cell}
+0.5.0  show everyone who reports to {person:expr} directly or not in {table:text} as {alias:text} in cell {r:cell}  carried-by: show everyone who reports to {person:expr} directly or not in {table:text} as {alias:text} in [cell] {r:cell}
+0.16.0  show in [cell] {r:cell} {q:question} by applying the rules in {rules:range} to the data tables {t:text-list}
+0.6.0  show in cell {r:cell} {q:question} by applying the rules in {rules:range} to the data tables {t:text-list}  carried-by: show in [cell] {r:cell} {q:question} by applying the rules in {rules:range} to the data tables {t:text-list}
 0.5.0  show pivot {n:text} in {d:compact|tabular|outline} form
-0.16.0  show sheet {s:sheet}
+0.16.0  show sheet|tab|worksheet {s:sheet}
 0.5.0  show the total row of table {n:text}
 0.5.6  sort [range] {r:range} by column {c:column} then [by] column {e:column} {h:with|without} header [row]
 0.5.6  sort [range] {r:range} by column {c:column} {d:ascending|descending} then [by] column {e:column} {f:ascending|descending} {h:with|without} header [row]
 0.5.6  sort [range] {r:range} by column {c:column} {d:ascending|descending} {h:with|without} header [row]
 0.5.6  sort [range] {r:range} by column {c:column} {h:with|without} header [row]
-0.5.6  sort [this] sheet by column {c:column} {d:ascending|descending} {h:with|without} header [row]
-0.5.6  sort [this] sheet by column {c:column} {h:with|without} header [row]
-0.5.0  sort range {r:range} by column {k:cell} [ascending]
-0.5.0  sort range {r:range} by column {k:cell} descending
+0.16.0  sort [range] {r:range} by column {k:cell} [ascending]
+0.16.0  sort [range] {r:range} by column {k:cell} descending
+0.5.6  sort [this] sheet by column {c:column} {d:ascending|descending} {h:with|without} header [row]  carried-by: sort [this] sheet|tab|worksheet by column {c:column} {d:ascending|descending} {h:with|without} header [row]
+0.5.6  sort [this] sheet by column {c:column} {h:with|without} header [row]  carried-by: sort [this] sheet|tab|worksheet by column {c:column} {h:with|without} header [row]
+0.16.0  sort [this] sheet|tab|worksheet by column {c:column} {d:ascending|descending} {h:with|without} header [row]
+0.16.0  sort [this] sheet|tab|worksheet by column {c:column} {h:with|without} header [row]
+0.5.0  sort range {r:range} by column {k:cell} [ascending]  carried-by: sort [range] {r:range} by column {k:cell} [ascending]
+0.5.0  sort range {r:range} by column {k:cell} descending  carried-by: sort [range] {r:range} by column {k:cell} descending
 0.5.0  sort {f:text} in pivot {n:text} {d:ascending|descending}
 0.5.0  sort {f:text} in pivot {n:text} {d:ascending|descending} by {v:text}
 0.7.1  split column {c:column} by {d:expr} as text
 0.7.1  split column {c:column} by {d:expr} reading numbers
-0.5.0  stamp {e:expr} into|in cell {r:cell}
+0.16.0  stamp {e:expr} into|in [cell] {r:cell}
+0.5.0  stamp {e:expr} into|in cell {r:cell}  carried-by: stamp {e:expr} into|in [cell] {r:cell}
 0.5.0  store {e:expr} at|under [key] {k:expr} in {d:var}
-0.5.6  strike through cell|range {r:range}
+0.16.0  strike through [cell|range] {r:range}
+0.5.6  strike through cell|range {r:range}  carried-by: strike through [cell|range] {r:range}
+0.16.0  switch to [sheet|tab|worksheet] {s:sheet}
 0.8.0  turn off automatic calculation
 0.5.0  turn off screen updating
 0.8.0  turn on automatic calculation
 0.5.0  turn on screen updating
 0.5.0  turn table {n:text} back into a range
 0.5.0  turn {r:range} into a table called {n:text}
-0.5.6  underline cell|range {r:range}
+0.16.0  underline [cell|range] {r:range}
+0.5.6  underline cell|range {r:range}  carried-by: underline [cell|range] {r:range}
 0.5.0  unfreeze panes
 0.5.0  ungroup rows {a:expr} through {b:expr}
 0.5.0  unhide all rows and columns
-0.16.0  unhide sheet {s:sheet}
+0.16.0  unhide [sheet|tab|worksheet] {s:sheet}
 0.5.0  wait {n:expr} seconds
-0.5.0  work on sheet {s:sheet}
-0.6.0  write in cell {r:cell} that {h:clause}
+0.16.0  work on [sheet|tab|worksheet] {s:sheet}
+0.5.0  work on sheet {s:sheet}  carried-by: work on [sheet|tab|worksheet] {s:sheet}
+0.16.0  write in [cell] {r:cell} that {h:clause}
+0.6.0  write in cell {r:cell} that {h:clause}  carried-by: write in [cell] {r:cell} that {h:clause}
 0.5.0  {d:add|remove} a blank row after {f:text-list} in pivot {n:text}
 0.5.0  {d:hide|show} subtotals for {f:text-list} in pivot {n:text}
 0.5.0  {d:hide|unhide} column {c:column}
 0.5.0  {d:hide|unhide} row {n:expr}
-0.5.0  {d:merge|unmerge} range {r:range}
-0.5.0  {d:protect|unprotect} sheet {s:sheet} with password {p:expr}
-0.5.0  {d:protect|unprotect} this sheet with password {p:expr}
-0.5.0  {d:wrap|unwrap} text in range {r:range}
+0.16.0  {d:merge|unmerge} [range] {r:range}
+0.5.0  {d:merge|unmerge} range {r:range}  carried-by: {d:merge|unmerge} [range] {r:range}
+0.5.0  {d:protect|unprotect} sheet {s:sheet} with password {p:expr}  carried-by: {d:protect|unprotect} [sheet|tab|worksheet] {s:sheet} with password {p:expr}
+0.16.0  {d:protect|unprotect} [sheet|tab|worksheet] {s:sheet} with password {p:expr}
+0.5.0  {d:protect|unprotect} this sheet with password {p:expr}  carried-by: {d:protect|unprotect} this sheet|tab|worksheet with password {p:expr}
+0.16.0  {d:protect|unprotect} this sheet|tab|worksheet with password {p:expr}
+0.16.0  {d:wrap|unwrap} text in [range] {r:range}
+0.5.0  {d:wrap|unwrap} text in range {r:range}  carried-by: {d:wrap|unwrap} text in [range] {r:range}
+0.16.0  work on {s:sheet} sheet|tab|worksheet
+0.16.0  go to {s:sheet} sheet|tab|worksheet
+0.16.0  switch to {s:sheet} sheet|tab|worksheet
+0.16.0  delete {s:sheet} sheet|tab|worksheet
+0.16.0  rename {s:sheet} sheet|tab|worksheet to {n:sheet}
+0.16.0  copy {s:sheet} sheet|tab|worksheet
+0.16.0  copy {s:sheet} sheet|tab|worksheet and call it {n:sheet}
+0.16.0  move {s:sheet} sheet|tab|worksheet after {t:sheet} sheet|tab|worksheet
+0.16.0  move {s:sheet} sheet|tab|worksheet before {t:sheet} sheet|tab|worksheet
+0.16.0  add [new] sheet|tab|worksheet called|named {n:sheet} after {s:sheet} sheet|tab|worksheet
+0.16.0  add [new] sheet|tab|worksheet called|named {n:sheet} before {s:sheet} sheet|tab|worksheet
+0.16.0  hide {s:sheet} sheet|tab|worksheet
+0.16.0  show {s:sheet} sheet|tab|worksheet
+0.16.0  unhide {s:sheet} sheet|tab|worksheet
+0.16.0  clear everything from {s:sheet} sheet|tab|worksheet
+0.16.0  set tab-color of {s:sheet} sheet|tab|worksheet to {e:expr}
+0.16.0  copy [range] {r:range} to {s:sheet} sheet|tab|worksheet
+0.16.0  put {e:expr} into|in [cell] {r:cell} of {s:sheet} sheet|tab|worksheet
+0.16.0  set {v:var} to [cell] {r:cell} of {s:sheet} sheet|tab|worksheet
+0.16.0  {d:protect|unprotect} {s:sheet} sheet|tab|worksheet with password {p:expr}
+0.16.0  select|activate|open sheet|tab|worksheet {s:sheet}
+0.16.0  select|activate|open {s:sheet} sheet|tab|worksheet
+0.16.0  use sheet|tab|worksheet {s:sheet}
+0.16.0  use {s:sheet} sheet|tab|worksheet
+0.16.0  duplicate sheet|tab|worksheet {s:sheet}
+0.16.0  duplicate {s:sheet} sheet|tab|worksheet
+0.16.0  remove sheet|tab|worksheet {s:sheet}
+0.16.0  remove {s:sheet} sheet|tab|worksheet
+0.16.0  create|make|insert [new] sheet|tab|worksheet called|named {s:sheet}
+0.16.0  new sheet|tab|worksheet called|named {s:sheet}
+0.16.0  write|enter|type formula {f:text} into|in [cell] {r:cell}
+0.16.0  write|enter|type formula {f:text} into|in [range] {r:range}
+0.16.0  write|enter|type {e:expr} into|in [cell] {r:cell}
+0.16.0  write|enter|type {e:expr} into|in [range] {r:range}
+0.16.0  set [cell] {r:cell} to {e:expr}
+0.16.0  set [range] {r:range} to {e:expr}
+0.16.0  set formula of [cell] {r:cell} to {f:text}
+0.16.0  set formula of [range] {r:range} to {f:text}
+0.16.0  let {v:var} be {e:expr}
+0.16.0  bold [cell|range] {r:range}
+0.16.0  italicize [cell|range] {r:range}
+0.16.0  color|highlight [cell|range] {r:range} {c:color}
+0.16.0  fill [cell|range] {r:range} with {c:color}
+0.16.0  erase|empty [cell|range] {r:range}
+0.16.0  remove row {n:expr}
+0.16.0  remove column {c:column}
+0.16.0  insert row above|before [row] {n:expr}
+0.16.0  insert row below|after [row] {n:expr}
+0.16.0  add row at|above|before [row] {n:expr}
+0.16.0  autofit|auto-fit column {c:column}
+0.16.0  autofit|auto-fit columns {r:range}
+0.16.0  autofit|auto-fit [all] columns
+0.16.0  autofit|auto-fit row {r:expr}
+0.16.0  resize column {c:column} to fit
+0.16.0  freeze first|header row
+0.16.0  make column {c:column} {w:expr} wide
+0.16.0  save workbook
+0.16.0  save workbook as {p:expr}
 ```
 
 ### Core dispatch arms

@@ -82,6 +82,8 @@ $ledgerRules = New-Object System.Collections.Generic.HashSet[string]
 $ledgerArms  = New-Object System.Collections.Generic.HashSet[string]
 # LX.14: the third section, function words and phrases, and the rule rows a
 # phrase now carries ("<pattern>  carried-by: <phrase> | <phrase>").
+# G-PARAPHRASE: and the rows of rules widened where they stand, each
+# carried by the wider rule ("<shipped pattern>  carried-by: <pattern>").
 $ledgerPhrases = New-Object System.Collections.Generic.HashSet[string]
 $carried = [ordered]@{}
 $section = ''
@@ -149,18 +151,19 @@ $undatedPhrases = @($livePhrases | Where-Object { -not $ledgerPhrases.Contains($
 $extraRules     = @($ledgerRules | Where-Object { -not $liveRuleSet.Contains($_) -and -not $carried.Contains($_) })
 $extraArms      = @($ledgerArms  | Where-Object { -not $liveArmSet.Contains($_) })
 $extraPhrases   = @($ledgerPhrases | Where-Object { -not $livePhraseSet.Contains($_) })
-# A carried row must name phrases that are live (rule 3, LX.14).
+# A carried row must name phrases that are live (rule 3, LX.14), or a rule
+# that is: the wider pattern a shipped one became (G-PARAPHRASE).
 $badCarried = New-Object System.Collections.Generic.List[string]
 foreach ($k in $carried.Keys) {
     foreach ($c in $carried[$k]) {
-        if (-not $livePhraseSet.Contains($c)) { $badCarried.Add("$k  carried-by: $c") }
+        if (-not $livePhraseSet.Contains($c) -and -not $liveRuleSet.Contains($c)) { $badCarried.Add("$k  carried-by: $c") }
     }
 }
 
 Write-Output '=== GRAMMAR SINCE-LEDGER COVERAGE (every live form must carry a date) ==='
 Write-Output "Ledger:   $LedgerPath"
 Write-Output "Live:     $($liveRules.Count) phrase rules, $($liveArms.Count) core dispatch arms, $($livePhrases.Count) function words and phrases"
-Write-Output "Rows:     $($ledgerRules.Count) rule rows ($($carried.Count) carried by a phrase), $($ledgerArms.Count) arm rows, $($ledgerPhrases.Count) function-word and phrase rows"
+Write-Output "Rows:     $($ledgerRules.Count) rule rows ($($carried.Count) carried by a phrase or a wider rule), $($ledgerArms.Count) arm rows, $($ledgerPhrases.Count) function-word and phrase rows"
 Write-Output ''
 
 if ($undatedRules.Count -gt 0) {
@@ -188,16 +191,17 @@ if ($extraRules.Count -gt 0 -or $extraArms.Count -gt 0 -or $extraPhrases.Count -
     Write-Output ''
 }
 # LX.14: a rule a phrase now carries - not retired; its phrases must be live.
+# G-PARAPHRASE: or a wider rule carries it, which must be live as well.
 if ($carried.Count -gt 0) {
-    Write-Output "--- Rule rows a phrase now carries, $($carried.Count) (their sentences work as before, through a general rule and the phrase - the ledger's rule 3) ---"
+    Write-Output "--- Rule rows a phrase or a wider rule now carries, $($carried.Count) (their sentences work as before, through the phrase or the wider rule - the ledger's rule 3) ---"
     foreach ($k in $carried.Keys) { Write-Output "  $k  <-  $($carried[$k] -join ' | ')" }
     Write-Output ''
 }
 if ($badCarried.Count -gt 0) {
-    Write-Output "=== CHECK FAILED: $($badCarried.Count) carried-by: name(s) no live function word or phrase ==="
+    Write-Output "=== CHECK FAILED: $($badCarried.Count) carried-by: name(s) no live function word, phrase or rule ==="
     $badCarried | ForEach-Object { Write-Output "  $_" }
     Write-Output ''
-    Write-Output "A carried-by: says a phrase carries the rule's sentences now. Name a phrase that exists, or, if the sentences stopped working, give the row an until: instead (rule 3)."
+    Write-Output "A carried-by: says a phrase or a wider rule carries the rule's sentences now. Name one that exists, or, if the sentences stopped working, give the row an until: instead (rule 3)."
     exit 1
 }
 

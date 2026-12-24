@@ -1,6 +1,27 @@
 Attribute VB_Name = "VLA_SentenceEngine"
 Option Explicit
-Public Const VLA_SENTENCEENGINE_VERSION As String = "P-PRELUDE"
+Public Const VLA_SENTENCEENGINE_VERSION As String = "G-PARAPHRASE"
+' G-PARAPHRASE: the engine's half of saying a thing more than one way. A
+' word shaped like a cell is the cell where a value is read, "Set total to
+' B2 plus 1." (ParsePrimCore's last arm), and the word range that ends a
+' function phrase's words may be left out before a range said bare, "the
+' sum of B2:B10" (TryFunctionPhrase, RangeSaidBare; there and nowhere
+' else, a bare range being no value). A rule that would make a name
+' of such a word no longer ends the walk: it steps aside, the walk keeps
+' the word (mCellNamed) and raises LX.13's lesson only when no later rule
+' takes the sentence, so "Set A1 to 5." and "Add border to A1." are the
+' phrasebook's (TryPhrase, ParseStmt). The Create declaration stands aside
+' for a sheet, "Create a sheet called Report." (CreateNamesASheet). And
+' "this sheet" is never a sheet called this: the bare word is refused where
+' a sheet is named (MatchRefToken), since a name may now stand before its
+' word. Each is the port's arm, core/src/english, written again.
+' And the phrasebook audit asks a shape twice before it calls it one that
+' never fires (AuditCrossRuleShadow): with each reference in quotes, as it
+' did, and where an earlier rule takes that sentence, with each a bare
+' token of its own shape (CategoryBareValue), since a rule that reads a
+' range now stands after its twin that reads a cell with no word between
+' them to tell the two apart. The port's twin of the audit is a test,
+' core/src/english/audit.rs, written from this one the same day.
 ' P-PRELUDE, its first slice, the instrument: behind VLA.mProfileOn alone, a
 ' phrasebook's load counted and timed, its tests apart (mProfLoads and its
 ' kin), and the load's two calls into VLA each named to VLA.bas just before it
@@ -805,6 +826,9 @@ Private Const PARA_TOK As String = "|"
 ' Best partial match across rule attempts for the current sentence,
 ' used to build helpful "I understood X, expected Y" errors.
 Private mBestProgress As Long      ' furthest token position any rule reached
+' G-PARAPHRASE: the word shaped like a cell that a rule of the walk in hand
+' would have made a name of, "" when none has (TryPhrase, ParseStmt).
+Private mCellNamed As String
 Private mBestExpect As String      ' human description of what it wanted there
 Private mBestTieIdx As Collection  ' LE.2: every rule idx tied at mBestProgress (leader included), up to 3
 
@@ -3007,6 +3031,24 @@ Private Function CategoryPlaceholderValue(ByVal cat As String) As String
     End Select
 End Function
 
+' G-PARAPHRASE: the token of a reference category's own shape that needs
+' no quotes - what RefShapeOk asks of a bare word - or "" where the
+' category has none. A quoted name passes every reference slot alike
+' (MatchRefToken), so the placeholder above cannot tell a rule that reads
+' a range from its twin that reads a cell: "put 5 into ""x""." is the
+' cell rule's, and the range rule's own sentence is "put 5 into a1:b2.",
+' which the cell rule refuses. A sheet's is a word no other category
+' takes: four letters, so no column, and no digit, so no cell.
+Private Function CategoryBareValue(ByVal cat As String) As String
+    Select Case cat
+        Case "cell": CategoryBareValue = "a1"
+        Case "range": CategoryBareValue = "a1:b2"
+        Case "column": CategoryBareValue = "x"
+        Case "sheet": CategoryBareValue = "xxxx"
+        Case "color": CategoryBareValue = "red"
+    End Select
+End Function
+
 ' F.4 (shape 1): rebuild one concrete sentence from one
 ' ExpandedSignatures shape - literal pieces travel through as-is (an
 ' alternation/optional branch is already a real surface word, never a
@@ -3015,19 +3057,27 @@ End Function
 ' contributes nothing. The trailing period is TryPhrase's own hard
 ' requirement (it will not set mLastRuleIdx without one - confirmed by
 ' reading the real matcher, not assumed).
-Private Function SignatureToSentence(ByVal sig As String) As String
+' G-PARAPHRASE: with bare, a reference slot whose category has a bare
+' token of its own shape takes that token (CategoryBareValue), and every
+' other piece is as it was - the second sentence AuditCrossRuleShadow asks.
+Private Function SignatureToSentence(ByVal sig As String, Optional ByVal bare As Boolean = False) As String
     Dim pieces() As String
     pieces = Split(sig, "|")
     Dim i As Long
     Dim piece As String
+    Dim cat As String, filler As String
     Dim sb As String, sbU As Long
     For i = LBound(pieces) To UBound(pieces)
         piece = pieces(i)
         If Len(piece) = 0 Then
             ' an omitted optional - nothing to add
         ElseIf Left$(piece, 1) = "{" And Right$(piece, 1) = "}" Then
+            cat = Mid$(piece, 2, Len(piece) - 2)
+            filler = ""
+            If bare Then filler = CategoryBareValue(cat)
+            If Len(filler) = 0 Then filler = CategoryPlaceholderValue(cat)
             If sbU > 0 Then SbAdd sb, sbU, " "
-            SbAdd sb, sbU, CategoryPlaceholderValue(Mid$(piece, 2, Len(piece) - 2))
+            SbAdd sb, sbU, filler
         Else
             If sbU > 0 Then SbAdd sb, sbU, " "
             SbAdd sb, sbU, piece
@@ -3125,6 +3175,19 @@ End Sub
 ' enough to run everywhere) - so this now runs exactly once per
 ' EnglishAuditText/EnglishAuditPhrasebook call, over the FINISHED
 ' corpus, not once per rule as it registers.
+'
+' G-PARAPHRASE: a shape is asked twice before it is reported. The first
+' sentence says each reference in quotes (CategoryPlaceholderValue), and a
+' quoted name passes every reference slot alike, so it goes to the
+' earliest rule with those words, whatever that rule's slot reads. Where
+' another rule takes it, the second sentence says each reference as a bare
+' token of its own shape (CategoryBareValue: a1, a1:b2, x, xxxx, red),
+' which a slot of another category may refuse, and the shape is reported
+' only when that sentence does not reach this rule either. So a rule that
+' reads a range is alive after its twin that reads a cell ("put 5 into
+' a1:b2." is its own), and the same two the other way round are reported,
+' a range's slot taking every cell. What stays true of the first sentence
+' and is not reported: a quoted name goes to the earlier rule.
 Private Sub AuditCrossRuleShadow()
     Dim savedD As Collection, savedA As Collection
     Set savedD = mDeclared
@@ -3200,6 +3263,9 @@ Private Sub AuditCrossRuleShadow()
     Dim seenKeys As New Collection
     Dim anyUniversalSeen As Boolean
     Dim leadKey As String, isUniv As Boolean
+    Dim claimedBy As Long
+    Dim bareSentence As String
+    Dim reached As Boolean
     For idx = 1 To mPatItems.Count
         Set ruleSigs = ExpandedSignatures(mPatItems.Item(idx))
         If idx > mPreludeCount Then
@@ -3217,10 +3283,28 @@ Private Sub AuditCrossRuleShadow()
                         ParseStmt toks, pos, 0
                         On Error GoTo 0
                         If mLastRuleIdx > 0 And mLastRuleIdx <> idx Then
-                            mLintWarnings.Add "pattern '" & mPatTexts.Item(idx) & "': its own shape '" & CStr(sigv) & _
-                                "' (synthesized sentence: """ & sentence & """) is claimed by an earlier rule, '" & _
-                                mPatTexts.Item(mLastRuleIdx) & "' [from " & RuleSourceOf(mLastRuleIdx) & _
-                                "] - this rule can never fire for that shape"
+                            ' G-PARAPHRASE: asked once more, each
+                            ' reference a bare token of its own shape,
+                            ' and reported only when that sentence does
+                            ' not reach this rule either (this Sub's head).
+                            claimedBy = mLastRuleIdx
+                            reached = False
+                            bareSentence = SignatureToSentence(CStr(sigv), True)
+                            If bareSentence <> sentence Then
+                                mLastRuleIdx = 0
+                                On Error Resume Next
+                                toks = CanonicalizeStructuralWords(EnTokenize(bareSentence))   ' LX5.1
+                                pos = 1
+                                ParseStmt toks, pos, 0
+                                On Error GoTo 0
+                                reached = (mLastRuleIdx = idx)
+                            End If
+                            If Not reached Then
+                                mLintWarnings.Add "pattern '" & mPatTexts.Item(idx) & "': its own shape '" & CStr(sigv) & _
+                                    "' (synthesized sentence: """ & sentence & """) is claimed by an earlier rule, '" & _
+                                    mPatTexts.Item(claimedBy) & "' [from " & RuleSourceOf(claimedBy) & _
+                                    "] - this rule can never fire for that shape"
+                            End If
                         End If
                     End If
                 End If
@@ -4539,6 +4623,11 @@ Private Function ParseStmt(toks() As String, ByRef pos As Long, ByVal ind As Lon
             Exit Function
 
         Case "create"
+            ' G-PARAPHRASE: "Create a [new] sheet ...", a tab or a
+            ' worksheet, is a phrase rule's sentence, so the Create
+            ' declaration stands aside for it: no declaration begins
+            ' that way (CreateNamesASheet).
+            If CreateNamesASheet(toks, pos) Then GoTo PhraseRules
             Claim "the Create declaration"
             pos = pos + 1
             SkipArticles toks, pos
@@ -4621,6 +4710,7 @@ Private Function ParseStmt(toks() As String, ByRef pos As Long, ByVal ind As Lon
             VLA_Messages.RaiseMsg "english-unexpected-token-block", "tok", w
     End Select
 
+PhraseRules:
     ' Phrase rules (DCG productions), in order; first match wins.
     ' Track the furthest any rule gets so failures can explain themselves.
     ' V7: instead of trying every rule, jump to the bucket keyed by the
@@ -4636,6 +4726,7 @@ Private Function ParseStmt(toks() As String, ByRef pos As Long, ByVal ind As Lon
     mBestProgress = -1
     mBestExpect = ""
     Set mBestTieIdx = Nothing
+    mCellNamed = ""
     If (Not mDspValid) Or mDspN <> mPatItems.Count Then BuildDispatchIndex
     Dim dspStar As Long
     dspStar = pos
@@ -4665,12 +4756,21 @@ Private Function ParseStmt(toks() As String, ByRef pos As Long, ByVal ind As Lon
         End If
         If dspNext > mDspN Then Exit Do
         If TryPhrase(dspNext, toks, pos, txt) Then
+            mCellNamed = ""
             ParseStmt = pad & txt
             Exit Function
         End If
         dspLast = dspNext
         If dspNext = dspNb Then dspBi = dspBi + 1 Else dspUi = dspUi + 1
     Loop
+    ' G-PARAPHRASE: no rule took the sentence, so the lesson a rule stepped
+    ' aside with is the sentence's refusal, as it was (LX.13).
+    If Len(mCellNamed) > 0 Then
+        Dim cellNamed As String
+        cellNamed = mCellNamed
+        mCellNamed = ""
+        RefuseCellShaped cellNamed, mCurLine
+    End If
 
     ' Fallback: a name is a call to a defined action - bare ("Greet.")
     ' or with named arguments ("Stamp with row of 2 and value of "x".").
@@ -4771,6 +4871,13 @@ Private Function MatchRefToken(ByVal cat As String, toks() As String, ByRef p As
     ElseIf Len(WordAt(toks, p)) > 0 Or IsNumTok(t) Then
         If cat <> "text" Then
             If Not RefShapeOk(cat, t) Then Exit Function
+        End If
+        ' G-PARAPHRASE: "this sheet" is the sheet one is on, and never a
+        ' sheet called this. A name may stand before its word ("the Data
+        ' tab"), so the bare word is refused where a sheet is named; in
+        ' quotes it is a name like any other.
+        If cat = "sheet" Then
+            If t = "this" Then Exit Function
         End If
         val = VlaStringLit(t)
         p = p + 1
@@ -5125,6 +5232,21 @@ Private Function TryPhrase(ByVal idx As Long, toks() As String, ByRef pos As Lon
         Exit Function
     End If
     p = p + 1
+
+    ' G-PARAPHRASE: a name shaped like a cell is never made (LX.13), and
+    ' the rule that would have made it no longer ends the walk. It steps
+    ' aside, ParseStmt's walk keeps the word, and the lesson is raised only
+    ' when no later rule takes the sentence: "Set A1 to 5." is the
+    ' phrasebook's "set [cell] {r:cell} to {e:expr}", and "Add border to
+    ' A1." its "add border to". A reserved word is refused below, as it
+    ' was.
+    For Each it In varNames
+        If IsReservedName(CStr(it)) Then Exit For
+        If IsCellPart(VLA_Identity.Fold(CStr(it))) Then
+            If Len(mCellNamed) = 0 Then mCellNamed = VLA_Identity.Fold(CStr(it))
+            Exit Function
+        End If
+    Next
 
     ' Success: substitute bindings into the template via the cached
     ' form - the only path now (F.2's dual-path era is retired; see
@@ -5596,7 +5718,15 @@ Private Function ParsePrimCore(toks() As String, ByRef pos As Long, ByRef ok As 
             End If
         Else
             pos = pos + 1
-            ParsePrimCore = t
+            ' G-PARAPHRASE: a word shaped like a cell is the cell, read as
+            ' "cell B2" is read. No name has that shape (CheckName refuses
+            ' each one where it is made), so no word a program names is
+            ' read differently.
+            If IsCellPart(VLA_Identity.Fold(t)) Then
+                ParsePrimCore = "(range " & VlaStringLit(t) & ")"
+            Else
+                ParsePrimCore = t
+            End If
             ok = True
         End If
     Else
@@ -5614,6 +5744,14 @@ End Function
 
 ' One reference token (quoted, bare word, or number) as a VBA string
 ' literal - the :text slot's acceptance rule, reusable in expressions.
+' G-PARAPHRASE: is the word at p a range said with no word before it,
+' "B2:B10" or "B2"? A bare word of the shape a range's slot takes; a
+' quoted text is a text.
+Private Function RangeSaidBare(toks() As String, ByVal p As Long) As Boolean
+    If Len(WordAt(toks, p)) = 0 Then Exit Function
+    RangeSaidBare = RefShapeOk("range", TokAt(toks, p))
+End Function
+
 Private Function ReadTextRef(toks() As String, ByRef pos As Long, ByRef ok As Boolean) As String
     Dim t As String
     t = TokAt(toks, pos)
@@ -7680,6 +7818,20 @@ Private Sub MarkAssigned(ByVal name As String)
     End If
 End Sub
 
+' G-PARAPHRASE: does "Create" begin a sentence about a sheet? "Create a
+' [new] sheet ...", a tab or a worksheet. The Create declaration's kinds are
+' a number, a text, a value, a list and a lookup, so none begins that way.
+Private Function CreateNamesASheet(toks() As String, ByVal pos As Long) As Boolean
+    Dim p As Long
+    p = pos + 1
+    SkipArticles toks, p
+    If TokAt(toks, p) = "new" Then p = p + 1
+    Select Case TokAt(toks, p)
+        Case "sheet", "tab", "worksheet"
+            CreateNamesASheet = True
+    End Select
+End Function
+
 Private Sub MarkDeclared(ByVal name As String)
     CheckName name
     AddKeyed mDeclared, name
@@ -7741,10 +7893,10 @@ Private Sub CheckName(ByVal n As String)
     End If
     ' LX.13: a word shaped like a cell - one to three letters, then one
     ' to seven digits, the test a cell slot makes (IsCellPart) - is a
-    ' cell, never a name, wherever a name is made. For a phrase rule's
-    ' {v:var} slot this runs only after the whole rule has matched
-    ' (TryPhrase's MarkAssigned loop), so it never takes a later rule's
-    ' turn away.
+    ' cell, never a name, wherever a name is made. G-PARAPHRASE: a phrase
+    ' rule's {v:var} of that shape no longer reaches here. TryPhrase steps
+    ' aside before it makes the name, and ParseStmt's walk raises this
+    ' lesson when no later rule takes the sentence.
     If IsCellPart(VLA_Identity.Fold(n)) Then RefuseCellShaped VLA_Identity.Fold(n), mCurLine
     If Not mFnNullary Is Nothing Then
         Dim f As Boolean, v As Variant
@@ -7775,7 +7927,9 @@ End Sub
 ' into a name - and no name of that shape can exist, since CheckName
 ' refuses each one where it is made. So a bare cell-shaped word in the
 ' translation is a cell written without the word "cell". Checked on the
-' finished translation, after every rule has had its turn.
+' finished translation, after every rule has had its turn. G-PARAPHRASE:
+' ParsePrimCore's last arm now reads such a word as the cell, so this
+' finds only what another path leaves bare.
 Private Sub RefuseCellShapedRead(ByVal vla As String, ByVal ln As Long)
     Dim word As String
     word = FirstCellShapedWord(vla)
@@ -11317,6 +11471,11 @@ End Function
 ' then each word before its hole, longest phrase first. The first whose
 ' words all match owns the value: it completes, or CompleteFunctionPhrase
 ' refuses. None matching leaves pos alone and answers False.
+' G-PARAPHRASE: the word "range" that ends a phrase's words before a
+' range's hole may be left out where the range is said bare, so "sum of
+' B2:B10" is "sum of range B2:B10". Only there: a function word with no
+' such phrase reads no bare range, and anywhere else a bare range is no
+' value, so that a rule whose slot takes a range goes on answering for it.
 Private Function TryFunctionPhrase(toks() As String, ByRef pos As Long, ByRef outText As String) As Boolean
     ' The string test first: ParsePrimCore asks for every value read, and a
     ' keyed lookup that misses raises inside VBA, which costs far more.
@@ -11332,6 +11491,13 @@ Private Function TryFunctionPhrase(toks() As String, ByRef pos As Long, ByRef ou
         For wi = 2 To mPhraseWords.Item(idx).Count
             SkipArticles toks, p
             If TokAt(toks, p) <> CStr(mPhraseWords.Item(idx).Item(wi)) Then
+                If wi = mPhraseWords.Item(idx).Count Then
+                    If CStr(mPhraseWords.Item(idx).Item(wi)) = "range" Then
+                        If CStr(mPhraseCat.Item(idx)) = "range" Then
+                            If RangeSaidBare(toks, p) Then Exit For
+                        End If
+                    End If
+                End If
                 allWords = False
                 Exit For
             End If

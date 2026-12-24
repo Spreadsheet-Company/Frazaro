@@ -46,7 +46,7 @@ English phrasebook,
 
 ```lisp
 (english-vla
-    "make cell {r:cell} {d:bold|italic}"
+    "make [cell] {r:cell} {d:bold|italic}"
     (make-{d} (range {r})))
 
 (test-success
@@ -56,15 +56,19 @@ English phrasebook,
 (test-success
     "Make cell A1 italic."
     (make-italic (range "a1")))
+
+(test-success
+    "Make A1 bold."
+    (make-bold (range "a1")))
 ```
 
 Three parts.
 
 | Part | Here | Says |
 |---|---|---|
-| **Pattern** | `"make cell {r:cell} {d:bold\|italic}"` | What the sentence looks like. Words to be matched, and holes to be filled. |
+| **Pattern** | `"make [cell] {r:cell} {d:bold\|italic}"` | What the sentence looks like. Words to be matched, and holes to be filled. The brackets make a word optional (section 6): from `0.16.0` the rule reads `Make A1 bold.` too. |
 | **Template** | `(make-{d} (range {r}))` | What the sentence means, as a form in VLA, the middle language. The holes' values are copied in. |
-| **Proof** | the two `test-success` forms | A sentence, and the exact translation it must produce. |
+| **Proof** | the three `test-success` forms | A sentence, and the exact translation it must produce. |
 
 Translating a sentence is filling in a form. `{r:cell}` matched `A1`, so
 `{r}` in the template becomes `"a1"`. `{d:bold|italic}` matched `bold`, so
@@ -255,9 +259,9 @@ Four small notations, all found in the shipped phrasebook.
 
 | Notation | Example | Means |
 |---|---|---|
-| `{d:left\|right}` | `align cell\|range {r:range} {d:left\|right\|center/ed}` | One of these words, **and the word that matched travels into the template** as `{d}`. |
-| `into\|in` | `put {e:expr} into\|in cell {r:cell}` | One of these words. Nothing travels. |
-| `[word]` | `add [new] sheet called {s:sheet}` | This word may be present or absent. It never causes a refusal. |
+| `{d:left\|right}` | `align [cell\|range] {r:range} {d:left\|right\|center/ed}` | One of these words, **and the word that matched travels into the template** as `{d}`. |
+| `into\|in` | `put {e:expr} into\|in [cell] {r:cell}` | One of these words. Nothing travels. |
+| `[word]` | `add [new] sheet\|tab\|worksheet called {s:sheet}` | This word may be present or absent. It never causes a refusal. With a choice inside, `[cell\|range]`, one of the words or none. |
 | `stem/suffix` | `center/ed`, `filter/s`, `decimal/s` | Either spelling: `center` or `centered`. In a choice, the stem is what travels. |
 
 The rule to remember is short. **Braces capture; bare words only match.**

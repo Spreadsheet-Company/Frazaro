@@ -58,6 +58,42 @@
 ; it touches - ?EnglishListRefSlots prints that declaration, the
 ; surface U1's Rehearse will consume.
 
+; G-PARAPHRASE: one thing said more than one way. Three laws, each granted to
+; every rule of its kind, so that none of them is a rule of its own:
+;   a place without its keyword   Where a rule takes a cell or a range as
+;                   its place, the word cell or range is an optional:
+;                   "Put 5 into B2." is "Put 5 into cell B2.", and "Clear
+;                   A1:C10." is "Clear range A1:C10.". The slot's shape
+;                   check (G2) is what reads the reference. Where a value
+;                   is read, a word shaped like a cell is the cell too,
+;                   "Put B2 plus 1 into C3.": that is the engine's doing
+;                   and no rule's, since no name has that shape (LX.13).
+;   a tab, a worksheet   Where a rule says sheet it takes tab and worksheet
+;                   too, "Delete tab Old.", and sheets, tabs or worksheets.
+;   a sheet by its name alone   "Work on", "Go to" and "Switch to" take a
+;                   sheet's name with the keyword or with none: "Work on
+;                   Sheet1.". So does every rule where the bare name could
+;                   mean nothing else: "Hide Workings.", "Put 5 into B2 of
+;                   Data.". The keyword is an optional there and never the
+;                   name, so "Work on sheet." is refused for the name it
+;                   lacks. Four sentences keep the keyword, each for what a
+;                   bare word would cost: "Delete sheet Old." ("Delete the
+;                   data." must never delete a sheet called Data), "Clear
+;                   everything from sheet Data." (the same words clear a
+;                   range), "Show sheet Data." ("Show total." shows a
+;                   value) and "Copy sheet Jan." ("Copy A1." names no
+;                   sheet).
+; One rule keeps its keywords. "Copy cell A1 to cell C1." copies a value,
+; and "Copy A1 to C1." is "Copy range A1 to range C1.", Excel's copy of a
+; range with its formulas and its formats: the word cell is what tells the
+; two apart. "Add border to A1." needs no word either: the core's own "add
+; {e:expr} to {v:var}" reads it first, as a name added to a name, and steps
+; aside for a name shaped like a cell, so the rule here answers. A rule
+; written after this note says its place as [cell], [range] or
+; [cell|range], and its sheet as sheet|tab|worksheet. The sentences people
+; reach for first, another verb or the name before its word ("Write 5 in
+; B2.", "Switch to the Data tab."), are the rules at the end of this file.
+;
 ; ---- 11-20: putting values in and getting them out --------------------
 ; G10: the template face hides the dot behind a carried macro - the
 ; dot stays first-class in VLA (it IS member access), but a template
@@ -68,7 +104,7 @@
     (set! (. r formula) f))
 
 (english-vla
-    "put formula {f:text} into|in cell {r:cell}"
+    "put formula {f:text} into|in [cell] {r:cell}"
     (set-formula (range {r}) {f}))
 (test-success
     "Put formula \"=B2*2\" into cell B3."
@@ -76,19 +112,25 @@
 (test-success
     "Put formula \"=B2*2\" in cell B3."
     (set-formula (range "b3") "=B2*2"))
+(test-success
+    "Put formula \"=B2*2\" into B3."
+    (set-formula (range "b3") "=B2*2"))
 
 ; G-FORMULA slice 1: a formula into many cells, through the same
 ; set-formula (Formula2 on both backends). It is written for the first
 ; cell and Excel adjusts it for the rest, as Fill Down would - measured
 ; 2026-09-29: "=B2*C2" into D2:D4 left D3 =B3*C3 and D4 =B4*C4.
 (english-vla
-    "put formula {f:text} into|in range {r:range}"
+    "put formula {f:text} into|in [range] {r:range}"
     (set-formula (range {r}) {f}))
 (test-success
     "Put formula \"=B2*C2\" into range D2:D50."
     (set-formula (range "d2:d50") "=B2*C2"))
 (test-success
     "Put formula \"=B2*C2\" in range D2:D50."
+    (set-formula (range "d2:d50") "=B2*C2"))
+(test-success
+    "Put formula \"=B2*C2\" into D2:D50."
     (set-formula (range "d2:d50") "=B2*C2"))
 
 ; The rows of a column, counted as the program runs - remember rows'
@@ -131,7 +173,7 @@
                (then (fill-down (. r resize :rowsize (+ (- (last-filled-row k) (. r row)) 1)))))))
 
 (english-vla
-    "put formula {f:text} into|in cell {r:cell} and fill down to last filled row of column {k:column}"
+    "put formula {f:text} into|in [cell] {r:cell} and fill down to last filled row of column {k:column}"
     (set-formula-fill-down (range {r}) {k} {f}))
 (test-success
     "Put formula \"=B2*C2\" into cell D2 and fill down to the last filled row of column B."
@@ -142,9 +184,12 @@
 (test-fail
     "Put formula \"=B2*C2\" into cell D2 and fill down to the last row."
     "then I expected 'filled'")
+(test-success
+    "Put formula \"=B2*C2\" into D2 and fill down to the last filled row of column B."
+    (set-formula-fill-down (range "d2") "b" "=B2*C2"))
 
 (english-vla
-    "put today into|in cell {r:cell}"
+    "put today into|in [cell] {r:cell}"
     (set! (range {r}) (date)))
 (test-success
     "Put today into cell D1."
@@ -152,9 +197,12 @@
 (test-success
     "Put today in cell D1."
     (set! (range "d1") (date)))
+(test-success
+    "Put today into D1."
+    (set! (range "d1") (date)))
 
 (english-vla
-    "put {e:expr} into|in cell {r:cell}"
+    "put {e:expr} into|in [cell] {r:cell}"
     (set! (range {r}) {e}))
 (test-success
     "Put 5 into cell B2."
@@ -165,17 +213,23 @@
 (test-success
     "Put 1 in cell A2."
     (set! (range "a2") 1))
+(test-success
+    "Put 5 into B2."
+    (set! (range "b2") 5))
 
 ; G1 day-1: fill a whole range with one value - the range twin the
 ; cell rule never had.
 (english-vla
-    "put {e:expr} into|in range {r:range}"
+    "put {e:expr} into|in [range] {r:range}"
     (set! (range {r}) {e}))
 (test-success
     "Put 0 into range A1:B5."
     (set! (range "a1:b5") 0))
 (test-success
     "Put 0 in range A1:B5."
+    (set! (range "a1:b5") 0))
+(test-success
+    "Put 0 into A1:B5."
     (set! (range "a1:b5") 0))
 
 ; F.4 (shape 1): "set {v:var} to cell {r:cell}" removed here - it was
@@ -194,21 +248,27 @@
     (set! (range "c1") (range "a1")))
 
 (english-vla
-    "copy range {a:range} to range {b:range}"
+    "copy [range] {a:range} to [range] {b:range}"
     (copy-range-to (range {a}) (range {b})))
 (test-success
     "Copy range \"A1:A5\" to range \"C1:C5\"."
     (copy-range-to (range "A1:A5") (range "C1:C5")))
+(test-success
+    "Copy \"A1:A5\" to \"C1:C5\"."
+    (copy-range-to (range "A1:A5") (range "C1:C5")))
 
 (english-vla
-    "paste values of range {a:range} into range {b:range}"
+    "paste values of [range] {a:range} into [range] {b:range}"
     (paste-values (range {a}) (range {b})))
 (test-success
     "Paste values of range \"A1:A5\" into range \"C1\"."
     (paste-values (range "A1:A5") (range "C1")))
+(test-success
+    "Paste values of \"A1:A5\" into \"C1\"."
+    (paste-values (range "A1:A5") (range "C1")))
 
 (english-vla
-    "clear cell|range {r:range}"
+    "clear [cell|range] {r:range}"
     (clear-contents (range {r})))
 (test-success
     "Clear cell B2."
@@ -219,9 +279,12 @@
 (test-success
     "Clear range A1:C10."
     (clear-contents (range "a1:c10")))
+(test-success
+    "Clear B2."
+    (clear-contents (range "b2")))
 
 (english-vla
-    "remember range {r:range} as {v:var}"
+    "remember [range] {r:range} as {v:var}"
     (obj-set! {v} (range {r})))
 (test-success
     "Remember range \"B2:B4\" as results."
@@ -229,6 +292,9 @@
 (test-success
     "Remember range B2:B4 as results."
     (obj-set! results (range "b2:b4")))
+(test-success
+    "Remember \"B2:B4\" as results."
+    (obj-set! results (range "B2:B4")))
 
 ; V3.2 (owner revision): keyed memory's store verb. V3.0 shipped
 ; "Remember ... under ... in ..." beside "Remember ... as ..." and
@@ -272,7 +338,7 @@
 ; ---- 21-30: making it look right --------------------------------------
 ; G1: the matched style word IS the font property name.
 (english-vla
-    "make cell {r:cell} {d:bold|italic}"
+    "make [cell] {r:cell} {d:bold|italic}"
     (make-{d} (range {r})))
 (test-success
     "Make cell A1 bold."
@@ -280,6 +346,9 @@
 (test-success
     "Make cell A1 italic."
     (make-italic (range "a1")))
+(test-success
+    "Make A1 bold."
+    (make-bold (range "a1")))
 
 ; G1: the matched color word completes the vb constant. COLOR-FAMILY:
 ; widened from the original two-branch demo to VBA's full eight named
@@ -288,7 +357,7 @@
 ; alternations both already work elsewhere in this file (format-as's
 ; own {d:currency|percent|date}); this is pure vocabulary data.
 (english-vla
-    "make cell {r:cell} {d:red|yellow|black|blue|cyan|green|magenta|white}"
+    "make [cell] {r:cell} {d:red|yellow|black|blue|cyan|green|magenta|white}"
     (set-fill-color (range {r}) vb{d}))
 (test-success
     "Make cell C4 red."
@@ -314,39 +383,54 @@
 (test-success
     "Make cell C4 white."
     (set-fill-color (range "c4") vbwhite))
+(test-success
+    "Make C4 red."
+    (set-fill-color (range "c4") vbred))
 
 (english-vla
-    "set font-color of cell {r:cell} to {e:expr}"
+    "set font-color of [cell] {r:cell} to {e:expr}"
     (set-font-color (range {r}) (vlacolor {e})))
 (test-success
     "Set font-color of cell A2 to hot-pink."
     (set-font-color (range "a2") (vlacolor hot-pink)))
+(test-success
+    "Set font-color of A2 to hot-pink."
+    (set-font-color (range "a2") (vlacolor hot-pink)))
 
 (english-vla
-    "set fill-color of cell {r:cell} to {e:expr}"
+    "set fill-color of [cell] {r:cell} to {e:expr}"
     (set-fill-color (range {r}) (vlacolor {e})))
 (test-success
     "Set fill-color of cell A2 to \"#FF69B4\"."
     (set-fill-color (range "a2") (vlacolor "#FF69B4")))
+(test-success
+    "Set fill-color of A2 to \"#FF69B4\"."
+    (set-fill-color (range "a2") (vlacolor "#FF69B4")))
 
 (english-vla
-    "clear color of cell {r:cell}"
+    "clear color of [cell] {r:cell}"
     (clear-color (range {r})))
 (test-success
     "Clear color of cell C4."
     (clear-color (range "c4")))
+(test-success
+    "Clear color of C4."
+    (clear-color (range "c4")))
 
 (english-vla
-    "set font size of cell {r:cell} to {n:expr}"
+    "set font size of [cell] {r:cell} to {n:expr}"
     (set-font-size (range {r}) {n}))
 (test-success
     "Set font size of cell A1 to 14."
+    (set-font-size (range "a1") 14))
+(test-success
+    "Set font size of A1 to 14."
     (set-font-size (range "a1") 14))
 
 ; G11r: the matched format word IS the method name (G11's name-
 ; substitution doctrine, folding what were three separate rules).
 (english-vla
-    "format cell {r:cell} as {d:currency|percent|date}"
+    "format [cell] {r:cell} as {d:currency|percent|date}"
     (format-as-{d} (range {r})))
 (test-success
     "Format cell B2 as currency."
@@ -357,13 +441,22 @@
 (test-success
     "Format cell B2 as date."
     (format-as-date (range "b2")))
+(test-success
+    "Format B2 as currency."
+    (format-as-currency (range "b2")))
 
 (english-vla
-    "add border to range {r:range}"
+    "add border to [cell|range] {r:range}"
     (add-border (range {r})))
 (test-success
     "Add border to range \"A1:C10\"."
     (add-border (range "A1:C10")))
+(test-success
+    "Add border to \"A1:C10\"."
+    (add-border (range "A1:C10")))
+(test-success
+    "Add border to cell A1."
+    (add-border (range "a1")))
 
 ; ---- 31-40: rows, columns, and structure ------------------------------
 (english-vla
@@ -447,16 +540,19 @@
     (freeze-top-row))
 
 (english-vla
-    "sort range {r:range} by column {k:cell} descending"
+    "sort [range] {r:range} by column {k:cell} descending"
     (sort-range-by (range {r}) (range {k}) xldescending))
 (test-success
     "Sort range \"A1:C50\" by column B1 descending."
+    (sort-range-by (range "A1:C50") (range "b1") xldescending))
+(test-success
+    "Sort \"A1:C50\" by column B1 descending."
     (sort-range-by (range "A1:C50") (range "b1") xldescending))
 
 ; G1 day-1: the explicit "ascending" was refused before - the word
 ; is now legal (and optional; the bare spelling stays the default).
 (english-vla
-    "sort range {r:range} by column {k:cell} [ascending]"
+    "sort [range] {r:range} by column {k:cell} [ascending]"
     (sort-range-by (range {r}) (range {k}) xlascending))
 (test-success
     "Sort range \"A1:C50\" by column B1 ascending."
@@ -467,24 +563,78 @@
 (test-success
     "Sort range A1:C50 by column B1."
     (sort-range-by (range "a1:c50") (range "b1") xlascending))
+(test-success
+    "Sort \"A1:C50\" by column B1 ascending."
+    (sort-range-by (range "A1:C50") (range "b1") xlascending))
 
 ; ---- 41-50: sheets, calculations, and asking the user -----------------
 (english-vla
-    "work on sheet {s:sheet}"
+    "work on [sheet|tab|worksheet] {s:sheet}"
     (begin (vlaensuresheet {s}) (activate-sheet {s})))
 (test-success
     "Work on sheet Results."
     (begin (vlaensuresheet "results") (activate-sheet "results")))
+(test-success
+    "Work on Results."
+    (begin (vlaensuresheet "results") (activate-sheet "results")))
+(test-success
+    "Work on tab Results."
+    (begin (vlaensuresheet "results") (activate-sheet "results")))
+(test-success
+    "Work on worksheet Results."
+    (begin (vlaensuresheet "results") (activate-sheet "results")))
+(test-success
+    "Work on \"Q1 Data\"."
+    (begin (vlaensuresheet "Q1 Data") (activate-sheet "Q1 Data")))
+(test-fail
+    "Work on sheet."
+    "then I expected a sheet name")
+(test-fail
+    "Work on this sheet."
+    "then I expected a sheet name")
 
 (english-vla
-    "go to sheet {s:sheet}"
+    "go to [sheet|tab|worksheet] {s:sheet}"
     (activate-sheet {s}))
 (test-success
     "Go to sheet Data."
     (activate-sheet "data"))
+(test-success
+    "Go to Data."
+    (activate-sheet "data"))
+(test-success
+    "Go to tab Data."
+    (activate-sheet "data"))
+(test-success
+    "Go to worksheet Data."
+    (activate-sheet "data"))
+(test-fail
+    "Go to tab."
+    "then I expected a sheet name")
+
+; G-PARAPHRASE: a second way to say Work on. The sheet is made when the
+; workbook has none of that name, and a Run starts on it.
+(english-vla
+    "switch to [sheet|tab|worksheet] {s:sheet}"
+    (begin (vlaensuresheet {s}) (activate-sheet {s})))
+(test-success
+    "Switch to Sheet1."
+    (begin (vlaensuresheet "sheet1") (activate-sheet "sheet1")))
+(test-success
+    "Switch to sheet Results."
+    (begin (vlaensuresheet "results") (activate-sheet "results")))
+(test-success
+    "Switch to tab Results."
+    (begin (vlaensuresheet "results") (activate-sheet "results")))
+(test-success
+    "Switch to worksheet \"Q1 Data\"."
+    (begin (vlaensuresheet "Q1 Data") (activate-sheet "Q1 Data")))
+(test-fail
+    "Switch to sheet."
+    "then I expected a sheet name")
 
 (english-vla
-    "add [new] sheet called {s:sheet}"
+    "add [new] sheet|tab|worksheet called|named {s:sheet}"
     (add-sheet-called {s}))
 (test-success
     "Add sheet called \"Report\"."
@@ -492,12 +642,30 @@
 (test-success
     "Add new sheet called \"Scratch\"."
     (add-sheet-called "Scratch"))
+(test-success
+    "Add tab called \"Report\"."
+    (add-sheet-called "Report"))
+(test-success
+    "Add worksheet called \"Report\"."
+    (add-sheet-called "Report"))
+(test-success
+    "Add a sheet named Report."
+    (add-sheet-called "report"))
+(test-success
+    "Add a new tab named \"Q1 Plan\"."
+    (add-sheet-called "Q1 Plan"))
 
 (english-vla
-    "delete sheet {s:sheet}"
+    "delete sheet|tab|worksheet {s:sheet}"
     (delete-sheet {s}))
 (test-success
     "Delete sheet Old."
+    (delete-sheet "old"))
+(test-success
+    "Delete tab Old."
+    (delete-sheet "old"))
+(test-success
+    "Delete worksheet Old."
     (delete-sheet "old"))
 
 ; ---- G-TABS slice 1 (pareto.txt section 14): the sheet sentences -------
@@ -517,7 +685,7 @@
 ; stays where it was. Frazaro's own sheets, and a sheet hidden from
 ; Excel's Unhide list, are refused by name, in the helpers' words.
 (english-vla
-    "rename sheet {s:sheet} to {n:sheet}"
+    "rename [sheet|tab|worksheet] {s:sheet} to {n:sheet}"
     (rename-sheet {s} {n}))
 (test-success
     "Rename sheet Jan to January."
@@ -528,9 +696,18 @@
 (test-fail
     "Rename sheet Jan."
     "then I expected 'to'")
+(test-success
+    "Rename tab Jan to January."
+    (rename-sheet "jan" "january"))
+(test-success
+    "Rename worksheet Jan to January."
+    (rename-sheet "jan" "january"))
+(test-success
+    "Rename Jan to January."
+    (rename-sheet "jan" "january"))
 
 (english-vla
-    "copy sheet {s:sheet}"
+    "copy sheet|tab|worksheet {s:sheet}"
     (copy-sheet {s} "after" {s}))
 (test-success
     "Copy sheet Jan."
@@ -538,9 +715,15 @@
 (test-success
     "Copy sheet \"Q1 Plan\"."
     (copy-sheet "Q1 Plan" "after" "Q1 Plan"))
+(test-success
+    "Copy tab Jan."
+    (copy-sheet "jan" "after" "jan"))
+(test-success
+    "Copy worksheet Jan."
+    (copy-sheet "jan" "after" "jan"))
 
 (english-vla
-    "copy sheet {s:sheet} and call it {n:sheet}"
+    "copy [sheet|tab|worksheet] {s:sheet} and call it {n:sheet}"
     (copy-sheet-named {s} {n} "after" {s}))
 (test-success
     "Copy sheet Jan and call it Feb."
@@ -548,16 +731,34 @@
 (test-success
     "Copy sheet \"Template\" and call it \"March 2026\"."
     (copy-sheet-named "Template" "March 2026" "after" "Template"))
+(test-success
+    "Copy tab Jan and call it Feb."
+    (copy-sheet-named "jan" "feb" "after" "jan"))
+(test-success
+    "Copy worksheet Jan and call it Feb."
+    (copy-sheet-named "jan" "feb" "after" "jan"))
+(test-success
+    "Copy Jan and call it Feb."
+    (copy-sheet-named "jan" "feb" "after" "jan"))
 
 (english-vla
-    "move sheet {s:sheet} after sheet {t:sheet}"
+    "move [sheet|tab|worksheet] {s:sheet} after [sheet|tab|worksheet] {t:sheet}"
     (move-sheet {s} "after" {t}))
 (test-success
     "Move sheet Jan after sheet Dec."
     (move-sheet "jan" "after" "dec"))
+(test-success
+    "Move tab Jan after tab Dec."
+    (move-sheet "jan" "after" "dec"))
+(test-success
+    "Move worksheet Jan after worksheet Dec."
+    (move-sheet "jan" "after" "dec"))
+(test-success
+    "Move Jan after Dec."
+    (move-sheet "jan" "after" "dec"))
 
 (english-vla
-    "move sheet {s:sheet} before sheet {t:sheet}"
+    "move [sheet|tab|worksheet] {s:sheet} before [sheet|tab|worksheet] {t:sheet}"
     (move-sheet {s} "before" {t}))
 (test-success
     "Move sheet Jan before sheet Feb."
@@ -568,9 +769,18 @@
 (test-fail
     "Move sheet Jan."
     "then I expected 'after'")
+(test-success
+    "Move tab Jan before tab Feb."
+    (move-sheet "jan" "before" "feb"))
+(test-success
+    "Move worksheet Jan before worksheet Feb."
+    (move-sheet "jan" "before" "feb"))
+(test-success
+    "Move Summary before Jan."
+    (move-sheet "summary" "before" "jan"))
 
 (english-vla
-    "add [new] sheet called {n:sheet} after sheet {s:sheet}"
+    "add [new] sheet|tab|worksheet called|named {n:sheet} after [sheet|tab|worksheet] {s:sheet}"
     (add-sheet-at {n} "after" {s}))
 (test-success
     "Add sheet called Notes after sheet Jan."
@@ -578,9 +788,21 @@
 (test-success
     "Add new sheet called \"Notes\" after sheet \"Jan\"."
     (add-sheet-at "Notes" "after" "Jan"))
+(test-success
+    "Add tab called Notes after tab Jan."
+    (add-sheet-at "notes" "after" "jan"))
+(test-success
+    "Add worksheet called Notes after worksheet Jan."
+    (add-sheet-at "notes" "after" "jan"))
+(test-success
+    "Add a sheet called Notes after Jan."
+    (add-sheet-at "notes" "after" "jan"))
+(test-success
+    "Add a sheet named Notes after sheet Jan."
+    (add-sheet-at "notes" "after" "jan"))
 
 (english-vla
-    "add [new] sheet called {n:sheet} before sheet {s:sheet}"
+    "add [new] sheet|tab|worksheet called|named {n:sheet} before [sheet|tab|worksheet] {s:sheet}"
     (add-sheet-at {n} "before" {s}))
 (test-success
     "Add sheet called Cover before sheet Jan."
@@ -588,19 +810,40 @@
 (test-success
     "Add a new sheet called \"Cover\" before sheet \"Jan\"."
     (add-sheet-at "Cover" "before" "Jan"))
+(test-success
+    "Add tab called Cover before tab Jan."
+    (add-sheet-at "cover" "before" "jan"))
+(test-success
+    "Add worksheet called Cover before worksheet Jan."
+    (add-sheet-at "cover" "before" "jan"))
+(test-success
+    "Add a sheet called Cover before Jan."
+    (add-sheet-at "cover" "before" "jan"))
+(test-success
+    "Add a sheet named Cover before sheet Jan."
+    (add-sheet-at "cover" "before" "jan"))
 
 (english-vla
-    "hide sheet {s:sheet}"
+    "hide [sheet|tab|worksheet] {s:sheet}"
     (hide-sheet {s}))
 (test-success
     "Hide sheet Workings."
+    (hide-sheet "workings"))
+(test-success
+    "Hide tab Workings."
+    (hide-sheet "workings"))
+(test-success
+    "Hide worksheet Workings."
+    (hide-sheet "workings"))
+(test-success
+    "Hide Workings."
     (hide-sheet "workings"))
 
 ; Two spellings, one meaning (the owner's call, 2026-12-11): pareto's
 ; "Show sheet ...", and "Unhide sheet ...", the word Excel's own menu
 ; uses and the word columns and rows already come back by.
 (english-vla
-    "show sheet {s:sheet}"
+    "show sheet|tab|worksheet {s:sheet}"
     (show-sheet {s}))
 (test-success
     "Show sheet Workings."
@@ -608,16 +851,31 @@
 (test-success
     "Show sheet \"Workings 2026\"."
     (show-sheet "Workings 2026"))
+(test-success
+    "Show tab Workings."
+    (show-sheet "workings"))
+(test-success
+    "Show worksheet Workings."
+    (show-sheet "workings"))
 
 (english-vla
-    "unhide sheet {s:sheet}"
+    "unhide [sheet|tab|worksheet] {s:sheet}"
     (show-sheet {s}))
 (test-success
     "Unhide sheet Workings."
     (show-sheet "workings"))
+(test-success
+    "Unhide tab Workings."
+    (show-sheet "workings"))
+(test-success
+    "Unhide worksheet Workings."
+    (show-sheet "workings"))
+(test-success
+    "Unhide Workings."
+    (show-sheet "workings"))
 
 (english-vla
-    "clear everything from sheet {s:sheet}"
+    "clear everything from sheet|tab|worksheet {s:sheet}"
     (clear-sheet {s}))
 (test-success
     "Clear everything from sheet Scratch."
@@ -625,6 +883,12 @@
 (test-success
     "Clear everything from sheet \"Old Data\"."
     (clear-sheet "Old Data"))
+(test-success
+    "Clear everything from tab Scratch."
+    (clear-sheet "scratch"))
+(test-success
+    "Clear everything from worksheet Scratch."
+    (clear-sheet "scratch"))
 
 ; The count is of the sheets a sentence here may act on: every worksheet
 ; but Frazaro's own and any hidden from Excel's Unhide list (the owner's
@@ -634,7 +898,7 @@
 ; yet (LX.14's phrases each take a value), so "If the number of sheets
 ; is more than 3, ..." waits for that.
 (english-vla
-    "set {v:var} to number of sheets"
+    "set {v:var} to number of sheets|tabs|worksheets"
     (set! {v} (sheet-count)))
 (test-success
     "Set n to the number of sheets."
@@ -642,9 +906,15 @@
 (test-success
     "Set how-many to number of sheets."
     (set! how-many (sheet-count)))
+(test-success
+    "Set n to the number of tabs."
+    (set! n (sheet-count)))
+(test-success
+    "Set n to the number of worksheets."
+    (set! n (sheet-count)))
 
 (english-vla
-    "set {v:var} to name of this sheet"
+    "set {v:var} to name of this sheet|tab|worksheet"
     (set! {v} (sheet-name)))
 (test-success
     "Set tab-name to the name of this sheet."
@@ -652,6 +922,12 @@
 (test-fail
     "Set tab-name to the name of sheet."
     "then I expected 'this'")
+(test-success
+    "Set tab-name to the name of this tab."
+    (set! tab-name (sheet-name)))
+(test-success
+    "Set tab-name to the name of this worksheet."
+    (set! tab-name (sheet-name)))
 
 (english-vla
     "save this workbook"
@@ -670,7 +946,7 @@
 ; G-FORMULA slice 4: sum-where and average-where into a cell. Like put
 ; sum, the cell gets the number, not a live formula.
 (english-vla
-    "put {d:sum|average} of range {r:range} where range {c:range} matches {e:expr} into|in cell {t:cell}"
+    "put {d:sum|average} of [range] {r:range} where [range] {c:range} matches {e:expr} into|in [cell] {t:cell}"
     (set! (range {t}) ({d}-of-where (range {r}) (range {c}) {e})))
 (test-success
     "Put sum of range B2:B90 where range A2:A90 matches \"West\" into cell D1."
@@ -678,6 +954,9 @@
 (test-success
     "Put average of range B2:B90 where range A2:A90 matches \"West\" in cell D2."
     (set! (range "d2") (average-of-where (range "b2:b90") (range "a2:a90") "West")))
+(test-success
+    "Put sum of B2:B90 where A2:A90 matches \"West\" into D1."
+    (set! (range "d1") (sum-of-where (range "b2:b90") (range "a2:a90") "West")))
 
 ; LX.14: the set rules for the same figures retired too, carried by the
 ; same phrases through the built-in set, their proofs with them.
@@ -742,10 +1021,16 @@
     "then I expected 'all'")
 
 (english-vla
-    "recalculate this sheet"
+    "recalculate this sheet|tab|worksheet"
     (recalculate-this-sheet))
 (test-success
     "Recalculate this sheet."
+    (recalculate-this-sheet))
+(test-success
+    "Recalculate this tab."
+    (recalculate-this-sheet))
+(test-success
+    "Recalculate this worksheet."
     (recalculate-this-sheet))
 
 (english-vla
@@ -870,10 +1155,16 @@
 
 ; Reports out the door.
 (english-vla
-    "export this sheet as pdf {p:expr}"
+    "export this sheet|tab|worksheet as pdf {p:expr}"
     (export-sheet-as-pdf {p}))
 (test-success
     "Export this sheet as pdf report-path."
+    (export-sheet-as-pdf report-path))
+(test-success
+    "Export this tab as pdf report-path."
+    (export-sheet-as-pdf report-path))
+(test-success
+    "Export this worksheet as pdf report-path."
     (export-sheet-as-pdf report-path))
 
 (english-vla
@@ -900,10 +1191,13 @@
 
 ; Filtering (field is the column's position within the range: 1, 2, 3...).
 (english-vla
-    "keep only rows of range {r:range} where column {f:expr} is {v:expr}"
+    "keep only rows of [range] {r:range} where column {f:expr} is {v:expr}"
     (filter-rows (range {r}) {f} {v}))
 (test-success
     "Keep only rows of range \"A1:D50\" where column 3 is \"West\"."
+    (filter-rows (range "A1:D50") 3 "West"))
+(test-success
+    "Keep only rows of \"A1:D50\" where column 3 is \"West\"."
     (filter-rows (range "A1:D50") 3 "West"))
 
 (english-vla
@@ -916,10 +1210,13 @@
 ; ---- 69-95: the breadth pass (everyday Excel verbs) -------------------
 ; Find and replace.
 (english-vla
-    "replace {a:expr} with {b:expr} in range {r:range}"
+    "replace {a:expr} with {b:expr} in [range] {r:range}"
     (replace-in {a} {b} (range {r})))
 (test-success
     "Replace \"N/A\" with 0 in range A1:D50."
+    (replace-in "N/A" 0 (range "a1:d50")))
+(test-success
+    "Replace \"N/A\" with 0 in A1:D50."
     (replace-in "N/A" 0 (range "a1:d50")))
 
 (english-vla
@@ -931,7 +1228,7 @@
 
 ; Alignment and layout.
 (english-vla
-    "center cell|range {r:range}"
+    "center [cell|range] {r:range}"
     (set-alignment (range {r}) xlcenter))
 (test-success
     "Center cell A1."
@@ -939,12 +1236,15 @@
 (test-success
     "Center range A1:D1."
     (set-alignment (range "a1:d1") xlcenter))
+(test-success
+    "Center A1."
+    (set-alignment (range "a1") xlcenter))
 
 ; G1: four rules folded into one - the matched direction binds into
 ; the template (xl{d}), and cell/range is one alternation. "center"
 ; joins the direction list as the day-1 third branch.
 (english-vla
-    "align cell|range {r:range} {d:left|right|center/ed}"
+    "align [cell|range] {r:range} {d:left|right|center/ed}"
     (set-alignment (range {r}) xl{d}))
 (test-success
     "Align range A2:A9 left."
@@ -961,10 +1261,13 @@
 (test-success
     "Align range C1:C9 centered."
     (set-alignment (range "c1:c9") xlcenter))
+(test-success
+    "Align A2:A9 left."
+    (set-alignment (range "a2:a9") xlleft))
 
 ; G11r: the matched verb IS the method name.
 (english-vla
-    "{d:wrap|unwrap} text in range {r:range}"
+    "{d:wrap|unwrap} text in [range] {r:range}"
     ({d}-text (range {r})))
 (test-success
     "Wrap text in range A1:A10."
@@ -972,10 +1275,13 @@
 (test-success
     "Unwrap text in range A1:A10."
     (unwrap-text (range "a1:a10")))
+(test-success
+    "Wrap text in A1:A10."
+    (wrap-text (range "a1:a10")))
 
 ; G1: the matched verb IS the method name.
 (english-vla
-    "{d:merge|unmerge} range {r:range}"
+    "{d:merge|unmerge} [range] {r:range}"
     ({d}-range (range {r})))
 (test-success
     "Merge range A1:D1."
@@ -983,6 +1289,9 @@
 (test-success
     "Unmerge range A1:D1."
     (unmerge-range (range "a1:d1")))
+(test-success
+    "Merge A1:D1."
+    (merge-range (range "a1:d1")))
 
 (english-vla
     "set height of row {n:expr} to {h:expr}"
@@ -999,10 +1308,19 @@
     (set-column-width (columns "a") 20))
 
 (english-vla
-    "set tab-color of sheet {s:sheet} to {e:expr}"
+    "set tab-color of [sheet|tab|worksheet] {s:sheet} to {e:expr}"
     (set-tab-color {s} (vlacolor {e})))
 (test-success
     "Set tab-color of sheet Data to \"#FF69B4\"."
+    (set-tab-color "data" (vlacolor "#FF69B4")))
+(test-success
+    "Set tab-color of tab Data to \"#FF69B4\"."
+    (set-tab-color "data" (vlacolor "#FF69B4")))
+(test-success
+    "Set tab-color of worksheet Data to \"#FF69B4\"."
+    (set-tab-color "data" (vlacolor "#FF69B4")))
+(test-success
+    "Set tab-color of Data to \"#FF69B4\"."
     (set-tab-color "data" (vlacolor "#FF69B4")))
 
 (english-vla
@@ -1031,10 +1349,13 @@
     (unhide-row 5))
 
 (english-vla
-    "clear formatting of range {r:range}"
+    "clear formatting of [range] {r:range}"
     (clear-formatting (range {r})))
 (test-success
     "Clear formatting of range A1:D50."
+    (clear-formatting (range "a1:d50")))
+(test-success
+    "Clear formatting of A1:D50."
     (clear-formatting (range "a1:d50")))
 
 ; Moving data around.
@@ -1043,22 +1364,37 @@
     (copy-range-to (range "a1:d10") (range "f1:i10")))
 
 (english-vla
-    "copy range {r:range} to sheet {s:sheet}"
+    "copy [range] {r:range} to [sheet|tab|worksheet] {s:sheet}"
     (copy-range-to-sheet (range {r}) {s} {r}))
 (test-success
     "Copy range A1:D10 to sheet Archive."
     (copy-range-to-sheet (range "a1:d10") "archive" "a1:d10"))
+(test-success
+    "Copy A1:D10 to sheet Archive."
+    (copy-range-to-sheet (range "a1:d10") "archive" "a1:d10"))
+(test-success
+    "Copy range A1:D10 to tab Archive."
+    (copy-range-to-sheet (range "a1:d10") "archive" "a1:d10"))
+(test-success
+    "Copy range A1:D10 to worksheet Archive."
+    (copy-range-to-sheet (range "a1:d10") "archive" "a1:d10"))
+(test-success
+    "Copy A1:D10 to Archive."
+    (copy-range-to-sheet (range "a1:d10") "archive" "a1:d10"))
 
 (english-vla
-    "convert range {r:range} to values"
+    "convert [range] {r:range} to values"
     (paste-values (range {r}) (range {r})))
 (test-success
     "Convert range B2:B9 to values."
     (paste-values (range "b2:b9") (range "b2:b9")))
+(test-success
+    "Convert B2:B9 to values."
+    (paste-values (range "b2:b9") (range "b2:b9")))
 
 ; G1: the matched direction completes the method name.
 (english-vla
-    "fill {d:down|right} range {r:range}"
+    "fill {d:down|right} [range] {r:range}"
     (fill-{d} (range {r})))
 (test-success
     "Fill down range C2:C90."
@@ -1066,35 +1402,50 @@
 (test-success
     "Fill right range B2:F2."
     (fill-right (range "b2:f2")))
+(test-success
+    "Fill down C2:C90."
+    (fill-down (range "c2:c90")))
 
 (english-vla
-    "remove duplicates from range {r:range} by column {k:expr}"
+    "remove duplicates from [range] {r:range} by column {k:expr}"
     (remove-duplicates (range {r}) {k}))
 (test-success
     "Remove duplicates from range A1:C50 by column 2."
     (remove-duplicates (range "a1:c50") 2))
+(test-success
+    "Remove duplicates from A1:C50 by column 2."
+    (remove-duplicates (range "a1:c50") 2))
 
 (english-vla
-    "remove duplicates from range {r:range}"
+    "remove duplicates from [range] {r:range}"
     (remove-duplicates (range {r}) 1))
 (test-success
     "Remove duplicates from range A1:A50."
+    (remove-duplicates (range "a1:a50") 1))
+(test-success
+    "Remove duplicates from A1:A50."
     (remove-duplicates (range "a1:a50") 1))
 
 ; Lookups and conditional math (errors if not found - by design, so the
 ; step message names the sentence).
 (english-vla
-    "set {v:var} to lookup of {e:expr} in range {r:range} column {k:expr}"
+    "set {v:var} to lookup of {e:expr} in [range] {r:range} column {k:expr}"
     (set! {v} (lookup-of {e} (range {r}) {k})))
 (test-success
     "Set price to lookup of part-code in range A2:C90 column 3."
     (set! price (lookup-of part-code (range "a2:c90") 3)))
+(test-success
+    "Set price to lookup of part-code in A2:C90 column 3."
+    (set! price (lookup-of part-code (range "a2:c90") 3)))
 
 (english-vla
-    "set {v:var} to sum of range {r:range} where range {c:range} matches {e:expr}"
+    "set {v:var} to sum of [range] {r:range} where [range] {c:range} matches {e:expr}"
     (set! {v} (sum-of-where (range {r}) (range {c}) {e})))
 (test-success
     "Set west-total to sum of range B2:B90 where range A2:A90 matches \"West\"."
+    (set! west-total (sum-of-where (range "b2:b90") (range "a2:a90") "West")))
+(test-success
+    "Set west-total to sum of B2:B90 where A2:A90 matches \"West\"."
     (set! west-total (sum-of-where (range "b2:b90") (range "a2:a90") "West")))
 
 ; G-FORMULA slice 2: sum-where's sibling, over Excel's AVERAGEIF. It is
@@ -1104,7 +1455,7 @@
 ; or only blank values, stops the run at the sentence, as AVERAGEIF has
 ; no answer.
 (english-vla
-    "set {v:var} to average of range {r:range} where range {c:range} matches {e:expr}"
+    "set {v:var} to average of [range] {r:range} where [range] {c:range} matches {e:expr}"
     (set! {v} (average-of-where (range {r}) (range {c}) {e})))
 (test-success
     "Set west-average to average of range B2:B90 where range A2:A90 matches \"West\"."
@@ -1112,12 +1463,18 @@
 (test-success
     "Set big-average to average of range B2:B90 where range B2:B90 matches \">100\"."
     (set! big-average (average-of-where (range "b2:b90") (range "b2:b90") ">100")))
+(test-success
+    "Set west-average to average of B2:B90 where A2:A90 matches \"West\"."
+    (set! west-average (average-of-where (range "b2:b90") (range "a2:a90") "West")))
 
 (english-vla
-    "set {v:var} to count of range {c:range} matching {e:expr}"
+    "set {v:var} to count of [range] {c:range} matching {e:expr}"
     (set! {v} (count-matching (range {c}) {e})))
 (test-success
     "Set west-count to count of range A2:A90 matching \"West\"."
+    (set! west-count (count-matching (range "a2:a90") "West")))
+(test-success
+    "Set west-count to count of A2:A90 matching \"West\"."
     (set! west-count (count-matching (range "a2:a90") "West")))
 
 ; G-FORMULA slice 1: the empty and the filled cells of a range, the
@@ -1135,7 +1492,7 @@
     (application.worksheetfunction.countif r "<>"))
 
 (english-vla
-    "set {v:var} to count of {k:empty|filled} cells in range {r:range}"
+    "set {v:var} to count of {k:empty|filled} cells in [range] {r:range}"
     (set! {v} (count-{k}-cells (range {r}))))
 (test-success
     "Set blanks to count of empty cells in range A2:A50."
@@ -1143,6 +1500,9 @@
 (test-success
     "Set used to count of filled cells in range A2:A50."
     (set! used (count-filled-cells (range "a2:a50"))))
+(test-success
+    "Set blanks to count of empty cells in A2:A50."
+    (set! blanks (count-empty-cells (range "a2:a50"))))
 
 (english-vla
     "set {v:var} to {e:expr} rounded to {n:expr} decimals"
@@ -1168,10 +1528,13 @@
 
 ; Named ranges (workbook names - usable in formulas afterwards).
 (english-vla
-    "name range {r:range} as {n:text}"
+    "name [range] {r:range} as {n:text}"
     (name-range (range {r}) {n}))
 (test-success
     "Name range A1:B10 as prices."
+    (name-range (range "a1:b10") "prices"))
+(test-success
+    "Name A1:B10 as prices."
     (name-range (range "a1:b10") "prices"))
 
 ; G-TABLES rule #1 (BETA_REARVIEW.md F.2's own composite proof): create an
@@ -1933,7 +2296,7 @@
 
 ; One-sentence cross-sheet reaches (context switching still works too).
 (english-vla
-    "put {e:expr} into|in cell {r:cell} of sheet {s:sheet}"
+    "put {e:expr} into|in [cell] {r:cell} of [sheet|tab|worksheet] {s:sheet}"
     (put-into-cell-of-sheet {e} {r} {s}))
 (test-success
     "Put 5 into cell B2 of sheet Data."
@@ -1941,12 +2304,36 @@
 (test-success
     "Put 5 in cell B2 of sheet Data."
     (put-into-cell-of-sheet 5 "b2" "data"))
+(test-success
+    "Put 5 into B2 of sheet Data."
+    (put-into-cell-of-sheet 5 "b2" "data"))
+(test-success
+    "Put 5 into cell B2 of tab Data."
+    (put-into-cell-of-sheet 5 "b2" "data"))
+(test-success
+    "Put 5 into cell B2 of worksheet Data."
+    (put-into-cell-of-sheet 5 "b2" "data"))
+(test-success
+    "Put 5 into B2 of Data."
+    (put-into-cell-of-sheet 5 "b2" "data"))
 
 (english-vla
-    "set {v:var} to cell {r:cell} of sheet {s:sheet}"
+    "set {v:var} to [cell] {r:cell} of [sheet|tab|worksheet] {s:sheet}"
     (set! {v} (cell-of-sheet {r} {s})))
 (test-success
     "Set remote to cell B2 of sheet Data."
+    (set! remote (cell-of-sheet "b2" "data")))
+(test-success
+    "Set remote to B2 of sheet Data."
+    (set! remote (cell-of-sheet "b2" "data")))
+(test-success
+    "Set remote to cell B2 of tab Data."
+    (set! remote (cell-of-sheet "b2" "data")))
+(test-success
+    "Set remote to cell B2 of worksheet Data."
+    (set! remote (cell-of-sheet "b2" "data")))
+(test-success
+    "Set remote to B2 of Data."
     (set! remote (cell-of-sheet "b2" "data")))
 
 ; Columns chosen by the program (numeric column index).
@@ -1992,7 +2379,7 @@
 ; G1: the matched verb IS the method name, on both the this-sheet
 ; and the named-sheet spellings.
 (english-vla
-    "{d:protect|unprotect} this sheet with password {p:expr}"
+    "{d:protect|unprotect} this sheet|tab|worksheet with password {p:expr}"
     ({d}-sheet activesheet {p}))
 (test-success
     "Protect this sheet with password \"abc\"."
@@ -2000,9 +2387,15 @@
 (test-success
     "Unprotect this sheet with password \"abc\"."
     (unprotect-sheet activesheet "abc"))
+(test-success
+    "Protect this tab with password \"abc\"."
+    (protect-sheet activesheet "abc"))
+(test-success
+    "Protect this worksheet with password \"abc\"."
+    (protect-sheet activesheet "abc"))
 
 (english-vla
-    "{d:protect|unprotect} sheet {s:sheet} with password {p:expr}"
+    "{d:protect|unprotect} [sheet|tab|worksheet] {s:sheet} with password {p:expr}"
     ({d}-sheet (worksheets {s}) {p}))
 (test-success
     "Protect sheet Data with password \"abc\"."
@@ -2010,6 +2403,15 @@
 (test-success
     "Unprotect sheet Data with password \"abc\"."
     (unprotect-sheet (worksheets "data") "abc"))
+(test-success
+    "Protect tab Data with password \"abc\"."
+    (protect-sheet (worksheets "data") "abc"))
+(test-success
+    "Protect worksheet Data with password \"abc\"."
+    (protect-sheet (worksheets "data") "abc"))
+(test-success
+    "Protect Data with password \"abc\"."
+    (protect-sheet (worksheets "data") "abc"))
 
 (english-vla
     "refresh everything"
@@ -2019,10 +2421,16 @@
     (refresh-everything))
 
 (english-vla
-    "print this sheet"
+    "print this sheet|tab|worksheet"
     (print-this-sheet))
 (test-success
     "Print this sheet."
+    (print-this-sheet))
+(test-success
+    "Print this tab."
+    (print-this-sheet))
+(test-success
+    "Print this worksheet."
     (print-this-sheet))
 
 (english-vla
@@ -2236,10 +2644,13 @@
     (begin (. a copy) (. b pastespecial :transpose true) (set! application.cutcopymode false)))
 
 (english-vla
-    "copy range {a:range} to {b:cell} transposed"
+    "copy [range] {a:range} to {b:cell} transposed"
     (paste-transposed (range {a}) (range {b})))
 (test-success
     "Copy range A1:A5 to C1 transposed."
+    (paste-transposed (range "a1:a5") (range "c1")))
+(test-success
+    "Copy A1:A5 to C1 transposed."
     (paste-transposed (range "a1:a5") (range "c1")))
 
 ; IN.2: DynamicNamedCall had no "cut" Case either (same underlying gap
@@ -2250,10 +2661,13 @@
     (. a cut :destination b))
 
 (english-vla
-    "move range {a:range} to {b:cell}"
+    "move [range] {a:range} to {b:cell}"
     (cut-range (range {a}) (range {b})))
 (test-success
     "Move range A1:A5 to C1."
+    (cut-range (range "a1:a5") (range "c1")))
+(test-success
+    "Move A1:A5 to C1."
     (cut-range (range "a1:a5") (range "c1")))
 
 (defmacro
@@ -2494,7 +2908,7 @@
 
 ; ---- range twins of the shipped cell-only formatting rules ------------
 (english-vla
-    "make range {r:range} {d:bold|italic}"
+    "make [range] {r:range} {d:bold|italic}"
     (make-{d} (range {r})))
 (test-success
     "Make range A1:C1 bold."
@@ -2502,6 +2916,9 @@
 (test-success
     "Make range A1:C1 italic."
     (make-italic (range "a1:c1")))
+(test-success
+    "Make A1:C1 bold."
+    (make-bold (range "a1:c1")))
 
 ; The eight vb color constants: before this pass the interpreter
 ; resolved only vbred and vbyellow (VLA_Interpreter.ResolveVbConstant),
@@ -2509,7 +2926,7 @@
 ; raised "nothing stored at key 'vbblack'" under Interpret - instructions.txt
 ; only ever said red and yellow. Closed there alongside this twin.
 (english-vla
-    "make range {r:range} {d:red|yellow|black|blue|cyan|green|magenta|white}"
+    "make [range] {r:range} {d:red|yellow|black|blue|cyan|green|magenta|white}"
     (set-fill-color (range {r}) vb{d}))
 (test-success
     "Make range A1:C1 blue."
@@ -2517,19 +2934,28 @@
 (test-success
     "Make range A1:C1 white."
     (set-fill-color (range "a1:c1") vbwhite))
+(test-success
+    "Make A1:C1 blue."
+    (set-fill-color (range "a1:c1") vbblue))
 
 (english-vla
-    "set font-color of range {r:range} to {e:expr}"
+    "set font-color of [range] {r:range} to {e:expr}"
     (set-font-color (range {r}) (vlacolor {e})))
 (test-success
     "Set font-color of range A1:C1 to hot-pink."
     (set-font-color (range "a1:c1") (vlacolor hot-pink)))
+(test-success
+    "Set font-color of A1:C1 to hot-pink."
+    (set-font-color (range "a1:c1") (vlacolor hot-pink)))
 
 (english-vla
-    "set fill-color of range {r:range} to {e:expr}"
+    "set fill-color of [range] {r:range} to {e:expr}"
     (set-fill-color (range {r}) (vlacolor {e})))
 (test-success
     "Set fill-color of range A1:C1 to \"#FF69B4\"."
+    (set-fill-color (range "a1:c1") (vlacolor "#FF69B4")))
+(test-success
+    "Set fill-color of A1:C1 to \"#FF69B4\"."
     (set-fill-color (range "a1:c1") (vlacolor "#FF69B4")))
 
 ; SD-19 sibling, not a twin: the shipped "Clear color of cell" clears
@@ -2538,7 +2964,7 @@
 ; fill-color of", and takes cell|range so the vague cell rule is never
 ; copied. Same macro as the shipped rule, so the two stay one operation.
 (english-vla
-    "clear fill-color of cell|range {r:range}"
+    "clear fill-color of [cell|range] {r:range}"
     (clear-color (range {r})))
 (test-success
     "Clear fill-color of range A1:C1."
@@ -2546,12 +2972,18 @@
 (test-success
     "Clear fill-color of cell A1."
     (clear-color (range "a1")))
+(test-success
+    "Clear fill-color of A1:C1."
+    (clear-color (range "a1:c1")))
 
 (english-vla
-    "set font size of range {r:range} to {n:expr}"
+    "set font size of [range] {r:range} to {n:expr}"
     (set-font-size (range {r}) {n}))
 (test-success
     "Set font size of range A1:C1 to 14."
+    (set-font-size (range "a1:c1") 14))
+(test-success
+    "Set font size of A1:C1 to 14."
     (set-font-size (range "a1:c1") 14))
 
 ; ---- font: not bold/italic, underline, strikethrough, typeface --------
@@ -2568,7 +3000,7 @@
 ; G11r: the matched style word completes the macro name, the same move
 ; as "make cell {r:cell} {d:bold|italic}" -> (make-{d} ...).
 (english-vla
-    "make cell|range {r:range} not {d:bold|italic}"
+    "make [cell|range] {r:range} not {d:bold|italic}"
     (make-not-{d} (range {r})))
 (test-success
     "Make range A1:C1 not bold."
@@ -2576,6 +3008,9 @@
 (test-success
     "Make cell A1 not italic."
     (make-not-italic (range "a1")))
+(test-success
+    "Make A1:C1 not bold."
+    (make-not-bold (range "a1:c1")))
 
 ; Underline is not a boolean in Excel - Font.Underline takes an
 ; XlUnderlineStyle - so "single" is the one style said here; double and
@@ -2591,7 +3026,7 @@
     (set! (. r font.strikethrough) true))
 
 (english-vla
-    "underline cell|range {r:range}"
+    "underline [cell|range] {r:range}"
     (underline-text (range {r})))
 (test-success
     "Underline range A1:C1."
@@ -2599,12 +3034,18 @@
 (test-success
     "Underline cell A1."
     (underline-text (range "a1")))
+(test-success
+    "Underline A1:C1."
+    (underline-text (range "a1:c1")))
 
 (english-vla
-    "strike through cell|range {r:range}"
+    "strike through [cell|range] {r:range}"
     (strike-through-text (range {r})))
 (test-success
     "Strike through range A1:C1."
+    (strike-through-text (range "a1:c1")))
+(test-success
+    "Strike through A1:C1."
     (strike-through-text (range "a1:c1")))
 
 ; The undo verb for three different marks, one rule: the matched noun IS
@@ -2627,7 +3068,7 @@
     (set! (. r borders.linestyle) xlnone))
 
 (english-vla
-    "remove {d:underline|strikethrough|borders} from cell|range {r:range}"
+    "remove {d:underline|strikethrough|borders} from [cell|range] {r:range}"
     (remove-{d} (range {r})))
 (test-success
     "Remove underline from range A1:C1."
@@ -2641,6 +3082,9 @@
 (test-success
     "Remove the borders from cell B2."
     (remove-borders (range "b2")))
+(test-success
+    "Remove underline from A1:C1."
+    (remove-underline (range "a1:c1")))
 
 ; A font name is best quoted ("quotes are the door"): quoting keeps it
 ; exactly as written, a bare word lowercases in transit, and "Courier
@@ -2651,7 +3095,7 @@
     (set! (. r font.name) n))
 
 (english-vla
-    "set font of cell|range {r:range} to {n:text}"
+    "set font of [cell|range] {r:range} to {n:text}"
     (set-font-name (range {r}) {n}))
 (test-success
     "Set font of range A1:C1 to \"Courier New\"."
@@ -2659,6 +3103,9 @@
 (test-success
     "Set font of cell A1 to arial."
     (set-font-name (range "a1") "arial"))
+(test-success
+    "Set font of A1:C1 to \"Courier New\"."
+    (set-font-name (range "a1:c1") "Courier New"))
 
 ; ---- alignment, indent, rotation --------------------------------------
 ; Vertical alignment beside the shipped horizontal rule. Not a glued
@@ -2682,7 +3129,7 @@
     (set! (. r verticalalignment) xlbottom))
 
 (english-vla
-    "align cell|range {r:range} to {d:top|middle|bottom}"
+    "align [cell|range] {r:range} to {d:top|middle|bottom}"
     (align-{d} (range {r})))
 (test-success
     "Align range A1:C1 to the top."
@@ -2693,6 +3140,9 @@
 (test-success
     "Align range A1:C1 to bottom."
     (align-bottom (range "a1:c1")))
+(test-success
+    "Align A1:C1 to the top."
+    (align-top (range "a1:c1")))
 
 ; Excel refuses an indent outside 0-15 itself, as a step-numbered
 ; runtime error at this sentence - no guard added in front of it.
@@ -2702,10 +3152,13 @@
     (set! (. r indentlevel) n))
 
 (english-vla
-    "indent cell|range {r:range} by {n:expr}"
+    "indent [cell|range] {r:range} by {n:expr}"
     (set-indent (range {r}) {n}))
 (test-success
     "Indent range A1:C1 by 2."
+    (set-indent (range "a1:c1") 2))
+(test-success
+    "Indent A1:C1 by 2."
     (set-indent (range "a1:c1") 2))
 
 ; Orientation in degrees, -90 to 90; outside that Excel refuses at
@@ -2716,10 +3169,13 @@
     (set! (. r orientation) n))
 
 (english-vla
-    "rotate text in cell|range {r:range} by {n:expr} degrees"
+    "rotate text in [cell|range] {r:range} by {n:expr} degrees"
     (set-text-rotation (range {r}) {n}))
 (test-success
     "Rotate text in range A1:C1 by 45 degrees."
+    (set-text-rotation (range "a1:c1") 45))
+(test-success
+    "Rotate text in A1:C1 by 45 degrees."
     (set-text-rotation (range "a1:c1") 45))
 
 ; ---- borders -----------------------------------------------------------
@@ -2756,7 +3212,7 @@
     (set! (. (. r borders edge) linestyle) xlcontinuous))
 
 (english-vla
-    "add {d:top|bottom|left|right} border to cell|range {r:range}"
+    "add {d:top|bottom|left|right} border to [cell|range] {r:range}"
     (add-edge-border (range {r}) xledge{d}))
 (test-success
     "Add a bottom border to range B5:D5."
@@ -2770,6 +3226,9 @@
 (test-success
     "Add right border to range D5:D9."
     (add-edge-border (range "d5:d9") xledgeright))
+(test-success
+    "Add a bottom border to B5:D5."
+    (add-edge-border (range "b5:d5") xledgebottom))
 
 ; The outline is the four edges, not Range.BorderAround: one mechanism
 ; already proved above, four readable lines of emitted VBA, and no new
@@ -2783,10 +3242,13 @@
            (add-edge-border r xledgeright)))
 
 (english-vla
-    "add border around cell|range {r:range}"
+    "add border around [cell|range] {r:range}"
     (add-outline-border (range {r})))
 (test-success
     "Add a border around range B2:D4."
+    (add-outline-border (range "b2:d4")))
+(test-success
+    "Add a border around B2:D4."
     (add-outline-border (range "b2:d4")))
 
 ; ---- G-FORMAT slice 2: border colour, inside the drawing sentence ------
@@ -2833,7 +3295,7 @@
     (begin (add-border r) (set! (. r borders.color) c)))
 
 (english-vla
-    "add border colored {c:color} around cell|range {r:range}"
+    "add border colored {c:color} around [cell|range] {r:range}"
     (add-outline-border-in (range {r}) (vlacolor {c})))
 (test-success
     "Add a border colored red around range B2:D4."
@@ -2841,12 +3303,18 @@
 (test-success
     "Add a border colored \"#FF0000\" around cell B2."
     (add-outline-border-in (range "b2") (vlacolor "#FF0000")))
+(test-success
+    "Add a border colored red around B2:D4."
+    (add-outline-border-in (range "b2:d4") (vlacolor "red")))
 
 (english-vla
-    "add {d:top|bottom|left|right} border colored {c:color} to cell|range {r:range}"
+    "add {d:top|bottom|left|right} border colored {c:color} to [cell|range] {r:range}"
     (add-edge-border-in (range {r}) xledge{d} (vlacolor {c})))
 (test-success
     "Add a bottom border colored green to range B5:D5."
+    (add-edge-border-in (range "b5:d5") xledgebottom (vlacolor "green")))
+(test-success
+    "Add a bottom border colored green to B5:D5."
     (add-edge-border-in (range "b5:d5") xledgebottom (vlacolor "green")))
 
 (english-vla
@@ -2903,7 +3371,7 @@
     (set! (. r numberformat) (vlanumberformatcode "pounds" n)))
 
 (english-vla
-    "format cell|range {r:range} as {d:dollars|euros|pounds}"
+    "format [cell|range] {r:range} as {d:dollars|euros|pounds}"
     (format-as-{d} (range {r}) 2))
 (test-success
     "Format range A1:A9 as dollars."
@@ -2911,9 +3379,12 @@
 (test-success
     "Format cell A1 as pounds."
     (format-as-pounds (range "a1") 2))
+(test-success
+    "Format A1:A9 as dollars."
+    (format-as-dollars (range "a1:a9") 2))
 
 (english-vla
-    "format cell|range {r:range} as {d:dollars|euros|pounds} with {n:expr} decimal/s"
+    "format [cell|range] {r:range} as {d:dollars|euros|pounds} with {n:expr} decimal/s"
     (format-as-{d} (range {r}) {n}))
 (test-success
     "Format range A1:A9 as euros with 0 decimals."
@@ -2921,6 +3392,9 @@
 (test-success
     "Format cell A1 as dollars with 1 decimal."
     (format-as-dollars (range "a1") 1))
+(test-success
+    "Format A1:A9 as euros with 0 decimals."
+    (format-as-euros (range "a1:a9") 0))
 
 (defmacro
     (format-as-accounting-dollars r n)
@@ -2938,17 +3412,23 @@
     (set! (. r numberformat) (vlanumberformatcode "accounting-pounds" n)))
 
 (english-vla
-    "format cell|range {r:range} as accounting in {d:dollars|euros|pounds}"
+    "format [cell|range] {r:range} as accounting in {d:dollars|euros|pounds}"
     (format-as-accounting-{d} (range {r}) 2))
 (test-success
     "Format range B2:B9 as accounting in dollars."
     (format-as-accounting-dollars (range "b2:b9") 2))
+(test-success
+    "Format B2:B9 as accounting in dollars."
+    (format-as-accounting-dollars (range "b2:b9") 2))
 
 (english-vla
-    "format cell|range {r:range} as accounting in {d:dollars|euros|pounds} with {n:expr} decimal/s"
+    "format [cell|range] {r:range} as accounting in {d:dollars|euros|pounds} with {n:expr} decimal/s"
     (format-as-accounting-{d} (range {r}) {n}))
 (test-success
     "Format range B2:B9 as accounting in euros with 0 decimals."
+    (format-as-accounting-euros (range "b2:b9") 0))
+(test-success
+    "Format B2:B9 as accounting in euros with 0 decimals."
     (format-as-accounting-euros (range "b2:b9") 0))
 
 ; Percent. The range twin reuses the shipped cell rule's own macro (one
@@ -2956,10 +3436,13 @@
 ; the pure suite pins VlaNumberFormatCode("percent", 1) to that same
 ; code. With decimals it goes through VlaNumberFormatCode.
 (english-vla
-    "format range {r:range} as percent"
+    "format [range] {r:range} as percent"
     (format-as-percent (range {r})))
 (test-success
     "Format range A1:A9 as percent."
+    (format-as-percent (range "a1:a9")))
+(test-success
+    "Format A1:A9 as percent."
     (format-as-percent (range "a1:a9")))
 
 (defmacro
@@ -2968,7 +3451,7 @@
     (set! (. r numberformat) (vlanumberformatcode "percent" n)))
 
 (english-vla
-    "format cell|range {r:range} as percent with {n:expr} decimal/s"
+    "format [cell|range] {r:range} as percent with {n:expr} decimal/s"
     (format-as-percent-with-decimals (range {r}) {n}))
 (test-success
     "Format cell A1 as percent with 2 decimals."
@@ -2976,6 +3459,9 @@
 (test-success
     "Format range A1:A9 as percent with 1 decimal."
     (format-as-percent-with-decimals (range "a1:a9") 1))
+(test-success
+    "Format A1 as percent with 2 decimals."
+    (format-as-percent-with-decimals (range "a1") 2))
 
 ; Plain numbers: Excel's own Number category - two decimals, no
 ; separators - and the separators named when wanted, as Excel's own
@@ -2996,31 +3482,43 @@
     (set! (. r numberformat) (vlanumberformatcode "number-separated" n)))
 
 (english-vla
-    "format cell|range {r:range} as number"
+    "format [cell|range] {r:range} as number"
     (format-as-number (range {r}) 2))
 (test-success
     "Format range A1:A9 as a number."
     (format-as-number (range "a1:a9") 2))
+(test-success
+    "Format A1:A9 as a number."
+    (format-as-number (range "a1:a9") 2))
 
 (english-vla
-    "format cell|range {r:range} as number with {n:expr} decimal/s"
+    "format [cell|range] {r:range} as number with {n:expr} decimal/s"
     (format-as-number (range {r}) {n}))
 (test-success
     "Format cell A1 as a number with 3 decimals."
     (format-as-number (range "a1") 3))
+(test-success
+    "Format A1 as a number with 3 decimals."
+    (format-as-number (range "a1") 3))
 
 (english-vla
-    "format cell|range {r:range} as number with thousands separators"
+    "format [cell|range] {r:range} as number with thousands separators"
     (format-as-separated-number (range {r}) 2))
 (test-success
     "Format range A1:A9 as a number with thousands separators."
     (format-as-separated-number (range "a1:a9") 2))
+(test-success
+    "Format A1:A9 as a number with thousands separators."
+    (format-as-separated-number (range "a1:a9") 2))
 
 (english-vla
-    "format cell|range {r:range} as number with {n:expr} decimal/s and thousands separators"
+    "format [cell|range] {r:range} as number with {n:expr} decimal/s and thousands separators"
     (format-as-separated-number (range {r}) {n}))
 (test-success
     "Format range A1:A9 as a number with 0 decimals and thousands separators."
+    (format-as-separated-number (range "a1:a9") 0))
+(test-success
+    "Format A1:A9 as a number with 0 decimals and thousands separators."
     (format-as-separated-number (range "a1:a9") 0))
 
 ; Dates and times - the reading machine's own formats, EN.3's "order
@@ -3053,7 +3551,7 @@
     (set! (. r numberformat) "[$-F400]h:mm:ss AM/PM"))
 
 (english-vla
-    "format cell|range {r:range} as {d:short|long|iso} date"
+    "format [cell|range] {r:range} as {d:short|long|iso} date"
     (format-as-{d}-date (range {r})))
 (test-success
     "Format range A1:A9 as a short date."
@@ -3064,12 +3562,18 @@
 (test-success
     "Format range A1:A9 as an ISO date."
     (format-as-iso-date (range "a1:a9")))
+(test-success
+    "Format A1:A9 as a short date."
+    (format-as-short-date (range "a1:a9")))
 
 (english-vla
-    "format cell|range {r:range} as time"
+    "format [cell|range] {r:range} as time"
     (format-as-time (range {r})))
 (test-success
     "Format range A1:A9 as a time."
+    (format-as-time (range "a1:a9")))
+(test-success
+    "Format A1:A9 as a time."
     (format-as-time (range "a1:a9")))
 
 ; Text, named for what Excel's Text format actually does (SD-19, the
@@ -3083,10 +3587,13 @@
     (set! (. r numberformat) "@"))
 
 (english-vla
-    "format cell|range {r:range} as text for new entries"
+    "format [cell|range] {r:range} as text for new entries"
     (format-as-text-for-new-entries (range {r})))
 (test-success
     "Format range A1:A9 as text for new entries."
+    (format-as-text-for-new-entries (range "a1:a9")))
+(test-success
+    "Format A1:A9 as text for new entries."
     (format-as-text-for-new-entries (range "a1:a9")))
 
 (defmacro
@@ -3095,10 +3602,13 @@
     (set! (. r numberformat) "General"))
 
 (english-vla
-    "format cell|range {r:range} as general"
+    "format [cell|range] {r:range} as general"
     (format-as-general (range {r})))
 (test-success
     "Format range A1:A9 as general."
+    (format-as-general (range "a1:a9")))
+(test-success
+    "Format A1:A9 as general."
     (format-as-general (range "a1:a9")))
 
 ; The escape hatch: any Excel format code, quoted, written in Excel's
@@ -3111,10 +3621,13 @@
     (set! (. r numberformat) pattern))
 
 (english-vla
-    "format cell|range {r:range} using {n:text}"
+    "format [cell|range] {r:range} using {n:text}"
     (format-using (range {r}) {n}))
 (test-success
     "Format range A1:A9 using \"00000\"."
+    (format-using (range "a1:a9") "00000"))
+(test-success
+    "Format A1:A9 using \"00000\"."
     (format-using (range "a1:a9") "00000"))
 
 ; ---- G-SORTFILTER: sorting and filtering (pareto section 8) -------------
@@ -3236,7 +3749,7 @@
     (. activesheet usedrange))
 
 (english-vla
-    "sort [this] sheet by column {c:column} {h:with|without} header [row]"
+    "sort [this] sheet|tab|worksheet by column {c:column} {h:with|without} header [row]"
     (sort-{h}-header (used-range) {c} xlascending))
 (test-success
     "Sort this sheet by column B with a header row."
@@ -3244,9 +3757,15 @@
 (test-success
     "Sort the sheet by column B without a header row."
     (sort-without-header (used-range) "b" xlascending))
+(test-success
+    "Sort this tab by column B with a header row."
+    (sort-with-header (used-range) "b" xlascending))
+(test-success
+    "Sort this worksheet by column B with a header row."
+    (sort-with-header (used-range) "b" xlascending))
 
 (english-vla
-    "sort [this] sheet by column {c:column} {d:ascending|descending} {h:with|without} header [row]"
+    "sort [this] sheet|tab|worksheet by column {c:column} {d:ascending|descending} {h:with|without} header [row]"
     (sort-{h}-header (used-range) {c} xl{d}))
 (test-success
     "Sort this sheet by column B descending with a header row."
@@ -3254,6 +3773,12 @@
 (test-success
     "Sort this sheet by column B ascending without a header."
     (sort-without-header (used-range) "b" xlascending))
+(test-success
+    "Sort this tab by column B descending with a header row."
+    (sort-with-header (used-range) "b" xldescending))
+(test-success
+    "Sort this worksheet by column B descending with a header row."
+    (sort-with-header (used-range) "b" xldescending))
 
 ; ---- filter buttons on, conditions cleared, filters removed ------------
 ; Clearing and removing are neighbours (SD-19), and each sentence names
@@ -3275,12 +3800,14 @@
     "turn on filter buttons for a range's header row - nothing is hidden until a condition is set"
     (vlaaddfilters r))
 
-; "range" is required, as in every shipped "add ... to" rule: the core's
-; own "add {e:expr} to {v:var}" is registered first, and would read "Add
-; filters to A1." as adding a variable called filters to one called a1.
-; "Add filters to range A1." fails that rule at "a1" and reaches this one.
+; The core's own "add {e:expr} to {v:var}" is registered first, and reads
+; "Add filters to A1." as adding a variable called filters to one called
+; a1. No name is shaped like a cell, so that rule steps aside and this
+; one answers: one cell needs no word, and neither does a range of
+; several, "Add filters to A1:D50.", which the core's rule never matched
+; (G-PARAPHRASE).
 (english-vla
-    "add filter/s to range {r:range}"
+    "add filter/s to [cell|range] {r:range}"
     (add-filters (range {r})))
 (test-success
     "Add filters to range A1:D50."
@@ -3288,6 +3815,15 @@
 (test-success
     "Add a filter to range A1:D50."
     (add-filters (range "a1:d50")))
+(test-success
+    "Add filters to A1:D50."
+    (add-filters (range "a1:d50")))
+(test-success
+    "Add filters to cell A1."
+    (add-filters (range "a1")))
+(test-success
+    "Add filters to A1."
+    (add-filters (range "a1")))
 
 (english-vla
     "clear filter condition/s"
@@ -3461,7 +3997,7 @@
     (vlatextinrange r "lower"))
 
 (english-vla
-    "make cell|range {r:range} {k:upper|lower} case"
+    "make [cell|range] {r:range} {k:upper|lower} case"
     (make-{k}case (range {r})))
 (test-success
     "Make range A2:A50 upper case."
@@ -3469,9 +4005,12 @@
 (test-success
     "Make cell B2 lower case."
     (make-lowercase (range "b2")))
+(test-success
+    "Make A2:A50 upper case."
+    (make-uppercase (range "a2:a50")))
 
 (english-vla
-    "make cell|range {r:range} {k:uppercase|lowercase}"
+    "make [cell|range] {r:range} {k:uppercase|lowercase}"
     (make-{k} (range {r})))
 (test-success
     "Make range A2:A50 uppercase."
@@ -3479,6 +4018,9 @@
 (test-success
     "Make range A2:C9 lowercase."
     (make-lowercase (range "a2:c9")))
+(test-success
+    "Make A2:A50 uppercase."
+    (make-uppercase (range "a2:a50")))
 
 (english-vla
     "make column {c:column} {k:upper|lower} case"
@@ -3516,7 +4058,7 @@
     (vlatextinrange r "capitalize-after-non-letter"))
 
 (english-vla
-    "capitalize each word in cell|range {r:range} after any {k:space|non-letter}"
+    "capitalize each word in [cell|range] {r:range} after any {k:space|non-letter}"
     (capitalize-after-{k} (range {r})))
 (test-success
     "Capitalize each word in range A2:A50 after any space."
@@ -3527,6 +4069,9 @@
 (test-fail
     "Capitalize each word in range A2:A50."
     "then I expected 'after'")
+(test-success
+    "Capitalize each word in A2:A50 after any space."
+    (capitalize-after-space (range "a2:a50")))
 
 (english-vla
     "capitalize each word in column {c:column} after any {k:space|non-letter}"
@@ -3553,7 +4098,7 @@
     (vlatextinrange r "remove-non-printing"))
 
 (english-vla
-    "remove extra spaces from cell|range {r:range}"
+    "remove extra spaces from [cell|range] {r:range}"
     (remove-extra-spaces (range {r})))
 (test-success
     "Remove extra spaces from range A2:A50."
@@ -3561,6 +4106,9 @@
 (test-success
     "Remove extra spaces from cell B2."
     (remove-extra-spaces (range "b2")))
+(test-success
+    "Remove extra spaces from A2:A50."
+    (remove-extra-spaces (range "a2:a50")))
 
 (english-vla
     "remove extra spaces from column {c:column}"
@@ -3570,10 +4118,13 @@
     (remove-extra-spaces (columns "a")))
 
 (english-vla
-    "remove non-printing characters from cell|range {r:range}"
+    "remove non-printing characters from [cell|range] {r:range}"
     (remove-non-printing-characters (range {r})))
 (test-success
     "Remove non-printing characters from range A2:A50."
+    (remove-non-printing-characters (range "a2:a50")))
+(test-success
+    "Remove non-printing characters from A2:A50."
     (remove-non-printing-characters (range "a2:a50")))
 
 (english-vla
@@ -3699,17 +4250,23 @@
     (vlajoinrange r sep))
 
 (english-vla
-    "set {v:var} to range {r:range} as one list"
+    "set {v:var} to [range] {r:range} as one list"
     (set! {v} (as-one-list (range {r}) ", ")))
 (test-success
     "Set names to range A2:A9 as one list."
     (set! names (as-one-list (range "a2:a9") ", ")))
+(test-success
+    "Set names to A2:A9 as one list."
+    (set! names (as-one-list (range "a2:a9") ", ")))
 
 (english-vla
-    "set {v:var} to range {r:range} as one list separated by {s:expr}"
+    "set {v:var} to [range] {r:range} as one list separated by {s:expr}"
     (set! {v} (as-one-list (range {r}) {s})))
 (test-success
     "Set names to range A2:A9 as one list separated by \"; \"."
+    (set! names (as-one-list (range "a2:a9") "; ")))
+(test-success
+    "Set names to A2:A9 as one list separated by \"; \"."
     (set! names (as-one-list (range "a2:a9") "; ")))
 
 (english-vla
@@ -3799,17 +4356,26 @@
     (vlareplaceinrange target a b "formulas"))
 
 (english-vla
-    "replace {a:expr} with {b:expr} on this sheet"
+    "replace {a:expr} with {b:expr} on this sheet|tab|worksheet"
     (replace-in {a} {b} (used-range)))
 (test-success
     "Replace \"N/A\" with 0 on this sheet."
     (replace-in "N/A" 0 (used-range)))
+(test-success
+    "Replace \"N/A\" with 0 on this tab."
+    (replace-in "N/A" 0 (used-range)))
+(test-success
+    "Replace \"N/A\" with 0 on this worksheet."
+    (replace-in "N/A" 0 (used-range)))
 
 (english-vla
-    "replace {a:expr} with {b:expr} in formulas of range {r:range}"
+    "replace {a:expr} with {b:expr} in formulas of [range] {r:range}"
     (replace-in-formulas {a} {b} (range {r})))
 (test-success
     "Replace \"Sheet1\" with \"Data\" in the formulas of range B2:B20."
+    (replace-in-formulas "Sheet1" "Data" (range "b2:b20")))
+(test-success
+    "Replace \"Sheet1\" with \"Data\" in the formulas of B2:B20."
     (replace-in-formulas "Sheet1" "Data" (range "b2:b20")))
 
 (english-vla
@@ -3820,10 +4386,16 @@
     (replace-in-formulas "SUM" "AVERAGE" (columns "d")))
 
 (english-vla
-    "replace {a:expr} with {b:expr} in formulas on this sheet"
+    "replace {a:expr} with {b:expr} in formulas on this sheet|tab|worksheet"
     (replace-in-formulas {a} {b} (used-range)))
 (test-success
     "Replace \"2025\" with \"2026\" in the formulas on this sheet."
+    (replace-in-formulas "2025" "2026" (used-range)))
+(test-success
+    "Replace \"2025\" with \"2026\" in the formulas on this tab."
+    (replace-in-formulas "2025" "2026" (used-range)))
+(test-success
+    "Replace \"2025\" with \"2026\" in the formulas on this worksheet."
     (replace-in-formulas "2025" "2026" (used-range)))
 
 ; ---- split a column --------------------------------------------------------
@@ -3881,17 +4453,23 @@
     (vlafindtext r t "column"))
 
 (english-vla
-    "set {v:var} to row of first cell in range {r:range} containing {t:expr}"
+    "set {v:var} to row of first cell in [range] {r:range} containing {t:expr}"
     (set! {v} (row-of-first-containing (range {r}) {t})))
 (test-success
     "Set r to the row of the first cell in range A1:D50 containing \"total\"."
     (set! r (row-of-first-containing (range "a1:d50") "total")))
+(test-success
+    "Set r to the row of the first cell in A1:D50 containing \"total\"."
+    (set! r (row-of-first-containing (range "a1:d50") "total")))
 
 (english-vla
-    "set {v:var} to column of first cell in range {r:range} containing {t:expr}"
+    "set {v:var} to column of first cell in [range] {r:range} containing {t:expr}"
     (set! {v} (column-of-first-containing (range {r}) {t})))
 (test-success
     "Set k to the column of the first cell in range A1:D50 containing \"total\"."
+    (set! k (column-of-first-containing (range "a1:d50") "total")))
+(test-success
+    "Set k to the column of the first cell in A1:D50 containing \"total\"."
     (set! k (column-of-first-containing (range "a1:d50") "total")))
 
 (english-vla
@@ -3911,10 +4489,13 @@
     (vlacounttext r t))
 
 (english-vla
-    "set {v:var} to how many cells in range {r:range} contain {t:expr}"
+    "set {v:var} to how many cells in [range] {r:range} contain {t:expr}"
     (set! {v} (count-containing (range {r}) {t})))
 (test-success
     "Set n to how many cells in range A2:A99 contain \"late\"."
+    (set! n (count-containing (range "a2:a99") "late")))
+(test-success
+    "Set n to how many cells in A2:A99 contain \"late\"."
     (set! n (count-containing (range "a2:a99") "late")))
 
 (english-vla
@@ -4486,7 +5067,7 @@
     (begin (set! (range r) v) (make-bold (range r))))
 
 (english-vla
-    "stamp {e:expr} into|in cell {r:cell}"
+    "stamp {e:expr} into|in [cell] {r:cell}"
     (vla-stamp-cell {r} {e}))
 (test-success
     "Stamp 5 into cell B2."
@@ -4494,6 +5075,9 @@
 (test-success
     "Stamp total in cell C3."
     (vla-stamp-cell "c3" total))
+(test-success
+    "Stamp 5 into B2."
+    (vla-stamp-cell "b2" 5))
 
 ; ---- IN.7 (button-click half): interpreter-native UI ------------------
 ; make-button is NOT a macro to a dot-form like every rule above it -
@@ -4517,13 +5101,16 @@
 ; expecting "at" - a hard-to-diagnose error that named the wrong
 ; problem. Both phrasings now mean the same thing.
 (english-vla
-    "make a button [called] {c:text} at cell {r:cell}"
+    "make a button [called] {c:text} at [cell] {r:cell}"
     (make-button {c} (range {r})))
 (test-success
     "Make a button \"Recalculate Totals\" at cell D3."
     (make-button "Recalculate Totals" (range "d3")))
 (test-success
     "Make a button called \"Recalculate Totals\" at cell D3."
+    (make-button "Recalculate Totals" (range "d3")))
+(test-success
+    "Make a button \"Recalculate Totals\" at D3."
     (make-button "Recalculate Totals" (range "d3")))
 
 ; ---- G4: negative proofs ---------------------------------------------
@@ -4547,13 +5134,42 @@
 (test-fail
     "Set label to don't."
     "I don't understand the character")
-; LX.13: a word shaped like a cell is never a name - refused where a name
-; is made and where a value is read; "cell A1" is how a cell is said.
-(test-fail
-    "Set A1 to 5."
-    "'a1' is shaped like a cell")
-(test-fail
+; LX.13, as G-PARAPHRASE leaves it: a word shaped like a cell is never a
+; name. Where a value is read it is the cell, and "Set A1 to 5." puts 5
+; into A1 (the rules at the end of this file); where a name is made and no
+; rule reads a cell there, it is refused as it was. And where a function
+; phrase takes "range B2:B10" the word range may be left out, "the sum
+; of B2:B10": there and nowhere else, a bare range being no value, so
+; that a rule whose slot takes a range goes on answering for it.
+(test-success
     "Put A1 plus B1 into cell C1."
+    (set! (range "c1") (+ (range "a1") (range "b1"))))
+(test-success
+    "Set total to B2 plus 1."
+    (set! total (+ (range "b2") 1)))
+(test-success
+    "If B2 is greater than 5, put 1 into C2."
+    (if (> (range "b2") 5) (then (set! (range "c2") 1))))
+(test-success
+    "Set total to the sum of B2:B10."
+    (set! total (sum-of (range "b2:b10"))))
+(test-success
+    "Put the sum of B2:B10 into B11."
+    (set! (range "b11") (sum-of (range "b2:b10"))))
+(test-success
+    "Put the average of B2:B10 into B12."
+    (set! (range "b12") (average-of (range "b2:b10"))))
+(test-success
+    "Set spread to standard deviation of B2:B50 as a sample."
+    (set! spread (sample-standard-deviation-of (range "b2:b50"))))
+(test-fail
+    "Show A1:B2."
+    "I understood 'show a1:b2' - then I expected")
+(test-fail
+    "Remember range B2:B4 as Q1."
+    "'q1' is shaped like a cell")
+(test-fail
+    "Store 100 at key \"ax-7\" in A1."
     "'a1' is shaped like a cell")
 
 
@@ -4917,10 +5533,13 @@
     (fill :width (+ counter 1)))
 
 (english-vla
-    "paint cell {r:cell} {e:expr}"
+    "paint [cell] {r:cell} {e:expr}"
     (set-fill-color (range {r}) (vlacolor {e})))
 (test-success
     "Paint cell A1 hot-pink."
+    (set-fill-color (range "a1") (vlacolor hot-pink)))
+(test-success
+    "Paint A1 hot-pink."
     (set-fill-color (range "a1") (vlacolor hot-pink)))
 
 ; ---- G-DATALOG: sentence templates targeting DATALOG(rulesText, tables) --
@@ -4976,17 +5595,23 @@
                               val)))
 
 (english-vla
-    "show every {table:text} {shown:text} whose {filtercol:text} is over {val:expr} as {alias:text} in cell {r:cell}"
+    "show every {table:text} {shown:text} whose {filtercol:text} is over {val:expr} as {alias:text} in [cell] {r:cell}"
     (datalog-filter-place {table} {shown} {filtercol} ">" {val} {alias} (range {r})))
 (test-success
     "Show every Staffing name whose salary is over 80000 as rich in cell E2."
     (datalog-filter-place "staffing" "name" "salary" ">" 80000 "rich" (range "e2")))
+(test-success
+    "Show every Staffing name whose salary is over 80000 as rich in E2."
+    (datalog-filter-place "staffing" "name" "salary" ">" 80000 "rich" (range "e2")))
 
 (english-vla
-    "show every {shown:text} in {table:text} with {filtercol:text} over {val:expr} as {alias:text} in cell {r:cell}"
+    "show every {shown:text} in {table:text} with {filtercol:text} over {val:expr} as {alias:text} in [cell] {r:cell}"
     (datalog-filter-place {table} {shown} {filtercol} ">" {val} {alias} (range {r})))
 (test-success
     "Show every Name in Staffing with Salary over 80000 as Rich in cell E2."
+    (datalog-filter-place "staffing" "name" "salary" ">" 80000 "rich" (range "e2")))
+(test-success
+    "Show every Name in Staffing with Salary over 80000 as Rich in E2."
     (datalog-filter-place "staffing" "name" "salary" ">" 80000 "rich" (range "e2")))
 
 ; Reachability - Datalog's own differentiator (BETA_ROADMAP.md's
@@ -5031,10 +5656,13 @@
                               alias)))
 
 (english-vla
-    "show everyone who reports to {person:expr} directly or not in {table:text} as {alias:text} in cell {r:cell}"
+    "show everyone who reports to {person:expr} directly or not in {table:text} as {alias:text} in [cell] {r:cell}"
     (datalog-chain-place {table} {person} {alias} (range {r})))
 (test-success
     "Show everyone who reports to \"Alice\" directly or not in Reports as team in cell E2."
+    (datalog-chain-place "reports" "Alice" "team" (range "e2")))
+(test-success
+    "Show everyone who reports to \"Alice\" directly or not in Reports as team in E2."
     (datalog-chain-place "reports" "Alice" "team" (range "e2")))
 
 ; ---- OPTIMIZE.3 slice 5: an OPTIMIZE formula run as a command -----------
@@ -5053,7 +5681,7 @@
     (vlaoptimizecell r))
 
 (english-vla
-    "optimize cell {r:cell}"
+    "optimize [cell] {r:cell}"
     (optimize-cell (range {r})))
 (test-success
     "Optimize cell C1."
@@ -5061,6 +5689,9 @@
 (test-success
     "Optimize cell F12."
     (optimize-cell (range "f12")))
+(test-success
+    "Optimize C1."
+    (optimize-cell (range "c1")))
 
 ; ---- G-PROLOG: flat Logical English ------------------------------------
 ; One sentence writes ONE clause, role nouns are the variables, and the
@@ -5091,7 +5722,7 @@
     (set! r text))
 
 (english-vla
-    "write in cell {r:cell} that {h:clause}"
+    "write in [cell] {r:cell} that {h:clause}"
     (prolog-clause-place (range {r}) {h}))
 (test-success
     "Write in cell H2 that a person can-cover a shift if Shifts lists the shift as Shift, the cert as Needs, and the min as MinLevel, and Staff lists the person as Name, the cert as Cert, and the level as Level, and the level is at least the min, and not Leave lists the person as Name and the shift as Shift."
@@ -5102,6 +5733,9 @@
 (test-success
     "Write in cell H7 that \"B3\" is flagged."
     (prolog-clause-place (range "h7") "(fact (flagged \"B3\"))"))
+(test-success
+    "Write in H2 that a person can-cover a shift if Shifts lists the shift as Shift, the cert as Needs, and the min as MinLevel, and Staff lists the person as Name, the cert as Cert, and the level as Level, and the level is at least the min, and not Leave lists the person as Name and the shift as Shift."
+    (prolog-clause-place (range "h2") "(rule (vla-not-leave-name-shift Person Shift) (leave (name Person) (shift Shift))) (rule (can-cover Person Shift) (shifts (shift Shift) (needs Cert) (minlevel Min)) (staff (name Person) (cert Cert) (level Level)) (>= Level Min) (not (vla-not-leave-name-shift Person Shift)))"))
 ; SLICE 3 (the owner's calls, 2026-09-14): "directly or not" after a
 ; relation asks for one step along it or more, and writes two generated
 ; rules, vla-any-<relation>, always right-recursive, before the rule.
@@ -5152,7 +5786,7 @@
                               tables)))
 
 (english-vla
-    "show in cell {r:cell} {q:question} by applying the rules in {rules:range} to the data tables {t:text-list}"
+    "show in [cell] {r:cell} {q:question} by applying the rules in {rules:range} to the data tables {t:text-list}"
     (prolog-ask-place {q-engine} {q} {rules} (vlatablearguments {t}) (range {r})))
 (test-success
     "Show in cell E2 who can-cover \"Night\" by applying the rules in H2:H4 to the data tables Staff, Shifts, and Leave."
@@ -5175,6 +5809,9 @@
 (test-success
     "Show in cell E8 whether \"Eve\" reports-to \"Alice\" directly or not by applying the rules in H2:H2 to the data tables Reports."
     (prolog-ask-place "DATALOG" "(rule (vla-any-reports--to X Y) (reports-to X Y)) (rule (vla-any-reports--to X Y) (reports-to X Z) (vla-any-reports--to Z Y)) (query (vla-any-reports--to \"\"Eve\"\" \"\"Alice\"\"))" "h2:h2" (vlatablearguments (array "reports")) (range "e8")))
+(test-success
+    "Show in E2 who can-cover \"Night\" by applying the rules in H2:H4 to the data tables Staff, Shifts, and Leave."
+    (prolog-ask-place "DATALOG" "(rule (vla-ask-can-cover Who) (can-cover Who \"\"Night\"\")) (query vla-ask-can-cover)" "h2:h4" (vlatablearguments (array "staff" "shifts" "leave")) (range "e2")))
 ; SLICE 4 (the owner's calls, 2026-09-14): four answer shapes, each named by
 ; its own opening words, all through DATALOG. "how many" counts the set and
 ; answers one number in one cell; "each ... that is <set>" counts per member,
@@ -5212,5 +5849,575 @@
     "Show in cell E3 which people can-cover each shift that is listed as one list by applying the rules in H2:H5 to the data tables Staff, Shifts, and Leave."
     (prolog-ask-place "DATALOG" "(rule (vla-list-can--cover Shift People) (listed Shift) (textjoin People \"\", \"\" (can-cover VlaListed Shift))) (query vla-list-can--cover)" "h2:h5" (vlatablearguments (array "staff" "shifts" "leave")) (range "e3")))
 
+; ======================================================================
+; G-PARAPHRASE: the sentences people reach for first. Every rule below
+; says again what an earlier rule says, with that rule's template: the
+; name before its word, or another verb. They stand together here, after
+; every rule that was in this file, because the first rule to read a
+; sentence is the one that answers: no sentence a rule above reads is
+; read differently for these.
+; ======================================================================
+;
+; ---- the name before its word: "the Data tab" ------------------------
+; Said so, a sheet is one that is there. "Work on the Data tab." goes to
+; it and makes nothing, where "Work on sheet Data." makes the sheet that
+; is missing: "the next sheet" or "a new sheet" would otherwise make a
+; sheet called next or new. And "this sheet" is the sheet one is on,
+; never a sheet called this: the engine refuses the bare word where a
+; sheet is named. A name of two words still takes its quotes, so "Go to
+; Balance Sheet." goes to a sheet called Balance, and "Go to "Balance
+; Sheet"." to the other.
 
+(english-vla
+    "work on {s:sheet} sheet|tab|worksheet"
+    (activate-sheet {s}))
+(test-success
+    "Work on the Results tab."
+    (activate-sheet "results"))
+(test-success
+    "Work on the \"Q1 Data\" sheet."
+    (activate-sheet "Q1 Data"))
 
+(english-vla
+    "go to {s:sheet} sheet|tab|worksheet"
+    (activate-sheet {s}))
+(test-success
+    "Go to the Data sheet."
+    (activate-sheet "data"))
+(test-success
+    "Go to the Data tab."
+    (activate-sheet "data"))
+(test-success
+    "Go to the Data worksheet."
+    (activate-sheet "data"))
+
+(english-vla
+    "switch to {s:sheet} sheet|tab|worksheet"
+    (activate-sheet {s}))
+(test-success
+    "Switch to the Data tab."
+    (activate-sheet "data"))
+(test-success
+    "Switch to the Data sheet."
+    (activate-sheet "data"))
+(test-fail
+    "Switch to this sheet."
+    "then I expected a sheet name")
+
+(english-vla
+    "delete {s:sheet} sheet|tab|worksheet"
+    (delete-sheet {s}))
+(test-success
+    "Delete the Old sheet."
+    (delete-sheet "old"))
+(test-success
+    "Delete the Old tab."
+    (delete-sheet "old"))
+
+(english-vla
+    "rename {s:sheet} sheet|tab|worksheet to {n:sheet}"
+    (rename-sheet {s} {n}))
+(test-success
+    "Rename the Jan tab to January."
+    (rename-sheet "jan" "january"))
+
+(english-vla
+    "copy {s:sheet} sheet|tab|worksheet"
+    (copy-sheet {s} "after" {s}))
+(test-success
+    "Copy the Jan tab."
+    (copy-sheet "jan" "after" "jan"))
+
+(english-vla
+    "copy {s:sheet} sheet|tab|worksheet and call it {n:sheet}"
+    (copy-sheet-named {s} {n} "after" {s}))
+(test-success
+    "Copy the Jan sheet and call it Feb."
+    (copy-sheet-named "jan" "feb" "after" "jan"))
+
+(english-vla
+    "move {s:sheet} sheet|tab|worksheet after {t:sheet} sheet|tab|worksheet"
+    (move-sheet {s} "after" {t}))
+(test-success
+    "Move the Jan tab after the Dec tab."
+    (move-sheet "jan" "after" "dec"))
+
+(english-vla
+    "move {s:sheet} sheet|tab|worksheet before {t:sheet} sheet|tab|worksheet"
+    (move-sheet {s} "before" {t}))
+(test-success
+    "Move the Summary sheet before the Jan sheet."
+    (move-sheet "summary" "before" "jan"))
+
+(english-vla
+    "add [new] sheet|tab|worksheet called|named {n:sheet} after {s:sheet} sheet|tab|worksheet"
+    (add-sheet-at {n} "after" {s}))
+(test-success
+    "Add a sheet called Notes after the Jan tab."
+    (add-sheet-at "notes" "after" "jan"))
+
+(english-vla
+    "add [new] sheet|tab|worksheet called|named {n:sheet} before {s:sheet} sheet|tab|worksheet"
+    (add-sheet-at {n} "before" {s}))
+(test-success
+    "Add a sheet called Cover before the Jan tab."
+    (add-sheet-at "cover" "before" "jan"))
+
+(english-vla
+    "hide {s:sheet} sheet|tab|worksheet"
+    (hide-sheet {s}))
+(test-success
+    "Hide the Workings sheet."
+    (hide-sheet "workings"))
+
+(english-vla
+    "show {s:sheet} sheet|tab|worksheet"
+    (show-sheet {s}))
+(test-success
+    "Show the Workings sheet."
+    (show-sheet "workings"))
+
+(english-vla
+    "unhide {s:sheet} sheet|tab|worksheet"
+    (show-sheet {s}))
+(test-success
+    "Unhide the Workings tab."
+    (show-sheet "workings"))
+
+(english-vla
+    "clear everything from {s:sheet} sheet|tab|worksheet"
+    (clear-sheet {s}))
+(test-success
+    "Clear everything from the Scratch sheet."
+    (clear-sheet "scratch"))
+
+(english-vla
+    "set tab-color of {s:sheet} sheet|tab|worksheet to {e:expr}"
+    (set-tab-color {s} (vlacolor {e})))
+(test-success
+    "Set tab-color of the Data sheet to \"#FF69B4\"."
+    (set-tab-color "data" (vlacolor "#FF69B4")))
+
+(english-vla
+    "copy [range] {r:range} to {s:sheet} sheet|tab|worksheet"
+    (copy-range-to-sheet (range {r}) {s} {r}))
+(test-success
+    "Copy A1:D10 to the Archive sheet."
+    (copy-range-to-sheet (range "a1:d10") "archive" "a1:d10"))
+
+(english-vla
+    "put {e:expr} into|in [cell] {r:cell} of {s:sheet} sheet|tab|worksheet"
+    (put-into-cell-of-sheet {e} {r} {s}))
+(test-success
+    "Put 5 into B2 of the Data sheet."
+    (put-into-cell-of-sheet 5 "b2" "data"))
+
+(english-vla
+    "set {v:var} to [cell] {r:cell} of {s:sheet} sheet|tab|worksheet"
+    (set! {v} (cell-of-sheet {r} {s})))
+(test-success
+    "Set remote to B2 of the Data sheet."
+    (set! remote (cell-of-sheet "b2" "data")))
+
+(english-vla
+    "{d:protect|unprotect} {s:sheet} sheet|tab|worksheet with password {p:expr}"
+    ({d}-sheet (worksheets {s}) {p}))
+(test-success
+    "Protect the Data sheet with password \"abc\"."
+    (protect-sheet (worksheets "data") "abc"))
+(test-success
+    "Unprotect the Data tab with password \"abc\"."
+    (unprotect-sheet (worksheets "data") "abc"))
+
+; ---- other words for a sheet's acts ----------------------------------
+; Select, Activate and Open go to a sheet that is there, as "Go to" does.
+; Use is "Work on", and makes the sheet that is missing. Each keeps the
+; word sheet, tab or worksheet, before the name or after it: "Select
+; A1." names no sheet. Create, Make and Insert add a sheet as "Add"
+; does, the engine's Create declaration standing aside for a sheet.
+
+(english-vla
+    "select|activate|open sheet|tab|worksheet {s:sheet}"
+    (activate-sheet {s}))
+(test-success
+    "Select sheet Data."
+    (activate-sheet "data"))
+(test-success
+    "Activate tab Data."
+    (activate-sheet "data"))
+(test-success
+    "Open worksheet Data."
+    (activate-sheet "data"))
+
+(english-vla
+    "select|activate|open {s:sheet} sheet|tab|worksheet"
+    (activate-sheet {s}))
+(test-success
+    "Select the Data tab."
+    (activate-sheet "data"))
+(test-success
+    "Open the Data sheet."
+    (activate-sheet "data"))
+
+(english-vla
+    "use sheet|tab|worksheet {s:sheet}"
+    (begin (vlaensuresheet {s}) (activate-sheet {s})))
+(test-success
+    "Use sheet Data."
+    (begin (vlaensuresheet "data") (activate-sheet "data")))
+
+(english-vla
+    "use {s:sheet} sheet|tab|worksheet"
+    (activate-sheet {s}))
+(test-success
+    "Use the Data tab."
+    (activate-sheet "data"))
+
+(english-vla
+    "duplicate sheet|tab|worksheet {s:sheet}"
+    (copy-sheet {s} "after" {s}))
+(test-success
+    "Duplicate sheet Jan."
+    (copy-sheet "jan" "after" "jan"))
+
+(english-vla
+    "duplicate {s:sheet} sheet|tab|worksheet"
+    (copy-sheet {s} "after" {s}))
+(test-success
+    "Duplicate the Jan tab."
+    (copy-sheet "jan" "after" "jan"))
+
+(english-vla
+    "remove sheet|tab|worksheet {s:sheet}"
+    (delete-sheet {s}))
+(test-success
+    "Remove sheet Old."
+    (delete-sheet "old"))
+
+(english-vla
+    "remove {s:sheet} sheet|tab|worksheet"
+    (delete-sheet {s}))
+(test-success
+    "Remove the Old tab."
+    (delete-sheet "old"))
+
+(english-vla
+    "create|make|insert [new] sheet|tab|worksheet called|named {s:sheet}"
+    (add-sheet-called {s}))
+(test-success
+    "Create a sheet called Report."
+    (add-sheet-called "report"))
+(test-success
+    "Create a new sheet called Report."
+    (add-sheet-called "report"))
+(test-success
+    "Make a new sheet called Report."
+    (add-sheet-called "report"))
+(test-success
+    "Insert a sheet called Report."
+    (add-sheet-called "report"))
+(test-success
+    "Create a tab named \"Q1 Plan\"."
+    (add-sheet-called "Q1 Plan"))
+
+(english-vla
+    "new sheet|tab|worksheet called|named {s:sheet}"
+    (add-sheet-called {s}))
+(test-success
+    "New sheet called Report."
+    (add-sheet-called "report"))
+
+; ---- other words for putting a value in ------------------------------
+; Write, Enter and Type are "Put". "Set B2 to 5." is "Put 5 into B2.":
+; the core's "set {v:var} to {e:expr}" reads it first and steps aside for
+; a name shaped like a cell. "Let total be 5." is "Set total to 5.".
+
+(english-vla
+    "write|enter|type formula {f:text} into|in [cell] {r:cell}"
+    (set-formula (range {r}) {f}))
+(test-success
+    "Write formula \"=B2*2\" into cell B3."
+    (set-formula (range "b3") "=B2*2"))
+(test-success
+    "Enter the formula \"=B2*2\" in B3."
+    (set-formula (range "b3") "=B2*2"))
+
+(english-vla
+    "write|enter|type formula {f:text} into|in [range] {r:range}"
+    (set-formula (range {r}) {f}))
+(test-success
+    "Write formula \"=A2*2\" into B2:B9."
+    (set-formula (range "b2:b9") "=A2*2"))
+
+(english-vla
+    "write|enter|type {e:expr} into|in [cell] {r:cell}"
+    (set! (range {r}) {e}))
+(test-success
+    "Write 23 into cell A1."
+    (set! (range "a1") 23))
+(test-success
+    "Write 23 in A1."
+    (set! (range "a1") 23))
+(test-success
+    "Enter 23 into cell A1."
+    (set! (range "a1") 23))
+(test-success
+    "Enter \"Total\" in B1."
+    (set! (range "b1") "Total"))
+(test-success
+    "Type 23 into cell A1."
+    (set! (range "a1") 23))
+
+(english-vla
+    "write|enter|type {e:expr} into|in [range] {r:range}"
+    (set! (range {r}) {e}))
+(test-success
+    "Write 0 into A1:B5."
+    (set! (range "a1:b5") 0))
+
+(english-vla
+    "set [cell] {r:cell} to {e:expr}"
+    (set! (range {r}) {e}))
+(test-success
+    "Set cell A1 to 23."
+    (set! (range "a1") 23))
+(test-success
+    "Set A1 to 5."
+    (set! (range "a1") 5))
+(test-success
+    "Set B2 to B2 plus 1."
+    (set! (range "b2") (+ (range "b2") 1)))
+
+(english-vla
+    "set [range] {r:range} to {e:expr}"
+    (set! (range {r}) {e}))
+(test-success
+    "Set range A1:B5 to 0."
+    (set! (range "a1:b5") 0))
+(test-success
+    "Set A1:B5 to 0."
+    (set! (range "a1:b5") 0))
+
+(english-vla
+    "set formula of [cell] {r:cell} to {f:text}"
+    (set-formula (range {r}) {f}))
+(test-success
+    "Set formula of cell B3 to \"=B2*2\"."
+    (set-formula (range "b3") "=B2*2"))
+(test-success
+    "Set the formula of B3 to \"=B2*2\"."
+    (set-formula (range "b3") "=B2*2"))
+
+(english-vla
+    "set formula of [range] {r:range} to {f:text}"
+    (set-formula (range {r}) {f}))
+(test-success
+    "Set the formula of B2:B9 to \"=A2*2\"."
+    (set-formula (range "b2:b9") "=A2*2"))
+
+(english-vla
+    "let {v:var} be {e:expr}"
+    (set! {v} {e}))
+(test-success
+    "Let total be 5."
+    (set! total 5))
+(test-success
+    "Let total be B2 plus 1."
+    (set! total (+ (range "b2") 1)))
+
+; ---- other words for a cell's look -----------------------------------
+; "Bold A1." is "Make A1 bold."; Color, Highlight and "Fill ... with"
+; fill a place with a color the way "Paint" does, by its name or its
+; code.
+
+(english-vla
+    "bold [cell|range] {r:range}"
+    (make-bold (range {r})))
+(test-success
+    "Bold cell A1."
+    (make-bold (range "a1")))
+(test-success
+    "Bold A1."
+    (make-bold (range "a1")))
+(test-success
+    "Bold range A1:C1."
+    (make-bold (range "a1:c1")))
+
+(english-vla
+    "italicize [cell|range] {r:range}"
+    (make-italic (range {r})))
+(test-success
+    "Italicize cell A1."
+    (make-italic (range "a1")))
+(test-success
+    "Italicize A1:C1."
+    (make-italic (range "a1:c1")))
+
+(english-vla
+    "color|highlight [cell|range] {r:range} {c:color}"
+    (set-fill-color (range {r}) (vlacolor {c})))
+(test-success
+    "Color cell A1 yellow."
+    (set-fill-color (range "a1") (vlacolor "yellow")))
+(test-success
+    "Highlight cell A1 yellow."
+    (set-fill-color (range "a1") (vlacolor "yellow")))
+(test-success
+    "Highlight A1:C1 \"#FFFF00\"."
+    (set-fill-color (range "a1:c1") (vlacolor "#FFFF00")))
+
+(english-vla
+    "fill [cell|range] {r:range} with {c:color}"
+    (set-fill-color (range {r}) (vlacolor {c})))
+(test-success
+    "Fill cell A1 with yellow."
+    (set-fill-color (range "a1") (vlacolor "yellow")))
+(test-success
+    "Fill A1:C1 with yellow."
+    (set-fill-color (range "a1:c1") (vlacolor "yellow")))
+
+; ---- other words for clearing, rows and columns ----------------------
+; Erase and Empty are "Clear": what a cell holds goes and the cell
+; stays. "Delete cell B2." is not among them: Excel's Delete takes the
+; cell away and shifts its neighbors, which is "Delete B2 and shift cells
+; up.", so the bare sentence is left refused and never guessed.
+
+(english-vla
+    "erase|empty [cell|range] {r:range}"
+    (clear-contents (range {r})))
+(test-success
+    "Erase cell B2."
+    (clear-contents (range "b2")))
+(test-success
+    "Empty cell B2."
+    (clear-contents (range "b2")))
+(test-success
+    "Erase A1:C10."
+    (clear-contents (range "a1:c10")))
+
+(english-vla
+    "remove row {n:expr}"
+    (delete-row {n}))
+(test-success
+    "Remove row 3."
+    (delete-row 3))
+
+(english-vla
+    "remove column {c:column}"
+    (delete-column {c}))
+(test-success
+    "Remove column C."
+    (delete-column "c"))
+
+(english-vla
+    "insert row above|before [row] {n:expr}"
+    (insert-row-at {n}))
+(test-success
+    "Insert a row above row 2."
+    (insert-row-at 2))
+(test-success
+    "Insert a row before 2."
+    (insert-row-at 2))
+
+(english-vla
+    "insert row below|after [row] {n:expr}"
+    (insert-row-at (+ {n} 1)))
+(test-success
+    "Insert a row below row 2."
+    (insert-row-at (+ 2 1)))
+
+(english-vla
+    "add row at|above|before [row] {n:expr}"
+    (insert-row-at {n}))
+(test-success
+    "Add a row at 2."
+    (insert-row-at 2))
+(test-success
+    "Add a row above row 2."
+    (insert-row-at 2))
+
+(english-vla
+    "autofit|auto-fit column {c:column}"
+    (fit-column {c}))
+(test-success
+    "Autofit column A."
+    (fit-column "a"))
+(test-success
+    "Auto-fit column A."
+    (fit-column "a"))
+
+(defmacro
+    (fit-columns-of r)
+    "autofit the width of every column a range touches"
+    (. r entirecolumn.autofit))
+
+(english-vla
+    "autofit|auto-fit columns {r:range}"
+    (fit-columns-of (range {r})))
+(test-success
+    "Autofit columns A:C."
+    (fit-columns-of (range "a:c")))
+(test-success
+    "Auto-fit columns B2:D9."
+    (fit-columns-of (range "b2:d9")))
+
+(english-vla
+    "autofit|auto-fit [all] columns"
+    (fit-all-columns))
+(test-success
+    "Autofit all columns."
+    (fit-all-columns))
+(test-success
+    "Autofit columns."
+    (fit-all-columns))
+
+(english-vla
+    "autofit|auto-fit row {r:expr}"
+    (fit-row {r}))
+(test-success
+    "Autofit row 3."
+    (fit-row 3))
+
+(english-vla
+    "resize column {c:column} to fit"
+    (fit-column {c}))
+(test-success
+    "Resize column A to fit."
+    (fit-column "a"))
+
+(english-vla
+    "freeze first|header row"
+    (freeze-top-row))
+(test-success
+    "Freeze the first row."
+    (freeze-top-row))
+(test-success
+    "Freeze the header row."
+    (freeze-top-row))
+
+(english-vla
+    "make column {c:column} {w:expr} wide"
+    (set-column-width (columns {c}) {w}))
+(test-success
+    "Make column A 20 wide."
+    (set-column-width (columns "a") 20))
+
+; ---- other words for saving ------------------------------------------
+; "Save the workbook." is "Save this workbook.".
+
+(english-vla
+    "save workbook"
+    (save-current-workbook))
+(test-success
+    "Save the workbook."
+    (save-current-workbook))
+(test-success
+    "Save workbook."
+    (save-current-workbook))
+
+(english-vla
+    "save workbook as {p:expr}"
+    (save-workbook-as {p}))
+(test-success
+    "Save the workbook as \"report.xlsx\"."
+    (save-workbook-as "report.xlsx"))

@@ -4785,4 +4785,5 @@
 (defmacro (optimize-cell r) "run the =OPTIMIZE(...) formula in a cell again as a command - larger ceilings, no ten-second limit, Esc stops it - and put its answer on a new sheet" (vlaoptimizecell r))
 (defmacro (prolog-clause-place r text) "write one Logical English rule or fact, and any projection rules it needs, as text in a cell" (set! r text))
 (defmacro (prolog-ask-place engine question rules tables r) "write a =DATALOG(...) or =PROLOG(...) question over rules held in cells as a live formula" (set-formula r (interpolate "={engine}(TEXTJOIN(\" \",TRUE,{rules})&\" {question}\",{tables})" :engine engine :question question :rules rules :tables tables)))
+(defmacro (fit-columns-of r) "autofit the width of every column a range touches" (. r entirecolumn.autofit))
 

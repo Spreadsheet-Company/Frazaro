@@ -115,7 +115,7 @@ Set return to 5.
 === program english-value-word-name
 Set today to 5.
 === program english-cell-shaped-name
-Set A1 to 5.
+Increase A1 by 5.
 === program english-engine-call-name
 Set worksheets to 5.
 === program english-action-name-taken

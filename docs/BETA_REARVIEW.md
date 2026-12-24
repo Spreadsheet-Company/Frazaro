@@ -14762,6 +14762,529 @@ G-TAIL always said this about itself; it is true of the whole tranche.
   G-PIVOT verb got. Then the standard `docs/TESTING.md` Pass 1/3/4 run.
   `~days`, not `~weeks` (the old estimate assumed a Tier-2 helper had
   to be designed from scratch, which is no longer true).
+- 🟡 **G-PARAPHRASE — one thing said more than one way: a cell or a range named
+  without its keyword, a sheet called a tab or a worksheet, and the sheet
+  worked on named with the keyword or with none, each a law of the whole
+  phrasebook and no rule of its own.** *Built 2026-12-23 and committed that
+  day at the owner's word, after his Excel pass; open on his rulings. Minted
+  that day from the owner's two asks after his first demo of Frazaro; the
+  name is the builder's and his to change.*
+  **The defect.** The first sentence a person typed at the demo was `Work on
+  Sheet1.`, and it was refused: "I understood 'work on' - then I expected
+  'sheet' but found 'sheet1'. Did you mean: 'work on sheet {s:sheet}'". The
+  second, `Put 23 into cell A1.`, was the taught form, and said as `Put 23
+  into A1.` it is refused too. Each of the phrasebook's 253 rules read one
+  spelling of its place: a cell wanted the word `cell`, a range `range`, a
+  sheet `sheet`, and a newcomer's first sentences leave those words out, or
+  say `tab`. The owner asked for two things. The sheet worked on said with
+  `sheet`, with `tab` or with neither, and `Switch to` beside it, "so that
+  users can change context to a tab/worksheet in many different ways without
+  needing to expand the core phrasebook". And: "instead of me waiting
+  patiently for people to find sentences that they want to add to Frazaro,
+  maybe we should just fill in as many legal sentence variants as we can now
+  so the tool doesn't feel broken on first use".
+  **Measured before the build.** A corpus of 118 first-contact sentences was
+  written before a rule was touched, in six classes: the taught form (29), the
+  place's keyword left out (21), `tab` or `worksheet` for `sheet` (6), the
+  sheet worked on (15), another preposition (2) and another everyday verb
+  (45). Under the shipped phrasebook 31 translate: the 29 taught forms, one
+  sentence without its keyword and one verb. *Measurement*, the door over
+  `scripts/polyglotta/english.vla` as `0489506` has it.
+  **The laws.** Three, each granted to every rule of its kind, so that none of
+  them is a rule:
+  - **K, a place without its keyword.** The literal `cell`, `range` or
+    `cell|range` standing right before a slot of that type is an optional:
+    `put {e:expr} into|in [cell] {r:cell}`. 97 rules. The slot's shape check
+    (G2) is what reads the reference, so no rule takes as its place a word it
+    did not take before. Inside an expression a cell keeps its word, `Put cell
+    B2 plus 1 into C3.`, since a bare word there is a name (`LX.13`).
+  - **N, a tab, a worksheet.** The literal `sheet` is `sheet|tab|worksheet`,
+    and `sheets` is `sheets|tabs|worksheets`. 28 rules, three of them moved by
+    K as well.
+  - **S, the sheet worked on.** `work on sheet {s:sheet}` and `go to sheet
+    {s:sheet}` take the keyword as an optional, `[sheet|tab|worksheet]`, and
+    one new rule, `switch to [sheet|tab|worksheet] {s:sheet}`, has `work on`'s
+    template. Two rules, and one new.
+  124 rules are widened where they stand and one is added: 254 rules, 265
+  sentences with the engine's eleven. Two provisions.
+  - *The keyword that tells two rules apart stays.* `copy cell {a:cell} to
+    cell {b:cell}` copies a value, and `copy range {a:range} to range
+    {b:range}` is Excel's copy, formulas and formats with it; with both rules'
+    keywords gone they would read one sentence two ways. The narrower rule
+    keeps its words, so `Copy A1 to C1.` is Excel's copy.
+  - *The engine's own Add.* `add {e:expr} to {v:var}` is registered before
+    every rule of the phrasebook, and reads `Add border to A1.` as a name
+    added to a name, which it refuses with `LX.13`'s lesson: write the word
+    cell in front. Under K alone `Add border to cell A1.` was then refused
+    again, the rule taking `range` and nothing else. So `add border to` and
+    `add filter/s to` take `[cell|range]`: a range of several cells needs no
+    word (the engine's rule fails at it and the phrasebook's is reached), one
+    cell takes either word, and the lesson's advice is a sentence that works.
+    The bare single cell is pinned as refused (a `test-fail`, "shaped like a
+    cell"), and the phrasebook's note over the filters rule, which said
+    `range` is required after every shipped `add ... to`, is written again.
+    Found by the single-cell probe below after a first candidate had landed in
+    the tree: the generator's collision check had compared the phrasebook's
+    rules with one another and never with the engine's eleven.
+  **How it is written.** A generator (kept with the session's scratch; this
+  paragraph is its method) rewrites each rule's pattern in its own line and
+  touches nothing else of the rule, so every sentence a rule took it still
+  takes, which its shipped proofs, left as they stand, go on proving. Each
+  widening adds proofs made from the rule's own proven sentences, each held to
+  the form the shipped proof names, and a freedom whose sentence the door does
+  not translate to that form is taken back; none was. 166 `test-success` and 5
+  `test-fail` proofs are added: 648 and 30, `PASS 678/678`, where the shipped
+  phrasebook had 482 and 25. A note at the head of the phrasebook's first
+  section states the laws for the author of a later rule.
+  **Decided in the build, for the owner's ruling.**
+  1. *Widened in place.* His word at `G-FORMULA`'s second slice (2026-09-30)
+     was new rules and never a widened alternation, because the since-ledger
+     dates a rule by its pattern; `G-TABS` wrote two spellings as two rules
+     for it. Held to, the three laws are a sibling rule or more for each of
+     the 124, about 380 rules where there are 254, and a "What can I say?"
+     half again as long. In place, the ledger's rule 3 (`LX.14`'s
+     `carried-by:`) is extended instead: a shipped pattern's row keeps its
+     date and names the wider pattern that carries its sentences, and the
+     wider pattern takes a row at `0.16.0`. 111 rows carry so, 125 are new,
+     and `G-TABS`' thirteen rows, never released, give way to their wider
+     rows. `check_grammar_since.ps1` takes a live rule as a carrier. What
+     in-place costs: a shipped pattern's text is no longer the text of a live
+     rule, so the refusal's hint and "What can I say?" show brackets in 117
+     patterns where 19 had them; and a person's override of one wording
+     replaces the built-in rule whole (*Found* 5). If he rules for sibling
+     rules, the generator is changed to add a rule where it now rewrites a
+     pattern, and the cascade is run again.
+  2. *`Switch to` is `Work on`.* It makes the sheet when the workbook has none
+     of that name and declares the Run's workspace. `Go to` stays as it was:
+     it goes to a sheet that is there and makes none.
+  3. *`Copy A1 to C1.` is Excel's copy*, by the first provision.
+  4. *The one-way door.* Every spelling granted is permanent at the release of
+     `0.16.0` (`SD-4`); until then each is one line of the generator.
+  **The host.** Three places in `VLA_IDE.bas` knew the sheet a program works
+  on by the English word `sheet`, each reading the rows' text. The Run's
+  workspace (`DeclaredOutputSheet`) looked for a row beginning "work on
+  sheet": with `Work on Sheet1.` translating, the demo's program would have
+  been given an `Output` sheet beside the sheet it named. `S4.3`'s gate
+  (`ForbiddenSheetTarget`) looked for "work on sheet" and "go to sheet", so
+  any other wording aimed at one of Frazaro's display sheets passed it. Undo's
+  scan of the sentences (`ScanHelperRows`) looked for a name after the word
+  "sheet", so a value put into a cell of a tab, a range copied to one, a tab's
+  color and a worksheet protected had no copy. All three read the translation
+  now. `VlaIdeSheetContext`, pure and public, walks the translation less its
+  macro definitions, as `U.34`'s walk does, and answers a row for each sheet
+  entered: its line, `work on` (`vlaensuresheet`) or `go to`
+  (`activate-sheet`), and the name. `VlaIdeDeclaredSheet`, the old reader
+  renamed and public for its pins, is the first `work on` row by line. The
+  gate reads those rows and then the rows' text, which has the name as it was
+  typed. The scan reads four heads more with the argument that names the sheet
+  (`put-into-cell-of-sheet`, `copy-range-to-sheet`, `set-tab-color`,
+  `worksheets`), Frazaro's own sheets kept out. What changes for a program
+  that ran before: a `Work on` inside a one-line `If` declares the workspace,
+  as it always did written as a block; another language's sentence declares it
+  (the Spanish edition's `Trabaja en la hoja Results.` used to start on an
+  `Output` sheet it had made); and so does a raw `(vlaensuresheet "X")` row.
+  **Measured after.** Each *measurement*, the door built in the isolated copy.
+  - The corpus: 67 of 118 translate, where 31 did. The keyword left out, 21 of
+    21 (1 before); `tab` and `worksheet`, 6 of 6 (none); the sheet worked on,
+    8 of 15 (none); the taught forms, 29 of 29; verbs, 3 of 45 (1);
+    prepositions, none of 2. What the sheet worked on still refuses is the
+    name before its word, `Switch to the Data tab.`, and other verbs, `Select
+    sheet Data.`
+  - No sentence that worked changed. Every proven sentence was said again with
+    its place as one bare cell, with `cell` or `range` left out before a
+    reference bare or in quotes, with `tab` and with `worksheet`, and with no
+    sheet word; each was translated alone under the shipped phrasebook and
+    under the widened one, and the two readings compared. Of 668 sentences,
+    193 worked before and read the same now, 399 are new, 76 are refused by
+    both, none reads differently and none stopped working.
+  - One cell: of 365 proven sentences said with one bare cell, 30 are refused.
+    27 are a cell read as a value (`Set v to B2 plus 1.`, `Show B2.`, `Put sum
+    of B2 into B4.`), which is `LX.13`'s ruling, the lesson's advice working;
+    two were the `add ... to` pair of the second provision; one is a PROLOG
+    fact that wants a quoted name.
+  - Every dialect loads over the widened base: `distros/english` `PASS
+    828/828`, `distros/espanol` `PASS 858/858`.
+  **Checks.** In an isolated copy of `8748f16` holding this change and no
+  other session's: `cargo test --workspace`, 22 results, each ok;
+  `tools/run_checks.ps1`, 61 checks, 58 passed and 3 failed,
+  `check_grammar_since`, `check_prove_floors` and `check_rule_coverage`, each
+  stale on the phrasebook's export, which the owner writes in Excel, the two
+  wasm checks skipping their artifact there. The ledger's rule predicted over
+  the source: 251 live patterns dated, the generator's three table rules
+  beside them, no carrier that names nothing. The host's readers, cut from the
+  module as it stands and run under VBScript: `TestSheetContext`'s 17 pins and
+  59 cases, every one-line pin of the suite's sheet checks with its program
+  translated by the door, a Spanish program and a one-line `If` with them,
+  PASS; 17 mutants of `VlaIdeSheetContext`, `VlaIdeDeclaredSheet` and
+  `ScanHelperRows`, 17 caught. `ForbiddenSheetTarget` reads a worksheet and
+  was read by eye alone. Excel ran none of it: the owner's pass is
+  `VlaDevReload`, Debug > Compile, `? VlaSelfTests()`, `? VlaGoldens()`, `?
+  VlaWriteRefusalGolden()`, the phrasebook's export, and the demo's two
+  sentences run live.
+  **Found**, each without a number:
+  1. *The hint shows a pattern with holes*, and with this item brackets in it:
+     "Did you mean: 'work on [sheet|tab|worksheet] {s:sheet}'". The demo's
+     complaint stands. `LE.12`, the refusal tutor (minted 2026-12-15,
+     unbuilt), answers with the sentence that works; it is the fix, and was
+     not built here.
+  2. *"What can I say?" cannot be edited in place.* The table is a view of the
+     loaded phrasebook, and a sentence is added in a phrasebook's file. Not
+     built.
+  3. *A sheet's name of two words written bare*, `Work on Q1 Data.`, is
+     refused at `data` with no word about quotes.
+  4. *A bare word makes a lower-case sheet*: `Work on Budget.` in a workbook
+     with no such sheet makes `budget`. `G-TABS`' note says so of every sheet
+     sentence; a newcomer will not expect it.
+  5. *A person's phrasebook that already teaches a granted wording is refused
+     at load* (`english-rule-shadow`: "pattern 'work on {s:sheet}' duplicates
+     'work on [sheet|tab|worksheet] {s:sheet}'"), and the refusal's advice,
+     the override, replaces the widened rule whole, `Work on sheet Sheet1.`
+     then refused. The release note says to delete the rule. An override that
+     replaced one wording would be a change to the engine in both
+     implementations; sibling rules would not have the trap.
+  6. *The engine's `add {e:expr} to {v:var}` reads `Add border to A1.` first.*
+     The second provision makes the lesson's advice work. The root, a name
+     slot that fails where it now refuses when the word is shaped like a cell
+     and a later rule could read the sentence, is a change to the engine in
+     both implementations, and moves the refusal golden.
+  7. *A sheet named with none of the three words outside `Work on`, `Go to`
+     and `Switch to`*, `Hide Workings.`, `Put 5 into B2 of Data.`, `Delete
+     Old.`, is refused: 32 of the 76 above. `Delete Old.` meets `delete
+     {n:expr} row`, so that law is not free.
+  8. *`cli/README.md` and the treaty quoted `PASS 482/482`* and the distro's
+     `632/632`, stale since `G-TABS`: brought to the count. The journeyman's
+     first rule, quoted "exactly as it stands", and the wizard's quoted hint
+     were brought to the widened patterns.
+  9. *`G-WORDORDER`'s measurement*, 54 rules ending in a marked place, was
+     taken before the widening, and its macro's first rule, "byte for byte"
+     the form that stands, is now the wider pattern.
+  10. *No check holds the laws for a rule written later.* The phrasebook's
+      note asks it of the author. A check that read every pattern for a bare
+      `cell`, `range` or `sheet` before a slot of its type would hold it.
+  **Files.** `scripts/polyglotta/english.vla` and its copy
+  `cli/data/english.vla`; `core/src/english/vocab.rs` and `stmt.rs`, the
+  counts; `src/VLA_IDE.bas` and `src/VLA_Tests.bas` (`VLA_IDE_VERSION` and
+  `VLA_TESTS_VERSION` "G-PARAPHRASE"; `TestSheetContext`, and in
+  `TestSheetMacros` the pins of the scans, the context, the workspace and
+  Frazaro's own sheets in the new wordings); `scripts/refusals_golden.txt`,
+  four lines, the count of sentences three times and the widened pattern a
+  duplicate is said to shadow, the port's prediction, which the reference
+  writes again; the three build goldens and the six reflect goldens that hold
+  a build's stamp; `tools/check_prove_floors.ps1` (678) and
+  `tools/check_grammar_since.ps1`; `docs/GRAMMAR_SINCE.md`; `cli/README.md`
+  and `conformance/README.md`; `docs/tutorial/1-apprentice.md`,
+  `2-journeyman.md`, `4-wizard.md` and `5-reference.md`; `docs/RELEASES.md`;
+  `docs/ID_REGISTRY.md`. Owed by the owner: `english_expanded.vla` and
+  `english_coverage.txt`, Excel's exports.
+  **The second pass, the same day.** The first pass's hand-off listed what
+  was still refused, in five classes, and the owner's word on it was "Add
+  all of the still-refused sentences too to prepare for LE.12." Four of the
+  five are granted and one is held.
+  1. *The name before its word*, `Switch to the Data tab.`: twenty rules,
+     one beside each rule that names a sheet after its word, `hide {s:sheet}
+     sheet|tab|worksheet` beside `hide [sheet|tab|worksheet] {s:sheet}`,
+     each meaning what its first form means. Three do not: beside `work
+     on`, `switch to` and `use sheet`, which make a missing sheet, the form
+     with the name first is `(activate-sheet {s})` and makes none, so that
+     `Switch to the next sheet.` never makes a sheet called `next`. A
+     refusal at the Run can become a creation later and never the reverse.
+  2. *Other verbs*: 38 rules, each the meaning of a rule that stands.
+     `select|activate|open` (go to), `use` (work on), `duplicate` (copy
+     sheet), `remove` (delete a sheet, a row, a column), `create|make|insert
+     [new] sheet called` and `new sheet called` (add sheet called);
+     `write|enter|type` (put, a value or a formula, into a cell or a range),
+     `set [cell] {r:cell} to`, `set [range] {r:range} to`, `set formula of`,
+     `let {v:var} be`; `bold`, `italicize`, `color|highlight`, `fill … with`;
+     `erase|empty` (clear); `insert row above|before` and `below|after`, `add
+     row at`; `autofit|auto-fit` a column, the columns of a range, all
+     columns, a row; `resize column … to fit`, `make column … wide`, `freeze
+     first|header row`; `save workbook` and `save workbook as`. One macro
+     is new, `(fit-columns-of r)`, since `Autofit columns A1:C10.` names a
+     range and `fit-column` takes a column.
+  3. *A sheet with no keyword*: fourteen of the first pass's rules widened
+     again where they stand, `sheet|tab|worksheet` in brackets (rename, copy
+     and call it, move, add after and before, hide, unhide, the tab's color,
+     copy a range to, put into a cell of, a cell of read, protect) and
+     `named` beside `called`. Four keep the keyword, each for what a bare
+     word would cost: `delete sheet` (`Delete the data.` must never delete a
+     sheet called Data), `clear everything from sheet` (the same words clear
+     a range), `show sheet` (`Show total.` shows a value) and `copy sheet`.
+  4. *A cell read as a value*, `Set total to B2 plus 1.`: the engine's, below.
+  5. *A name of two words without quotes*, `Work on Q1 Data.`: held. The
+     tokenizer has folded and parted the words before a slot sees them, so
+     the name as typed is gone; the engine would have to hand a slot the
+     sentence's own text, in both implementations, and the reading meets
+     the first class at once (`Work on Balance Sheet.`).
+  The 58 rules stand together at the end of the phrasebook, after every
+  rule there was, so that none of them reads first a sentence an older rule
+  reads; the widenings in place are held by the differential below.
+  **The engine, five arms**, each written in `VLA_SentenceEngine.bas` and in
+  the port (`core/src/english/`) alike.
+  1. *A word shaped like a cell is the cell where a value is read*, the last
+     arm of `ParsePrimCore` (`parse_prim_core`): `(range "b2")` where the
+     word was returned as a name and refused by `LX.13`'s lesson.
+  2. *A rule that would name a cell steps aside.* A rule that matches whole
+     with a `var` slot holding a word shaped like a cell is no match
+     (`TryPhrase`); the walk keeps the first such word (`mCellNamed`,
+     `cell_named`) and raises the lesson, `english-cell-shaped-name`, only
+     when no later rule takes the sentence. So `Set A1 to 5.` passes the
+     engine's own `set {v:var} to {e:expr}` and is read by the phrasebook's
+     `set [cell] {r:cell} to {e:expr}`, and `Add border to A1.` passes `add
+     {e:expr} to {v:var}`, the first pass's Found 6. With the built-in
+     sentences alone `Set A1 to 5.` is still the lesson.
+  3. *`Create a [new] sheet …` is left to the rules* (`CreateNamesASheet`,
+     `creates_a_sheet`): the Create declaration, which claims its first
+     word before any rule, stands aside for a sheet, a tab or a worksheet
+     and for nothing else, `Create a chart called Sales.` refused as it was.
+  4. *A bare `this` is never a sheet's name* (`MatchRefToken`,
+     `match_ref_token`), so that `Work on this sheet.` is not a sheet called
+     `this` gone to or made; quoted, `"this"` is a name.
+  5. *The word `range` left out of a function phrase*
+     (`TryFunctionPhrase`, `RangeSaidBare`; `try_function_phrase`,
+     `range_said_bare`): where a phrase's last fixed word is `range`, its
+     hole takes a range and the word at hand is a bare word of a range's
+     shape, the word `range` is passed over, so `sum of B2:B10` is `sum of
+     range B2:B10`, for the phrases the phrasebook declares (sum, average,
+     largest, smallest, median, standard deviation). A wider arm, a bare
+     range under every `<word> of`, was written first and withdrawn: `count
+     of B2:B10` became a count of a list and `length of B2:B10` passed Check
+     to fail at the Run.
+  **Held, each for its cost.** *Arithmetic said to a cell*, `Add 5 to B2.`,
+  `Increase B2 by 10.`, `Append …`, `Decrease …`: a name never set is read
+  as a value without refusal (`Set total to shading plus 1.` translates), so
+  a rule `add {e:expr} to [cell] {r:cell}` would read `Add shading to A1.`
+  as arithmetic on nothing; they keep the lesson, and `Set B2 to B2 plus
+  10.` is the form that works. *`Delete cell B2.`*: Excel's Delete moves the
+  cells beside it, and `Clear B2.` and `Delete B2 and shift cells up.` say
+  which is meant. *`Put 23 to cell A1.`, `Put 23 on cell A1.`*: a
+  preposition more on the phrasebook's most used rule. *`Save.`*: one word,
+  which would shadow a person's own action of that name. *`count of
+  B2:B10`*: no phrase declares it, and whether it counts cells or filled
+  cells is not the builder's to choose; `count of filled cells in B2:B10`
+  stands.
+  **One way, for the owner's ruling.** (5) A word shaped like a cell is the
+  cell wherever a sentence can take one: `Set x1 to 5.`, `Set fy24 to 100.`
+  and `Set q1 to 5.` write cells X1, FY24 and Q1, and `Set total to row5.`
+  reads cell ROW5, where each was refused with the lesson. His four calls of
+  2026-09-29 chose the refusal because "a refusal can become a reading
+  later, never the reverse"; this is that reading, and it is Excel's own
+  rule, a name there never being shaped like a cell. (6) The name before
+  its word makes no sheet, so `Switch to Data.` and `Switch to the Data
+  tab.` differ where the sheet is missing, and the second, first in a
+  program, leaves the workspace at *Output* as `Go to` does. (7) `Go to
+  sheet this.`, bare, went to a sheet called `this` in 0.15.0 and is
+  refused. (8) The keyword optional on `hide` reads `Hide gridlines.` as a
+  sheet called `gridlines`, which Check passes and the Run stops; the
+  trailing keyword reads `Work on Balance Sheet.` as a sheet called
+  `Balance`. Each granted spelling is permanent at 0.16.0's release
+  (`SD-4`); until then any of them is a line of the phrasebook to take out.
+  **Measured.** The door built in the isolated copy. `english.vla` is `PASS
+  800/800` (312 rules, 232 macros, 769 sentences and 31 refusals), the
+  English distro `950/950`, the Spanish `980/980`, and every dialect proves
+  under the shipped door and the new one alike. Of the 118 first-contact
+  sentences 115 translate (31 before the item, 67 after its first pass); the
+  three left are the two prepositions and `Delete cell B2.` Of 1,464
+  variants of the proven sentences, each tried under the shipped engine
+  with the shipped phrasebook and under the new, none that worked changed
+  its meaning and none stopped working (672 the same, 686 newly read, 106
+  refused by both); against the first pass the same (1,071, 287, 106). The
+  newly read were read one by one, each the reading meant. Every sentence
+  the VBA tests hold in a string, 985 of them, was asked of the first
+  pass's door and the new: none read is now refused or read differently;
+  ten refused are now read, nine of them the lines of
+  `TestLx13CellShapedNames`, pinned again from the port's answers, and one
+  a test's with a vocabulary of its own, which no built-in rule reaches;
+  the refusals that differ do so by the count of sentences a refusal
+  states, 265 become 323, and two by their list of nearest sentences. A
+  rule of a person's own that reads a new sentence's words (`select sheet
+  {s:sheet}`) is refused at its load as the built-in rule's duplicate, by
+  the loader's audit of shapes; one that only begins with a new verb loads
+  and proves.
+  **Checks.** In the isolated copy, `cargo test --workspace` green after
+  the pins moved (the counts in `vocab.rs` and `stmt.rs`; five tests of the
+  arms in `stmt.rs`; the reader's count of the translate golden's forms,
+  248 become 249 for the macro) and `run_checks.ps1` green but for the
+  three checks that wait on Excel's exports. The refusal golden is the
+  port's prediction, three lines, each the count; its fixture's program for
+  `english-cell-shaped-name` is `Increase A1 by 5.` now, `Set A1 to 5.`
+  being a sentence. The translate golden gains the macro's line. In Excel
+  nothing of the second pass has run: the VBA arms are the port's twin by
+  reading, and the phrasebook's 800 proofs, which the add-in runs at its
+  load, are what holds them there.
+  **Found**, each without a number:
+  1. *The lesson's advice does not work for arithmetic.* `Increase B2 by
+     10.` is told to write the word cell in front, and `Increase cell B2 by
+     10.` is refused as well, as it was before the item. The advice for
+     those sentences is `Set B2 to B2 plus 10.`; a message of their own
+     moves the catalogue, its export and the refusal golden.
+  2. *A name never set is a value.* `Set total to shading plus 1.`
+     translates and runs, `shading` empty. It is what holds the arithmetic
+     above, and what lets `Hide gridlines.` and `Switch to the next sheet.`
+     pass Check.
+  3. *Undo's scan of a sentence reads the word after `sheet` as a name*
+     (`ScanSheetNames`), so `Rename the Jan sheet to January.` names a
+     target `to`: a marker made and taken away at the Run's end (`U.35`),
+     and a needless copy where a sheet has that name. The names themselves
+     reach Undo by the translation. A list of five words would end it.
+  4. *A refusal's nearest sentences list the name-first form beside the
+     first*, `'work on [sheet|tab|worksheet] {s:sheet}' | 'work on {s:sheet}
+     sheet|tab|worksheet'`, two patterns with holes where a person wants
+     one sentence: `LE.12`'s to say.
+  5. *The first pass's exception is gone.* After `add border to` and `add
+     filter/s to` one cell needed its word; the second arm ends that, and
+     the release note, the reference and the phrasebook's note say so.
+  **Files, further.** `src/VLA_SentenceEngine.bas`
+  (`VLA_SENTENCEENGINE_VERSION` "G-PARAPHRASE") and `core/src/english/`'s
+  `expr.rs`, `matcher.rs`, `stmt.rs` and `vocab.rs`; `src/VLA_Tests.bas`
+  (`TestLx13CellShapedNames`, and `CheckRefusedAs` beside its helper);
+  `scripts/refusals.txt`, the fixture's one program;
+  `scripts/instructions_golden.vla` and its copy in `vla-lang/testdata/`, the
+  macro's line, with `vla-lang/src/reader.rs`'s count; and the first pass's
+  files again: both copies of the phrasebook, the refusal golden, the three
+  build goldens and the six reflect goldens, `tools/check_prove_floors.ps1`
+  (800), `docs/GRAMMAR_SINCE.md`, `cli/README.md`, `conformance/README.md`,
+  the apprentice's chapter and the reference, `docs/RELEASES.md` and
+  `docs/ID_REGISTRY.md`.
+  **The owner's first Excel run, the same day.** `? VlaSelfTests()`: the
+  host suite 433 of 433, the pure suite 3,041 of 3,043, and `F.4`'s audit
+  of the phrasebook failing on 34 lines. Each failure was the item's, and
+  none was a sentence read wrongly.
+  *Two pins of `LE.11`* (`TestLe11PhraseCategories`) found their rules by
+  the patterns they had, `work on sheet {s:sheet}` and `{d:protect|unprotect}
+  sheet {s:sheet} with password {p:expr}`, each widened by the first pass.
+  "What can I say?" shows a rule by its pattern, so each row was there under
+  its new text, its category unchanged, and the pins read the patterns the
+  rules have now. The passes had asked both doors every sentence the tests
+  hold in a string and no pattern. The tree was then searched for each of
+  the 124 pattern texts the passes changed: beyond the two pins, two places
+  named a rule of the phrasebook by a pattern it no longer has, the README's
+  "as it appears in english.vla", written again with `[cell]` said in a
+  sentence, and `AXM.5`'s line of the roadmap. The rest are the record's
+  history, the ledger's `carried-by:` rows, and tests and chapters that load
+  a grammar of their own.
+  *The audit* (`AuditCrossRuleShadow`, `F.4`'s shape 1, and the first gate
+  of `VlaBuildAddin`, which refuses a build on any line of it) said of 34
+  shapes of thirteen rules that each "can never fire". Twelve read a range
+  and stand after the twin that reads a cell: `put {e:expr} into|in [range]
+  {r:range}` after `put {e:expr} into|in [cell] {r:cell}`, and so `put
+  formula`, `make` twice, `set font-color of`, `set fill-color of`, `set
+  font size of` and `format … as percent`, the first pass's, and
+  `write|enter|type` twice, `set [range] … to` and `set formula of`, the
+  second's. The thirteenth is `copy [range] {r:range} to
+  [sheet|tab|worksheet] {s:sheet}` after `copy [range] {a:range} to [range]
+  {b:range}`. The audit makes a sentence of each shape and asks the matcher
+  whose it is, and it says every reference as a name in quotes, `put 5 into
+  "x".`, which every reference slot takes alike (`MatchRefToken`), so the
+  sentence goes to the earliest rule with those words. Until the keyword
+  between them became one a person may leave out, the two rules of a pair
+  never had the same words. Each of the thirteen is alive: a bare `A1:B2`
+  is refused by the cell's slot and read by the range's, which is what the
+  rule's own proofs say, and a bare `Archive` is no range.
+  *The fix is the audit's.* A shape another rule takes is asked once more,
+  each reference a bare token of its own shape (`CategoryBareValue`: `a1`,
+  `a1:b2`, `x`, `xxxx`, `red`, the five categories `RefShapeOk` judges),
+  and is reported only when that sentence does not reach the rule either. A
+  line is taken away only by a sentence that reaches its rule, so nothing
+  the audit found before is hidden: a rule that reads a cell after its twin
+  that reads a range is reported as it was, a range's slot taking every
+  cell, and so is one that reads a range after one that names a sheet.
+  Weighed and left: the later rule of each pair with its keyword required
+  again, or each pair as one rule, which keep the audit as it was and
+  cannot be done for `format … as percent`, whose twin has three formats,
+  or for `copy … to` without refusing `Copy A1:C10 to Archive.` again; and
+  a list of pairs the test lets through, 34 lines to keep in step.
+  *Measured without Excel.* The port had no audit, so the reference's was
+  written again over the port's matcher in a scratch test (`f4_probe.rs`,
+  kept under `target/g_paraphrase/f4/` and in no crate): its loop, its lead
+  keys, its sentence, and `last_rule_idx` where it reads `mLastRuleIdx`. As
+  the reference stood it prints the owner's 34 lines, each pattern, shape,
+  sentence and earlier rule, in his order; with the second sentence it
+  prints none, each of the 34 shapes reached by its own rule. Over the
+  Spanish edition's chain, 342 rules with the built-in eleven, 34 become
+  none as well. Of the 769 proofs that translate, each rule of the
+  phrasebook is the one at least one of them fires. Four pins hold the
+  second sentence in `TestF4CrossRuleShadow`, two pairs each way round,
+  each answered by the replay as the pin expects, which makes the pure
+  suite 3,047 by count. The reference's own maker of the sentence
+  (`SignatureToSentence`), cut from the module and run as a script, writes
+  for each of the 34 shapes the first sentence his Excel printed and the
+  second the replay asked; two mutants of it fail that comparison. In Excel
+  the mended audit ran the same day, and clean (his second run, below).
+  **Found, further:**
+  6. *A name in quotes goes to the earlier rule of a pair.* For the twelve
+     pairs that read a cell and a range the translation is the same either
+     way. After `Copy … to` it is a range's name, so `Copy A1:C10 to "Q1
+     Data".` reads a range called Q1 Data and stops at the Run, where `Copy
+     A1:C10 to sheet "Q1 Data".` and `Copy A1:C10 to the "Q1 Data" sheet.`
+     copy to the sheet. It has been so since the first pass let the word
+     `range` be left out there, and the release note says it now.
+  7. *The audit had no port,* which is why both passes were handed over
+     without it: it was the one judgment of a phrasebook that only Excel
+     could give, and the add-in's build stands behind it. The replay is
+     some 300 lines of scratch. As a test of the crate it would hold the
+     phrasebook in CI; as a command of the door it would audit a person's
+     phrasebook with no Excel. The test was written the same day by
+     another session and committed ahead of this item, under `F.4`
+     (`6a43b98`, `core/src/english/audit.rs`), its five tests passing
+     over the phrasebook as this item leaves it; the door's command was
+     not.
+  **Files, the third time.** `src/VLA_SentenceEngine.bas`
+  (`CategoryBareValue`, `SignatureToSentence`'s second sentence,
+  `AuditCrossRuleShadow`); `src/VLA_Tests_Grammar.bas`
+  (`VLA_TESTS_GRAMMAR_VERSION` "G-PARAPHRASE", the four pins and `LE.11`'s
+  two); `README.md`, the rule it quotes; `docs/RELEASES.md`, the sentence
+  on a name in quotes after `Copy … to`; `docs/BETA_ROADMAP.md`.
+  **The owner's second Excel run, the same day,** after `VlaDevReload`, a
+  clean compile and a save. `VlaProfileAll`: the pure suite 3,047 of 3,047,
+  the host 433 of 433, `F.4` PASS, the suite PASS. `? VlaGoldens()`: the
+  corpus PASS and the interpreter PASS, the translate golden his Excel
+  wrote the prediction byte for byte and the emitted golden unmoved.
+  `? VlaWriteRefusalGolden()`: 115 cases, 115 refused, the golden the
+  prediction byte for byte. The phrasebook's two exports, after which
+  `run_checks` is 63 of 63.
+  *The live test,* the hand test's program of nineteen lines in a new
+  workbook and its four single lines: he reported one thing against what
+  the hand test expected. **Undo Last Run** put `Sheet1` back, empty, and
+  left `summary (2)`, where the hand test had said it would take everything
+  back. The hand test was wrong, and Undo did what `U.32` decided on
+  2026-10-07: only a name marked before the Run is removed, and the copy
+  that `Duplicate sheet Summary.` makes stands under Excel's own name,
+  chosen during the Run, so no marker holds it. The tutorial says so in
+  four places, and `G-TABS`' live test met the same question. His
+  screenshots show `Add 5 to B2.`, `Work on this sheet.` and `Work on Q1
+  Data.` refused, each in the words the port gives.
+  *`SEC.35`'s probe by hand.* `=VLA.xlsm!OptimizeMemoRuns()` typed into A1
+  of a blank workbook with nothing running: `#VALUE!`, and Excel stood. The
+  guard refuses a cell's call safely in ordinary use, so what ended Excel
+  on the test's first run is particular to the host test's own run, which
+  stays out of the suite's list.
+  **Found, at that run:**
+  8. *`Duplicate` has no named form.* `Copy sheet Jan and call it Backup.`
+     makes the copy Undo removes, and `Duplicate sheet Jan and call it
+     Backup.` is refused, so every sheet `Duplicate` makes stays after
+     Undo. One rule beside the two, and the phrasebook exported again.
+  9. *`LX.13`'s lesson sends `Add 5 to B2.` to a second refusal.* It says
+     to write the word cell, and `Add 5 to cell B2.` is refused by its
+     pattern, as `Increase cell B2 by 10.` is. Since the second pass the
+     lesson is raised only where no rule reads the sentence, and both
+     sentences measured are a cell changed by arithmetic, which `Set B2 to
+     B2 plus 5.` says. Its cost is the lesson's words
+     (`english-cell-shaped-name`), their export, the pins of
+     `TestLx13CellShapedNames` and the refusal golden's one case.
+  10. *What a Run makes under a name it did not say stays after Undo:* a
+     copy under Excel's own name, and a sheet a raw row names from a value.
+     `G-TABS`' record has the way that keeps to 2026-10-07's reason: the
+     Run writes such a sheet down for Undo. At a Run's end a sheet whose
+     name is not on the roster taken before it was made during the Run or
+     renamed in it, and the sheet itself tells the two apart, the one that
+     stood before or another; so a marker made there for a sheet the Run
+     made is as sure as one made before, and a sheet a person makes after
+     the Run still has none. It is the Run's ends in `VLA_IDE.bas`
+     (finished on either backend, and a stop before its put-back), a pure
+     rule for the names that are marked, the host tests that pin a bare
+     copy standing, and the tutorial's four places. Not built in this
+     item: the owner asked for it at this item's commit, as an item of its
+     own.
 - ⬜ **G-WORDORDER — either order: a sentence that ends in its place may begin
   with it, each such rule written once, as its act, its place and its meaning,
   by a macro of the phrasebook that registers both orders.** *Minted

@@ -445,7 +445,7 @@ impl<'g> Parser<'g> {
                 r.push(')');
                 return Ok(r);
             }
-            "create" => {
+            "create" if !self.creates_a_sheet(*pos) => {
                 self.claim("the Create declaration");
                 *pos += 1;
                 self.skip_articles(pos);
@@ -563,6 +563,19 @@ impl<'g> Parser<'g> {
         let r = body(self);
         self.loop_stack.pop();
         r
+    }
+
+    /// VBA `CreateNamesASheet` (G-PARAPHRASE): "Create a [new] sheet ...",
+    /// a tab or a worksheet, is a phrase rule's sentence, so the Create
+    /// declaration stands aside for it. No declaration begins that way:
+    /// its kinds are a number, a text, a value, a list and a lookup.
+    fn creates_a_sheet(&self, pos: usize) -> bool {
+        let mut p = pos + 1;
+        self.skip_articles(&mut p);
+        if self.tok(p) == "new" {
+            p += 1;
+        }
+        matches!(self.tok(p), "sheet" | "tab" | "worksheet")
     }
 
     /// VBA `MarkDeclared`: a declared name, checked.
@@ -1111,7 +1124,7 @@ mod tests {
     }
 
     #[test]
-    fn a_bare_range_is_no_value_and_a_cell_shaped_word_is_refused() {
+    fn a_bare_range_is_no_value_and_a_cell_shaped_word_is_the_cell() {
         let e = translate(SHOW, "Peek a1:b2.").unwrap_err();
         assert_eq!(e.id, "english-parse-error");
         assert!(
@@ -1120,9 +1133,131 @@ mod tests {
             "{}",
             e.text
         );
-        let e = translate(SHOW, "Peek a2.").unwrap_err();
+        // G-PARAPHRASE: where a value is read, a word shaped like a cell is
+        // the cell, as "cell A2" is. LX.13 refused it there.
+        let t = |s: &str| translate(SHOW, s).unwrap();
+        assert_eq!(t("Peek a2."), "(debug-print (range \"a2\"))");
+        assert_eq!(
+            t("Peek A2 plus fy24."),
+            "(debug-print (+ (range \"a2\") (range \"fy24\")))"
+        );
+        assert_eq!(
+            t("Peek length of B2."),
+            "(debug-print (len (range \"b2\")))"
+        );
+        // Four letters are no column, and a hyphen makes a name.
+        assert_eq!(t("Peek abcd1."), "(debug-print abcd1)");
+        assert_eq!(t("Peek q1-total."), "(debug-print q1-total)");
+    }
+
+    #[test]
+    fn a_rule_that_would_name_a_cell_steps_aside_for_a_later_rule() {
+        // The built-in "set {v:var} to {e:expr}" stands first in the walk.
+        const CELL: &str = "(x-vla \"set [cell] {r:cell} to {e:expr}\" (set! (range {r}) {e}))";
+        assert_eq!(
+            translate(CELL, "Set A1 to 5.").unwrap(),
+            "(set! (range \"a1\") 5)"
+        );
+        assert_eq!(
+            translate(CELL, "Set total to A1 plus 1.").unwrap(),
+            "(set! total (+ (range \"a1\") 1))"
+        );
+        // No later rule reads a cell there: the lesson, as it was (LX.13).
+        let e = translate(SHOW, "Set A1 to 5.").unwrap_err();
         assert_eq!(e.id, "english-cell-shaped-name");
-        assert!(e.text.starts_with("'a2' is shaped like a cell"));
+        assert!(
+            e.text.starts_with("'a1' is shaped like a cell"),
+            "{}",
+            e.text
+        );
+        let e = translate(CELL, "Add 5 to B2.").unwrap_err();
+        assert_eq!(e.id, "english-cell-shaped-name");
+        assert!(
+            e.text.starts_with("'b2' is shaped like a cell"),
+            "{}",
+            e.text
+        );
+    }
+
+    #[test]
+    fn this_is_never_a_sheet_s_name_unless_quoted() {
+        const HIDE: &str = "(x-vla \"hide {s:sheet} sheet\" (hide-sheet {s}))";
+        let e = translate(HIDE, "Hide this sheet.").unwrap_err();
+        assert_eq!(e.id, "english-parse-error");
+        assert!(
+            e.text.contains("then I expected a sheet name"),
+            "{}",
+            e.text
+        );
+        assert_eq!(
+            translate(HIDE, "Hide \"this\" sheet.").unwrap(),
+            "(hide-sheet \"this\")"
+        );
+        assert_eq!(
+            translate(HIDE, "Hide Data sheet.").unwrap(),
+            "(hide-sheet \"data\")"
+        );
+    }
+
+    #[test]
+    fn the_create_declaration_stands_aside_for_a_sheet() {
+        const MAKE: &str =
+            "(x-vla \"create [new] sheet|tab|worksheet called {s:sheet}\" (vlaensuresheet {s}))";
+        let t = |s: &str| translate(MAKE, s).unwrap();
+        assert_eq!(
+            t("Create a sheet called Report."),
+            "(vlaensuresheet \"report\")"
+        );
+        assert_eq!(
+            t("Create a new tab called Report."),
+            "(vlaensuresheet \"report\")"
+        );
+        // A declaration is the Create arm's, as it was.
+        assert_eq!(t("Create a number called total."), "(dim total Double)");
+        let e = translate(MAKE, "Create a sheet.").unwrap_err();
+        assert_eq!(e.id, "english-parse-error");
+        assert!(e.text.contains("then I expected 'called'"), "{}", e.text);
+    }
+
+    #[test]
+    fn a_function_phrase_s_word_range_may_be_left_out() {
+        const TOTAL: &str = concat!(
+            "(x-vla \"peek {e:expr}\" (debug-print {e}))\n",
+            "(english-function \"total of\" sum-of)\n",
+            "(english-function \"total of range {r:range}\" (sum-of (range {r})))\n",
+        );
+        let t = |s: &str| translate(TOTAL, s).unwrap();
+        let whole = "(debug-print (sum-of (range \"b2:b10\")))";
+        assert_eq!(t("Peek total of range b2:b10."), whole);
+        assert_eq!(t("Peek total of b2:b10."), whole);
+        assert_eq!(t("Peek the total of the b2:b10."), whole);
+        assert_eq!(
+            t("Peek total of b2:b10 plus 1."),
+            "(debug-print (+ (sum-of (range \"b2:b10\")) 1))"
+        );
+        assert_eq!(
+            t("Peek total of data!b2:b10."),
+            "(debug-print (sum-of (range \"data!b2:b10\")))"
+        );
+        assert_eq!(
+            t("Peek total of b2."),
+            "(debug-print (sum-of (range \"b2\")))"
+        );
+        // A name is the function word's, and a quoted text is a text.
+        assert_eq!(
+            t("Peek total of amounts."),
+            "(debug-print (sum-of amounts))"
+        );
+        assert_eq!(
+            t("Peek total of \"b2:b10\"."),
+            "(debug-print (sum-of \"b2:b10\"))"
+        );
+        // A function word with no such phrase reads no bare range.
+        let e = translate(TOTAL, "Peek length of b2:b10.").unwrap_err();
+        assert_eq!(e.id, "english-parse-error");
+        // The phrase said with its word still asks for its range.
+        let e = translate(TOTAL, "Peek total of range.").unwrap_err();
+        assert_eq!(e.id, "english-phrase-incomplete");
     }
 
     #[test]
@@ -1381,7 +1516,7 @@ mod tests {
             (
                 ENGLISH,
                 "english.vla",
-                "253 rules, 231 macros, 482 tests (25 expected fails)",
+                "312 rules, 232 macros, 769 tests (31 expected fails)",
             ),
         ] {
             let mut g = Grammar::new(PRELUDE);

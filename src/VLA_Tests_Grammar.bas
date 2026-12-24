@@ -1,6 +1,12 @@
 Attribute VB_Name = "VLA_Tests_Grammar"
 Option Explicit
-Public Const VLA_TESTS_GRAMMAR_VERSION As String = "U.35"
+Public Const VLA_TESTS_GRAMMAR_VERSION As String = "G-PARAPHRASE"
+' G-PARAPHRASE: TestF4CrossRuleShadow - four pins on the sentence the
+' audit asks second, each reference a bare token: a rule that reads a
+' range is alive after its twin that reads a cell, and one that names a
+' sheet after one that reads a range there; each pair the other way round
+' is still reported. TestLe11PhraseCategories reads its two rules by the
+' patterns they have now, the word sheet one a person may leave out.
 ' U.35: TestLx14Spanish holds Undo's scan to the sheet a Spanish sentence
 ' works on, which it found by the English word "sheet" alone.
 ' U.34: TestLx14Spanish holds a Spanish sentence that works on a program's
@@ -4494,6 +4500,39 @@ Public Sub TestF4CrossRuleShadow()
         "(english-vla ""zap the widget {n:expr}"" (debug-print {n}))")
     Report "f4: audit stays clean when no earlier rule can claim the shape", _
            Len(aud) = 0, "unexpected: " & Left$(aud, 200)
+
+    ' G-PARAPHRASE: a quoted name passes every reference slot, so the
+    ' sentence the audit makes first cannot reach a rule that differs from
+    ' an earlier one by what its slot reads. It asks once more with bare
+    ' tokens: a range's rule after its cell twin's is alive ("zap a1:b2."
+    ' is its own), and a sheet's after a range's ("zap a1:b2 onto xxxx.").
+    ' The other way round each is dead, the earlier slot taking every token
+    ' the later one takes, and is reported as it was.
+    aud = EnglishAuditText( _
+        "(english-vla ""zap [cell] {r:cell}"" (debug-print (range {r})))" & vbLf & _
+        "(english-vla ""zap [range] {r:range}"" (debug-print (range {r})))")
+    Report "f4: a rule that reads a range is alive after its twin that reads a cell", _
+           Len(aud) = 0, "unexpected: " & Left$(aud, 300)
+
+    aud = EnglishAuditText( _
+        "(english-vla ""zap [range] {r:range}"" (debug-print (range {r})))" & vbLf & _
+        "(english-vla ""zap [cell] {r:cell}"" (debug-print (range {r})))")
+    Report "f4: a rule that reads a cell is reported after its twin that reads a range", _
+           InStr(1, aud, "claimed by an earlier rule, 'zap [range] {r:range}'", vbTextCompare) > 0, _
+           "report was: " & Left$(aud, 300)
+
+    aud = EnglishAuditText( _
+        "(english-vla ""zap {a:range} onto {b:range}"" (debug-print (range {b})))" & vbLf & _
+        "(english-vla ""zap {a:range} onto {s:sheet}"" (debug-print {s}))")
+    Report "f4: a rule that names a sheet is alive after one that reads a range there", _
+           Len(aud) = 0, "unexpected: " & Left$(aud, 300)
+
+    aud = EnglishAuditText( _
+        "(english-vla ""zap {a:range} onto {s:sheet}"" (debug-print {s}))" & vbLf & _
+        "(english-vla ""zap {a:range} onto {b:range}"" (debug-print (range {b})))")
+    Report "f4: a rule that reads a range is reported after one that names a sheet there", _
+           InStr(1, aud, "claimed by an earlier rule, 'zap {a:range} onto {s:sheet}'", vbTextCompare) > 0, _
+           "report was: " & Left$(aud, 300)
     EnglishResetGrammar
 End Sub
 
@@ -4864,11 +4903,11 @@ Public Sub TestLe11PhraseCategories()
            "set " & Le11RowCount(tmpls, "set") & " work " & Le11RowCount(tmpls, "work") & _
            " put " & Le11RowCount(tmpls, "put") & " stop " & Le11RowCount(tmpls, "stop")
     Report "le.11: a sentence is under the word it starts with", _
-           Le11CategoryOf(cats, tmpls, "work on sheet {s:sheet}") = "work", _
-           "got '" & Le11CategoryOf(cats, tmpls, "work on sheet {s:sheet}") & "'"
+           Le11CategoryOf(cats, tmpls, "work on [sheet|tab|worksheet] {s:sheet}") = "work", _
+           "got '" & Le11CategoryOf(cats, tmpls, "work on [sheet|tab|worksheet] {s:sheet}") & "'"
     Report "le.11: a rule that opens with a choice of words is under the choice", _
-           Le11CategoryOf(cats, tmpls, "{d:protect|unprotect} sheet {s:sheet} with password {p:expr}") = "protect|unprotect", _
-           "got '" & Le11CategoryOf(cats, tmpls, "{d:protect|unprotect} sheet {s:sheet} with password {p:expr}") & "'"
+           Le11CategoryOf(cats, tmpls, "{d:protect|unprotect} [sheet|tab|worksheet] {s:sheet} with password {p:expr}") = "protect|unprotect", _
+           "got '" & Le11CategoryOf(cats, tmpls, "{d:protect|unprotect} [sheet|tab|worksheet] {s:sheet} with password {p:expr}") & "'"
     Report "le.11: a built-in shape is under its first word - if, try and stop", _
            Le11CategoryOf(cats, tmpls, "If <condition>, <sentence>.") = "if" _
            And Le11CategoryOf(cats, tmpls, "Try: ...  If that fails: ...") = "try" _

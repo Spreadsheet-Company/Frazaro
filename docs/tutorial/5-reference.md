@@ -173,11 +173,16 @@ Do not begin any name with `vla-`. That prefix is reserved.
 
 **A name is never shaped like a cell** (from `0.7.1`). A word of one to
 three letters and then one to seven digits, such as `a1`, `q1` or `fy24`, is
-refused wherever a name is made or a value is read: `Set A1 to 5.` and
-`Put A1 plus B1 into cell C1.` are both refused before anything runs. To
-mean the cell, write `cell A1`; for a name, hyphenate it (`q1-total`). Four
-letters and digits (`abcd1`) make an ordinary name. A sheet, table or pivot
-may still be called `Q1`.
+a cell. From `0.16.0` it is read as that cell wherever a sentence can take
+one: `Set A1 to 5.` puts 5 into cell A1, `Put A1 plus B1 into cell C1.`
+adds two cells, and `Set q1 to 5.` writes into cell Q1. Where a sentence
+can only make a name, it is refused before anything runs: `Create a number
+called q1.`, `Count c1 from 1 to 3: …`, `Add 5 to B2.`, `Increase B2 by
+10.` For the last two write `Set B2 to B2 plus 10.` In a release before
+`0.16.0` the word is refused wherever a name is made or a value is read,
+and a cell is written `cell A1`. For a name, hyphenate it (`q1-total`).
+Four letters and digits (`abcd1`) make an ordinary name. A sheet, table or
+pivot may still be called `Q1`.
 
 ### Filler
 
@@ -247,6 +252,20 @@ Work on sheet "Expenses".
 `Work on sheet` makes the sheet if it does not exist. `Go to sheet` fails
 if it does not exist. A program may not work on the *Frazaro* sheet
 itself, nor on any sheet Frazaro keeps for its own use.
+
+From `0.16.0` the same sentence may say `tab` or `worksheet`, or none of
+the three, and `Switch to` means what `Work on` means: `Work on Expenses.`,
+`Switch to tab "Q1 Data".` The first sentence of a program that works on a
+sheet names the sheet the whole program starts on, whichever wording it
+uses; `Go to` does not, and such a program still starts on *Output*.
+
+Also from `0.16.0`, `Use sheet Expenses.` means `Work on sheet Expenses.`,
+and `Select`, `Activate` and `Open` mean `Go to`. The name may stand before
+its word: `Switch to the Expenses tab.` Said that way, `work on`, `switch
+to` and `use` go to a sheet that is there and fail if it is not, as `Go to`
+does, so `Switch to the next sheet.` never makes a sheet called *next*.
+`this` is never a sheet's name: `Work on this sheet.` is refused, a program
+being on its sheet already.
 
 ### Inside a document
 
@@ -479,7 +498,7 @@ Set total to subtotal times quantity.
 |---|---|
 | `5` · `"text"` · a name | |
 | `today` · `now` | the date; the date and time |
-| `cell B2` · `value in cell B2` | what the cell holds |
+| `cell B2` · `value in cell B2` · `B2` | what the cell holds (the bare `B2` from `0.16.0`) |
 | `cell in column D row r` | the same, with the row computed |
 | `cell in column number 3 row 2` | the same, with the column as a number |
 | `length of <value>` | the number of characters |
@@ -487,7 +506,7 @@ Set total to subtotal times quantity.
 | `absolute of <value>` | the number without its sign |
 | `year of` · `month of` · `day of` · `hour of` · `minute of` | a part of a date or time |
 | `sum of` · `average of` · `largest of` · `smallest of` · `count of` | over a remembered range, or a list |
-| `sum of range B2:B50` · `average of range …` · `largest of range …` · `smallest of range …` | the same, over a range written out (from `0.8.0`) |
+| `sum of range B2:B50` · `average of range …` · `largest of range …` · `smallest of range …` | the same, over a range written out (from `0.8.0`; without the word `range`, `sum of B2:B50`, from `0.16.0`) |
 | `median of <value>` · `median of range B2:B50` | the middle value, or the average of the middle two (from `0.8.0`) |
 | `standard deviation of <value> as a sample` · `… as the population` · `standard deviation of range B2:B50 as …` | Excel's STDEV.S, or STDEV.P (from `0.8.0`) |
 | `last filled row of column B` | the last row with anything in the column (from `0.8.0`) |
@@ -508,8 +527,12 @@ Set total-revenue to sum of revenues.
 ```
 
 or write the word `range` before it where a figure takes one: `Set grand to
-sum of range B2:B3.` A figure said in several words binds first, as `sum
-of` always has, so `median of revenues plus 5` is the median, plus 5.
+sum of range B2:B3.` From `0.16.0` that word may be left out there, after
+`sum of`, `average of`, `largest of`, `smallest of`, `median of` and
+`standard deviation of`: `Set grand to sum of B2:B3.` After any other word a
+bare range is still no value, `count of B2:B9` among them. A figure said in
+several words binds first, as `sum of` always has, so `median of revenues
+plus 5` is the median, plus 5.
 
 **`row` takes everything after it.** `cell in column C row r plus 1` is
 the cell in row r+1. To add to the cell's value, name it first.
@@ -564,6 +587,7 @@ and no parentheses. `a or b and c` is *(a or b) and c*.
 | `a\|b` | Either word. | one of them |
 | `{d:a\|b}` | Either word, and the choice matters. | one of them |
 | `[word]` | The word may be left out. | it, or nothing |
+| `[a\|b]` | One of the words, or none. | one of them, or nothing |
 | `stem/suffix` | Either spelling: `center/ed` is *center* or *centered*. | either |
 | `{x:category}` | A hole. | a value of that category |
 | `{n:expr=1}` | A hole that may be left out, and is then 1. | a value, or nothing |
@@ -573,6 +597,33 @@ and no parentheses. `a or b and c` is *(a or b) and c*.
 
 Every sentence begins with a capital, by custom, and ends with a period,
 by rule.
+
+**From `0.16.0`, five freedoms run through the shapes below.**
+
+- **The word `cell` or `range` may be left out before the place a sentence
+  acts on,** wherever a shape writes it in brackets: `Put 5 into B2.`,
+  `Make A1 bold.`, `Clear A1:C10.`, `Add border to A1.`
+- **A cell is read as a value without its word** (R5): `Put B2 into C3.`,
+  `Set total to B2 plus 1.`, `If B2 is empty, …` A range of several cells
+  is not, except after the figures R5 names.
+- **`tab` and `worksheet` mean `sheet`,** wherever a shape says
+  `sheet|tab|worksheet`: `Hide tab Notes.`, `Delete worksheet Old.`
+- **The sheet's word may be left out** wherever a shape writes it in
+  brackets, `[sheet|tab|worksheet]`: `Work on Sheet1.`, `Go to Data.`,
+  `Hide Notes.`, `Rename Jan to January.`, `Put 5 into B2 of Data.` Four
+  shapes keep the word, because the same words without it mean something
+  else or could take away the wrong thing: `delete sheet …`, `copy sheet
+  …`, `show sheet …` and `clear everything from sheet …`.
+- **The sheet's name may stand before its word,** wherever a shape says
+  `{s:sheet} sheet|tab|worksheet`: `Switch to the Data tab.`, `Hide the
+  Notes sheet.`, `Delete the Old sheet.` A name of two words still takes
+  quotes: `Switch to the "Q1 Data" tab.`
+
+In a release before `0.16.0` write `cell`, `range` and `sheet` every time,
+as each of these shapes was first written. One pair keeps its words:
+`copy cell {a:cell} to cell {b:cell}` copies a value, and `copy [range]
+{a:range} to [range] {b:range}` copies as Excel's Copy does, formulas and
+formats with it, so `Copy A1 to C1.` is the second.
 
 ### What fills a hole
 
@@ -606,35 +657,50 @@ name that holds one.
 
 ```text
 clear cell in column {c:column} row {n:expr}
-clear cell|range {r:range}
+clear [cell|range] {r:range}
 clear everything from {r:range}
-convert range {r:range} to values
+convert [range] {r:range} to values
 copy cell {a:cell} to cell {b:cell}
 copy formulas of {a:range} to {b:cell}
-copy range {a:range} to {b:cell} transposed
-copy range {a:range} to range {b:range}
-fill {d:down|right} range {r:range}
+copy [range] {a:range} to {b:cell} transposed
+copy [range] {a:range} to [range] {b:range}
+erase|empty [cell|range] {r:range}   (0.16.0)
+fill {d:down|right} [range] {r:range}
 fill {r:range} with a growth series starting at {n:expr}
 fill {r:range} with a growth series starting at {n:expr} with step {s:expr}
 fill {r:range} with a series starting at {n:expr}
 fill {r:range} with a series starting at {n:expr} with step {s:expr}
-move range {a:range} to {b:cell}
-name range {r:range} as {n:text}
-paste values of range {a:range} into range {b:range}
-put {e:expr} into|in cell {r:cell}
+move [range] {a:range} to {b:cell}
+name [range] {r:range} as {n:text}
+paste values of [range] {a:range} into [range] {b:range}
+put {e:expr} into|in [cell] {r:cell}
 put {e:expr} into|in column {c:column} row {n:expr}
 put {e:expr} into|in column number {c:expr} row {n:expr}
-put {e:expr} into|in range {r:range}
-put formula {f:text} into|in cell {r:cell}
-put formula {f:text} into|in cell {r:cell} and fill down to last filled row of column {k:column}   (0.8.0)
-put formula {f:text} into|in range {r:range}   (0.7.1)
+put {e:expr} into|in [range] {r:range}
+put formula {f:text} into|in [cell] {r:cell}
+put formula {f:text} into|in [cell] {r:cell} and fill down to last filled row of column {k:column}   (0.8.0)
+put formula {f:text} into|in [range] {r:range}   (0.7.1)
 put formula {f:text} into|in rows {a:expr} to|through {b:expr} of column {c:column}   (0.7.1)
-put today into|in cell {r:cell}
-remember range {r:range} as {v:var}
+put today into|in [cell] {r:cell}
+remember [range] {r:range} as {v:var}
 remember rows {a:expr} to {b:expr} of column {c:column} as {v:var}
-stamp {e:expr} into|in cell {r:cell}
+set [cell] {r:cell} to {e:expr}   (0.16.0)
+set formula of [cell] {r:cell} to {f:text}   (0.16.0)
+set formula of [range] {r:range} to {f:text}   (0.16.0)
+set [range] {r:range} to {e:expr}   (0.16.0)
+stamp {e:expr} into|in [cell] {r:cell}
 store {e:expr} at|under [key] {k:expr} in {d:var}
+write|enter|type {e:expr} into|in [cell] {r:cell}   (0.16.0)
+write|enter|type {e:expr} into|in [range] {r:range}   (0.16.0)
+write|enter|type formula {f:text} into|in [cell] {r:cell}   (0.16.0)
+write|enter|type formula {f:text} into|in [range] {r:range}   (0.16.0)
 ```
+
+From `0.16.0`, `write`, `enter` and `type` mean `put`, and the place may be
+said first: `Set B2 to 5.`, `Set A1:C1 to 0.`, `Set the formula of B2 to
+"=A2*2".` `Set B2 to 5.` is a cell's sentence because `B2` is shaped like a
+cell; `Set total to 5.` is R4's, and names a value. `erase` and `empty` mean
+`clear`: contents go and formatting stays.
 
 `clear cell|range` clears contents and keeps formatting.
 `clear everything from` clears both. A formula is written in quotes, as
@@ -651,20 +717,24 @@ nothing is filled when that row is not below it.
 ### B. Reading and computing
 
 ```text
-put {d:sum|average} of range {r:range} where range {c:range} matches {e:expr} into|in cell {t:cell}   (0.8.0)
+let {v:var} be {e:expr}   (0.16.0)
+put {d:sum|average} of [range] {r:range} where [range] {c:range} matches {e:expr} into|in [cell] {t:cell}   (0.8.0)
 recalculate all open workbooks   (0.8.0)
-recalculate this sheet   (0.8.0)
+recalculate this sheet|tab|worksheet   (0.8.0)
 set {v:var} to {e:expr} rounded to {n:expr} decimals
-set {v:var} to average of range {r:range} where range {c:range} matches {e:expr}   (0.8.0)
-set {v:var} to cell {r:cell} of sheet {s:sheet}
-set {v:var} to count of {k:empty|filled} cells in range {r:range}   (0.7.1)
-set {v:var} to count of range {c:range} matching {e:expr}
-set {v:var} to lookup of {e:expr} in range {r:range} column {k:expr}
+set {v:var} to average of [range] {r:range} where [range] {c:range} matches {e:expr}   (0.8.0)
+set {v:var} to [cell] {r:cell} of [sheet|tab|worksheet] {s:sheet}
+set {v:var} to [cell] {r:cell} of {s:sheet} sheet|tab|worksheet   (0.16.0)
+set {v:var} to count of {k:empty|filled} cells in [range] {r:range}   (0.7.1)
+set {v:var} to count of [range] {c:range} matching {e:expr}
+set {v:var} to lookup of {e:expr} in [range] {r:range} column {k:expr}
 set {v:var} to row of {e:expr} in column {c:column}
-set {v:var} to sum of range {r:range} where range {c:range} matches {e:expr}
+set {v:var} to sum of [range] {r:range} where [range] {c:range} matches {e:expr}
 turn off automatic calculation   (0.8.0)
 turn on automatic calculation   (0.8.0)
 ```
+
+From `0.16.0`, `Let total be 5.` means `Set total to 5.`
 
 From `0.8.0` a range's sum, average, largest, smallest, median and
 standard deviation, and a column's last filled row, are values (R5), not
@@ -723,18 +793,18 @@ set {v:var} to {t:expr} with extra spaces removed
 set {v:var} to {t:expr} with non-printing characters removed
 set {v:var} to column {c:column} as one list
 set {v:var} to column {c:column} as one list separated by {s:expr}
-set {v:var} to column of first cell in range {r:range} containing {t:expr}   (0.7.1)
+set {v:var} to column of first cell in [range] {r:range} containing {t:expr}   (0.7.1)
 set {v:var} to first {n:expr} characters of {t:expr}
 set {v:var} to first {n:expr} letters of {t:expr}
 set {v:var} to how many cells in column {c:column} contain {t:expr}   (0.7.1)
-set {v:var} to how many cells in range {r:range} contain {t:expr}   (0.7.1)
+set {v:var} to how many cells in [range] {r:range} contain {t:expr}   (0.7.1)
 set {v:var} to last {n:expr} characters of {t:expr}
 set {v:var} to last {n:expr} letters of {t:expr}
 set {v:var} to position of {a:expr} in {t:expr}
-set {v:var} to range {r:range} as one list
-set {v:var} to range {r:range} as one list separated by {s:expr}
+set {v:var} to [range] {r:range} as one list
+set {v:var} to [range] {r:range} as one list separated by {s:expr}
 set {v:var} to row of first cell in column {c:column} containing {t:expr}   (0.7.1)
-set {v:var} to row of first cell in range {r:range} containing {t:expr}   (0.7.1)
+set {v:var} to row of first cell in [range] {r:range} containing {t:expr}   (0.7.1)
 set {v:var} to text {d:before|after} {a:expr} in {t:expr}
 set {v:var} to text {d:before|after} last {a:expr} in {t:expr}
 set {v:var} to trimmed {t:expr}
@@ -747,22 +817,22 @@ are required, since the two differ.
 ### D. Text changed where it stands
 
 ```text
-capitalize each word in cell|range {r:range} after any {k:space|non-letter}
+capitalize each word in [cell|range] {r:range} after any {k:space|non-letter}
 capitalize each word in column {c:column} after any {k:space|non-letter}
-make cell|range {r:range} {k:upper|lower} case
-make cell|range {r:range} {k:uppercase|lowercase}
+make [cell|range] {r:range} {k:upper|lower} case
+make [cell|range] {r:range} {k:uppercase|lowercase}
 make column {c:column} {k:upper|lower} case
 make column {c:column} {k:uppercase|lowercase}
-remove extra spaces from cell|range {r:range}
+remove extra spaces from [cell|range] {r:range}
 remove extra spaces from column {c:column}
-remove non-printing characters from cell|range {r:range}
+remove non-printing characters from [cell|range] {r:range}
 remove non-printing characters from column {c:column}
 replace {a:expr} with {b:expr} in column {c:column}
 replace {a:expr} with {b:expr} in formulas of column {c:column}   (0.7.1)
-replace {a:expr} with {b:expr} in formulas of range {r:range}   (0.7.1)
-replace {a:expr} with {b:expr} in formulas on this sheet   (0.7.1)
-replace {a:expr} with {b:expr} in range {r:range}
-replace {a:expr} with {b:expr} on this sheet   (0.7.1)
+replace {a:expr} with {b:expr} in formulas of [range] {r:range}   (0.7.1)
+replace {a:expr} with {b:expr} in formulas on this sheet|tab|worksheet   (0.7.1)
+replace {a:expr} with {b:expr} in [range] {r:range}
+replace {a:expr} with {b:expr} on this sheet|tab|worksheet   (0.7.1)
 split column {c:column} by {d:expr} as text   (0.7.1)
 split column {c:column} by {d:expr} reading numbers   (0.7.1)
 ```
@@ -776,30 +846,39 @@ the person should expect.
 
 ```text
 band every other row of {r:range} {n:expr}
-clear color of cell {r:cell}
-clear fill-color of cell|range {r:range}
-clear formatting of range {r:range}
+bold [cell|range] {r:range}   (0.16.0)
+clear color of [cell] {r:cell}
+clear fill-color of [cell|range] {r:range}
+clear formatting of [range] {r:range}
+color|highlight [cell|range] {r:range} {c:color}   (0.16.0)
 copy column widths of {a:range} to {b:range}
 copy formatting of {a:range} to {b:range}
+fill [cell|range] {r:range} with {c:color}   (0.16.0)
+italicize [cell|range] {r:range}   (0.16.0)
 make {a:range} look like {b:range}
-make cell {r:cell} {d:bold|italic}
-make cell {r:cell} {d:red|yellow|black|blue|cyan|green|magenta|white}
+make [cell] {r:cell} {d:bold|italic}
+make [cell] {r:cell} {d:red|yellow|black|blue|cyan|green|magenta|white}
 make cell in column {c:column} row {n:expr} bold
-make cell|range {r:range} not {d:bold|italic}
-make range {r:range} {d:bold|italic}
-make range {r:range} {d:red|yellow|black|blue|cyan|green|magenta|white}
+make [cell|range] {r:range} not {d:bold|italic}
+make [range] {r:range} {d:bold|italic}
+make [range] {r:range} {d:red|yellow|black|blue|cyan|green|magenta|white}
 make row {r:expr} a header row
-paint cell {r:cell} {e:expr}
-set fill-color of cell {r:cell} to {e:expr}
-set fill-color of range {r:range} to {e:expr}
-set font of cell|range {r:range} to {n:text}
-set font size of cell {r:cell} to {n:expr}
-set font size of range {r:range} to {n:expr}
-set font-color of cell {r:cell} to {e:expr}
-set font-color of range {r:range} to {e:expr}
-strike through cell|range {r:range}
-underline cell|range {r:range}
+paint [cell] {r:cell} {e:expr}
+set fill-color of [cell] {r:cell} to {e:expr}
+set fill-color of [range] {r:range} to {e:expr}
+set font of [cell|range] {r:range} to {n:text}
+set font size of [cell] {r:cell} to {n:expr}
+set font size of [range] {r:range} to {n:expr}
+set font-color of [cell] {r:cell} to {e:expr}
+set font-color of [range] {r:range} to {e:expr}
+strike through [cell|range] {r:range}
+underline [cell|range] {r:range}
 ```
+
+From `0.16.0`, `Bold A1.` and `Italicize A1:C1.` mean `Make … bold` and
+`Make … italic`, and a fill is said three more ways: `Color A1 yellow.`,
+`Highlight A1:C1 yellow.`, `Fill A1 with yellow.` The colour is a colour
+word (R7, *What fills a hole*).
 
 `make cell C4 red` colours the **fill**, not the text. For the text, use
 `set font-color of …`.
@@ -807,22 +886,22 @@ underline cell|range {r:range}
 ### F. Number formats
 
 ```text
-format cell {r:cell} as {d:currency|percent|date}
-format cell|range {r:range} as {d:dollars|euros|pounds}
-format cell|range {r:range} as {d:dollars|euros|pounds} with {n:expr} decimal/s
-format cell|range {r:range} as {d:short|long|iso} date
-format cell|range {r:range} as accounting in {d:dollars|euros|pounds}
-format cell|range {r:range} as accounting in {d:dollars|euros|pounds} with {n:expr} decimal/s
-format cell|range {r:range} as general
-format cell|range {r:range} as number
-format cell|range {r:range} as number with {n:expr} decimal/s
-format cell|range {r:range} as number with {n:expr} decimal/s and thousands separators
-format cell|range {r:range} as number with thousands separators
-format cell|range {r:range} as percent with {n:expr} decimal/s
-format cell|range {r:range} as text for new entries
-format cell|range {r:range} as time
-format cell|range {r:range} using {n:text}
-format range {r:range} as percent
+format [cell] {r:cell} as {d:currency|percent|date}
+format [cell|range] {r:range} as {d:dollars|euros|pounds}
+format [cell|range] {r:range} as {d:dollars|euros|pounds} with {n:expr} decimal/s
+format [cell|range] {r:range} as {d:short|long|iso} date
+format [cell|range] {r:range} as accounting in {d:dollars|euros|pounds}
+format [cell|range] {r:range} as accounting in {d:dollars|euros|pounds} with {n:expr} decimal/s
+format [cell|range] {r:range} as general
+format [cell|range] {r:range} as number
+format [cell|range] {r:range} as number with {n:expr} decimal/s
+format [cell|range] {r:range} as number with {n:expr} decimal/s and thousands separators
+format [cell|range] {r:range} as number with thousands separators
+format [cell|range] {r:range} as percent with {n:expr} decimal/s
+format [cell|range] {r:range} as text for new entries
+format [cell|range] {r:range} as time
+format [cell|range] {r:range} using {n:text}
+format [range] {r:range} as percent
 ```
 
 A format changes how a number is shown and never the number.
@@ -830,30 +909,40 @@ A format changes how a number is shown and never the number.
 ### G. Alignment, size and layout
 
 ```text
-{d:merge|unmerge} range {r:range}
-{d:wrap|unwrap} text in range {r:range}
-align cell|range {r:range} {d:left|right|center/ed}
-align cell|range {r:range} to {d:top|middle|bottom}
-center cell|range {r:range}
+{d:merge|unmerge} [range] {r:range}
+{d:wrap|unwrap} text in [range] {r:range}
+align [cell|range] {r:range} {d:left|right|center/ed}
+align [cell|range] {r:range} to {d:top|middle|bottom}
+autofit|auto-fit [all] columns   (0.16.0)
+autofit|auto-fit column {c:column}   (0.16.0)
+autofit|auto-fit columns {r:range}   (0.16.0)
+center [cell|range] {r:range}
 fit all columns
 fit column {c:column}
-indent cell|range {r:range} by {n:expr}
-rotate text in cell|range {r:range} by {n:expr} degrees
+indent [cell|range] {r:range} by {n:expr}
+make column {c:column} {w:expr} wide   (0.16.0)
+resize column {c:column} to fit   (0.16.0)
+rotate text in [cell|range] {r:range} by {n:expr} degrees
 set height of row {n:expr} to {h:expr}
 set width of column {c:column} to {w:expr}
 ```
 
+From `0.16.0`, `autofit` (or `auto-fit`) fits one column, the columns a
+range touches (`Autofit columns A:C.`) or every column (`Autofit all
+columns.`); `Resize column A to fit.` is the first of them, and `Make
+column A 20 wide.` sets a width.
+
 ### H. Borders
 
 ```text
-add {d:top|bottom|left|right} border colored {c:color} to cell|range {r:range}
-add {d:top|bottom|left|right} border to cell|range {r:range}
-add border around cell|range {r:range}
-add border colored {c:color} around cell|range {r:range}
-add border to range {r:range}
+add {d:top|bottom|left|right} border colored {c:color} to [cell|range] {r:range}
+add {d:top|bottom|left|right} border to [cell|range] {r:range}
+add border around [cell|range] {r:range}
+add border colored {c:color} around [cell|range] {r:range}
+add border to [cell|range] {r:range}
 add borders colored {c:color} to every cell in [range] {r:range}
 add borders to every cell in [range] {r:range}
-remove {d:underline|strikethrough|borders} from cell|range {r:range}
+remove {d:underline|strikethrough|borders} from [cell|range] {r:range}
 ```
 
 `add border to range` draws every cell's lines. It is the older
@@ -864,6 +953,8 @@ spelling. Prefer the two that say which: `around`, or `to every cell in`.
 ```text
 {d:hide|unhide} column {c:column}
 {d:hide|unhide} row {n:expr}
+add row at|above|before [row] {n:expr}   (0.16.0)
+autofit|auto-fit row {r:expr}   (0.16.0)
 copy row {r:expr} to row {n:expr}
 delete {n:expr} row
 delete {r:range} and shift cells left
@@ -873,18 +964,28 @@ delete column {c:column}
 delete row {n:expr}
 delete rows {a:expr} through {b:expr}
 fit row {r:expr}
+freeze first|header row   (0.16.0)
 freeze the first {n:expr} rows
 freeze top row
 group rows {a:expr} through {b:expr}
 insert {n:expr} rows at row {r:expr}
 insert column before {c:column}
+insert row above|before [row] {n:expr}   (0.16.0)
 insert row [at] {n:expr=1}
+insert row below|after [row] {n:expr}   (0.16.0)
 move column {c:column} before column {d:column}
+remove column {c:column}   (0.16.0)
+remove row {n:expr}   (0.16.0)
 remove trailing empty rows and columns
 unfreeze panes
 ungroup rows {a:expr} through {b:expr}
 unhide all rows and columns
 ```
+
+From `0.16.0`, `remove` means `delete` for a row or a column; a row is
+inserted `above` (or `before`) a row or `below` (or `after`) it, and `Add a
+row at row 3.` inserts above row 3; `Autofit row 2.` fits a row's height;
+and `Freeze the first row.` or `Freeze the header row.` freezes the top row.
 
 `delete {n:expr} row` is for an ordinal: `Delete the third row.`
 
@@ -899,25 +1000,25 @@ visited keep their numbers.
 ### J. Sorting, filtering and duplicates
 
 ```text
-add filter/s to range {r:range}
+add filter/s to [cell|range] {r:range}
 clear filter condition/s
 copy only visible cells of [range] {a:range} to [cell] {b:cell}
 filter [range] {r:range} to show rows where column {c:column} contains {v:expr}
 filter [range] {r:range} to show rows where column {c:column} is {d:greater|less} than {v:expr}
 filter [range] {r:range} to show rows where column {c:column} is {v:expr}
-keep only rows of range {r:range} where column {f:expr} is {v:expr}
-remove duplicates from range {r:range}
-remove duplicates from range {r:range} by column {k:expr}
+keep only rows of [range] {r:range} where column {f:expr} is {v:expr}
+remove duplicates from [range] {r:range}
+remove duplicates from [range] {r:range} by column {k:expr}
 remove filter/s
 show all rows
 sort [range] {r:range} by column {c:column} {d:ascending|descending} {h:with|without} header [row]
 sort [range] {r:range} by column {c:column} {d:ascending|descending} then [by] column {e:column} {f:ascending|descending} {h:with|without} header [row]
 sort [range] {r:range} by column {c:column} {h:with|without} header [row]
 sort [range] {r:range} by column {c:column} then [by] column {e:column} {h:with|without} header [row]
-sort [this] sheet by column {c:column} {d:ascending|descending} {h:with|without} header [row]
-sort [this] sheet by column {c:column} {h:with|without} header [row]
-sort range {r:range} by column {k:cell} [ascending]
-sort range {r:range} by column {k:cell} descending
+sort [this] sheet|tab|worksheet by column {c:column} {d:ascending|descending} {h:with|without} header [row]
+sort [this] sheet|tab|worksheet by column {c:column} {h:with|without} header [row]
+sort [range] {r:range} by column {k:cell} [ascending]
+sort [range] {r:range} by column {k:cell} descending
 ```
 
 **A sort must say `with a header row` or `without a header row`.** With
@@ -974,40 +1075,85 @@ A field whose name has a space goes in quotes. A pivot table begins with
 ### M. Sheets, workbooks and files
 
 ```text
-{d:protect|unprotect} sheet {s:sheet} with password {p:expr}
-{d:protect|unprotect} this sheet with password {p:expr}
-add [new] sheet called {n:sheet} after sheet {s:sheet}   (0.16.0)
-add [new] sheet called {n:sheet} before sheet {s:sheet}   (0.16.0)
-add [new] sheet called {s:sheet}
-clear everything from sheet {s:sheet}   (0.16.0)
+{d:protect|unprotect} {s:sheet} sheet|tab|worksheet with password {p:expr}   (0.16.0)
+{d:protect|unprotect} [sheet|tab|worksheet] {s:sheet} with password {p:expr}
+{d:protect|unprotect} this sheet|tab|worksheet with password {p:expr}
+add [new] sheet|tab|worksheet called|named {n:sheet} after {s:sheet} sheet|tab|worksheet   (0.16.0)
+add [new] sheet|tab|worksheet called|named {n:sheet} after [sheet|tab|worksheet] {s:sheet}   (0.16.0)
+add [new] sheet|tab|worksheet called|named {n:sheet} before {s:sheet} sheet|tab|worksheet   (0.16.0)
+add [new] sheet|tab|worksheet called|named {n:sheet} before [sheet|tab|worksheet] {s:sheet}   (0.16.0)
+add [new] sheet|tab|worksheet called|named {s:sheet}
+clear everything from {s:sheet} sheet|tab|worksheet   (0.16.0)
+clear everything from sheet|tab|worksheet {s:sheet}   (0.16.0)
 close this workbook
-copy range {r:range} to sheet {s:sheet}
-copy sheet {s:sheet}   (0.16.0)
-copy sheet {s:sheet} and call it {n:sheet}   (0.16.0)
-delete sheet {s:sheet}
-export this sheet as pdf {p:expr}
-go to sheet {s:sheet}
-hide sheet {s:sheet}   (0.16.0)
-move sheet {s:sheet} after sheet {t:sheet}   (0.16.0)
-move sheet {s:sheet} before sheet {t:sheet}   (0.16.0)
+copy [range] {r:range} to {s:sheet} sheet|tab|worksheet   (0.16.0)
+copy [range] {r:range} to [sheet|tab|worksheet] {s:sheet}
+copy {s:sheet} sheet|tab|worksheet   (0.16.0)
+copy {s:sheet} sheet|tab|worksheet and call it {n:sheet}   (0.16.0)
+copy sheet|tab|worksheet {s:sheet}   (0.16.0)
+copy [sheet|tab|worksheet] {s:sheet} and call it {n:sheet}   (0.16.0)
+create|make|insert [new] sheet|tab|worksheet called|named {s:sheet}   (0.16.0)
+delete {s:sheet} sheet|tab|worksheet   (0.16.0)
+delete sheet|tab|worksheet {s:sheet}
+duplicate {s:sheet} sheet|tab|worksheet   (0.16.0)
+duplicate sheet|tab|worksheet {s:sheet}   (0.16.0)
+export this sheet|tab|worksheet as pdf {p:expr}
+go to {s:sheet} sheet|tab|worksheet   (0.16.0)
+go to [sheet|tab|worksheet] {s:sheet}
+hide {s:sheet} sheet|tab|worksheet   (0.16.0)
+hide [sheet|tab|worksheet] {s:sheet}   (0.16.0)
+move {s:sheet} sheet|tab|worksheet after {t:sheet} sheet|tab|worksheet   (0.16.0)
+move {s:sheet} sheet|tab|worksheet before {t:sheet} sheet|tab|worksheet   (0.16.0)
+move [sheet|tab|worksheet] {s:sheet} after [sheet|tab|worksheet] {t:sheet}   (0.16.0)
+move [sheet|tab|worksheet] {s:sheet} before [sheet|tab|worksheet] {t:sheet}   (0.16.0)
+new sheet|tab|worksheet called|named {s:sheet}   (0.16.0)
 open workbook {p:expr}
-print this sheet
-put {e:expr} into|in cell {r:cell} of sheet {s:sheet}
+print this sheet|tab|worksheet
+put {e:expr} into|in [cell] {r:cell} of {s:sheet} sheet|tab|worksheet   (0.16.0)
+put {e:expr} into|in [cell] {r:cell} of [sheet|tab|worksheet] {s:sheet}
 refresh everything
-rename sheet {s:sheet} to {n:sheet}   (0.16.0)
+remove {s:sheet} sheet|tab|worksheet   (0.16.0)
+remove sheet|tab|worksheet {s:sheet}   (0.16.0)
+rename {s:sheet} sheet|tab|worksheet to {n:sheet}   (0.16.0)
+rename [sheet|tab|worksheet] {s:sheet} to {n:sheet}   (0.16.0)
 save a copy as {p:expr}
 save this workbook
 save this workbook as {p:expr}
-set tab-color of sheet {s:sheet} to {e:expr}
-set {v:var} to name of this sheet   (0.16.0)
-set {v:var} to number of sheets   (0.16.0)
-show sheet {s:sheet}   (0.16.0)
-unhide sheet {s:sheet}   (0.16.0)
-work on sheet {s:sheet}
+save workbook   (0.16.0)
+save workbook as {p:expr}   (0.16.0)
+select|activate|open {s:sheet} sheet|tab|worksheet   (0.16.0)
+select|activate|open sheet|tab|worksheet {s:sheet}   (0.16.0)
+set tab-color of {s:sheet} sheet|tab|worksheet to {e:expr}   (0.16.0)
+set tab-color of [sheet|tab|worksheet] {s:sheet} to {e:expr}
+set {v:var} to name of this sheet|tab|worksheet   (0.16.0)
+set {v:var} to number of sheets|tabs|worksheets   (0.16.0)
+show {s:sheet} sheet|tab|worksheet   (0.16.0)
+show sheet|tab|worksheet {s:sheet}   (0.16.0)
+switch to {s:sheet} sheet|tab|worksheet   (0.16.0)
+switch to [sheet|tab|worksheet] {s:sheet}   (0.16.0)
+unhide {s:sheet} sheet|tab|worksheet   (0.16.0)
+unhide [sheet|tab|worksheet] {s:sheet}   (0.16.0)
+use {s:sheet} sheet|tab|worksheet   (0.16.0)
+use sheet|tab|worksheet {s:sheet}   (0.16.0)
+work on {s:sheet} sheet|tab|worksheet   (0.16.0)
+work on [sheet|tab|worksheet] {s:sheet}
 ```
 
-The thirteen shapes marked `(0.16.0)` rename, copy, move, add at a place,
-hide, show and clear a whole sheet, and read two values.
+Thirteen of the shapes marked `(0.16.0)` rename, copy, move, add at a place,
+hide, show and clear a whole sheet, and read two values. `switch to` and
+`use sheet` mean what `work on` means: each goes to the sheet and makes it
+first if it is missing. `go to` goes to a sheet that exists and makes none,
+and `select`, `activate` and `open` mean `go to`. `duplicate` means `copy
+sheet`, `remove sheet` means `delete sheet`, and `create`, `make`, `insert`
+or `new` before `sheet called` mean `add sheet called`; `named` may stand
+for `called`. `save workbook` is `save this workbook`.
+
+The shapes that say `{s:sheet} sheet|tab|worksheet` put the name before its
+word, `Hide the Notes tab.`, and mean what the shape with the word first
+means, with one difference: said that way, `work on`, `switch to` and `use`
+go to a sheet that is there and never make one. `this` is never a sheet's
+name, so `this sheet` stays the sheet a program is on, in the shapes that
+say it.
 
 - **A new name is one bare word, or a name in quotes.** One bare word
   arrives in lower case: `Rename sheet Jan to January.` names the sheet
@@ -1068,7 +1214,7 @@ ask {q:expr} and put answer into {v:var}
 clear status bar
 email {who:expr} with subject {s:expr} and message {m:expr}
 email {who:expr} with subject {s:expr} and message {m:expr} and attachment {p:expr}
-make a button [called] {c:text} at cell {r:cell}
+make a button [called] {c:text} at [cell] {r:cell}
 put {e:expr} in status bar
 turn off screen updating
 turn on screen updating
@@ -1091,12 +1237,12 @@ contains one.
 ### O. Questions of your tables, and logic
 
 ```text
-optimize cell {r:cell}
-show every {shown:text} in {table:text} with {filtercol:text} over {val:expr} as {alias:text} in cell {r:cell}
-show every {table:text} {shown:text} whose {filtercol:text} is over {val:expr} as {alias:text} in cell {r:cell}
-show everyone who reports to {person:expr} directly or not in {table:text} as {alias:text} in cell {r:cell}
-show in cell {r:cell} {q:question} by applying the rules in {rules:range} to the data tables {t:text-list}
-write in cell {r:cell} that {h:clause}
+optimize [cell] {r:cell}
+show every {shown:text} in {table:text} with {filtercol:text} over {val:expr} as {alias:text} in [cell] {r:cell}
+show every {table:text} {shown:text} whose {filtercol:text} is over {val:expr} as {alias:text} in [cell] {r:cell}
+show everyone who reports to {person:expr} directly or not in {table:text} as {alias:text} in [cell] {r:cell}
+show in [cell] {r:cell} {q:question} by applying the rules in {rules:range} to the data tables {t:text-list}
+write in [cell] {r:cell} that {h:clause}
 ```
 
 `optimize cell` runs only under **Interpret and Run**.
@@ -1405,14 +1551,13 @@ A model's habits from other languages are the usual cause.
 | `Rename sheet Jan to January 2026.` | `Rename sheet Jan to "January 2026".` |
 | `Move sheet Jan to the end.` | `Move sheet Jan after sheet Dec.`, naming the last sheet. |
 | `If the number of sheets is more than 3, …` | `Set n to the number of sheets.` then `If n is more than 3, …` |
-| `Put 5 into B2.` | `Put 5 into cell B2.` |
-| `Set A1 to 5.` | `Put 5 into cell A1.` |
-| `Set total to A1 plus 1.` | `Set total to cell A1 plus 1.` |
-| `Set q1 to 5.` | `Set q1-total to 5.` |
+| `Add 5 to B2.` · `Increase B2 by 10.` | `Set B2 to B2 plus 5.` · `Set B2 to B2 plus 10.` |
+| `Set q1 to 5.`, meaning a name | `Set q1-total to 5.` From `0.16.0` the first writes into cell Q1. |
+| `Create a number called q1.` | `Create a number called q1-total.` |
 | `Put 5 into cell $B$2.` | `Put 5 into cell B2.` |
 | `Set x to range A1:A9.` | `Remember range A1:A9 as x.` |
-| `Set x to sum of A1:A9.` | `Set x to sum of range A1:A9.` |
-| `Put formula "=B2*C2" into D2:D50.` | `Put formula "=B2*C2" into range D2:D50.` |
+| `Set n to count of A1:A9.` | `Set n to count of filled cells in A1:A9.` |
+| `Delete Old.` | `Delete sheet Old.` |
 | `Put formula "=B2*C2" into cell D2 and fill down to the last row.` | `… to the last filled row of column B.` |
 | `Set fill-color of cell C4 to red.` | `Make cell C4 red.` |
 | `Make cell C4 orange.` | `Set fill-color of cell C4 to "#FFA500".` |
@@ -1701,7 +1846,7 @@ Use these labels exactly when telling a person what to press.
 | **Release described** | `0.7.0`: 223 sentence shapes, of which 220 are written out in the phrasebook and three are written by a generator. |
 | **Marked `(0.7.1)`** | Sixteen shapes, and the two range conditions of R6. With them R7 lists 239, which is the number **Load Phrasebook** reports as *built-in vocabulary* in a copy that has them. |
 | **Marked `(0.8.0)`** | Seven shapes: an average over the rows that match, and a sum or an average over them put into a cell; a formula put into a cell and filled down to the last filled row of a named column; automatic calculation turned off and on; and recalculating this sheet or all open workbooks. And fourteen shapes left R7 for R5, as values that fit into any sentence: a range's sum, average, largest, smallest, median and standard deviation, set and put, and a column's last filled row. Every sentence they read still reads, the same way. With them R7 lists 240. |
-| **Marked `(0.16.0)`** | Thirteen shapes, all in R7, part M: a sheet renamed, copied, copied under a name, moved after or before another, added after or before another, hidden, shown (two spellings, `show sheet` and `unhide sheet`) and cleared, and the number of sheets and the name of this sheet, each read into a name. With them R7 lists 253. |
+| **Marked `(0.16.0)`** | Thirteen shapes, all in R7, part M: a sheet renamed, copied, copied under a name, moved after or before another, added after or before another, hidden, shown (two spellings, `show sheet` and `unhide sheet`) and cleared, and the number of sheets and the name of this sheet, each read into a name. With them R7 lists 253. And one more, `switch to`, which makes 254; and 58 more, which make 312: a sheet's name said before its word, and the verbs a person tries first, `select`, `use`, `duplicate`, `remove`, `create`, `write`, `set` a cell or a range, `let`, `bold`, `italicize`, `color`, `highlight`, `fill`, `erase`, `insert`, `autofit`, `resize`, `freeze` and `save workbook`. From this release 124 of the older shapes take more wordings, by the five freedoms R7 opens with: `cell` or `range` left out, a cell read as a value without its word, `tab` or `worksheet` for `sheet`, the sheet's word left out, and the sheet's name before its word. |
 | **Source of R7** | The project's own dated ledger of every shape, [GRAMMAR_SINCE.md](../GRAMMAR_SINCE.md), including three shapes that a generator writes and no file spells out. |
 | **Source of R4, R5, R6, R8** | The engine's source, and the proofs the phrasebook runs every time it loads. |
 | **Source of R12** | The shipped sample procedures. Every sentence is a sample's own. |

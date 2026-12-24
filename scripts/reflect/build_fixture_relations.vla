@@ -1,7 +1,7 @@
 (sheet "Frazaro" visible)
 (sheet "Output" visible)
 (sheet "data" visible)
-(name "Frazaro.Build" "\"Frazaro 0.15.0; sentences sha256:1FD9186A423AE3DE72491E35768AE341491A3414FB858FF0271DDD08ACBCA1C9 over 322 non-whitespace bytes; prelude sha256:AA0247ACA40E5C65E736300D6AB955171246E89B9F0905532FD600800C9A0B34 over 21929 non-whitespace bytes; phrasebook 1 sha256:8726BBA0C798044A8B082E061AD6DF632536B456405B4E0CCE7B767F3EEB6EC4 over 173190 non-whitespace bytes\"")
+(name "Frazaro.Build" "\"Frazaro 0.15.0; sentences sha256:1FD9186A423AE3DE72491E35768AE341491A3414FB858FF0271DDD08ACBCA1C9 over 322 non-whitespace bytes; prelude sha256:AA0247ACA40E5C65E736300D6AB955171246E89B9F0905532FD600800C9A0B34 over 21929 non-whitespace bytes; phrasebook 1 sha256:89AA16645B3499E48F9DD720F9D8850DEEB9D86EE135E3631521608F065E8B06 over 205071 non-whitespace bytes\"")
 (cell "Frazaro" "B1" "# The build golden's fixture (PORT.7): a small workbook, from sentences.")
 (cell "Frazaro" "C1" "OK")
 (cell "Frazaro" "B2" "# Column B of the Frazaro sheet holds these lines exactly as written.")
