@@ -20,9 +20,12 @@
 //!
 //! `audit` is the phrasebook audit the add-in's build stands behind
 //! (`EnglishAuditPhrasebook`, `AuditCrossRuleShadow`), written again over
-//! this matcher: what the door's `audit-phrasebook` asks.
+//! this matcher: what the door's `audit-phrasebook` asks. `coverage` is
+//! Phrasebook Test Coverage (`EnglishRuleCoverageReport`) the same way:
+//! which rules of a phrasebook no proof fires.
 
 pub mod audit;
+pub mod coverage;
 pub mod expr;
 pub mod grammar;
 pub mod matcher;
