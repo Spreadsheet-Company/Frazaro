@@ -198,7 +198,8 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 # its second form of 2026-12-24, the probes of the Functions sheet's K, L and M): nineteen
 # runs, the Lift sheet's fills, and every other formula a cell alone, each call a
 # program's through its pointer, unlowered only where a text, an error, an array
-# or an argument left out stands in it.
+# or an argument left out stands in it. 2026-12-24: the owner's second Excel save
+# of it, elementary_saved, every formula kept and the same 830 lines.
 $goldens = @(
     @{ Name = 'saved';         Fixture = 'scripts/reflect/saved.xlsx';        Floor = 5 },
     @{ Name = 'fixture';       Fixture = 'scripts/reflect/fixture.xlsx';      Floor = 25 },
@@ -231,6 +232,7 @@ $goldens = @(
     @{ Name = 'lambda';        Fixture = 'scripts/recalc/lambda.xlsx';        Floor = 106 },
     @{ Name = 'lambda_saved';  Fixture = 'scripts/recalc/lambda_saved.xlsx';  Floor = 104 },
     @{ Name = 'elementary';    Fixture = 'scripts/recalc/elementary.xlsx';    Floor = 830 },
+    @{ Name = 'elementary_saved'; Fixture = 'scripts/recalc/elementary_saved.xlsx'; Floor = 830 },
     @{ Name = 'column';        Program = 'scripts/recalc/bench/column.txt';   Floor = 5 },
     @{ Name = 'chain';         Program = 'scripts/recalc/bench/chain.txt';    Floor = 5 },
     @{ Name = 'sums';          Program = 'scripts/recalc/bench/sums.txt';     Floor = 6 },

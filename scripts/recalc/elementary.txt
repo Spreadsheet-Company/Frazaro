@@ -16,13 +16,13 @@
 # cosine and the sine, but in column M. No number a formula spells is past 9.99999999999999E+307 in size, the greatest
 # Excel lets one spell: the owner's first save, 2026-12-24, opened by Excel's repair, which took out the five formulas
 # that spelled 1E+308 and 1.79769313486231E+308 and kept their values; the greatest double is reached by powers of
-# two, (2-2^-52)*2^1023. Three columns of the Functions sheet are that save's questions, asked of the one that
-# remains. K is POWER of a negative number to a power that is no whole number, where the first save answered
-# POWER(-8,1/3) with -1.9999999999999998 and the language with #NUM!: one over an odd whole number, one over an even
-# one, a fraction that is neither, and the powers beside a third and a fifth, by digits and by a double at a time, which
-# say how near one over an odd number a power must stand. L is the operator's, the same question. M is an angle of
-# 2^27 and past it. Built by frazaro into elementary.xlsx (each value it computes held). The owner opens it in Excel
-# 365 and saves it as elementary_saved.xlsx, with nothing to type; a save is read once and no third is asked for.
+# two, (2-2^-52)*2^1023. Three columns of the Functions sheet are that save's questions, which the second save of that
+# day answers. K is POWER of a negative number to a power that is no whole number: one over an odd whole number, one
+# over an even one, a fraction that is neither, and the powers beside a third and a fifth, by digits and by a double at
+# a time. Excel takes the root where one over the power is an odd whole number to its fifteen digits, a root under
+# 2^31 - 1, and answers #NUM! at every other power, as the language does since that save. L is the operator's, the same
+# question and the same answer. M is an angle of 2^27 and past it. Built by frazaro into elementary.xlsx (each value it
+# computes held), which the owner opened in Excel 365 and saved as elementary_saved.xlsx; no third save is asked for.
 
 Work on sheet Data.
 Put 2 into cell A1.

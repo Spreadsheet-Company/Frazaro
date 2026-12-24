@@ -61,7 +61,8 @@ pub fn log(x: f64, base: f64) -> f64 {
     held(library::log_of(x, base))
 }
 
-/// A number to a power: `^`'s number, and `POWER`'s.
+/// A number to a power: `^`'s number, and `POWER`'s, a negative number's
+/// odd root among them, as Excel takes one (`(-8)^(1/3)` is -2).
 pub fn power(x: f64, y: f64) -> f64 {
     held(eval::power(x, y))
 }

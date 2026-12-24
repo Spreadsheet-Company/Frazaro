@@ -346,8 +346,19 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 # spell, so they are written within it; of the 1001 formulas left, 981 agreed with
 # Excel's values, and sixteen sines and cosines, two whole powers and POWER(-8,1/3)
 # differed. 105 formulas ask that save's questions, the Functions sheet's columns K,
-# L and M. Excel's save of this form, elementary_saved.xlsx, is the owner's to make
-# and joins this table when it is made, its measured differences left by name.
+# L and M. The owner's second save, elementary_saved.xlsx, of the same day, joins
+# this table at no-differ: every formula kept, 1082 agreeing with Excel's values,
+# the ten blocked spills among them, #SPILL! in both, the whole column's unchecked,
+# and 28 left by name. Its columns K and L showed Excel's rule for a negative
+# number's root, one over an odd whole number to fifteen digits, which the language
+# answers by since (eval.rs, odd_root): 95 of their 96 agree, and K73,
+# POWER(-1E+300,1/3), is left, Excel's own power 23 doubles from the true one. The
+# others left are Excel's arithmetic and no rule's: sixteen sines and cosines of an
+# angle at a multiple of pi or a large one, reduced by a pi too short (H16, H21,
+# H26:H30, I14, I15, I20, I25:I30); two whole powers it multiplies out (G23, G33);
+# and column M, an angle of 2^27 or more, where Excel answers #NUM! and the language
+# the sine and the cosine (M1:M7), and the two angles just under it (M8, M9), short
+# as the sixteen are. No third save is asked for.
 #
 # Pin: 'agree' - every verdict agree (a host saved the file and the subset
 # computes all of it); 'no-differ' - no verdict differ (a host's save that
@@ -388,7 +399,12 @@ $goldens = @(
     @{ Name = 'lambda';        Fixture = 'scripts/recalc/lambda.xlsx';        Golden = 'scripts/recalc/lambda_calc.vla';        Floor = 104;  Pin = 'built';     AgreeFloor = 99 },
     @{ Name = 'lambda_saved';  Fixture = 'scripts/recalc/lambda_saved.xlsx';  Golden = 'scripts/recalc/lambda_saved_calc.vla';  Floor = 102;  Pin = 'no-differ'; AgreeFloor = 101; Left = @('Functions!A57') },
     @{ Name = 'spills_saved';  Fixture = 'scripts/recalc/spills_saved.xlsx';  Golden = 'scripts/recalc/spills_saved_calc.vla';  Floor = 279;  Pin = 'no-differ'; AgreeFloor = 262 },
-    @{ Name = 'elementary';    Fixture = 'scripts/recalc/elementary.xlsx';    Golden = 'scripts/recalc/elementary_calc.vla';    Floor = 1111; Pin = 'built';     AgreeFloor = 1100 }
+    @{ Name = 'elementary';    Fixture = 'scripts/recalc/elementary.xlsx';    Golden = 'scripts/recalc/elementary_calc.vla';    Floor = 1111; Pin = 'built';     AgreeFloor = 1100 },
+    @{ Name = 'elementary_saved'; Fixture = 'scripts/recalc/elementary_saved.xlsx'; Golden = 'scripts/recalc/elementary_saved_calc.vla'; Floor = 1111; Pin = 'no-differ'; AgreeFloor = 1082; Left = @(
+        'functions!G23', 'functions!G33', 'functions!K73',
+        'functions!H16', 'functions!H21', 'functions!H26', 'functions!H27', 'functions!H28', 'functions!H29', 'functions!H30',
+        'functions!I14', 'functions!I15', 'functions!I20', 'functions!I25', 'functions!I26', 'functions!I27', 'functions!I28', 'functions!I29', 'functions!I30',
+        'functions!M1', 'functions!M2', 'functions!M3', 'functions!M4', 'functions!M5', 'functions!M6', 'functions!M7', 'functions!M8', 'functions!M9') }
 )
 
 # --- the study's workbooks: agreement alone, no golden stored -----------------

@@ -310,7 +310,11 @@
   whole power are less exact in places, a sine of an angle in the millions
   and a power such as `1.0001^10000`: there the two programs agree to
   eleven digits or more and Frazaro's are the true ones, and `SIN(PI())` is
-  1.2246467991473532E-16 here where Excel says 1.22514845490862E-16. A power
+  1.2246467991473532E-16 here where Excel says 1.22514845490862E-16. A
+  negative number has its odd roots, as it has in Excel: `(-8)^(1/3)` is -2
+  and `POWER(-32,0.2)` is -2, where each was `#NUM!`, and an even root of one,
+  `(-8)^(1/2)`, is `#NUM!` still. `SIN` and `COS` answer at an angle of any
+  size, where Excel answers `#NUM!` from 134,217,728. A power
   takes about
   twice as long to compute as it did, a seventeenth of a microsecond in a
   browser, and a sine, a cosine, `EXP` or `LN` a tenth to a sixth of one; no

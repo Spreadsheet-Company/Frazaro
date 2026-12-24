@@ -2989,26 +2989,37 @@ copy of the reference's code. Against a value a host saved the tolerance stands,
 
 **The errors.** `LN`, `LOG10` and `LOG` of 0 or of a negative number are `#NUM!`, and `LOG` to such a base; `LOG`
 to the base 1 is `#DIV/0!`, the number's error before the base's; `SQRT` of a negative number is `#NUM!`; `POWER`'s
-are the operator's, `#NUM!` for 0 to the power 0 and for a negative base to a fraction, `#DIV/0!` for 0 to a negative
-power; and an answer past the greatest double is `#NUM!`, `EXP(710)` among them. A wrong count of arguments is
-`#VALUE!`.
+are the operator's, `#NUM!` for 0 to the power 0 and for a negative base to a power that is no whole number and no
+root of it (below), `#DIV/0!` for 0 to a negative power; and an answer past the greatest double is `#NUM!`,
+`EXP(710)` among them. A wrong count of arguments is `#VALUE!`.
 
-**Where the language answers and Excel does not.** Excel is said to answer `#NUM!` to a sine or a cosine of an angle of
-2^27 or more in size. The language answers the nearest double there as anywhere, and the fixture asks Excel in a
-column of its own, M.
+**Where the language answers and Excel does not.** Excel answers `#NUM!` to a sine or a cosine of an angle of 2^27,
+134,217,728, or more in size, of either sign, and answers the double under it (the owner's second save, 2026-12-24,
+the fixture's column M). The language answers the nearest double there as anywhere: the limit is Excel's reduction's
+and no meaning of the function. The seven cells that ask it are left out of the saved fixture's pin by name.
 
 **Where Excel's arithmetic is short** (the owner's first save, 2026-12-24). Excel reduces an angle by a pi of some 66
 bits, so its sine and cosine leave the true value as the angle grows, a part in 10^14 at 100,000 and parts in 10^12 at
 2^27 - 1, and at a multiple of pi they differ from the first digit: `SIN(PI())` is 1.22514845490862E-16 there and
 1.2246467991473532E-16 here, the sine of that double. A whole power Excel multiplies out in doubles, square by square
 from the exponent's lowest bit, so `POWER(1.0001,10000)` is 2.7181459268243562 there and 2.7181459268249255 here, the
-true power's double. The language keeps the nearest double, and each such cell is left out of the saved fixture's pin
-by name.
+true power's double. A power that is no whole power Excel computes as e to the product of the power and the base's
+logarithm, in doubles (its answers in the second save are that expression's to the bit or a double from it), which
+stands a double or two from the true power at a sheet's numbers and further at a large one: `POWER(-1E+300,1/3)` is
+-9.9999999999998273E+99 there and -9.999999999999872E+99 here, 23 doubles and four units of the fifteenth digit apart.
+The language keeps the nearest double, and each such cell is left out of the saved fixture's pin by name.
 
-**The root of a negative number**, open. Excel answers `POWER(-8,1/3)` with -1.9999999999999998, the root of a negative
-number where the power is one over an odd whole number; the language answers `#NUM!` to a negative base at every power
-that is no whole number, `^` and `POWER` alike. That is a difference of meaning and not of rounding. The fixture's
-columns K and L ask Excel which powers it takes, and the rule its save shows is the one this oracle will state.
+**The root of a negative number** (the owner's second save, 2026-12-24). A negative base to a power that is no whole
+number is `#NUM!`, but for a root: where one over the power, at the fifteen significant digits by which two numbers
+are equal, is an odd whole number under 2^31 - 1, the answer is the power of the base's size, made negative, by the
+power as it is given. So `(-8)^(1/3)` is -2, `(-8)^0.2` the fifth root, `(-8)^(-1/3)` -0.5 and
+`(-8)^0.333333333333333` -1.9999999999999984, where `(-8)^0.33333333333333`, `(-8)^(1/2)`, `(-8)^(2/3)` and
+`(-8)^(1/(2^31-1))` are `#NUM!`; `^` and `POWER` alike. The rule is Excel 365's as that save shows it: of the 96
+powers of a negative base in the fixture's columns K and L, the 49 Excel answers are these and the 47 it refuses are
+not. What the save does not ask is this oracle's own, and a second implementation follows the rule as it is stated
+here: every odd root under 2^31 - 1 is taken, the save asking of none between the 100,001st and that one; the line
+between a reciprocal that fifteen digits merge with its whole number and one they do not is the digits', the save
+asking a part in 10^15, taken, and 2.7 parts, refused; and a power they merge with 1 or -1 is the first root.
 
 **The fixture.** `scripts/recalc/elementary.txt`, built by the door into `elementary.xlsx`, holds 1,111 formulas: a
 Data sheet of the values read; a Functions sheet of 752, a column a function, the exact values, a ladder of rounded
@@ -3019,8 +3030,11 @@ fills. `elementary_calc.vla` is the door's record of it: 1,100 rows `agree` with
 spill its neighbors block, `#SPILL!`, which holds no value, and one a whole column's, `(not-computed "a spill no plan
 bounds")`. No number a formula spells is past 9.99999999999999E+307 in size, the greatest Excel lets one spell: the
 fixture's first form spelled 1E+308 in five formulas, and Excel opened it by repair and took them out. Of the 1,001
-formulas left in that save, 981 agreed with Excel's values. Excel's save of the fixture as it stands joins the table
-when the owner makes it.
+formulas left in that save, 981 agreed with Excel's values. The second save, of the fixture as it stands, is
+`elementary_saved.xlsx`, and `elementary_saved_calc.vla` the door's record of it: every formula kept, 1,082 rows
+`agree`, the ten blocked spills among them, `#SPILL!` in both, the whole column's is `unchecked`, and 28 `differ`,
+each named above and left out of the pin by name: sixteen sines and cosines and the two under 2^27, by Excel's pi;
+the seven of 2^27 and past it; two whole powers; and the power at 1E+300.
 
 **What it does not hold.** A text a locale reads; a union of references; a whole column read as arrays; a number
 written with more than fifteen digits or past 9.99999999999999E+307; an argument or an answer under

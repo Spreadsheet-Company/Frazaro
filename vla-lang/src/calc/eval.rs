@@ -1786,7 +1786,8 @@ pub(crate) fn exact_order(x: f64, y: f64) -> Ordering {
 }
 
 /// `^` as Excel has it: `0^0` is `#NUM!`, `0` to a negative power is
-/// `#DIV/0!`, a negative base to a fractional power is `#NUM!`; past them the
+/// `#DIV/0!`, and a negative base to a power that is no whole number is
+/// `#NUM!` but for the roots Excel takes of one ([`odd_root`]); past them the
 /// language's own power (`super::power`, KERNEL.77), the double nearest the
 /// true power, the same bits natively and in a browser's module.
 pub(crate) fn power(x: f64, y: f64) -> Value {
@@ -1796,7 +1797,44 @@ pub(crate) fn power(x: f64, y: f64) -> Value {
     if x == 0.0 && y < 0.0 {
         return Value::Error(ErrorKind::Div0);
     }
+    if x < 0.0 && odd_root(y) {
+        // The size's own power, negative, by the power as it is given and
+        // not by the third it stands beside.
+        return finite(-super::power::pow(-x, y));
+    }
     finite(super::power::pow(x, y))
+}
+
+/// Every root Excel takes of a negative number is under this, 2^31 - 1: its
+/// save refuses that root and the one of 2^31 + 1, takes the 100,001st, and
+/// asks of none between ([`odd_root`]).
+const ROOTS_END: f64 = 2_147_483_647.0;
+
+/// Whether a power is a root Excel takes of a negative number: one over an
+/// odd whole number, as near as Excel tells two numbers apart, which is
+/// fifteen significant digits ([`compare_numbers`]). So `(-8)^(1/3)` is -2,
+/// `(-8)^0.2` the fifth root and `(-8)^0.333333333333333` a root too, where
+/// `(-8)^0.33333333333333` is `#NUM!`, as `(-8)^(1/2)` and `(-8)^(2/3)` are:
+/// no even root, and no power but a root. A power of 1 or -1 is such a root
+/// and answers as it did.
+///
+/// The rule is Excel 365's as one save shows it (KERNEL.77;
+/// `scripts/recalc/elementary_saved.xlsx`, 2026-12-24, the Functions sheet's
+/// columns K and L, 96 powers of a negative base by `POWER` and by `^`):
+/// every power Excel answers there is one of these, and every one it refuses
+/// is none. What that save does not ask is the language's judgment, each
+/// held by a test so that a change of it is seen: where the rule ends
+/// between a reciprocal that fifteen digits merge with its whole number and
+/// one a few parts in 10^15 further, the roots from the 100,003rd to the one
+/// under [`ROOTS_END`], and a power that fifteen digits merge with 1 or -1.
+fn odd_root(y: f64) -> bool {
+    let reciprocal = 1.0 / y;
+    let root = reciprocal.round();
+    // A whole number under 2^31 is its own size as a `u64`, and a NaN is
+    // under nothing.
+    root.abs() < ROOTS_END
+        && root.abs() as u64 & 1 == 1
+        && compare_numbers(reciprocal, root) == Ordering::Equal
 }
 
 /// Excel's order of kinds in a comparison: every number is less than every
@@ -1874,8 +1912,9 @@ mod tests {
             binary(BinOp::Pow, &n(0.0), &n(-1.0)),
             Value::Error(ErrorKind::Div0)
         );
+        assert_eq!(binary(BinOp::Pow, &n(-8.0), &n(1.0 / 3.0)), n(-2.0));
         assert_eq!(
-            binary(BinOp::Pow, &n(-8.0), &n(1.0 / 3.0)),
+            binary(BinOp::Pow, &n(-8.0), &n(0.5)),
             Value::Error(ErrorKind::Num)
         );
         assert_eq!(binary(BinOp::Pow, &n(2.0), &n(10.0)), n(1024.0));
@@ -2085,6 +2124,158 @@ mod tests {
             assert_eq!(lib.strict(name).is_some(), found, "{name}");
             assert_eq!(lib.has(name), found, "{name}");
             assert!(lib.form(name).is_none(), "{name}");
+        }
+    }
+
+    #[test]
+    fn a_negative_number_has_the_roots_excel_takes() {
+        // Excel 365's own answers, the owner's save of 2026-12-24
+        // (`scripts/recalc/elementary_saved.xlsx`, the Functions sheet's
+        // columns K and L): the powers of -8 it answers with a number, and
+        // the powers it refuses with #NUM!.
+        let third = 1.0 / 3.0;
+        let fifth = 1.0 / 5.0;
+        // 2^-52: a third's double is 2^-54 from the next, a fifth's 2^-55.
+        let e = f64::EPSILON;
+        let taken = [
+            third,
+            fifth,
+            1.0 / 7.0,
+            1.0 / 9.0,
+            1.0 / 11.0,
+            1.0 / 13.0,
+            1.0 / 15.0,
+            1.0 / 21.0,
+            // One over each of these four is not its whole number in doubles.
+            1.0 / 49.0,
+            1.0 / 93.0,
+            1.0 / 99.0,
+            1.0 / 103.0,
+            1.0 / 1001.0,
+            1.0 / 100_001.0,
+            -third,
+            -1.0 / 7.0,
+            -1.0 / 49.0,
+            0.2,
+            0.04,
+            0.008,
+            // A third to fifteen digits, then the doubles beside a third and
+            // beside a fifth.
+            0.333333333333333,
+            third + e / 4.0,
+            third - e / 4.0,
+            third + e / 2.0,
+            third + e,
+            fifth + e / 8.0,
+            fifth - e / 8.0,
+        ];
+        let refused = [
+            0.5,
+            0.25,
+            1.0 / 6.0,
+            0.125,
+            0.001,
+            -0.5,
+            2.0 / 3.0,
+            3.0 / 5.0,
+            0.6,
+            0.4,
+            0.3,
+            0.7,
+            1.5,
+            2.5,
+            -2.5,
+            3.0 / 7.0,
+            5.0 / 3.0,
+            third + 1.0,
+            // A third to fourteen digits, and to fewer.
+            0.33333333333333,
+            0.3333333333333,
+            0.333333333333,
+            0.3333333333,
+            0.33333333,
+            0.333333,
+            0.3333,
+            0.33,
+            // Sixteen doubles past a third, and further: by 2^-50, 2^-48,
+            // 2^-46, 2^-44, 2^-40, 2^-36, 2^-30 and 2^-20.
+            third + e * 4.0,
+            third + e * 16.0,
+            third + e * 64.0,
+            third + e * 256.0,
+            third + e * 4096.0,
+            third + e * 65536.0,
+            third + e * 4_194_304.0,
+            third + e * 4_294_967_296.0,
+            0.199999999999999,
+            0.2000000000001,
+            // Roots too great: of 2^31 - 1, of 2^31 + 1 and of 2^53 - 1.
+            1.0 / 2_147_483_647.0,
+            1.0 / 2_147_483_649.0,
+            1.0 / 9_007_199_254_740_991.0,
+        ];
+        let num = Value::Error(ErrorKind::Num);
+        for y in taken {
+            assert!(odd_root(y), "{y}");
+            // The size's own power, negative, by the power as it is given.
+            let size = crate::calc::power::pow(8.0, y);
+            assert_eq!(power(-8.0, y), Value::Number(-size), "{y}");
+            assert!(size > 0.0 && size.is_finite(), "{y}");
+            // And a positive base's power is what it was.
+            assert_eq!(power(8.0, y), Value::Number(size), "{y}");
+        }
+        for y in refused {
+            assert!(!odd_root(y), "{y}");
+            assert_eq!(power(-8.0, y), num, "{y}");
+        }
+        // Each the double nearest the true root, as decimal arithmetic of
+        // many digits reads it; Excel's own stand a double or two from these
+        // and agree to its fifteen digits.
+        let n = |v: f64| Value::Number(v);
+        assert_eq!(power(-8.0, third), n(-2.0));
+        assert_eq!(power(-8.0, -third), n(-0.5));
+        assert_eq!(power(-8.0, fifth), n(-1.5157165665103982));
+        assert_eq!(power(-27.0, third), n(-3.0));
+        assert_eq!(power(-32.0, 0.2), n(-2.0));
+        assert_eq!(power(-1.0, third), n(-1.0));
+        assert_eq!(power(-2.0, third), n(-1.2599210498948732));
+        assert_eq!(power(-0.001, third), n(-0.10000000000000002));
+        assert_eq!(power(-8.0, 0.333333333333333), n(-1.9999999999999984));
+        assert_eq!(power(-1e300, third), n(-9.999999999999872e99));
+        // A whole power is what it was, the two that are roots among them.
+        assert_eq!(power(-2.0, 3.0), n(-8.0));
+        assert_eq!(power(-2.0, 2.0), n(4.0));
+        assert_eq!(power(-3.0, -2.0), n(1.0 / 9.0));
+        assert_eq!(power(-8.0, 1.0), n(-8.0));
+        assert_eq!(power(-8.0, -1.0), n(-0.125));
+        // Nothing has no root to refuse, and no sign.
+        assert_eq!(power(0.0, third), n(0.0));
+        assert_eq!(power(-0.0, third), n(0.0));
+    }
+
+    #[test]
+    fn what_excel_s_save_does_not_ask_of_a_root_is_held_as_it_stands() {
+        // The language's judgment, at the three places the save of
+        // 2026-12-24 asks nothing of. The greatest root is the one under
+        // 2^31 - 1, the least it refuses.
+        assert!(odd_root(1.0 / 100_003.0));
+        assert!(odd_root(1.0 / 2_147_483_645.0));
+        assert!(odd_root(-1.0 / 2_147_483_645.0));
+        assert!(!odd_root(1.0 / 2_147_483_647.0));
+        // A reciprocal is a whole number where Excel's fifteen digits merge
+        // the two, and no nearer or further: the save takes 3.000000000000003
+        // for 3 and refuses 2.999999999999992.
+        assert!(odd_root(1.0 / 3.000000000000004));
+        assert!(!odd_root(1.0 / 3.000000000000006));
+        // A power that fifteen digits merge with 1 is the first root.
+        assert!(odd_root(0.9999999999999999));
+        assert_eq!(
+            power(-8.0, 0.9999999999999999),
+            Value::Number(-7.999999999999998)
+        );
+        // No number that is not finite is a root, nor a power of no size.
+        for y in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 0.0, 5e-324] {
+            assert!(!odd_root(y), "{y}");
         }
     }
 }

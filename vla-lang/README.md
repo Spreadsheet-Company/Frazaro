@@ -332,7 +332,8 @@ refused in the same words.
   (`calc::library`: `BITAND`, `BITOR` and `BITXOR`, over whole numbers below
   2^48), and the elementary functions (`calc::sine`, `calc::exponential`:
   `COS`, `EXP`, `LN`, `LOG`, `LOG10`, `SQRT`, `PI` and `POWER`, each the double
-  nearest its true value, as `SIN` and `^` are). A crate above registers
+  nearest its true value, as `SIN` and `^` are; a negative number has the odd
+  roots Excel takes of one, `(-8)^(1/3)` being -2). A crate above registers
   more, as
   `frazaro-core` registers Excel's library by measurement. A lookup or a
   criterion asked of one range again and again searches the range's

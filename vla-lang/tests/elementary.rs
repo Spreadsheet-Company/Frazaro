@@ -40,7 +40,10 @@ const GRID: &str = "(sheet \"S\" visible)\n\
 (formula \"S\" \"F9\" \"=LOG(A1,-A2)\")\n\
 (formula \"S\" \"F10\" \"=POWER(0,0)\")\n\
 (formula \"S\" \"F11\" \"=LOG10(-A1)\")\n\
-(formula \"S\" \"F12\" \"=POWER(0,-A1)\")\n";
+(formula \"S\" \"F12\" \"=POWER(0,-A1)\")\n\
+(formula \"S\" \"F13\" \"=POWER(-A1,1/3)\")\n\
+(formula \"S\" \"F14\" \"=(-A2)^0.2\")\n\
+(formula \"S\" \"F15\" \"=POWER(-A1,A3)\")\n";
 
 fn stepped(m: &mut Machine) {
     assert!(m.step(0).done);
@@ -124,6 +127,11 @@ fn each_elementary_function_is_the_same_digits_on_every_target() {
         ("F10", error("#NUM!")),
         ("F11", error("#NUM!")),
         ("F12", error("#DIV/0!")),
+        // A negative number's odd root, the third of -2 and the fifth of
+        // -10, and no even root of it.
+        ("F13", number(-1.2599210498948732)),
+        ("F14", number(-1.5848931924611136)),
+        ("F15", error("#NUM!")),
     ];
     for (addr, want) in held {
         assert_eq!(value(&m, addr), want, "{addr}");
@@ -422,7 +430,7 @@ fn a_hand_s_functions_are_a_cell_s_numbers() {
         math::log(8.0, 1.0),
         math::power(0.0, 0.0),
         math::power(0.0, -1.0),
-        math::power(-8.0, 1.0 / 3.0),
+        math::power(-8.0, 0.5),
         math::power(10.0, 309.0),
         math::exp(1000.0),
         math::sqrt(-1.0),
@@ -431,6 +439,9 @@ fn a_hand_s_functions_are_a_cell_s_numbers() {
     ] {
         assert!(nothing.is_nan(), "{nothing}");
     }
+    // A negative number's odd root is the cell's, as Excel takes it.
+    assert_eq!(math::power(-8.0, 1.0 / 3.0), -2.0);
+    assert_eq!(math::power(-32.0, 0.2), -2.0);
     // A zero has no sign, as a cell's has none.
     for zero in [
         math::sin(-0.0),

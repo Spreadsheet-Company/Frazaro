@@ -25,6 +25,7 @@ const GRID: &str = "(sheet \"S\" visible)\n\
 (formula \"S\" \"B10\" \"=0^-1\")\n\
 (formula \"S\" \"B11\" \"=(-8)^(1/3)\")\n\
 (formula \"S\" \"B12\" \"=(-2)^3\")\n\
+(formula \"S\" \"B13\" \"=(-8)^(1/2)\")\n\
 (formula \"S\" \"C1:C4\" \"=SIN(ROW()*100000)\")\n\
 (formula \"S\" \"D1:D4\" \"=1.5^(ROW()/3)\")\n";
 
@@ -72,8 +73,11 @@ fn a_cell_s_sine_and_power_are_the_same_digits_on_every_target() {
         // The errors that stay the errors they are.
         ("B9", error("#NUM!")),
         ("B10", error("#DIV/0!")),
-        ("B11", error("#NUM!")),
+        // A negative number's odd root, as Excel takes it.
+        ("B11", number(-2.0)),
         ("B12", number(-8.0)),
+        // And no even root.
+        ("B13", error("#NUM!")),
         // A fill of each, a cell at its own row.
         ("C1", number(0.03574879797201651)),
         ("C2", number(-0.0714518952125199)),

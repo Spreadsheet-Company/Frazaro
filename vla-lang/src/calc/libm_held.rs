@@ -578,6 +578,10 @@ mod tests {
                 Value::Error(ErrorKind::Num)
             } else if x == 0.0 && y < 0.0 {
                 Value::Error(ErrorKind::Div0)
+            } else if x < 0.0 && y == 1.0 / 3.0 {
+                // The one root among these exponents: Excel's, of a negative
+                // base, the size's own power made negative.
+                finite(-crate::calc::power::pow(-x, y))
             } else {
                 finite(crate::calc::power::pow(x, y))
             };
@@ -586,7 +590,7 @@ mod tests {
         // The errors that stay the errors they are, and a number no cell holds.
         assert_eq!(power(0.0, 0.0), Value::Error(ErrorKind::Num));
         assert_eq!(power(0.0, -1.0), Value::Error(ErrorKind::Div0));
-        assert_eq!(power(-8.0, 1.0 / 3.0), Value::Error(ErrorKind::Num));
+        assert_eq!(power(-8.0, 0.5), Value::Error(ErrorKind::Num));
         assert_eq!(power(10.0, 309.0), Value::Error(ErrorKind::Num));
         assert_eq!(sin_of(f64::INFINITY), Value::Error(ErrorKind::Num));
         assert_eq!(sin_of(-0.0), Value::Number(0.0));

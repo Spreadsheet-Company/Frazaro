@@ -54418,6 +54418,114 @@ the readings above are the door's over the owner's file.
    and a sixth form of the same mistake would too: the rule of what Excel refuses at entry is held by the fixture
    writers' care alone.
 
+**`KERNEL.77`, the elementary fixture's second save, its fold, and a negative number's root, 2026-12-24.** The owner
+opened the fixture's second form in Excel 365 and saved it: "Saved, no modal this time; push Alonzo and fold the save
+before suggesting next steps." Excel opened it with no repair, and every one of its 1,111 formulas is in the save.
+
+*What the save showed.* The door over it, before a line was changed: 1,033 formulas agreeing with Excel's values, 77
+differing, and the whole column's spill unchecked. The 77 are the first save's eighteen of Excel's arithmetic, `G88`
+and 49 of the 96 powers of a negative base, and the nine angles of column M.
+1. A negative number's root, columns K and L. Excel answers 49 of the 96 with a number and 47 with `#NUM!`, `POWER`
+   and `^` alike, `-8^(1/3)` among them, its minus binding before the power. It answers one over every odd whole
+   number asked, from 3 to 100,001, and among them 49, 93, 99 and 103, whose reciprocal's reciprocal is not the number
+   again in doubles, so its rule compares and does not test exactly; the negatives of such powers; 0.2, 0.04 and
+   0.008; a third written to fifteen digits, 0.333333333333333; and the doubles beside a third, 2^-54, 2^-53 and
+   2^-52 from it, and beside a fifth, 2^-55 from it. It refuses one over an even number; 2/3, 3/5, 3/7, 5/3, a third
+   more than 1 and every other power that is no reciprocal of a whole number; a third written to fourteen digits or
+   to fewer; a third and 2^-50 or more; 0.199999999999999 and 0.2000000000001; and one over 2^31 - 1, over 2^31 + 1
+   and over 2^53 - 1. One rule answers all 96: **one over the power, at the fifteen digits by which Excel holds two
+   numbers equal, is an odd whole number under 2^31 - 1.** The reciprocal 3.000000000000003, a part in 10^15 from 3,
+   is taken, and 2.999999999999992, 2.7 parts from it, is refused. The answer is the power of the base's size, made
+   negative, by the power as it is given and not by the third it stands beside: `POWER(-8,0.333333333333333)` is
+   -1.9999999999999984.
+2. How Excel computes a power that is no whole power. Its 49 answers are e to the product of the power and the
+   logarithm of the base's size, computed in doubles: 43 of the 49 are that expression's to the bit and the other six
+   a double from it, where the true power's double is 33 of them (a scratch script). Its powers of a positive base are
+   the same: `POWER(98.6,3.2)` is four doubles from the true power and that expression's to the bit. So Excel's power
+   stands a double or two from the true one at a sheet's numbers, under the fifteen digits it shows, and further
+   where the product is large: `POWER(-1E+300,1/3)` is -9.9999999999998273E+99 there, 23 doubles from the true
+   power's -9.999999999999872E+99, four units of the fifteenth digit. That cell, `K73`, differs after the rule is
+   built and is left by name. Its twin, `K74`, the same root of -1E-300, is 36 doubles from the true power in Excel
+   and agrees: the two are one unit of the fifteenth digit apart, the most the door's comparison lets two numbers
+   stand apart and agree, a unit being worth more doubles in a number that begins with 1.
+3. An angle of 2^27, column M. Excel answers `#NUM!` to `SIN` and to `COS` of 134,217,728 and of every angle asked
+   past it, of either sign, and answers the double under it, 2^27 - 2^-26, with its short pi, to eleven digits of the
+   true value. What the third slice took by repute is measured.
+
+*Decisions.*
+1. `^` and `POWER` take the root Excel takes. Put to the owner before the save ("I will make `^` and `POWER` match
+   Excel, built from your next save alone, unless you say no") and not refused; and it is the treaty's, Excel being
+   deterministic here. It is built in `eval.rs`'s `power`, the one function the operator, `POWER` and the hand's
+   `calc::math::power` answer by: a negative base at such a power is the power of its size, negative (`odd_root`).
+   The test is the language's own comparison, `compare_numbers`, by which `=` finds two numbers equal as Excel does:
+   one division, the nearest whole number, and the fifteen digits read only where the two are unequal and near. The
+   kernel, `power.rs`, knows no such root and is untouched, so no digest moves and no table.
+2. What the save does not ask is the language's judgment, said in the function's doc and held by a test of its own,
+   so that a change of it is seen:
+   - No root was asked between the 100,001st and the one of 2^31 - 1. The language takes every odd root under
+     2^31 - 1: the least root Excel refuses is the greatest whole number a signed 32-bit number holds, which reads as
+     the edge of a whole number of Excel's own; and of the two ways to be wrong there, a number where Excel answers
+     `#NUM!` costs a workbook less than `#NUM!` where Excel has a number.
+   - Between a reciprocal a part in 10^15 from its whole number, taken, and one 2.7 parts from it, refused, nothing
+     was asked. The language's line is its fifteen digits', which falls between the two.
+   - A power that fifteen digits merge with 1 or -1 and that is neither, `0.7+0.3` in doubles, is the first root:
+     `(-8)^0.9999999999999999` is -7.999999999999998. Not asked of Excel.
+   - A power a double from a whole number other than those two, 3 less 2^-51, is `#NUM!` as it was. Not asked.
+3. A sine and a cosine answer at an angle of any size, the nearest double, where Excel answers `#NUM!` from 2^27. The
+   limit is Excel's reduction's and no meaning of the function (the owner's rule of 2026-11-19, Excel the baseline
+   and not the ceiling); it was put to him before the save ("I recommend continuing to answer") and not overruled.
+   Seven cells are left by name for it, and the two under 2^27 for the short pi. His to overrule still: `#NUM!` from
+   2^27 is a line in each of `sin_of` and `cos_of`, and the seven cells would agree.
+4. A whole power stays the true power's double, put to him the same way. Where Excel multiplies one out and where it
+   does not is unmeasured still (the first save's Found 2) and not wanted.
+5. `K73` is left by name: the language's is the nearest double, and Excel's drifts with the size of the product.
+6. The fixture's formulas stand as the owner opened them. Its header says the answer where it said the question, and
+   the workbook is built again for the values of the fifty cells that moved, `G88`, 37 of column K and twelve of L;
+   the save is of the same formulas, the two workbooks read sheet against sheet.
+7. No third save. The stop rule said before this one is kept: the rule the save shows is built from it alone, and
+   what it does not settle is said above and asked of no one.
+
+*The save's file.* It carried the owner's name twice, in `dc:creator` and `cp:lastModifiedBy`, and the folder it was
+saved in, `x15ac:absPath`. All three are out, the elements gone as the repository's other saves have them
+(`a61e09c`'s rule), by a script that writes the two members again and keeps the other seventeen of the zip's nineteen
+byte for byte, header and stream; the door's `calc`, `calc --shapes`, `reflect`, `reflect --looks` and `audit` of the
+file are the same bytes before and after. The file as he saved it is in no commit.
+
+*Built.* `vla-lang/src/calc/eval.rs` (`power`, `odd_root`, `ROOTS_END`, two tests); `math.rs`'s doc; the pins that
+said `#NUM!` of `(-8)^(1/3)` said again in `eval.rs`, `library.rs`, `libm_held.rs`, `tests/libm.rs` and
+`tests/elementary.rs`, each with an even root beside it that is `#NUM!` still; `scripts/recalc/elementary.txt`'s
+header, with `elementary.xlsx` and `elementary_calc.vla` built again; `elementary_saved.xlsx`,
+`elementary_saved_calc.vla` and `shapes/elementary_saved.vla`, new; a row each in `tools/check_recalc_golden.ps1`,
+`check_shapes_golden.ps1` and `prove.ps1`; the treaty's amendment, the roadmap's line, the release note and the two
+READMEs.
+
+*Witness.* The save folded: 1,111 formulas, 1,082 agreeing with Excel's values, the ten blocked spills among them, 28
+left by name and each held to differ, the whole column's unchecked; `check_recalc_golden`'s row at `no-differ` with
+floors of 1,111 lines and 1,082 agreeing, `check_shapes_golden`'s at 830. Of the 96 powers of a negative base 95
+agree. The built fixture: 1,100 agreeing as before, fifty rows of its golden moved, no line of its census and no other
+fixture's golden. `a_negative_number_has_the_roots_excel_takes` holds the save's powers by name, 27 taken and 39
+refused, each answer the size's own power; `what_excel_s_save_does_not_ask_of_a_root_is_held_as_it_stands` holds the
+judgments. Twelve mutants of the rule in a copy, each caught by those tests: the greatest root raised and lowered, an
+even root taken and an even root alone, the reciprocal compared exactly and loosely, the answer by the root and not by
+the power, the answer positive, a positive base's root made negative, no root taken, the power in its reciprocal's
+place, and the whole number by cutting. The whole run on this tree, merged onto the main of the hour: `cargo fmt`,
+`clippy` twice, `cargo test --workspace`, both modules, the door, the floors' runners and `run_checks.ps1 -ShowAll`,
+every step passing and no check skipped. Excel was not run by this session; Rust 1.75, Linux and the checks' controls
+were not run.
+
+*Found*, none minted:
+1. Excel's power is e to a product in doubles (the second kind above). The language's `^` is nearer the true power
+   than Excel's wherever the two differ, under Excel's fifteen digits at a sheet's numbers. A fixture's cell with a
+   large base or a large power can differ in the fifteenth digit for it, as `K73` does: such a cell is left by name
+   and is no defect of the language.
+2. The judgments of decision 2 could be settled by one more save of a dozen cells. Not asked for: none of them is a
+   power a sheet writes, and the stop rule stands. If a workbook ever shows one, its cell is the question.
+3. A power a double from a whole number, `(-8)^(3-2^-51)`, is `#NUM!` here; whether Excel reads it as the whole
+   number is unmeasured, and its fifteen digits would say it does. Unbuilt: about an hour with its tests, and a save
+   to know.
+4. The first save's Found 1 and 3 stand: the door builds a formula Excel will not open, and nothing but the owner
+   opens a built workbook in Excel.
+
 ---
 
 # 🔧 MACHINE · OPTIMIZATION
