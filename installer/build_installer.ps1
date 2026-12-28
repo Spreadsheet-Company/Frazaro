@@ -23,12 +23,18 @@ What it does, in order, refusing by name at the first failure:
   3. ISCC.exe (Inno Setup 6) is where DEPLOY.md documents it, or -IsccPath;
      and installer\signer.psd1 reads: the one file that says which
      certificate signs and what a signed file must show (DI.7).
-  4. Runs ISCC over installer\Frazaro.iss -> installer\output\FrazaroSetup.exe,
+  4. The installer's reading of Excel's list of add-ins passes its cases
+     (SEC.33): tools\check_autoload_twin.ps1 -Run compiles
+     installer\autoload_test.iss, a Setup that installs nothing, and runs
+     the installer's own rule over scripts\autoload.txt. Pascal Script runs
+     nowhere but inside a compiled Setup, so this is the one place the
+     installer's copy of the rule is run before it ships.
+  5. Runs ISCC over installer\Frazaro.iss -> installer\output\FrazaroSetup.exe,
      handing it installer\sign_installer.ps1 as the sign tool Frazaro.iss
      names. ISCC runs that script for the uninstaller and then for
      FrazaroSetup.exe. Until DI.7 the script was run from here, after ISCC,
      on FrazaroSetup.exe alone, and the uninstaller shipped unsigned.
-  5. Verifies the result: the .exe exists and is newer than the add-in it
+  6. Verifies the result: the .exe exists and is newer than the add-in it
      embeds; this build's signing log shows that ISCC had the uninstaller
      signed as well as the .exe; and the .exe's signature, read back from
      the file, is what signer.psd1 expects. Unlike the VBA project's lock
@@ -98,7 +104,13 @@ $asked = @(Invoke-SignScript @('-SignerFile', $SignerFile))
 if ($LASTEXITCODE -ne 0) { Fail (($asked -join ' ') -replace '^NOT SIGNED - ', '') }
 $asked | ForEach-Object { Write-Host $_ }
 
-# 4. build. ISCC runs the sign script for each file it signs. In a sign
+# 4. the installer's rule against its cases, compiled and run
+$twinCheck = Join-Path $root 'tools\check_autoload_twin.ps1'
+$twinSaid = @(& powershell -NoProfile -ExecutionPolicy Bypass -File $twinCheck '-Run' '-IsccPath' $IsccPath)
+if ($LASTEXITCODE -ne 0) { Fail ("the installer's reading of Excel's list of add-ins did not pass its cases (tools\check_autoload_twin.ps1 -Run): " + ($twinSaid -join ' ')) }
+$twinSaid | ForEach-Object { Write-Host $_ }
+
+# 5. build. ISCC runs the sign script for each file it signs. In a sign
 # tool's command $q stands for a quote and $f for the file, so a $ of a
 # path's own is written twice.
 function Quoted([string]$path) { '$q' + $path.Replace('$', '$$') + '$q' }
@@ -120,7 +132,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 if (-not (Test-Path $exe)) { Fail "ISCC reported success but $exe is not there - check OutputDir/OutputBaseFilename in Frazaro.iss" }
 
-# 5. verify what was produced, the same way release.ps1 will
+# 6. verify what was produced, the same way release.ps1 will
 $exeItem = Get-Item $exe
 if ($exeItem.LastWriteTime -lt $xlamItem.LastWriteTime) { Fail "the built installer is older than the add-in it embeds - clock skew? rebuild" }
 $signedNames = @()

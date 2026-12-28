@@ -364,6 +364,41 @@
   on no longer calls SEC.1 and SEC.2 open, which they have not been since
   `0.5.2`: it points to the list in `README.md`, the one place that list
   is kept (DI.7).
+- **An uninstall finds Excel's entry in whatever form Excel wrote it.** An
+  uninstall could take the add-in's file and leave Excel's entry for it,
+  so that Excel said at every start that it could not find the add-in.
+  That happens where Excel has written the entry again in its own form,
+  which it is reported to do when you untick and tick the add-in in its
+  Add-ins box: Frazaro looked for the entry by comparing it with the
+  file's path letter for letter, and did not find it. Now the entry is
+  found in whatever form it stands, in
+  quotes, behind a switch such as `/R`, in other capitals or as the file's
+  name alone, and the add-ins listed after it move up, so that Excel goes
+  on loading them. Three things an uninstall left are removed with it:
+  Excel's note of the add-in among those it knows and has not ticked, your
+  answers about phrasebooks, which stayed in the registry, and a small
+  script the standalone copy left in your temporary folder.
+  - *The installed copy.* Windows' uninstaller does the whole job, and it
+    asks for Excel to be closed first: Excel writes its list of add-ins as
+    it closes, and could put the entry back. Choose Retry once Excel is
+    closed; Cancel leaves Frazaro installed and nothing changed. The
+    ribbon's *Uninstall Frazaro* now only starts that uninstaller, which
+    asks its own question: Frazaro's own "Continue?" box is gone from this
+    path, and nothing is changed until you answer the uninstaller. A
+    silent uninstall (`/VERYSILENT /SUPPRESSMSGBOXES`) run while Excel is
+    open cannot ask, so it changes nothing and ends with exit code 1.
+  - *The standalone copy.* The ribbon's *Uninstall Frazaro* asks once and
+    says what goes: the entry, the file, your phrasebook approvals and the
+    console's command history on this PC. Excel may still show the name,
+    unticked, in its Add-ins box; choose it there and Excel offers to take
+    it off the list. This path has not been tried in front of a person
+    since it changed, and on 2026-12-28 one uninstall of such a copy left
+    the add-in's file in its folder, for a reason not yet known: if yours
+    does, close Excel and delete the file.
+  - *One thing to know.* The approvals and the history are kept for your
+    Windows account, not for one copy of Frazaro. If you keep a second
+    copy, uninstalling the first makes the second ask about its
+    phrasebooks again (SEC.33).
 - **A name that names cells costs what its address costs.** For a program
   built on the language's machine (`vla-lang`): a formula that reads a defined
   name whose text is one reference with every `$` written, `Rate` for
@@ -455,8 +490,13 @@ this version: SEC.27, what a shared workbook carries with it; SEC.28, a
 value spliced into a `=DATALOG(…)` formula; SEC.29, raw-VBA consent that
 survives a change of line breaks; SEC.31, a line break inside a text
 copied into a compiled program; SEC.32, no way back from a declined
-phrasebook without the ribbon; SEC.33, an uninstall that can leave Excel's
-add-in entry behind. Found on 2026-12-18 while this release was built,
+phrasebook without the ribbon. SEC.33, an uninstall that could leave
+Excel's add-in entry behind, was filed with them: this release builds its
+fix, above, and an installed copy uninstalled on 2026-12-28 left nothing
+behind. That item stays open for what is not yet measured: the form a
+current Excel writes its entry in after you untick and tick the add-in,
+a PC that lists other add-ins, and the standalone copy's uninstall.
+Found on 2026-12-18 while this release was built,
 measured on the development copy, and present in every version before it:
 SEC.35, while Frazaro is loaded a formula in any open workbook can call
 the add-in's own functions by name, and one of them reads a text file into

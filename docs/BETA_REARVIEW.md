@@ -3367,10 +3367,18 @@ first.*
   and a check that holds them to it. *Belongs with:* `SEC.27`, whose
   command needs both surfaces too. `~hours`
 
-- ⬜ **SEC.33 — an uninstall can leave Excel loading a file that is
+- 🟡 **SEC.33 — an uninstall can leave Excel loading a file that is
   gone.** The terrarium audit's `C53` ("plausible, needs live repro"),
   filed in this review because the installer and its uninstall are what
-  the Store submission ships.
+  the Store submission ships. *Built 2026-12-18 at the owner's word ("Yes,
+  go ahead with the clean uninstall"), as the Store checklist's `C4`, with
+  the three other leftovers that card lists; no Excel was driven, nothing
+  was installed and no registry value was written in the build. The
+  owner's short pass of 2026-12-28 passed, on the installed copy's path,
+  and the item was committed that day at the owner's word ("Yes, go ahead
+  and commit SEC.33"). It stays open: for what the short pass did not ask,
+  listed below as left for `0.17.0`, and for one thing the owner saw of a
+  copy placed by hand, which is not explained.*
 
   *The finding, read 2026-11-28:* `VlaRegisterForAutoLoad` and
   `VlaUnregisterAutoLoad` (`VLA_IDE.bas`), and their copies in
@@ -3390,6 +3398,335 @@ first.*
   *Fix:* the compare made after the quotes and any switch are taken off
   and without regard to case; the later entries moved down on a delete;
   one rule in both copies, held by a check. `~hours`
+
+  **What an uninstall left, five things.** (1) The entry, as above, in
+  both copies of the code. (2) Excel keeps the add-ins it knows and has
+  not ticked under `...\Excel\Add-in Manager`, a value named by the
+  file's path. An add-in unticked before its uninstall left its value
+  there, and nothing of Frazaro's read that key. (3) The answers a person
+  gave about phrasebooks, which `SaveSetting` keeps under
+  `HKCU\Software\VB and VBA Program Settings\Frazaro`, survived both
+  uninstalls; `docs/PRIVACY.md` said so ("Uninstalling does not remove
+  this key yet"). (4) The script by which a copy placed by hand deletes
+  its own file, `%TEMP%\VlaSelfDelete.ps1`, stayed after every uninstall
+  of that kind. (5) Found while reading: for a copy the installer placed,
+  the ribbon's *Uninstall Frazaro* took the entry out and closed the
+  add-in inside a running Excel and then started the Windows uninstaller,
+  which removed the file at once. Excel is reported to write its list of
+  add-ins as it closes, so the entry could come back after the file was
+  gone, which is the finding itself by another road.
+
+  **The rule.** Five functions of text alone, so that they can be tried
+  with no registry. A *blank* is a character of code 32 or below; the
+  *fold* makes A to Z into a to z and touches no other character, since
+  the two languages disagree about every other letter. *Target:* the file
+  a value names, its blanks off at both ends, then each switch at its
+  start (a slash, one letter or more, and after them a blank, a quote or
+  the end), then, where a quote opens what is left, the text up to the
+  quote that closes it. *Names:* whether a value names the add-in: an
+  empty target never does; a target with no folder in it is read in
+  Excel's own folder of add-ins, where Excel writes an entry as a file
+  name alone; then the folded target equals the folded path. *Plan:* the
+  list after the add-in's entries are taken out. The run is the places
+  from `OPEN` to the first name missing, which is what Excel reads; in
+  it the add-in's entries go and the rest move down in their order; past
+  it an entry of the add-in's is taken out where it stands; a value that
+  is not text is never written and never moved, and a run holding one is
+  left in place. *Slot:* where a new entry goes, or that one names the
+  file already. *Place:* `OPEN`, `OPEN1`, and so on, to `OPEN50` as
+  before. The changes are carried out from `OPEN` upward, a text written
+  to its new place before its old one is written over or deleted, so
+  that a run stopped at any line has lost no other add-in's entry. The
+  cases are `scripts/autoload.txt`, 106 of them (target 27, names 40,
+  plan 21, slot 13, place 5), each a line of fields that both copies must
+  answer alike.
+
+  **Built: the installer.** `installer/autoload.iss`, which `Frazaro.iss`
+  includes in place of its own two procedures, holds the rule in Pascal
+  Script and what touches the registry. A change is first written down
+  as a list (`AutoLoadRegisterOps`, `AutoLoadUninstallOps`), which reads
+  and changes nothing, and then carried out (`AutoLoadRun`, the only
+  lines that write). An install writes the path to the first free place
+  of each Office version, and nothing where an entry names the file
+  already in any form, so an upgrade never writes a second. An uninstall,
+  in each Office version, takes the add-in's entries out of the list and
+  its value out of `Add-in Manager`, then removes the approvals' key and
+  a `VlaSelfDelete.ps1` in the temporary folder; the folder it installed
+  into goes as before, the console's history with it. *Not while Excel
+  runs.* At the uninstaller's `usAppMutexCheck` step, after the person has
+  said yes and before anything is removed, `AutoLoadExcelClosed` asks
+  whether an Excel is open: by its main window, and then by its process
+  in this Windows session, which outlives the window while Excel closes
+  (Windows' own list of processes, asked through WMI, with one import,
+  `GetCurrentProcessId` of `kernel32`, to learn the session). It shows
+  Retry and Cancel until Excel is closed; Cancel leaves everything as it
+  was. A silent uninstall with its messages suppressed cannot ask and
+  ends there. `installer/autoload_test.iss` is a Setup that installs
+  nothing, since Pascal Script runs nowhere but inside one: it answers no
+  to starting, having written what it found to a file, the cases'
+  verdict or, by `/dry=uninstall` and `/dry=register`, the changes an
+  uninstall or an install would make on the PC it runs on, none of them
+  made. It reads its cases by a trim of its own, so that a broken rule
+  cannot be what reads them. `installer/show_install.ps1` is the hand
+  test's instrument and shares no line with the rule: it prints Excel's
+  two lists as they stand, the approvals, the folder, the script,
+  Windows' uninstall entry and whether Excel runs, and changes nothing.
+
+  **Built: the add-in.** `VLA_IDE.bas` holds the same five in VBA
+  (`VlaIdeAutoLoadTarget`, `VlaIdeAutoLoadNames`, `VlaIdeAutoLoadPlan`,
+  `VlaIdeAutoLoadSlot`, `VlaIdeAutoLoadPlace`), and the registry's two
+  procedures are written over them, `VlaIdeAutoLoadRegisterIn` and
+  `VlaIdeAutoLoadUnregisterIn`, each handed the registry as an object, a
+  path and its answer; the two entries the ribbon calls,
+  `VlaRegisterForAutoLoad` and `VlaUnregisterAutoLoad`, take no path and
+  hand those the add-in's own file (`SEC.35`'s offer, below). *Uninstall
+  Frazaro*
+  (`VlaIdeUninstall`): a copy the installer placed is handed whole to the
+  Windows uninstaller and nothing is changed in the add-in, so a person
+  who answers No there has lost nothing; Frazaro's own box is gone from
+  that path. A copy placed by hand is asked once, in a box that now names
+  the approvals and the console's history among what goes; then the entry
+  is taken out by the rule, `UninstallForgetKept` deletes the approvals
+  (`DeleteSetting`), the history (`VLA_Console.VlaConsoleForgetFile`) and
+  the folder it stood in if that leaves it empty, and the deferred close
+  unticks the add-in in Excel's own list (`AddIn.Installed = False`)
+  where Excel has it ticked, closing the file directly only where that
+  stops. Unticking is the close, and it is how Excel is kept from writing
+  the entry back. The script's last line deletes the script. *What that
+  leaves:* the value Excel may then keep under `Add-in Manager`, which
+  nothing in VBA can address (its name is a path, and `WScript.Shell`
+  reads a backslash as a key's); Excel shows the name unticked and offers
+  to take it off the list when it is chosen. The self-test's pure pin is
+  `TestAutoLoadRule`, a `Report` a case and one for the count; the host
+  pins, `TestAutoLoadRegistration`, write to the person's own list, so
+  they try only a list that is plain (no name missing, no value that is
+  not text), say "not tried" twelve times over any other, and end by
+  holding the list to what they found.
+
+  **Built at `SEC.35`'s offer, the same day: the two entries take no
+  path.** `SEC.35`'s mint asks that a function which writes Excel's
+  auto-load list take no path whoever calls it. Its build landed beside
+  this one and left the pair as this item had rewritten them, each
+  behind its guard and still taking the path a test handed it, and its
+  session offered this item the rest. The reason is a click and not a
+  cell: the guard refuses a formula, but a shape of any workbook can be
+  given a public procedure of a loaded add-in to run, its arguments
+  written in the text (`SEC.35`'s Found 1, unmeasured), and an entry that
+  takes a path would then write a file of that workbook's choosing into
+  the list Excel opens at every start. So `VlaRegisterForAutoLoad()` and
+  `VlaUnregisterAutoLoad()` take nothing and act on
+  `ThisWorkbook.FullName`, the guard still their first statement, and
+  the work stands in `VlaIdeAutoLoadRegisterIn` and
+  `VlaIdeAutoLoadUnregisterIn`: their first parameter is the object that
+  reads and writes the registry, which no text can hand over, and their
+  answer comes back through a parameter. Each is a `Sub` and not a
+  `Function`: `SEC.35`'s check counts `As Object` among what a cell can
+  hand over, a range being one, so a `Function` of that shape would have
+  had to be closed and written into that session's lists, where a `Sub`
+  is none of that check's business and its counts stood as they were
+  (102 closed, 128 quiet, 28 open by a reason). Handed an object that is
+  no registry, a procedure reads nothing, stops at its write and has
+  written nothing. The host test reaches the two through
+  `AutoLoadRegister` and `AutoLoadUnregister`, which set the answer True
+  before each call, so that what they read is the procedure's own word;
+  and a twelfth pin holds that no path writes no entry, the empty text
+  having meant the add-in's own file at the old entry. The check holds
+  the shape: an entry that takes a parameter, hands its procedure
+  anything but its own file or answers anything but the procedure's
+  answer fails it, and so does a procedure that is no `Sub`, takes no
+  registry first or is named anywhere else in the module. `DEPLOY.md`'s
+  line for a developer who must take a build output's entry out names
+  the procedure. *What this does not close:* the click itself, which
+  can still run either entry, to register or unregister the add-in's
+  own file and nothing else.
+
+  **Built: the check.** `tools/check_autoload_twin.ps1`, the 62nd, reads
+  the cases file's shape and its floors, that each copy defines the five
+  once and that its callers call them, the shape of the add-in's two
+  entries and their procedures, that `Frazaro.iss` makes no
+  registry call of its own and asks for Excel closed at the right step,
+  that the test program can change nothing, and that the add-in's test
+  requires as many cases as the file holds. With `-Run` it compiles the
+  test program and runs it over the cases. `build_installer.ps1` runs it
+  so before it builds: an installer whose rule fails a case is not built.
+  `check_no_network.ps1`'s installer rule now reads every script of
+  `installer/`, the code being no longer one file.
+
+  **Checked, without Excel.** *The VBA*, converted to VBScript by the kept
+  tools of `AXM.11`, every `Long` held to its range: `TestAutoLoadRule`
+  passes its 107 pins; 58 mutants of the rule, each caught by a case. The
+  registry's readers and writers and the host test against a stand-in
+  for `WScript.Shell` that keeps a list in memory: 134 holds, over an
+  empty list, other add-ins' entries, a name missing, a value that is not
+  text, 40 and 41 entries and the leftovers of a stopped run, with the
+  writes of an unregister in the order claimed and no other entry gone at
+  any moment; the two entries among them, each registering or taking out
+  the add-in's own file alone, asking the guard first and by its own
+  name, and asking the registry nothing where the guard refuses; 32
+  mutants, each caught. *The Pascal*, compiled by ISCC
+  6.7.3: 106 cases pass; 60 mutants, each caught. The first run of the
+  VBA's mutants found two the cases missed, a blank kept at the end of an
+  unquoted value, which the Pascal run had caught only because the test
+  program trimmed its fields with the rule's own trim: three cases were
+  added and the program given its own. *The check:* 36 scratch copies
+  broken one way each, every one caught. *The build*, in a scratch copy
+  holding a copy of the add-in: `BUILT AND SIGNED`, 6,050,112 bytes, the
+  check's line before it; with one line of the rule broken, `NOT BUILT`,
+  "FAIL 10 of 106 cases", and no installer. *The uninstaller's step*, by
+  a scratch Setup that installs one text file into a scratch folder and
+  writes no registry value, run with the owner's Excel open and never
+  touched: Frazaro's question ends a silent uninstall with exit code 1
+  and every file still there; a control asking after a program no PC runs
+  goes through, exit code 0, the folder gone; and so does Frazaro's own,
+  run again once the owner had closed that Excel. `/dry=excel` on this PC:
+  open by its window and by its process, and its two controls as they
+  should be. *The script*, its nine lines taken from the source, on
+  scratch files: a file free, a file held two seconds, no such file; each
+  time neither the file nor the script is left. *The repository's
+  checks:* 62 of 62, and 63 of 63 once another session's `SEC.35` check
+  had joined them. *At the commit,* over the last commit with this
+  item's lines alone, in a copy checked out fresh: 61 of 62 at first, this
+  item's own check finding 168 carriage returns in the cases file, which
+  Git writes on Windows wherever nothing says otherwise and which no
+  copy made by hand had shown. `.gitattributes` now keeps
+  `scripts/autoload.txt` with line feeds in every clone, and the copy
+  checked out again gives 62 of 62, the door's halves skipped where no
+  door was built, which read no line of this item; the check with `-Run`
+  there compiles the test program and passes its 106 cases.
+
+  **The owner's short pass, 2026-12-28: passed.** Ten steps, the
+  installed copy's path once, at the owner's word of 2026-12-26 that
+  while the product is an open beta a security item is folded into
+  `0.16.0` on a minimum test and its gaps go to `0.17.0`. `VlaProfileAll`
+  passed, pure 3286 of 3286 and host 512 of 512, `TestAutoLoadRule` and
+  `TestAutoLoadRegistration` in them, the second on the real registry.
+  `installer\show_install.ps1` read the PC before: no `OPEN` value, the
+  development copy's path under `Add-in Manager`, the approvals with six
+  answers, the console's history, no entry among Windows' installed apps.
+  `build_installer.ps1` built an installer, signed by its log at 11:45,
+  and the owner installed it. With the add-in that Setup installed
+  loaded, a cell answered `=DATALOG(…)` and Validate Instructions said OK
+  to two sentences. The ribbon's **Uninstall Frazaro** brought up the
+  Windows uninstaller's own question; with Excel open the uninstaller
+  said "Frazaro can be removed only while Excel is closed."; once Excel
+  was closed the removal went through, and Windows said Frazaro was
+  removed. The instrument read the PC after: no `OPEN` value, `Add-in
+  Manager` as before, the approvals' key gone, `%APPDATA%\Frazaro` gone,
+  no entry among the installed apps. Both readings are in
+  `target\show_install.txt`. So `AutoLoadRun` has run on a real registry
+  once, where it had been read, compiled and never run, and the
+  uninstaller's question has stood in front of a person once, with the
+  removal after it. *One thing about the
+  sitting:* its screenshots show two **Frazaro** tabs, so a second built
+  add-in, the development copy opened by hand, was loaded beside the
+  installed one, and which of the two answered the cell or validated the
+  sentences is not known. Which was uninstalled is: the command starts
+  the Windows uninstaller only from a copy that has `unins000.exe` beside
+  it.
+
+  **Left for `0.17.0`, inside this item (the owner's word of 2026-12-26; no
+  new item).** What the short pass did not ask, each with the worst that
+  can follow. (1) *The form a current Excel writes its entry in after an
+  untick and a tick,* the audit's own question and still this item's live
+  check: the PC held no `OPEN` value before the pass or after it, so no
+  form was read. The rule reads every form reported. If Excel writes one
+  it does not read, the defect stands as found for that form: the file
+  goes, the entry stays, and Excel says at each start that it cannot find
+  the add-in, until the person lets Excel drop the entry in its Add-ins
+  box. The form measured becomes a case of `scripts/autoload.txt`. (2)
+  *Cancel at the uninstaller's question,* read to leave Frazaro installed
+  and nothing changed; at worst a removal half done, which a second
+  uninstall finishes. (3) *A silent uninstall with Excel open,* tried on
+  a scratch Setup alone, where it ended with exit code 1 and changed
+  nothing. (4) *An uninstall while the add-in is unticked,* its path
+  under `Add-in Manager` and under no `OPEN`; at worst Excel lists a name
+  whose file is gone, unticked, and offers to drop it when it is chosen.
+  (5) *The copy placed by hand,* its **Register for Auto-Load** and its
+  **Uninstall Frazaro** in front of a person, with whether
+  `AddIn.Installed = False`, asked by the add-in of itself, closes it and
+  what Excel then keeps under `Add-in Manager`; at worst what the owner
+  saw, next. (6) *A PC whose list holds other add-ins,* where an entry
+  taken out moves the later ones down: held by the cases, by the
+  stand-in's 134 holds and by the host test, which tries the real
+  registry only where the list is plain, as the owner's was, holding
+  nothing; at worst another add-in's entry is written twice or lost,
+  which the order of the writes is there to prevent. Whether Excel has
+  written its list by the time its window is gone the pass answered
+  once: the entry did not come back.
+
+  **Seen by the owner in the same sitting, and not explained.** *The
+  owner's words:* "uninstalling Frazaro after registering for Auto-load
+  removed the add-in .xlam file from the folder, but uninstalling Frazaro
+  without first registering for auto-load didn't remove the .xlam file
+  from the folder." The Windows uninstaller removes its folder either
+  way, so this is the path of a copy placed by hand, which is written to
+  delete the add-in's file in both cases. The two differ by one line of
+  this item's: the add-in is unticked in Excel's own list where Excel has
+  it ticked, and closed as `0.15.0` closed it where Excel has not. Which
+  copy was uninstalled and what Excel showed the owner has been asked and
+  has not yet said. *What the PC showed at noon, read and not changed:*
+  the three add-ins of the repository's root had been built again at
+  11:53, after the pass's last reading; `Frazaro_English.xlam` had been
+  opened by hand at 11:56 and was still open, the approvals and the
+  console's history standing, so that copy's uninstall had not passed the
+  command's own question; `%TEMP%` held no `VlaSelfDelete.ps1`. *Not
+  tried:* whether a file Excel still holds when the script's ten seconds
+  are over is what stays, and whether two loaded copies of the add-in
+  answer each other's buttons, the ribbon naming its macro with no
+  workbook before it. Four steps of the owner's would say which: a copy
+  of the add-in in a folder of its own, opened by hand, its **Uninstall
+  Frazaro** answered Yes, and the folder read ten seconds after Excel has
+  closed the copy.
+
+  *The same day the owner found the installer's build slow,* "to the
+  point where it hangs long enough that it feels frozen (>30 seconds
+  compared to 5 seconds previously)". Not reproduced: 6.7 and 6.4 seconds
+  from its first line to `BUILT AND SIGNED` in a scratch copy, of which
+  the step this item added, the check with `-Run`, is 2.3, and a copy of
+  the test program that no scanner had seen ran in 1.2. The build prints
+  a line at each step, so the last line on the screen names the step a
+  slow run is in.
+
+  **Changed for a person.** The ribbon's command no longer asks before
+  it starts the Windows uninstaller. That uninstaller refuses while
+  Excel is open, and a silent one ends with exit code 1. An uninstall of
+  either kind removes the phrasebook approvals and the console's history,
+  which are the Windows account's and not one copy's: a second copy of
+  Frazaro on the account asks again. The uninstaller asks Windows' list
+  of processes through WMI, which `docs/IT_REVIEW.md` now says.
+
+  **Found, unbuilt.** (1) Setup writes its entry while Excel may be
+  open; a silent install cannot ask, and Excel may write its own list
+  over the entry as it closes. (2) `[UninstallDelete]` removes the whole
+  of the folder installed into, so an install sent elsewhere by `/DIR=`
+  would take a folder's other files with it, and would leave the
+  console's history, which stands under `%APPDATA%\Frazaro` wherever the
+  add-in is. (3) The add-in takes any `unins000.exe` beside it for
+  Frazaro's uninstaller. (4) An upgrade ticks again an add-in the person
+  had unticked, and can leave its `Add-in Manager` value beside the new
+  entry. (5) An entry of the expanding kind (`%APPDATA%\...`) is read
+  expanded by the add-in and as written by the installer, which would
+  miss it; Excel is not known to write that kind. (6) An entry moved down
+  that holds a percent sign is written as the expanding kind by the
+  installer and as plain text by the add-in. (7) `check_no_network`'s
+  installer rule does not forbid `Exec` or `ShellExec` in `[Code]`. (8)
+  Excel's list of recent files may still name the add-in. (9) The
+  VBScript tools the VBA was tried with are in no repository. `SEC.35`,
+  built beside this item by another session, puts its guard at the head
+  of the two entries here, which at its offer take no path (above); this
+  item's commit holds the entries without that line, which is `SEC.35`'s
+  and comes with its commit. *Of (2) the owner asked on 2026-12-28,*
+  having loaded the development copy from the repository's own folder
+  throughout, whether that folder could have been deleted. It could not.
+  The uninstaller removes the folder Setup itself made,
+  `%APPDATA%\Frazaro`, and Setup shows no page that asks for another;
+  the ribbon's command starts the uninstaller only from a copy that has
+  `unins000.exe` beside it; and a copy placed by hand deletes its own
+  `.xlam` and no other file of its folder. What (2) says is true of a
+  Setup run from a command line with `/DIR=` and of no other, and the
+  line is not this item's: every installer since `0.5.0` has had it. A
+  narrower delete, Frazaro's own files and the folder only where that
+  leaves it empty, is offered to the owner and not built.
 
 *`SEC.34` — what building `SEC.26` left unmeasured, minted 2026-11-28
 under the owner's standing word for this review.*

@@ -38,6 +38,11 @@ Public Const VLA_TESTS_HOST_VERSION As String = "IN.16"
 ' new sheet under a name that stood before it, and Frazaro's log. Undo
 ' then removes what the Run made and no sheet made by hand after it, and
 ' a stopped Run's put-back does the same.
+' SEC.33: TestAutoLoadRegistration holds, in the real registry and on
+' paths of no file, that an entry Excel has written again in its own form
+' is found (no second one written) and taken out, that the entries after
+' one taken out move down with no name left missing, and that the list is
+' left as it was found.
 ' U.35: TestUndoReachHost, dispatched last, holds on a scratch workbook a
 ' sheet with a name too long for a snapshot's own copied under a stand-in
 ' and put back with its cells, a long name marked the same way, and a
@@ -1073,6 +1078,12 @@ End Sub
 ' Host-required: reads/writes real HKCU registry state via
 ' CreateObject("WScript.Shell"), and needs Application.Version.
 '
+' SEC.35: those two take no path now and act on the add-in's own file,
+' so the test reaches the two procedures they call
+' (VlaIdeAutoLoadRegisterIn, VlaIdeAutoLoadUnregisterIn), through
+' AutoLoadRegister and AutoLoadUnregister below, handing each the
+' registry object it made itself and a path of no file.
+'
 ' Deliberately uses a synthetic, never-real path rather than
 ' ThisWorkbook.FullName - registering the actual dev workbook for
 ' real auto-load as a side effect of running the self-test would be
@@ -1090,14 +1101,54 @@ End Sub
 Private Sub TestAutoLoadRegistration()
     Dim testPath As String
     testPath = "C:\VLA_Test_NoSuchFile\FrazaroSelfTestOnly.xlam"
+    ' SEC.33: three more paths of no file, for the entries after one that
+    ' is taken out.
+    Dim pathA As String, pathB As String, pathC As String
+    pathA = "C:\VLA_Test_NoSuchFile\FrazaroSelfTestOnlyA.xlam"
+    pathB = "C:\VLA_Test_NoSuchFile\FrazaroSelfTestOnlyB.xlam"
+    pathC = "C:\VLA_Test_NoSuchFile\FrazaroSelfTestOnlyC.xlam"
     Dim sh As Object
     Set sh = CreateObject("WScript.Shell")
 
-    ' Clean slate, in case a prior failed run left this behind.
-    VLA_IDE.VlaUnregisterAutoLoad testPath
+    ' Clean slate, in case a prior failed run left any of these behind.
+    AutoLoadUnregister sh, testPath
+    AutoLoadUnregister sh, pathA
+    AutoLoadUnregister sh, pathB
+    AutoLoadUnregister sh, pathC
+
+    ' SEC.33: only a plain list is tried, texts from OPEN with no name
+    ' missing among them. Into any other, registering fills the missing
+    ' name, and taking the entry out again moves this PC's own later
+    ' entries down: right for an uninstall, and not a test's to do. The
+    ' list is read here directly, a place a line, and must be the same
+    ' text when the test is done.
+    Dim listBefore As String
+    listBefore = AutoLoadListText(sh)
+    Dim held As Long
+    held = AutoLoadListHeld(sh)
+    Dim plain As Boolean
+    plain = (held >= 0)
+    If held > 40 Then plain = False
+    If Not plain Then
+        Dim k As Long
+        For k = 1 To 12
+            Report "autoload: not tried (" & k & " of 12): this PC's list of add-ins has a name missing or a value that is not text", _
+                   True, ""
+        Next k
+        Exit Sub
+    End If
+
+    ' SEC.35: no path is no entry. The entry the ribbon calls used to take
+    ' the empty text for the add-in's own file; the procedure it calls
+    ' writes nothing for it.
+    Dim wroteNone As Boolean
+    wroteNone = AutoLoadRegister(sh, "")
+    If AutoLoadListText(sh) <> listBefore Then wroteNone = True
+    Report "autoload: no path writes no entry", Not wroteNone, _
+           "the list reads: " & Replace(AutoLoadListText(sh), vbLf, " ; ")
 
     Dim added As Boolean
-    added = VLA_IDE.VlaRegisterForAutoLoad(testPath)
+    added = AutoLoadRegister(sh, testPath)
     Report "autoload: first registration reports True (added)", added, "got False"
 
     ' Independent check: read every slot directly and confirm testPath
@@ -1105,31 +1156,134 @@ Private Sub TestAutoLoadRegistration()
     ' function claimed success.
     Dim found As Boolean
     Dim i As Long
-    For i = 0 To 10
-        Dim slot As String
-        slot = "HKCU\Software\Microsoft\Office\" & Application.Version & "\Excel\Options\"
-        If i = 0 Then slot = slot & "OPEN" Else slot = slot & "OPEN" & i
-        Dim v As String
-        On Error Resume Next
-        v = sh.RegRead(slot)
-        On Error GoTo 0
-        If v = testPath Then found = True
+    For i = 0 To 50
+        If AutoLoadPlaceText(sh, i) = testPath Then found = True
     Next
-    Report "autoload: independently readable in the real registry", found, "not found in OPEN..OPEN10"
+    Report "autoload: independently readable in the real registry", found, "not found in OPEN..OPEN50"
 
     Dim addedAgain As Boolean
-    addedAgain = VLA_IDE.VlaRegisterForAutoLoad(testPath)
+    addedAgain = AutoLoadRegister(sh, testPath)
     Report "autoload: registering the same path twice reports False (already present)", _
            Not addedAgain, "got True"
 
     Dim removed As Boolean
-    removed = VLA_IDE.VlaUnregisterAutoLoad(testPath)
+    removed = AutoLoadUnregister(sh, testPath)
     Report "autoload: unregistering removes it, reports True", removed, "got False"
 
     Dim removedAgain As Boolean
-    removedAgain = VLA_IDE.VlaUnregisterAutoLoad(testPath)
+    removedAgain = AutoLoadUnregister(sh, testPath)
     Report "autoload: unregistering an absent path reports False", Not removedAgain, "got True"
+
+    ' SEC.33: the entry as Excel might write it again - behind a switch,
+    ' in quotes, in capitals (written out: UCase$ follows the PC's
+    ' language) - put straight into the first free place. Registering
+    ' must find it there and write no second entry, and unregistering
+    ' must take it out.
+    sh.RegWrite AutoLoadPlaceName(held), "/R ""C:\VLA_TEST_NOSUCHFILE\FRAZAROSELFTESTONLY.XLAM""", "REG_SZ"
+    Dim wroteSecond As Boolean
+    wroteSecond = AutoLoadRegister(sh, testPath)
+    Report "autoload: an entry as Excel writes it again is found, and no second one written", _
+           Not wroteSecond, "a second entry was written"
+    Dim tookOut As Boolean
+    tookOut = AutoLoadUnregister(sh, testPath)
+    Report "autoload: and it is taken out", tookOut, "got False"
+    Report "autoload: the list is then as it was found", (AutoLoadListText(sh) = listBefore), _
+           "the list reads: " & Replace(AutoLoadListText(sh), vbLf, " ; ")
+
+    ' SEC.33: three entries, and the first taken out: the two after it
+    ' stand one place lower, and the place the last one left has no value.
+    AutoLoadRegister sh, pathA
+    AutoLoadRegister sh, pathB
+    AutoLoadRegister sh, pathC
+    AutoLoadUnregister sh, pathA
+    Dim movedDown As Boolean
+    movedDown = (AutoLoadPlaceText(sh, held) = pathB)
+    If AutoLoadPlaceText(sh, held + 1) <> pathC Then movedDown = False
+    Report "autoload: the entries after one taken out move down", movedDown, _
+           "the list reads: " & Replace(AutoLoadListText(sh), vbLf, " ; ")
+    Report "autoload: and no name is left missing among them", (AutoLoadPlaceText(sh, held + 2) = "-"), _
+           "the place the last entry left still holds a value"
+    AutoLoadUnregister sh, pathB
+    AutoLoadUnregister sh, pathC
+    Report "autoload: the list is left as it was found", (AutoLoadListText(sh) = listBefore), _
+           "the list reads: " & Replace(AutoLoadListText(sh), vbLf, " ; ")
 End Sub
+
+' SEC.35: the two procedures of VLA_IDE that are handed the registry and
+' a path, each answering as the entry it serves answers. The answer is
+' set True before the call, so that what is read after it is the
+' procedure's own word and never what the variable held.
+Private Function AutoLoadRegister(ByVal sh As Object, ByVal path As String) As Boolean
+    Dim changed As Boolean
+    changed = True
+    VLA_IDE.VlaIdeAutoLoadRegisterIn sh, path, changed
+    AutoLoadRegister = changed
+End Function
+
+Private Function AutoLoadUnregister(ByVal sh As Object, ByVal path As String) As Boolean
+    Dim changed As Boolean
+    changed = True
+    VLA_IDE.VlaIdeAutoLoadUnregisterIn sh, path, changed
+    AutoLoadUnregister = changed
+End Function
+
+' SEC.33: the name of a place of Excel's list, written out here and not
+' asked of VLA_IDE, so that the two are held to each other.
+Private Function AutoLoadPlaceName(ByVal idx As Long) As String
+    AutoLoadPlaceName = "HKCU\Software\Microsoft\Office\" & Application.Version & "\Excel\Options\OPEN"
+    If idx > 0 Then AutoLoadPlaceName = AutoLoadPlaceName & idx
+End Function
+
+' One place read directly: its text, "-" where there is no value, "#"
+' where the value is not text.
+Private Function AutoLoadPlaceText(ByVal sh As Object, ByVal idx As Long) As String
+    Dim v As Variant
+    Dim gotErr As Boolean
+    On Error Resume Next
+    v = sh.RegRead(AutoLoadPlaceName(idx))
+    gotErr = (Err.Number <> 0)
+    On Error GoTo 0
+    If gotErr Then
+        AutoLoadPlaceText = "-"
+    ElseIf VarType(v) = vbString Then
+        AutoLoadPlaceText = v
+    Else
+        AutoLoadPlaceText = "#"
+    End If
+End Function
+
+' The whole list, OPEN to OPEN50, a place a line.
+Private Function AutoLoadListText(ByVal sh As Object) As String
+    Dim i As Long
+    Dim listed As String
+    For i = 0 To 50
+        listed = listed & AutoLoadPlaceText(sh, i) & vbLf
+    Next i
+    AutoLoadListText = listed
+End Function
+
+' How many entries a plain list holds - texts from OPEN, no name missing
+' among them and nothing after them - or -1 when the list is not plain.
+Private Function AutoLoadListHeld(ByVal sh As Object) As Long
+    Dim i As Long, held As Long
+    Dim ended As Boolean
+    Dim t As String
+    For i = 0 To 50
+        t = AutoLoadPlaceText(sh, i)
+        If t = "#" Then
+            AutoLoadListHeld = -1
+            Exit Function
+        ElseIf t = "-" Then
+            ended = True
+        ElseIf ended Then
+            AutoLoadListHeld = -1
+            Exit Function
+        Else
+            held = held + 1
+        End If
+    Next i
+    AutoLoadListHeld = held
+End Function
 
 ' DI2.1: VLA.VlaEmbeddedText - the reader half of VLA_Build's new
 ' EmbedTextAsSheet ("bundle prelude.vla/english.vla into the built

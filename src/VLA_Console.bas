@@ -1,6 +1,9 @@
 Attribute VB_Name = "VLA_Console"
 Option Explicit
-Public Const VLA_CONSOLE_VERSION As String = "CLI.5"
+Public Const VLA_CONSOLE_VERSION As String = "SEC.33"
+' SEC.33: VlaConsoleForgetFile, history.txt deleted for Uninstall Frazaro
+' (VLA_IDE's UninstallForgetKept), which removes what Frazaro kept for the
+' person and left this file behind for a copy no installer placed.
 ' CLI.5: the transcript and the last three results. Every command, and
 ' what came back - what it printed, what Frazaro said, the value it came
 ' to, the status - is kept for the session and shown under the box. The
@@ -976,6 +979,14 @@ Private Function DeleteHistoryFile() As String
     If Err.Number <> 0 Then DeleteHistoryFile = Err.Description
     On Error GoTo 0
 End Function
+
+' SEC.33: history.txt deleted and nothing else, for Uninstall Frazaro,
+' which is closing the add-in: the session's own list is left as it is,
+' and no line is written to the transcript. A Sub, so that no cell can
+' call it.
+Public Sub VlaConsoleForgetFile()
+    DeleteHistoryFile
+End Sub
 
 Private Function SessionResults() As Collection
     If mResults Is Nothing Then Set mResults = New Collection

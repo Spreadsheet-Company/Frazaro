@@ -21,6 +21,11 @@ rust-toolchain.toml text eol=lf
 *.cls text eol=crlf
 *.frm text eol=crlf
 *.vla text eol=crlf
+# The cases of the auto-load rule (SEC.33) are read byte for byte by two
+# readers, the installer's Pascal and the add-in's VBA, and
+# tools/check_autoload_twin.ps1 holds the file to line feeds alone: the
+# same bytes in every clone, whatever the cloner's core.autocrlf.
+scripts/autoload.txt text eol=lf
 *.frx binary
 *.xlsm binary
 *.xlam binary

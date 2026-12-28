@@ -36,10 +36,21 @@ maintainer, without warranty.
 | What | Where | Removed on uninstall? |
 |---|---|---|
 | The add-in | Standalone: one `.xlam`, anywhere. Installer: `%AppData%\Frazaro\` (`.xlam` and two `.vla` grammar files), per-user, no admin rights, uninstall entry in HKCU [3]; no services, tasks, drivers, shortcuts or `[Run]` (`installer/Frazaro.iss`) | Yes, bar a `scripts` folder a user added (the dialog says so) |
-| Excel registration | An `OPEN`/`OPENn` value under `HKCU\…\Office\<ver>\Excel\Options`, as Excel's Add-ins dialog writes | Yes (only its own) |
-| Consents | `HKCU\Software\VB and VBA Program Settings\Frazaro` [4]: raw-VBA consents, phrasebook-path approvals | **No**; delete by hand |
+| Excel registration | An `OPEN`/`OPENn` value under `HKCU\…\Office\<ver>\Excel\Options`, as Excel's Add-ins dialog writes. Excel itself keeps an add-in it knows and has not ticked under `…\Excel\Add-in Manager` | Yes, only its own, in whatever form Excel wrote the entry, the entries after it moved down (SEC.33). The Windows uninstaller removes the `Add-in Manager` value too; after a standalone uninstall Excel may still list the name, unticked, and offers to drop it when it is chosen |
+| Consents | `HKCU\Software\VB and VBA Program Settings\Frazaro` [4]: raw-VBA consents, phrasebook-path approvals | Yes, by either uninstall (SEC.33). The key is the Windows account's, shared by every copy of Frazaro on it |
+| Console history | `%AppData%\Frazaro\history.txt`: the last 500 commands run in Frazaro's console; a command that names a password, a secret, a token, an API key or a credential is never written | Yes, by either uninstall (SEC.33); the console's *Clear History* removes it sooner |
 | In the workbook | Program and output sheets; very-hidden Undo snapshots (`VLAu_*`) and an unrecognized-sentence log (`VLA_Log`), which keeps no sentence that names a password, a secret, a token, an API key or a credential (SEC.21); document properties, one of which holds the full paths of phrasebooks loaded. All of it travels with a workbook that is shared, and nothing in the product removes it yet (SEC.27, open). Compile only: `Frazaro_EN_Runtime`, a module per program, two `VLAt_*` names | No, by design: compiled workbooks run without Frazaro |
-| Temp file | `%TEMP%\VlaSelfDelete.ps1`, from the standalone uninstall | No |
+| Temp file | `%TEMP%\VlaSelfDelete.ps1`, written by the standalone uninstall to delete the add-in's file once Excel has let go of it | Yes: it deletes itself when it ends (SEC.33), and the Windows uninstaller removes one an older version left |
+
+*The uninstaller's one question (SEC.33).* Before it removes anything, the
+Windows uninstaller asks whether Excel is running in the person's Windows
+session: a lookup of Excel's window, then a query of the PC's own list of
+processes through WMI, for which it declares one `kernel32` function,
+`GetCurrentProcessId`. Both stay on the PC. It removes nothing while Excel
+runs, and a silent uninstall then ends with exit code 1. The installer's
+scripts have no `[Run]` or `[UninstallRun]` section, no download API and
+no URL, which `tools/check_no_network.ps1` holds for every script in
+`installer/`.
 
 ## 3. What it can reach
 
@@ -124,10 +135,15 @@ To hear about fixes, watch the
 [GitHub repository](https://github.com/Spreadsheet-Company/Frazaro) for
 releases [7]; the running version shows on the *What can I say?* sheet.
 
-**Removal:** the ribbon's **Uninstall Frazaro** button deregisters the
-add-in; a standalone copy then deletes itself, an installed one hands off
-to the Windows uninstaller (also in Settings → Apps). The self-delete and
-the uninstaller were each tested live (`DEPLOY.md`). What stays is in §2.
+**Removal:** an installed copy is removed by the Windows uninstaller
+(Settings → Apps, or the ribbon's **Uninstall Frazaro**, which starts it):
+it asks for Excel to be closed, then removes the files, the add-in's
+entries in Excel's two lists of add-ins, the phrasebook approvals and the
+console's history. A standalone copy is removed by the ribbon's
+**Uninstall Frazaro**: it deregisters the add-in, forgets the approvals
+and the history, closes the add-in and deletes its file. The self-delete
+and the uninstaller were each tested live (`DEPLOY.md`). What stays is in
+§2.
 **Report** security issues to `english@spreadsheet.company`, acknowledged
 within 3 business days ([SECURITY.md](SECURITY.md)).
 

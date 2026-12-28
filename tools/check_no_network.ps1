@@ -314,10 +314,19 @@ foreach ($name in $modNames) {
 }
 
 # --- The installer: downloads nothing, runs nothing ---
+# Every Inno Setup script of the folder, since SEC.33: Frazaro.iss includes
+# autoload.iss, so the installer's code is no longer one file, and
+# autoload_test.iss, which is compiled and run at every build of an
+# installer, is held to the same rule. A script added to the folder is read
+# here from its first commit; none of them is a file this rule leaves out.
 Write-Output ''
-Write-Output '--- installer/Frazaro.iss ---'
-$issFile  = Join-Path $repoRoot 'installer\Frazaro.iss'
-$issLines = [IO.File]::ReadAllText($issFile) -split "`r?`n"
+Write-Output '--- installer/*.iss ---'
+$issFiles = @(Get-ChildItem -Path (Join-Path $repoRoot 'installer') -Filter '*.iss' -File |
+              Where-Object { $_.Name -ne 'version.iss' } | Sort-Object Name)
+if (@($issFiles | Where-Object { $_.Name -eq 'Frazaro.iss' }).Count -ne 1) {
+    Write-Output '  Frazaro.iss                                          not found  FAIL'
+    $failed.Add('installer: installer/Frazaro.iss not found')
+}
 $issBad = [ordered]@{
     '[Run] section (starts a program)'          = '^\s*\[Run\]'
     '[UninstallRun] section (starts a program)' = '^\s*\[UninstallRun\]'
@@ -325,18 +334,21 @@ $issBad = [ordered]@{
     'URL literal'                               = 'https?://'
 }
 $issClean = $true
-for ($i = 0; $i -lt $issLines.Count; $i++) {
-    $t = $issLines[$i].TrimStart()
-    if ($t.StartsWith(';') -or $t.StartsWith('//')) { continue }
-    foreach ($label in $issBad.Keys) {
-        if ($issLines[$i] -match "(?i)$($issBad[$label])") {
-            Write-Output ("  Frazaro.iss                                          line {0,5}  {1}  FAIL" -f ($i + 1), $label)
-            $failed.Add("installer: $label (installer/Frazaro.iss:$($i + 1))")
-            $issClean = $false
+foreach ($issFile in $issFiles) {
+    $issLines = [IO.File]::ReadAllText($issFile.FullName) -split "`r?`n"
+    for ($i = 0; $i -lt $issLines.Count; $i++) {
+        $t = $issLines[$i].TrimStart()
+        if ($t.StartsWith(';') -or $t.StartsWith('//')) { continue }
+        foreach ($label in $issBad.Keys) {
+            if ($issLines[$i] -match "(?i)$($issBad[$label])") {
+                Write-Output ("  {0,-52} line {1,5}  {2}  FAIL" -f $issFile.Name, ($i + 1), $label)
+                $failed.Add("installer: $label (installer/$($issFile.Name):$($i + 1))")
+                $issClean = $false
+            }
         }
     }
 }
-if ($issClean) { Write-Output '  no [Run]/[UninstallRun] section, no download API, no URL' }
+if ($issClean) { Write-Output ("  no [Run]/[UninstallRun] section, no download API, no URL ({0})" -f (($issFiles | ForEach-Object { $_.Name }) -join ', ')) }
 
 # --- Stale baseline entries: reported, not failed (the document then
 # names a reach that is gone - the safe direction to be wrong in) ---

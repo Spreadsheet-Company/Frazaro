@@ -49,6 +49,11 @@ Public Const VLA_TESTS_VERSION As String = "IN.16"
 ' "Go to worksheet Data.", with Undo's scan of a sentence that says tab
 ' or worksheet and Validate's refusal of Frazaro's own sheets in them.
 '
+' SEC.33: TestAutoLoadRule, dispatched after TestUninstallGuard, holds the
+' rule by which Frazaro finds its own entry among the add-ins Excel loads
+' (VLA_IDE's VlaIdeAutoLoadTarget, Names, Plan, Slot and Place) to the
+' cases of scripts\autoload.txt, read line by line, the file the
+' installer's copy of the rule is held to as well; a case is a pin.
 ' U.35: TestUndoReach, dispatched after TestOwnSheets, holds which names a
 ' snapshot's own can hold, the stand-ins a longer one goes under and the
 ' sheet each stands for, the sheet a marker is of, and the scan of the two
@@ -741,6 +746,7 @@ Public Function VlaSelfTest() As Boolean
     TestIdeTags
     TestBuildRibbon
     TestUninstallGuard
+    TestAutoLoadRule
     TestUndoScan
     TestUndoSnapshotSafety
     TestUndoSnapshotNames
@@ -3726,6 +3732,292 @@ Private Sub TestUninstallGuard()
     CheckV "uninstall: a user's own .vla is not", VLA_IDE.VlaIsUninstallCompanion("alonzo.vla"), False
     CheckV "uninstall: a program file is not", VLA_IDE.VlaIsUninstallCompanion("instructions.txt"), False
 End Sub
+
+' =====================================================================
+'  SEC.33: the rule by which Frazaro finds its own entry among the
+'  add-ins Excel loads (VLA_IDE's VlaIdeAutoLoadTarget and its kin),
+'  purely. The proof table is scripts\autoload.txt itself, read here a
+'  line a case, because the installer's copy of the rule, in Pascal, is
+'  held to that same file (tools\check_autoload_twin.ps1 -Run): a table
+'  written out here would be a third statement of the cases. A case is
+'  a pin, named by its line, and the count of them is a pin too, so a
+'  file cut short fails; the check holds that number to the file's.
+'  What the rule does to the registry is pinned in VLA_Tests_Host.bas
+'  (TestAutoLoadRegistration).
+' =====================================================================
+Private Sub TestAutoLoadRule()
+    Const AUTOLOAD_CASES As Long = 106
+    Dim fileText As String
+    On Error Resume Next
+    fileText = ReadTextFileUtf8(FindDevFile("autoload.txt"))
+    On Error GoTo 0
+    Dim lines() As String
+    lines = Split(Replace(fileText, vbCrLf, vbLf), vbLf)
+    Dim i As Long, cases As Long
+    Dim ln As String, why As String
+    Dim holds As Boolean
+    For i = LBound(lines) To UBound(lines)
+        ln = AutoLoadCaseTrim(lines(i))
+        If Len(ln) > 0 Then
+            If Left$(ln, 1) <> "#" Then
+                cases = cases + 1
+                why = ""
+                holds = AutoLoadCaseHolds(ln, why)
+                Report "autoload: line " & (i + 1) & ", " & AutoLoadCaseKind(ln), holds, why & " in: " & ln
+            End If
+        End If
+    Next i
+    CheckV "autoload: scripts\autoload.txt holds its cases", cases, AUTOLOAD_CASES
+End Sub
+
+' A line or a field of the cases without the blanks at its two ends, a
+' blank being a character of code 32 or below. The rule's own trim is
+' private to VLA_IDE, and modules stay self-contained.
+Private Function AutoLoadCaseTrim(ByVal s As String) As String
+    Dim a As Long, b As Long, c As Long
+    a = 1
+    b = Len(s)
+    Do While a <= b
+        c = AscW(Mid$(s, a, 1))
+        If c > 32 Then Exit Do
+        If c < 0 Then Exit Do
+        a = a + 1
+    Loop
+    Do While b >= a
+        c = AscW(Mid$(s, b, 1))
+        If c > 32 Then Exit Do
+        If c < 0 Then Exit Do
+        b = b - 1
+    Loop
+    AutoLoadCaseTrim = Mid$(s, a, b - a + 1)
+End Function
+
+' The kind a case begins with: its first field.
+Private Function AutoLoadCaseKind(ByVal ln As String) As String
+    Dim bar As Long
+    bar = InStr(1, ln, "|", vbBinaryCompare)
+    If bar > 0 Then
+        AutoLoadCaseKind = AutoLoadCaseTrim(Left$(ln, bar - 1))
+    Else
+        AutoLoadCaseKind = ln
+    End If
+End Function
+
+' The fields of s, parted by sep, each without the blanks at its ends.
+' An empty text is one empty field.
+Private Function AutoLoadCaseFields(ByVal s As String, ByVal sep As String) As String()
+    Dim parts() As String
+    Dim i As Long
+    If Len(s) = 0 Then
+        ReDim parts(0 To 0)
+    Else
+        parts = Split(s, sep)
+    End If
+    For i = LBound(parts) To UBound(parts)
+        parts(i) = AutoLoadCaseTrim(parts(i))
+    Next i
+    AutoLoadCaseFields = parts
+End Function
+
+' Four hexadecimal digits as a number, or -1.
+Private Function AutoLoadCaseHex(ByVal digits As String) As Long
+    Dim i As Long, c As Long, n As Long
+    AutoLoadCaseHex = -1
+    If Len(digits) <> 4 Then Exit Function
+    For i = 1 To 4
+        c = AscW(Mid$(digits, i, 1))
+        If c >= 48 And c <= 57 Then
+            n = n * 16 + (c - 48)
+        ElseIf c >= 65 And c <= 70 Then
+            n = n * 16 + (c - 55)
+        ElseIf c >= 97 And c <= 102 Then
+            n = n * 16 + (c - 87)
+        Else
+            Exit Function
+        End If
+    Next i
+    AutoLoadCaseHex = n
+End Function
+
+' A whole number written in digits alone, or -2.
+Private Function AutoLoadCaseNumber(ByVal s As String) As Long
+    Dim i As Long, c As Long, n As Long
+    AutoLoadCaseNumber = -2
+    If Len(s) = 0 Then Exit Function
+    If Len(s) > 6 Then Exit Function
+    For i = 1 To Len(s)
+        c = AscW(Mid$(s, i, 1))
+        If c < 48 Then Exit Function
+        If c > 57 Then Exit Function
+        n = n * 10 + (c - 48)
+    Next i
+    AutoLoadCaseNumber = n
+End Function
+
+' A field with each {U+0041} made the character of that code.
+Private Function AutoLoadCaseDecode(ByVal s As String) As String
+    Dim i As Long, code As Long
+    Dim decoded As String
+    i = 1
+    Do While i <= Len(s)
+        code = -1
+        If Mid$(s, i, 3) = "{U+" Then
+            If Mid$(s, i + 7, 1) = "}" Then code = AutoLoadCaseHex(Mid$(s, i + 3, 4))
+        End If
+        If code >= 0 Then
+            decoded = decoded & ChrW$(code)
+            i = i + 8
+        Else
+            decoded = decoded & Mid$(s, i, 1)
+            i = i + 1
+        End If
+    Loop
+    AutoLoadCaseDecode = decoded
+End Function
+
+' A list of values as the cases write it: - no value, # not a text.
+Private Sub AutoLoadCaseList(ByVal s As String, ByRef kinds() As Long, ByRef texts() As String)
+    Dim parts() As String
+    Dim i As Long
+    parts = AutoLoadCaseFields(s, ";")
+    ReDim kinds(0 To UBound(parts))
+    ReDim texts(0 To UBound(parts))
+    For i = 0 To UBound(parts)
+        If parts(i) = "-" Then
+            kinds(i) = VLA_IDE.VLA_AUTOLOAD_ABSENT
+        ElseIf parts(i) = "#" Then
+            kinds(i) = VLA_IDE.VLA_AUTOLOAD_OTHER
+        Else
+            kinds(i) = VLA_IDE.VLA_AUTOLOAD_TEXT
+            texts(i) = AutoLoadCaseDecode(parts(i))
+        End If
+    Next i
+End Sub
+
+' The places up to the last that holds a value: the absent ones at a
+' list's end say nothing.
+Private Function AutoLoadCaseCount(ByRef kinds() As Long) As Long
+    Dim n As Long
+    n = UBound(kinds) + 1
+    Do While n > 0
+        If kinds(n - 1) <> VLA_IDE.VLA_AUTOLOAD_ABSENT Then Exit Do
+        n = n - 1
+    Loop
+    AutoLoadCaseCount = n
+End Function
+
+Private Function AutoLoadCaseSame(ByRef aKinds() As Long, ByRef aTexts() As String, _
+                                  ByRef bKinds() As Long, ByRef bTexts() As String) As Boolean
+    Dim i As Long, n As Long
+    n = AutoLoadCaseCount(aKinds)
+    If n <> AutoLoadCaseCount(bKinds) Then Exit Function
+    For i = 0 To n - 1
+        If aKinds(i) <> bKinds(i) Then Exit Function
+        If aKinds(i) = VLA_IDE.VLA_AUTOLOAD_TEXT Then
+            If aTexts(i) <> bTexts(i) Then Exit Function
+        End If
+    Next i
+    AutoLoadCaseSame = True
+End Function
+
+Private Function AutoLoadCaseShow(ByRef kinds() As Long, ByRef texts() As String) As String
+    Dim i As Long, n As Long
+    Dim shown As String
+    n = AutoLoadCaseCount(kinds)
+    If n = 0 Then
+        AutoLoadCaseShow = "-"
+        Exit Function
+    End If
+    For i = 0 To n - 1
+        If i > 0 Then shown = shown & " ; "
+        If kinds(i) = VLA_IDE.VLA_AUTOLOAD_ABSENT Then
+            shown = shown & "-"
+        ElseIf kinds(i) = VLA_IDE.VLA_AUTOLOAD_OTHER Then
+            shown = shown & "#"
+        Else
+            shown = shown & texts(i)
+        End If
+    Next i
+    AutoLoadCaseShow = shown
+End Function
+
+' One case: True when the rule answers as the line says, else why.
+Private Function AutoLoadCaseHolds(ByVal ln As String, ByRef why As String) As Boolean
+    Dim f() As String
+    Dim n As Long, slot As Long, want As Long
+    Dim got As String
+    Dim kinds() As Long, texts() As String
+    Dim wantKinds() As Long, wantTexts() As String
+    f = AutoLoadCaseFields(ln, "|")
+    n = UBound(f) + 1
+    Select Case f(0)
+        Case "target"
+            If n <> 3 Then
+                why = "a target case has three fields"
+                Exit Function
+            End If
+            got = VLA_IDE.VlaIdeAutoLoadTarget(AutoLoadCaseDecode(f(1)))
+            why = "got [" & got & "]"
+            AutoLoadCaseHolds = (got = AutoLoadCaseDecode(f(2)))
+        Case "names"
+            If n <> 5 Then
+                why = "a names case has five fields"
+                Exit Function
+            End If
+            If VLA_IDE.VlaIdeAutoLoadNames(AutoLoadCaseDecode(f(1)), AutoLoadCaseDecode(f(2)), _
+                                           AutoLoadCaseDecode(f(3))) Then
+                got = "yes"
+            Else
+                got = "no"
+            End If
+            why = "got " & got
+            If f(4) = "yes" Then
+                AutoLoadCaseHolds = (got = "yes")
+            ElseIf f(4) = "no" Then
+                AutoLoadCaseHolds = (got = "no")
+            Else
+                why = "a names case ends in yes or no"
+            End If
+        Case "plan"
+            If n <> 5 Then
+                why = "a plan case has five fields"
+                Exit Function
+            End If
+            AutoLoadCaseList f(3), kinds, texts
+            AutoLoadCaseList f(4), wantKinds, wantTexts
+            VLA_IDE.VlaIdeAutoLoadPlan kinds, texts, AutoLoadCaseDecode(f(1)), AutoLoadCaseDecode(f(2))
+            why = "got " & AutoLoadCaseShow(kinds, texts)
+            AutoLoadCaseHolds = AutoLoadCaseSame(kinds, texts, wantKinds, wantTexts)
+        Case "slot"
+            If n <> 5 Then
+                why = "a slot case has five fields"
+                Exit Function
+            End If
+            AutoLoadCaseList f(3), kinds, texts
+            slot = VLA_IDE.VlaIdeAutoLoadSlot(kinds, texts, AutoLoadCaseDecode(f(1)), AutoLoadCaseDecode(f(2)))
+            If f(4) = "already" Then
+                want = -1
+            Else
+                want = AutoLoadCaseNumber(f(4))
+            End If
+            If slot < 0 Then
+                why = "got already"
+            Else
+                why = "got " & slot
+            End If
+            AutoLoadCaseHolds = (slot = want)
+        Case "place"
+            If n <> 3 Then
+                why = "a place case has three fields"
+                Exit Function
+            End If
+            got = VLA_IDE.VlaIdeAutoLoadPlace(AutoLoadCaseNumber(f(1)))
+            why = "got " & got
+            AutoLoadCaseHolds = (got = f(2))
+        Case Else
+            why = "not a kind of case"
+    End Select
+End Function
 
 ' =====================================================================
 '  S1: the whole-corpus goldens. Translates instructions.txt through the

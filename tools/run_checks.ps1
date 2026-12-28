@@ -152,7 +152,10 @@ $selfName = Split-Path -Leaf $PSCommandPath
 # kind's spelling and every kind of look the reader's rules name reached).
 # 2026-12-17, PORT.19: 61 - check_git_reader.ps1 (git itself asked what
 # changed in a scratch repository's workbooks, each answered in rows).
-$expectedAtLeast = 61
+# 2026-12-18, SEC.33: 62 - check_autoload_twin.ps1 (the rule by which Frazaro
+# finds its entry in Excel's list of add-ins, written in the installer's
+# Pascal and the add-in's VBA, both held to the cases of scripts\autoload.txt).
+$expectedAtLeast = 62
 if ($Floor -gt 0) { $expectedAtLeast = $Floor }
 
 # --- The other verifiers, each with the arguments it needs. ---

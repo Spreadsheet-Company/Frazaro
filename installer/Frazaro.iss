@@ -1,8 +1,12 @@
 ; DI.2 -- per-user installer for Frazaro. Copies the built add-in plus
 ; its two required companion files (prelude.vla, english.vla) under
 ; %AppData%\Frazaro -- no admin rights needed (PrivilegesRequired=lowest)
-; -- and registers a real Windows uninstall entry that removes exactly
-; what this installer placed.
+; -- and registers a real Windows uninstall entry that removes what this
+; installer placed and, since SEC.33, what the add-in kept for the person:
+; its entries in Excel's lists of add-ins in whatever form Excel wrote
+; them, the approvals given to phrasebooks, and the console's history in
+; the same folder. The uninstall asks for Excel to be closed first
+; ([Code], CurUninstallStepChanged).
 ;
 ; Also auto-registers the add-in with Excel via the OPEN/OPENn
 ; mechanism under HKCU\...\Excel\Options -- the same registry entry the
@@ -15,7 +19,9 @@
 ; ticked, which read Installed=False) -- then confirmed OPEN1 (a
 ; second, numbered slot) works identically and that Excel deduplicates
 ; by path rather than double-loading. Cleaned up afterwards; no
-; standing state was left from that test.
+; standing state was left from that test. What reads and writes those
+; values is autoload.iss, included below, held to scripts\autoload.txt by
+; autoload_test.iss (tools\check_autoload_twin.ps1 -Run).
 ;
 ; Deliberately does NOT touch the Trust Center macro-security setting
 ; (needed only for Compile, never for Interpret) -- that one setting is
@@ -98,114 +104,60 @@ Source: "..\scripts\polyglotta\english.vla"; DestDir: "{app}\scripts"; Flags: ig
 Type: filesandordirs; Name: "{app}"
 
 [Code]
-// Every installed Office version that has an Excel\Options key -- more
-// than one can coexist (e.g. a Click-to-Run 16.0 alongside a legacy
-// MSI install), so registration/unregistration loops over all of them
-// rather than assuming 16.0.
-function GetOfficeExcelVersions(): TArrayOfString;
-var
-  Names: TArrayOfString;
-  Versions: TArrayOfString;
-  I: Integer;
+// SEC.33: Excel's list of the add-ins it loads, read and written by one
+// rule. Until then the code here compared each OPEN value with the
+// add-in's path exactly, which an entry Excel had written again in its
+// own form (in quotes, behind /R) never met: an upgrade wrote a second
+// entry, and an uninstall took the file and left the entry behind.
+#include "autoload.iss"
+
+// The add-in as Excel's list names it, and Excel's own folder of add-ins,
+// where Excel writes an entry as a file name alone.
+function FrazaroAddin(): String;
 begin
-  SetArrayLength(Versions, 0);
-  if RegGetSubkeyNames(HKCU, 'Software\Microsoft\Office', Names) then
-  begin
-    for I := 0 to GetArrayLength(Names) - 1 do
-    begin
-      if RegKeyExists(HKCU, 'Software\Microsoft\Office\' + Names[I] + '\Excel\Options') then
-      begin
-        SetArrayLength(Versions, GetArrayLength(Versions) + 1);
-        Versions[GetArrayLength(Versions) - 1] := Names[I];
-      end;
-    end;
-  end;
-  Result := Versions;
+  Result := ExpandConstant('{app}\Frazaro.xlam');
 end;
 
-function OpenSlotName(Index: Integer): String;
+function ExcelAddinsFolder(): String;
 begin
-  // The first slot is the bare, unnumbered "OPEN"; later ones are
-  // "OPEN1", "OPEN2", ... -- live-verified naming, not assumed.
-  if Index = 0 then
-    Result := 'OPEN'
-  else
-    Result := 'OPEN' + IntToStr(Index);
-end;
-
-// Writes XlamPath into the next free OPEN/OPENn slot under this Office
-// version's Excel\Options key -- or does nothing if XlamPath is
-// already registered in some slot, so re-running the installer (an
-// upgrade, a repair) never mints a duplicate entry.
-procedure RegisterExcelAddin(const Version, XlamPath: String);
-var
-  OptKey: String;
-  Existing: String;
-  I: Integer;
-begin
-  OptKey := 'Software\Microsoft\Office\' + Version + '\Excel\Options';
-  // 0..50: a generous safety bound, inlined because this Pascal Script
-  // dialect rejected a local const block here (compile-tested).
-  for I := 0 to 50 do
-  begin
-    if RegQueryStringValue(HKCU, OptKey, OpenSlotName(I), Existing) then
-    begin
-      if Existing = XlamPath then
-        Exit; // already registered in this slot -- nothing to do
-    end
-    else
-    begin
-      RegWriteStringValue(HKCU, OptKey, OpenSlotName(I), XlamPath);
-      Exit;
-    end;
-  end;
-end;
-
-// Removes exactly the slot(s) that hold XlamPath, leaving every other
-// OPEN/OPENn entry (any other add-in registered the same way) intact.
-procedure UnregisterExcelAddin(const Version, XlamPath: String);
-var
-  OptKey: String;
-  Existing: String;
-  I: Integer;
-begin
-  OptKey := 'Software\Microsoft\Office\' + Version + '\Excel\Options';
-  for I := 0 to 50 do
-  begin
-    if RegQueryStringValue(HKCU, OptKey, OpenSlotName(I), Existing) then
-    begin
-      if Existing = XlamPath then
-        RegDeleteValue(HKCU, OptKey, OpenSlotName(I));
-    end;
-  end;
+  Result := ExpandConstant('{userappdata}\Microsoft\AddIns');
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 var
-  Versions: TArrayOfString;
-  I: Integer;
-  XlamPath: String;
+  Ops: TAutoLoadOps;
 begin
   if CurStep = ssPostInstall then
   begin
-    XlamPath := ExpandConstant('{app}\Frazaro.xlam');
-    Versions := GetOfficeExcelVersions();
-    for I := 0 to GetArrayLength(Versions) - 1 do
-      RegisterExcelAddin(Versions[I], XlamPath);
+    // The add-in's path into the first free place of every Office
+    // version, or nothing where an entry names it already.
+    SetArrayLength(Ops, 0);
+    AutoLoadRegisterOps(FrazaroAddin(), ExcelAddinsFolder(), Ops);
+    AutoLoadRun(Ops);
   end;
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
-  Versions: TArrayOfString;
-  I: Integer;
-  XlamPath: String;
+  Ops: TAutoLoadOps;
 begin
-  if CurUninstallStep = usUninstall then
+  if CurUninstallStep = usAppMutexCheck then
   begin
-    XlamPath := ExpandConstant('{app}\Frazaro.xlam');
-    Versions := GetOfficeExcelVersions();
-    for I := 0 to GetArrayLength(Versions) - 1 do
-      UnregisterExcelAddin(Versions[I], XlamPath);
+    // SEC.33: not while Excel runs. Excel writes its list of add-ins as
+    // it closes, so an entry taken out under a running Excel can come
+    // back, naming a file this uninstall has removed. The step comes
+    // after the person has said yes to uninstalling and before anything
+    // is removed; Abort here leaves everything as it was, and a silent
+    // uninstall that suppresses messages ends so without asking.
+    if not AutoLoadExcelClosed() then Abort;
+  end
+  else if CurUninstallStep = usUninstall then
+  begin
+    // Out of Excel's lists in every Office version, the later entries
+    // moved down; then what the add-in kept for the person outside the
+    // folder [UninstallDelete] removes.
+    SetArrayLength(Ops, 0);
+    AutoLoadUninstallOps(FrazaroAddin(), ExcelAddinsFolder(), GetEnv('TEMP'), Ops);
+    AutoLoadRun(Ops);
   end;
 end;

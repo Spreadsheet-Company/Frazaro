@@ -28,10 +28,10 @@ Windows account.
 | What | Where | What it holds | How to remove it |
 |---|---|---|---|
 | Console history | `%AppData%\Frazaro\history.txt` | The last 500 commands you ran in Frazaro's console (the ribbon's *Open CLI*). A command that names a password, a secret, a token, an API key or a credential is never written to the file. | The console's *Clear History* button, or uninstalling Frazaro. |
-| Your answers about phrasebooks | The Windows registry, under `HKCU\Software\VB and VBA Program Settings\Frazaro` | For each phrasebook file Frazaro asked you about: the file's full path, a fingerprint of its contents, and your answer. For each phrasebook whose raw VBA you allowed on this computer: a fingerprint of its contents. | The ribbon's *Forget Phrasebook Approvals* clears the answers about files. The rest you delete in the Registry Editor. Uninstalling does not remove this key yet. |
-| The add-in's registration | Excel's own settings in the registry | The location of the add-in file, so that Excel loads it. | The ribbon's *Uninstall Frazaro*, or Excel's Add-ins dialog. |
+| Your answers about phrasebooks | The Windows registry, under `HKCU\Software\VB and VBA Program Settings\Frazaro` | For each phrasebook file Frazaro asked you about: the file's full path, a fingerprint of its contents, and your answer. For each phrasebook whose raw VBA you allowed on this computer: a fingerprint of its contents. | The ribbon's *Forget Phrasebook Approvals* clears the answers about files. Uninstalling Frazaro removes the whole key. The key is kept for your Windows account and not for one copy of Frazaro, so a second copy you keep will ask you again. |
+| The add-in's registration | Excel's own settings in the registry | The location of the add-in file, so that Excel loads it. | *Uninstall Frazaro*, or Windows Settings, Apps, or Excel's Add-ins dialog. |
 | The add-in itself | `%AppData%\Frazaro\` when installed; wherever you put the file otherwise | The add-in and its two grammar files. | *Uninstall Frazaro*, or Windows Settings, Apps. |
-| A leftover script | `%TEMP%\VlaSelfDelete.ps1` | Written when a copy that was not installed removes itself. It names the add-in file's location. | Delete the file. |
+| A short-lived script | `%TEMP%\VlaSelfDelete.ps1` | Written when a copy that was not installed removes itself. It names the add-in file's location, deletes that file once Excel has let go of it, and then deletes itself, within about ten seconds. | Nothing to do. A version before 0.16.0 left the script behind: delete that file by hand, or let the Windows uninstaller remove it. |
 
 A phrasebook is a file that teaches Frazaro new sentences. A fingerprint
 is a SHA-256 digest: a number worked out from a file's contents, from

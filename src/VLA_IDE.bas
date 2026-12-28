@@ -65,6 +65,28 @@ Public Const VLA_IDE_VERSION As String = "AXM.2"
 ' sheet or go to one, in the order of the program's lines. The gate still
 ' reads the sentences as well, for the name as it was typed.
 '
+' SEC.33: an uninstall leaves nothing of Frazaro's that it can reach, and
+' Frazaro finds its entry in Excel's list of add-ins in whatever form
+' Excel wrote it. The entry was found by comparing each OPEN value with
+' the add-in's path exactly, which an entry Excel had written again (in
+' quotes, behind /R) never met: registering wrote a second, and Uninstall
+' Frazaro took the file and left the entry, so that Excel said at every
+' start that it could not find the add-in. Five pure functions read the
+' list now (VlaIdeAutoLoadTarget, VlaIdeAutoLoadNames, VlaIdeAutoLoadPlan,
+' VlaIdeAutoLoadSlot, VlaIdeAutoLoadPlace), the same five the installer
+' has in Pascal (installer\autoload.iss), both held to the cases of
+' scripts\autoload.txt, and an entry taken out moves the later ones down.
+' Uninstall Frazaro hands a copy the installer placed whole to the Windows
+' uninstaller, which asks for Excel to be closed and removes everything;
+' for a copy placed by hand it also forgets the phrasebook approvals and
+' the console's history, unticks the add-in in Excel's own list as it
+' closes, and its helper script deletes itself. The two entries that
+' write Excel's list take no path (SEC.35's ask of them): each acts on
+' this add-in's own file and no other, and their work stands in
+' VlaIdeAutoLoadRegisterIn and VlaIdeAutoLoadUnregisterIn, Subs that are
+' handed the registry as an object, which the host test calls with paths
+' of no file.
+'
 ' U.35: three things Undo Last Run did not reach. A sheet whose name was
 ' too long to stand in its copy's own (over 21 characters for the first
 ' program, 15 for one whose name is ten letters) had no copy and no
@@ -385,6 +407,15 @@ Private Const PHRASEBOOK_LIST_PROP As String = "VLA_LoadedPhrasebooks"
 ' is the ANSWER, and only the answer is trusted. Full design in the
 ' SEC.9 header block further down, beside the gate itself.
 Private Const PHRASEBOOK_CONSENT_SECTION As String = "SEC9PhrasebookPath"
+
+' SEC.33: what stands at a place of Excel's list of add-ins, the values
+' OPEN, OPEN1, ... (the rule is beside VlaRegisterForAutoLoad, below).
+' Public for the suite, which hands the rule lists of its own.
+Public Const VLA_AUTOLOAD_ABSENT As Long = 0   ' no value of that name
+Public Const VLA_AUTOLOAD_TEXT As Long = 1     ' a text, which is what an entry is
+Public Const VLA_AUTOLOAD_OTHER As Long = 2    ' a value that is not text: never written, never moved
+' The places read, OPEN and OPEN1 to OPEN50, as before SEC.33.
+Private Const AUTOLOAD_LAST As Long = 50
 
 ' U.29: Excel's settings as a Run found them - VlaIdeRecordExcel fills
 ' one before the Run's first change, VlaIdeGiveBackExcel puts it back.
@@ -6457,76 +6488,322 @@ Private Function ExcelOptionsKey() As String
     ExcelOptionsKey = "HKCU\Software\Microsoft\Office\" & Application.Version & "\Excel\Options\"
 End Function
 
-Private Function OpenSlotName(ByVal idx As Long) As String
-    If idx = 0 Then
-        OpenSlotName = "OPEN"
-    Else
-        OpenSlotName = "OPEN" & idx
+' =====================================================================
+'  SEC.33: the rule by which Frazaro finds its own entry in that list.
+'  Excel owns the OPEN values and writes an entry again in a form of its
+'  own, in quotes and sometimes behind a switch such as /R, when a
+'  person unticks and ticks the add-in in its Add-ins box. Until SEC.33
+'  the two functions below compared each value with the add-in's path
+'  exactly, so an entry Excel had written again was never found:
+'  registering wrote a second one, and Uninstall Frazaro took the file
+'  and left the entry, and Excel then said at every start that it could
+'  not find the add-in. A delete from the middle of the list also left a
+'  name missing, where Excel stops reading.
+'
+'  Five functions of text alone, the same five the installer has in
+'  Pascal (installer\autoload.iss, AutoLoadTarget and its kin). Both are
+'  held to the cases of scripts\autoload.txt: these by TestAutoLoadRule,
+'  the installer's by tools\check_autoload_twin.ps1 -Run. A change to one
+'  is a change to both. Public for the suite; each is pure, so a cell
+'  that calls one learns nothing a formula could not work out and
+'  changes nothing. Nothing here relies on VBA's idea of a blank, a
+'  letter or a letter's case, which the installer's language does not
+'  share, or on And and Or, which try both their sides.
+' =====================================================================
+
+' A character's code, 0 to 65535: AscW answers below zero past 32767.
+Private Function AutoLoadCode(ByVal ch As String) As Long
+    AutoLoadCode = AscW(ch)
+    If AutoLoadCode < 0 Then AutoLoadCode = AutoLoadCode + 65536
+End Function
+
+' s without the blanks at its two ends. A blank is a character of code
+' 32 or below: the space, the tab, the ends of a line.
+Private Function AutoLoadTrim(ByVal s As String) As String
+    Dim a As Long, b As Long
+    a = 1
+    b = Len(s)
+    Do While a <= b
+        If AutoLoadCode(Mid$(s, a, 1)) > 32 Then Exit Do
+        a = a + 1
+    Loop
+    Do While b >= a
+        If AutoLoadCode(Mid$(s, b, 1)) > 32 Then Exit Do
+        b = b - 1
+    Loop
+    AutoLoadTrim = Mid$(s, a, b - a + 1)
+End Function
+
+' Whether the character of code c is one of the letters A to Z or a to z.
+Private Function AutoLoadIsLetter(ByVal c As Long) As Boolean
+    If c >= 65 Then
+        If c <= 90 Then AutoLoadIsLetter = True
+    End If
+    If c >= 97 Then
+        If c <= 122 Then AutoLoadIsLetter = True
     End If
 End Function
 
-' Writes targetPath into the next free OPEN/OPENn slot, or does
-' nothing if it is already registered in some slot - so calling this
-' twice never mints a duplicate entry. Returns True if it made a
-' change, False if it was already present. targetPath defaults to this
-' add-in's own path (the real, production behavior); overridable so a
-' test can register a synthetic path instead of touching this
-' session's own real Excel Options.
-Public Function VlaRegisterForAutoLoad(Optional ByVal targetPath As String = "") As Boolean
-    If Len(targetPath) = 0 Then targetPath = ThisWorkbook.FullName
-    Dim sh As Object
-    Set sh = CreateObject("WScript.Shell")
+' The file an entry names. The blanks at its ends go; then each switch
+' at its start, which is a slash, one letter or more, and after them a
+' blank, a quote or the end; then, where a quote opens what is left, the
+' text up to the quote that closes it, as it stands.
+Public Function VlaIdeAutoLoadTarget(ByVal entry As String) As String
+    Dim s As String
+    Dim j As Long, k As Long
+    Dim dropped As Boolean
+    s = AutoLoadTrim(entry)
+    Do
+        dropped = False
+        If Left$(s, 1) = "/" Then
+            j = 2
+            Do While j <= Len(s)
+                If Not AutoLoadIsLetter(AutoLoadCode(Mid$(s, j, 1))) Then Exit Do
+                j = j + 1
+            Loop
+            If j > 2 Then
+                If j > Len(s) Then
+                    dropped = True
+                ElseIf AutoLoadCode(Mid$(s, j, 1)) <= 32 Then
+                    dropped = True
+                ElseIf Mid$(s, j, 1) = """" Then
+                    dropped = True
+                End If
+                If dropped Then s = AutoLoadTrim(Mid$(s, j))
+            End If
+        End If
+    Loop While dropped
+    If Left$(s, 1) = """" Then
+        s = Mid$(s, 2)
+        k = InStr(1, s, """", vbBinaryCompare)
+        If k > 0 Then s = Left$(s, k - 1)
+    End If
+    VlaIdeAutoLoadTarget = s
+End Function
+
+' Whether an entry names the file at path. A file name alone, with no
+' backslash, slash or colon in it, is a file in folder, Excel's own
+' folder of add-ins, where Excel writes the name and no more. The
+' letters A to Z are read without regard to case (VLA_Identity.Fold).
+Public Function VlaIdeAutoLoadNames(ByVal entry As String, ByVal path As String, ByVal folder As String) As Boolean
+    Dim t As String
+    Dim bare As Boolean
+    t = VlaIdeAutoLoadTarget(entry)
+    If Len(t) = 0 Then Exit Function
+    bare = (Len(folder) > 0)
+    If InStr(1, t, "\", vbBinaryCompare) > 0 Then bare = False
+    If InStr(1, t, "/", vbBinaryCompare) > 0 Then bare = False
+    If InStr(1, t, ":", vbBinaryCompare) > 0 Then bare = False
+    If bare Then
+        If Right$(folder, 1) = "\" Then folder = Left$(folder, Len(folder) - 1)
+        t = folder & "\" & t
+    End If
+    VlaIdeAutoLoadNames = (VLA_Identity.Fold(t) = VLA_Identity.Fold(path))
+End Function
+
+' The list with the add-in's entries taken out. kinds and texts are the
+' places from OPEN, in order and counted from 0, and are changed where
+' they stand. The run is the entries Excel reads, from OPEN to the first
+' name missing: the add-in's are taken out of it and the rest moved
+' down, so that no name goes missing among them. Past the run an entry
+' of the add-in's is taken out where it stands. A value that is not text
+' is never written; with one in the run nothing is moved, since nothing
+' can be moved past it.
+Public Sub VlaIdeAutoLoadPlan(ByRef kinds() As Long, ByRef texts() As String, ByVal path As String, ByVal folder As String)
+    Dim n As Long, runLen As Long, i As Long, k As Long
+    Dim moves As Boolean
+    n = UBound(kinds) + 1
+    runLen = 0
+    moves = True
+    Do While runLen < n
+        If kinds(runLen) = VLA_AUTOLOAD_ABSENT Then Exit Do
+        If kinds(runLen) = VLA_AUTOLOAD_OTHER Then moves = False
+        runLen = runLen + 1
+    Loop
+    If Not moves Then runLen = 0
+    k = 0
+    For i = 0 To runLen - 1
+        If Not VlaIdeAutoLoadNames(texts(i), path, folder) Then
+            texts(k) = texts(i)
+            k = k + 1
+        End If
+    Next i
+    For i = k To runLen - 1
+        kinds(i) = VLA_AUTOLOAD_ABSENT
+        texts(i) = ""
+    Next i
+    For i = runLen To n - 1
+        If kinds(i) = VLA_AUTOLOAD_TEXT Then
+            If VlaIdeAutoLoadNames(texts(i), path, folder) Then
+                kinds(i) = VLA_AUTOLOAD_ABSENT
+                texts(i) = ""
+            End If
+        End If
+    Next i
+End Sub
+
+' Where a new entry for the add-in goes: -1 when an entry names it
+' already, whatever its form and wherever it stands; else the first
+' place with no value, which is the count of the places when every one
+' is taken.
+Public Function VlaIdeAutoLoadSlot(ByRef kinds() As Long, ByRef texts() As String, ByVal path As String, ByVal folder As String) As Long
+    Dim n As Long, i As Long
+    n = UBound(kinds) + 1
+    For i = 0 To n - 1
+        If kinds(i) = VLA_AUTOLOAD_TEXT Then
+            If VlaIdeAutoLoadNames(texts(i), path, folder) Then
+                VlaIdeAutoLoadSlot = -1
+                Exit Function
+            End If
+        End If
+    Next i
+    VlaIdeAutoLoadSlot = n
+    For i = 0 To n - 1
+        If kinds(i) = VLA_AUTOLOAD_ABSENT Then
+            VlaIdeAutoLoadSlot = i
+            Exit Function
+        End If
+    Next i
+End Function
+
+' The name of the value at a place: the first, unnumbered, is "OPEN";
+' later ones are "OPEN1", "OPEN2", ... - live-verified naming, not
+' assumed.
+Public Function VlaIdeAutoLoadPlace(ByVal idx As Long) As String
+    If idx = 0 Then
+        VlaIdeAutoLoadPlace = "OPEN"
+    Else
+        VlaIdeAutoLoadPlace = "OPEN" & idx
+    End If
+End Function
+
+' Excel's own folder of add-ins, where Excel writes an entry as a file
+' name alone; "" when Excel will not say.
+Private Function ExcelAddinsFolder() As String
+    On Error Resume Next
+    ExcelAddinsFolder = Application.UserLibraryPath
+End Function
+
+' The places OPEN to OPEN50 as they stand. RegRead stops on a name that
+' is not there, which is how a place with no value is told.
+Private Sub AutoLoadRead(ByVal sh As Object, ByRef kinds() As Long, ByRef texts() As String)
+    ReDim kinds(0 To AUTOLOAD_LAST)
+    ReDim texts(0 To AUTOLOAD_LAST)
     Dim i As Long
-    For i = 0 To 50
-        Dim slot As String
-        slot = ExcelOptionsKey() & OpenSlotName(i)
-        Dim existing As String
-        Dim gotErr As Boolean
+    Dim v As Variant
+    Dim gotErr As Boolean
+    For i = 0 To AUTOLOAD_LAST
+        v = Empty
         On Error Resume Next
-        existing = sh.RegRead(slot)
+        v = sh.RegRead(ExcelOptionsKey() & VlaIdeAutoLoadPlace(i))
         gotErr = (Err.Number <> 0)
         On Error GoTo 0
         If gotErr Then
-            sh.RegWrite slot, targetPath, "REG_SZ"
-            VlaRegisterForAutoLoad = True
-            Exit Function
-        ElseIf existing = targetPath Then
-            VlaRegisterForAutoLoad = False
-            Exit Function
+            kinds(i) = VLA_AUTOLOAD_ABSENT
+        ElseIf VarType(v) = vbString Then
+            kinds(i) = VLA_AUTOLOAD_TEXT
+            texts(i) = v
+        Else
+            kinds(i) = VLA_AUTOLOAD_OTHER
         End If
-    Next
-    VLA_Messages.RaiseMsg "ide-autoload-no-slot", "key", ExcelOptionsKey()
-End Function
+    Next i
+End Sub
 
-' Removes exactly the slot(s) holding targetPath, leaving any other
-' add-in's OPEN entry untouched - checks all 50 slots rather than
-' exiting on the first match, matching Frazaro.iss's own
-' UnregisterExcelAddin exactly, in case more than one somehow exists.
-' Returns True if it removed anything. Not yet wired to any ribbon
-' button - built alongside VlaRegisterForAutoLoad so the shared search
-' logic exists once; the planned "Uninstall Frazaro" button is its
-' first real caller.
-Public Function VlaUnregisterAutoLoad(Optional ByVal targetPath As String = "") As Boolean
-    If Len(targetPath) = 0 Then targetPath = ThisWorkbook.FullName
-    Dim sh As Object
-    Set sh = CreateObject("WScript.Shell")
+' The list that was made into the list planned: a text written where a
+' place held another, a value deleted where none is left. From OPEN
+' upward, so that an entry moved down is written to its new place before
+' its old one is written over or deleted: stopped at any line, the list
+' holds every entry it is to keep, one of them perhaps twice, which
+' Excel loads once. True when anything was changed.
+Private Function AutoLoadApply(ByVal sh As Object, ByRef wasKinds() As Long, ByRef wasTexts() As String, _
+                               ByRef kinds() As Long, ByRef texts() As String) As Boolean
     Dim i As Long
-    For i = 0 To 50
-        Dim slot As String
-        slot = ExcelOptionsKey() & OpenSlotName(i)
-        Dim existing As String
-        Dim gotErr As Boolean
-        On Error Resume Next
-        existing = sh.RegRead(slot)
-        gotErr = (Err.Number <> 0)
-        On Error GoTo 0
-        If Not gotErr Then
-            If existing = targetPath Then
-                sh.RegDelete slot
-                VlaUnregisterAutoLoad = True
+    Dim differs As Boolean
+    For i = 0 To UBound(kinds)
+        If kinds(i) = VLA_AUTOLOAD_TEXT Then
+            differs = (wasKinds(i) <> VLA_AUTOLOAD_TEXT)
+            If wasTexts(i) <> texts(i) Then differs = True
+            If differs Then
+                sh.RegWrite ExcelOptionsKey() & VlaIdeAutoLoadPlace(i), texts(i), "REG_SZ"
+                AutoLoadApply = True
+            End If
+        ElseIf kinds(i) = VLA_AUTOLOAD_ABSENT Then
+            If wasKinds(i) = VLA_AUTOLOAD_TEXT Then
+                sh.RegDelete ExcelOptionsKey() & VlaIdeAutoLoadPlace(i)
+                AutoLoadApply = True
             End If
         End If
-    Next
+    Next i
+End Function
+
+' The work of VlaRegisterForAutoLoad, on the registry it is handed.
+' Writes targetPath into the first free OPEN/OPENn slot, or does
+' nothing where an entry names it already, in whatever form Excel wrote
+' it (SEC.33) - so registering twice, or after Excel has written the
+' entry again, never mints a duplicate. changed says whether it wrote.
+' No path is no entry: the empty text writes nothing.
+'
+' SEC.35: its first parameter is the object that reads and writes the
+' registry (the script host's shell: RegRead, RegWrite, RegDelete), and
+' no text - a formula's, or the one a click on a shape carries - can
+' hand over such an object, so the path beside it cannot arrive from a
+' workbook. Handed any other object, a cell's range say, it reads
+' nothing, stops at its write and has written nothing. It is a Sub
+' besides, which a formula is not thought to reach (SEC.35's probes ask
+' Excel). The host test hands it a path of no file, where the entry
+' below takes none.
+Public Sub VlaIdeAutoLoadRegisterIn(ByVal sh As Object, ByVal targetPath As String, ByRef changed As Boolean)
+    changed = False
+    If Len(targetPath) = 0 Then Exit Sub
+    Dim kinds() As Long, texts() As String
+    AutoLoadRead sh, kinds, texts
+    Dim slot As Long
+    slot = VlaIdeAutoLoadSlot(kinds, texts, targetPath, ExcelAddinsFolder())
+    If slot < 0 Then Exit Sub
+    If slot > AUTOLOAD_LAST Then VLA_Messages.RaiseMsg "ide-autoload-no-slot", "key", ExcelOptionsKey()
+    sh.RegWrite ExcelOptionsKey() & VlaIdeAutoLoadPlace(slot), targetPath, "REG_SZ"
+    changed = True
+End Sub
+
+' The work of VlaUnregisterAutoLoad, on the registry it is handed, and
+' out of a workbook's reach in the same way (SEC.35). Takes every entry
+' naming targetPath out of the list, in whatever form Excel wrote it,
+' and moves the entries after it down, so that no other add-in's entry
+' is left past a missing name (SEC.33). Any other add-in's entry is kept
+' as it stands. changed says whether it removed anything.
+Public Sub VlaIdeAutoLoadUnregisterIn(ByVal sh As Object, ByVal targetPath As String, ByRef changed As Boolean)
+    Dim wasKinds() As Long, wasTexts() As String
+    Dim kinds() As Long, texts() As String
+    AutoLoadRead sh, wasKinds, wasTexts
+    kinds = wasKinds
+    texts = wasTexts
+    VlaIdeAutoLoadPlan kinds, texts, targetPath, ExcelAddinsFolder()
+    changed = AutoLoadApply(sh, wasKinds, wasTexts, kinds, texts)
+End Sub
+
+' Registers this add-in's own file to load when Excel starts, and no
+' other: it takes no path, whoever calls it (SEC.35), so that nothing
+' which reaches it by its name can put a file of its choosing into the
+' list Excel opens at every start. Returns True if it made a change,
+' False if an entry named the file already. Register for Auto-Load is
+' its caller.
+Public Function VlaRegisterForAutoLoad() As Boolean
+    Dim sh As Object
+    Set sh = CreateObject("WScript.Shell")
+    Dim changed As Boolean
+    VlaIdeAutoLoadRegisterIn sh, ThisWorkbook.FullName, changed
+    VlaRegisterForAutoLoad = changed
+End Function
+
+' Takes this add-in's own entry out of that list, and no other file's:
+' it takes no path either (SEC.35). Returns True if it removed anything.
+' Uninstall Frazaro is its caller, for a copy placed by hand.
+Public Function VlaUnregisterAutoLoad() As Boolean
+    Dim sh As Object
+    Set sh = CreateObject("WScript.Shell")
+    Dim changed As Boolean
+    VlaIdeAutoLoadUnregisterIn sh, ThisWorkbook.FullName, changed
+    VlaUnregisterAutoLoad = changed
 End Function
 
 ' The ribbon-facing wrapper - reports what happened via
@@ -6600,6 +6877,24 @@ End Sub
 '     named scripts beside the add-in, live the repo's own - so it now
 '     lists files only when every entry is Frazaro's own (see
 '     UninstallCompanionFiles).
+'  5. SEC.33: the uninstall left things behind. For a copy the installer
+'     placed, this Sub took the add-in's entry out of Excel's list and
+'     closed the add-in before the Windows uninstaller had done
+'     anything, while Excel, still running, could write the entry back
+'     as it closed; and Excel's other list, of the add-ins it knows and
+'     has not ticked, is named by the file's path, which nothing in VBA
+'     can address. So such a copy is now handed whole to the Windows
+'     uninstaller, which asks the person, has Excel closed, and removes
+'     the file, both lists' entries and what Frazaro kept for the
+'     person. For a copy placed by hand this Sub still does the work:
+'     it finds the entry in whatever form Excel wrote it
+'     (VlaUnregisterAutoLoad), forgets the phrasebook approvals and the
+'     console's history (UninstallForgetKept), and
+'     VlaUninstallCloseDeferred unticks the add-in in Excel's own list
+'     as it closes it, so that Excel does not write the entry back.
+'     What that leaves, and only where Excel has the add-in ticked:
+'     Excel may still show the name, unticked, in its Add-ins box, and
+'     offers to take it off the list when it is chosen.
 ' =====================================================================
 
 ' Why Uninstall must refuse to touch this file, or "" when it may: only
@@ -6660,8 +6955,22 @@ Public Sub VlaIdeUninstall()
 
     Dim uninstPath As String
     uninstPath = ThisWorkbook.Path & "\unins000.exe"
-    Dim exeInstalled As Boolean
-    exeInstalled = (Len(Dir$(uninstPath)) > 0)
+    If Len(Dir$(uninstPath)) > 0 Then
+        ' SEC.33: a copy the installer placed is the Windows uninstaller's
+        ' to remove, whole (Frazaro.iss places unins000.exe beside
+        ' Frazaro.xlam). It asks the person, asks for Excel to be closed,
+        ' and removes the files, Excel's entries and what Frazaro kept;
+        ' nothing is changed here, and a person who answers No there has
+        ' lost nothing. WScript.Shell.Run, not bare VBA Shell, matching
+        ' the one external-process convention this codebase already uses
+        ' (VlaInjectRibbon's own PowerShell invocation). WindowStyle 1 =
+        ' normal, visible window (the uninstaller has its own UI);
+        ' wait:=False - this Sub must not block waiting for it.
+        Dim sh As Object
+        Set sh = CreateObject("WScript.Shell")
+        sh.Run """" & uninstPath & """", 1, False
+        Exit Sub
+    End If
 
     Dim leftovers As String
     leftovers = UninstallCompanionFiles(ThisWorkbook.Path & "\scripts")
@@ -6677,15 +6986,12 @@ Public Sub VlaIdeUninstall()
     ' fixes the whole class of bug rather than tuning the window again.
     Dim confirmMsg As String
     confirmMsg = "This removes Frazaro from Excel's auto-load list and closes it." & vbCrLf & vbCrLf & _
-        ThisWorkbook.FullName & vbCrLf & vbCrLf
-    If exeInstalled Then
-        confirmMsg = confirmMsg & "The Windows uninstaller will then remove the rest."
-    Else
-        confirmMsg = confirmMsg & "This file will then be deleted automatically."
-        If Len(leftovers) > 0 Then confirmMsg = confirmMsg & vbCrLf & vbCrLf & _
-            "Frazaro's own files beside it stay behind. If no other workbook uses them, delete them by hand:" & _
-            vbCrLf & leftovers
-    End If
+        ThisWorkbook.FullName & vbCrLf & vbCrLf & _
+        "This file will then be deleted automatically. Your phrasebook approvals and the console's " & _
+        "command history on this PC are removed with it."
+    If Len(leftovers) > 0 Then confirmMsg = confirmMsg & vbCrLf & vbCrLf & _
+        "Frazaro's own files beside it stay behind. If no other workbook uses them, delete them by hand:" & _
+        vbCrLf & leftovers
     confirmMsg = confirmMsg & vbCrLf & vbCrLf & "Continue?"
 
     Dim resp As VbMsgBoxResult
@@ -6693,24 +6999,11 @@ Public Sub VlaIdeUninstall()
     If resp <> vbYes Then Exit Sub
 
     VlaUnregisterAutoLoad
+    UninstallForgetKept
 
-    If exeInstalled Then
-        ' Hand off to the real Windows uninstaller, which removes the
-        ' files and the Add/Remove Programs entry - launched now,
-        ' before this workbook closes, the same way an "uninstall me"
-        ' command inside a running app normally works. WScript.Shell.Run,
-        ' not bare VBA Shell, matching the one external-process
-        ' convention this codebase already uses (VlaInjectRibbon's own
-        ' PowerShell invocation). WindowStyle 1 = normal, visible
-        ' window (the uninstaller has its own UI); wait:=False - this
-        ' Sub must not block waiting for it.
-        Dim sh As Object
-        Set sh = CreateObject("WScript.Shell")
-        sh.Run """" & uninstPath & """", 1, False
-    End If
-    ' Standalone case: the actual self-delete is scheduled from
-    ' VlaUninstallCloseDeferred, not here - see that Sub's own header
-    ' for why (this is the fix for the bug described above).
+    ' The actual self-delete is scheduled from VlaUninstallCloseDeferred,
+    ' not here - see that Sub's own header for why (this is the fix for
+    ' the bug described above).
 
     ' Deferred close, not a direct ThisWorkbook.Close here - closing
     ' the workbook whose own code is mid-execution, synchronously,
@@ -6725,6 +7018,40 @@ Public Sub VlaIdeUninstall()
 failed:
     VlaShowError "Could not uninstall: " & Err.Description
 End Sub
+
+' SEC.33: what Frazaro kept for the person outside the add-in's own
+' file, forgotten: the answers to "may that phrasebook load?" and to a
+' raw rule's question, which SaveSetting keeps in the registry under the
+' product's name, and the console's history.txt with the folder it stood
+' in when that leaves it empty. Each on its own and none of them stops
+' the uninstall: what cannot be removed is left.
+Private Sub UninstallForgetKept()
+    On Error Resume Next
+    DeleteSetting "Frazaro"
+    VLA_Console.VlaConsoleForgetFile
+    RmDir VLA_Loader.VlaProfileFolder()
+End Sub
+
+' SEC.33: this add-in's line in Excel's own list of add-ins, or Nothing
+' when Excel lists no such file (a copy opened by hand and never
+' ticked). A line whose file Excel cannot name is passed over.
+Private Function OwnAddInEntry() As Object
+    On Error Resume Next
+    Dim own As String
+    own = VLA_Identity.Fold(ThisWorkbook.FullName)
+    Dim ai As Object
+    Dim itsFile As String
+    For Each ai In Application.AddIns
+        itsFile = ""
+        itsFile = ai.FullName
+        If Len(itsFile) > 0 Then
+            If VLA_Identity.Fold(itsFile) = own Then
+                Set OwnAddInEntry = ai
+                Exit Function
+            End If
+        End If
+    Next ai
+End Function
 
 ' Launches a detached PowerShell process that RETRIES the delete of
 ' targetPath every 500ms for up to 20 attempts (10s), rather than
@@ -6752,6 +7079,8 @@ End Sub
 ' 0.6.1: refuses any path that is not a .xlam, whoever calls it. The
 ' delete stays a hard one - uninstall means gone, not recycled (owner
 ' decision); the guards, not a recoverable delete, are the safety.
+' SEC.33: the script's last line deletes the script, which stayed in
+' the temporary folder after every uninstall of this kind.
 Private Function ScheduleSelfDelete(ByVal targetPath As String) As Boolean
     If LCase$(Right$(targetPath, 5)) <> ".xlam" Then Exit Function
     On Error GoTo failed
@@ -6768,9 +7097,10 @@ Private Function ScheduleSelfDelete(ByVal targetPath As String) As Boolean
     Print #f, "    Start-Sleep -Milliseconds 500"
     Print #f, "    try {"
     Print #f, "        Remove-Item -LiteralPath $target -Force -ErrorAction Stop"
-    Print #f, "        exit 0"
+    Print #f, "        break"
     Print #f, "    } catch {}"
     Print #f, "}"
+    Print #f, "Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue"
     Close #f
 
     Dim sh As Object
@@ -6793,14 +7123,31 @@ End Function
 ' message box. Re-derives install type from ThisWorkbook rather than
 ' threading a parameter through Application.OnTime, which only
 ' supports bare procedure names, no arguments.
+' SEC.33: a copy the installer placed is never closed or deleted from
+' here: it is the Windows uninstaller's (VlaIdeUninstall). And the close
+' is Excel's own untick where Excel has the add-in ticked: closing the
+' file alone left it ticked in the running Excel, which writes its list
+' of add-ins as it closes and so could put back the entry
+' VlaUnregisterAutoLoad had just taken out. Unticking closes the file
+' too, so nothing may follow it but the fallback for an untick that
+' stopped.
 Public Sub VlaUninstallCloseDeferred()
     ' 0.6.1: re-checked here - Public, so reachable without the confirm.
     If Len(VlaUninstallRefusal(ThisWorkbook.IsAddin, ThisWorkbook.FullName)) > 0 Then Exit Sub
     On Error Resume Next
-    If Len(Dir$(ThisWorkbook.Path & "\unins000.exe")) = 0 Then
-        ScheduleSelfDelete ThisWorkbook.FullName
+    If Len(Dir$(ThisWorkbook.Path & "\unins000.exe")) > 0 Then Exit Sub
+    ScheduleSelfDelete ThisWorkbook.FullName
+    Dim own As Object
+    Set own = OwnAddInEntry()
+    Dim ticked As Boolean
+    If Not own Is Nothing Then ticked = own.Installed
+    If ticked Then
+        Err.Clear
+        own.Installed = False
+        If Err.Number <> 0 Then ThisWorkbook.Close False
+    Else
+        ThisWorkbook.Close False
     End If
-    ThisWorkbook.Close False
 End Sub
 
 ' =====================================================================

@@ -851,7 +851,8 @@ Two paths, both documented in [docs/DEPLOY.md](docs/DEPLOY.md):
   [FrazaroSetup.exe](https://github.com/Spreadsheet-Company/Frazaro/releases/latest/download/FrazaroSetup.exe).
 
 Either way, removal is one honest in-product button, **Uninstall
-Frazaro**. Frazaro does not update itself; when you come back for a
+Frazaro**, which for an installed copy starts the Windows uninstaller.
+Frazaro does not update itself; when you come back for a
 newer build, re-read the security section below.
 
 **Reviewing Frazaro for your organization?**
@@ -998,9 +999,18 @@ whole:
 - **SEC.32** — if the Frazaro ribbon could not be added and you use the
   older *Add-ins* menu, *Forget Phrasebook Approvals* is not on it, so a
   phrasebook you declined cannot be un-declined from the product.
-- **SEC.33** — uninstalling may leave Excel trying to load the add-in at
-  every start, if Excel has rewritten the add-in's entry in its own form.
-  Not yet reproduced.
+- **SEC.33** — uninstalling could leave Excel trying to load the add-in at
+  every start, where Excel had rewritten the add-in's entry in its own
+  form. In `0.16.0` an uninstall finds the entry in whatever form it
+  stands, and an installed copy uninstalled on 2026-12-28 left nothing
+  behind. The item stays open for what is not yet measured: the form a
+  current Excel writes after you untick and tick the add-in, a PC that
+  lists other add-ins, and a copy you placed by hand, where one uninstall
+  left the add-in's file in its folder for a reason not yet known. If
+  Excel says at a start that it cannot find Frazaro, choose Frazaro in its
+  Add-ins box (*File > Options > Add-ins*, then *Go* beside *Manage: Excel
+  Add-ins*) and let Excel take it off the list; if the add-in's file is
+  still in its folder after an uninstall, close Excel and delete it.
 - **SEC.35** — while Frazaro is loaded, a formula in any workbook you open
   can call the add-in's own functions by name, and one of them reads a text
   file from your computer into the cell, where it stays if you save the

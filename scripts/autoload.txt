@@ -1,0 +1,168 @@
+# autoload.txt - the cases of the rule by which Frazaro finds its own entry
+# among the add-ins Excel loads at its start (SEC.33).
+#
+# Excel keeps those add-ins in the registry, a value an add-in, named OPEN,
+# OPEN1, OPEN2 and so on, and Excel owns the values: it writes an entry
+# again in a form of its own, in quotes and sometimes behind a switch such
+# as /R. The rule is written twice, in the installer's Pascal
+# (installer/autoload.iss) and in the add-in's VBA (VLA_IDE.bas), and both
+# are held to this one file: the installer's by installer/autoload_test.iss,
+# which tools/check_autoload_twin.ps1 -Run compiles and runs, and the
+# add-in's by TestAutoLoadRule in VLA_Tests.bas. A case added here is run by
+# both, and the check's floor and the test's rise with it.
+#
+# A line is a case, its fields parted by a bar, each field read without the
+# blanks at its two ends:
+#
+#   target | <a value>                                 | <the file it names>
+#   names  | <a value> | <the path> | <the folder>     | yes or no
+#   plan   | <the path> | <the folder> | <the values>  | <the values after>
+#   slot   | <the path> | <the folder> | <the values>  | <a number> or already
+#   place  | <a number>                                | <a value's name>
+#
+#   target  what a value names, its switches and its quotes taken off.
+#   names   whether a value names the file at <the path>. A bare file name
+#           is read in <the folder>, Excel's own folder of add-ins.
+#   plan    the values after every entry naming the file is taken out and
+#           the entries after it are moved down.
+#   slot    the first free place for a new entry counted from 0, or already
+#           when an entry names the file.
+#   place   the name of the value at a place counted from 0.
+#
+# A list of values has them in order from OPEN, parted by semicolons: - is
+# no value there, # a value that is not text. Absent values at a list's end
+# say nothing, and a list of none is written as one -.
+#
+# {U+0041} is the character of that code, four hexadecimal digits. A blank
+# that matters at a field's end is written {U+0020}, and every character
+# past ASCII is written so, so that this file is ASCII whatever reads it.
+
+# --- target: the form Excel writes, and the forms near it ---
+target | C:\Users\a\AppData\Roaming\Frazaro\Frazaro.xlam | C:\Users\a\AppData\Roaming\Frazaro\Frazaro.xlam
+target | "C:\Users\a\AppData\Roaming\Frazaro\Frazaro.xlam" | C:\Users\a\AppData\Roaming\Frazaro\Frazaro.xlam
+target | /R "C:\dir\x.xlam" | C:\dir\x.xlam
+target | /F /R "C:\dir\x.xlam" | C:\dir\x.xlam
+target | /r "C:\dir\x.xlam" | C:\dir\x.xlam
+target | /R"C:\dir\x.xlam" | C:\dir\x.xlam
+target | /R C:\dir\x.xlam | C:\dir\x.xlam
+target | {U+0020}{U+0020}"C:\dir\x.xlam"{U+0020} | C:\dir\x.xlam
+target | {U+0009}/R{U+0009}"C:\dir\x.xlam"{U+000D}{U+000A} | C:\dir\x.xlam
+target | "C:\dir\x.xlam" /R | C:\dir\x.xlam
+target | "C:\dir\x.xlam | C:\dir\x.xlam
+target | "C:\dir with a space\x y.xlam" | C:\dir with a space\x y.xlam
+target | C:\dir with a space\x y.xlam | C:\dir with a space\x y.xlam
+target | "{U+0020}C:\dir\x.xlam{U+0020}" | {U+0020}C:\dir\x.xlam{U+0020}
+target | /R |
+target | /R /F |
+target | "" |
+target | |
+target | /Users/a/x.xlam | /Users/a/x.xlam
+target | /R2 "C:\dir\x.xlam" | /R2 "C:\dir\x.xlam"
+target | / "C:\dir\x.xlam" | / "C:\dir\x.xlam"
+target | /{U+00C9} "C:\dir\x.xlam" | /{U+00C9} "C:\dir\x.xlam"
+target | {U+4E2D}C:\dir\x.xlam{U+9FA0} | {U+4E2D}C:\dir\x.xlam{U+9FA0}
+target | {U+00A0}C:\dir\x.xlam | {U+00A0}C:\dir\x.xlam
+target | C:\dir\x.xlam{U+0020} | C:\dir\x.xlam
+target | {U+000A}C:\dir\x.xlam{U+0009}{U+000D} | C:\dir\x.xlam
+target | C:\dir\x.xlam{U+00A0} | C:\dir\x.xlam{U+00A0}
+
+# --- names: the same file, whatever the form ---
+names | C:\Users\a\AppData\Roaming\Frazaro\Frazaro.xlam | C:\Users\a\AppData\Roaming\Frazaro\Frazaro.xlam | C:\Users\a\AppData\Roaming\Microsoft\AddIns | yes
+names | "C:\Users\a\AppData\Roaming\Frazaro\Frazaro.xlam" | C:\Users\a\AppData\Roaming\Frazaro\Frazaro.xlam | C:\Users\a\AppData\Roaming\Microsoft\AddIns | yes
+names | /R "C:\Users\a\AppData\Roaming\Frazaro\Frazaro.xlam" | C:\Users\a\AppData\Roaming\Frazaro\Frazaro.xlam | C:\Users\a\AppData\Roaming\Microsoft\AddIns | yes
+names | "C:\USERS\A\APPDATA\ROAMING\FRAZARO\FRAZARO.XLAM" | C:\Users\a\AppData\Roaming\Frazaro\Frazaro.xlam | C:\Users\a\AppData\Roaming\Microsoft\AddIns | yes
+names | c:\users\a\appdata\roaming\frazaro\frazaro.xlam | C:\Users\a\AppData\Roaming\Frazaro\Frazaro.xlam | C:\Users\a\AppData\Roaming\Microsoft\AddIns | yes
+names | C:\Users\a\AppData\Roaming\Frazaro\Frazaro.xlam | c:\USERS\a\appdata\roaming\FRAZARO\frazaro.XLAM | | yes
+
+# --- names: another file ---
+names | C:\Users\a\AppData\Roaming\Frazaro\Other.xlam | C:\Users\a\AppData\Roaming\Frazaro\Frazaro.xlam | C:\Users\a\AppData\Roaming\Microsoft\AddIns | no
+names | "C:\Users\a\AppData\Roaming\Frazaro\Frazaro.xlam.old" | C:\Users\a\AppData\Roaming\Frazaro\Frazaro.xlam | C:\Users\a\AppData\Roaming\Microsoft\AddIns | no
+names | C:\Users\a\AppData\Roaming\Frazaro\Frazaro.xla | C:\Users\a\AppData\Roaming\Frazaro\Frazaro.xlam | C:\Users\a\AppData\Roaming\Microsoft\AddIns | no
+names | D:\C:\Users\a\AppData\Roaming\Frazaro\Frazaro.xlam | C:\Users\a\AppData\Roaming\Frazaro\Frazaro.xlam | C:\Users\a\AppData\Roaming\Microsoft\AddIns | no
+names | C:/Users/a/AppData/Roaming/Frazaro/Frazaro.xlam | C:\Users\a\AppData\Roaming\Frazaro\Frazaro.xlam | C:\Users\a\AppData\Roaming\Microsoft\AddIns | no
+names | /A "Frazaro.Connect" | C:\Users\a\AppData\Roaming\Frazaro\Frazaro.xlam | C:\Users\a\AppData\Roaming\Microsoft\AddIns | no
+names | /R2 "C:\Users\a\AppData\Roaming\Frazaro\Frazaro.xlam" | C:\Users\a\AppData\Roaming\Frazaro\Frazaro.xlam | C:\Users\a\AppData\Roaming\Microsoft\AddIns | no
+names | "{U+0020}C:\Users\a\AppData\Roaming\Frazaro\Frazaro.xlam" | C:\Users\a\AppData\Roaming\Frazaro\Frazaro.xlam | C:\Users\a\AppData\Roaming\Microsoft\AddIns | no
+
+# --- names: nothing names nothing ---
+names | | C:\Users\a\AppData\Roaming\Frazaro\Frazaro.xlam | C:\Users\a\AppData\Roaming\Microsoft\AddIns | no
+names | /R | C:\Users\a\AppData\Roaming\Frazaro\Frazaro.xlam | C:\Users\a\AppData\Roaming\Microsoft\AddIns | no
+names | "" | C:\Users\a\AppData\Roaming\Frazaro\Frazaro.xlam | C:\Users\a\AppData\Roaming\Microsoft\AddIns | no
+names | | | | no
+names | | | C:\Users\a\AppData\Roaming\Microsoft\AddIns | no
+names | C:\dir\x.xlam | | C:\Users\a\AppData\Roaming\Microsoft\AddIns | no
+
+# --- names: a bare file name is a file in Excel's own folder of add-ins ---
+names | Frazaro_English.xlam | C:\Users\a\AppData\Roaming\Microsoft\AddIns\Frazaro_English.xlam | C:\Users\a\AppData\Roaming\Microsoft\AddIns | yes
+names | /R "Frazaro_English.xlam" | C:\Users\a\AppData\Roaming\Microsoft\AddIns\Frazaro_English.xlam | C:\Users\a\AppData\Roaming\Microsoft\AddIns | yes
+names | frazaro_english.XLAM | C:\Users\a\AppData\Roaming\Microsoft\AddIns\Frazaro_English.xlam | C:\Users\a\AppData\Roaming\Microsoft\AddIns | yes
+names | Frazaro_English.xlam | C:\Users\a\AppData\Roaming\Microsoft\AddIns\Frazaro_English.xlam | C:\Users\a\AppData\Roaming\Microsoft\AddIns\ | yes
+names | Frazaro_English.xlam | C:\Users\a\AppData\Roaming\Microsoft\AddIns\Frazaro_English.xlam | c:\users\a\appdata\roaming\microsoft\addins | yes
+names | Frazaro.xlam | C:\Users\a\AppData\Roaming\Frazaro\Frazaro.xlam | C:\Users\a\AppData\Roaming\Microsoft\AddIns | no
+names | Frazaro_English.xlam | C:\Users\a\AppData\Roaming\Microsoft\AddIns\Frazaro_English.xlam | | no
+names | Frazaro_English.xlam | Frazaro_English.xlam | | yes
+names | Other.xlam | C:\Users\a\AppData\Roaming\Microsoft\AddIns\Frazaro_English.xlam | C:\Users\a\AppData\Roaming\Microsoft\AddIns | no
+names | sub\Frazaro.xlam | C:\u\AddIns\sub\Frazaro.xlam | C:\u\AddIns | no
+names | sub/Frazaro.xlam | C:\u\AddIns\sub/Frazaro.xlam | C:\u\AddIns | no
+names | C:Frazaro.xlam | C:\u\AddIns\C:Frazaro.xlam | C:\u\AddIns | no
+
+# --- names: the letters A to Z alone are read without regard to case ---
+names | C:\USERS\JOS{U+00E9}\X.XLAM | C:\Users\Jos{U+00E9}\x.xlam | C:\u\AddIns | yes
+names | C:\Users\Jos{U+00C9}\x.xlam | C:\Users\Jos{U+00E9}\x.xlam | C:\u\AddIns | no
+names | C:\Users\{U+0141}\x.xlam | C:\Users\{U+0141}\x.xlam | C:\u\AddIns | yes
+names | C:\Users\{U+0141}\x.xlam | C:\Users\{U+0161}\x.xlam | C:\u\AddIns | no
+names | C:\Users\{U+0141}\x.xlam | C:\Users\A\x.xlam | C:\u\AddIns | no
+names | C:\Users\{U+FF21}\x.xlam | C:\Users\{U+FF41}\x.xlam | C:\u\AddIns | no
+names | C:\Users\@\x.xlam | C:\Users\`\x.xlam | C:\u\AddIns | no
+names | C:\Users\[\x.xlam | C:\Users\{U+007B}\x.xlam | C:\u\AddIns | no
+
+# --- plan: the entry taken out, the later entries moved down ---
+plan | C:\f\Frazaro.xlam | C:\u\AddIns | C:\f\Frazaro.xlam | -
+plan | C:\f\Frazaro.xlam | C:\u\AddIns | C:\a\A.xlam ; C:\f\Frazaro.xlam | C:\a\A.xlam
+plan | C:\f\Frazaro.xlam | C:\u\AddIns | C:\f\Frazaro.xlam ; C:\a\A.xlam ; C:\b\B.xlam | C:\a\A.xlam ; C:\b\B.xlam
+plan | C:\f\Frazaro.xlam | C:\u\AddIns | C:\a\A.xlam ; "C:\f\Frazaro.xlam" ; C:\b\B.xlam | C:\a\A.xlam ; C:\b\B.xlam
+plan | C:\f\Frazaro.xlam | C:\u\AddIns | C:\a\A.xlam ; C:\b\B.xlam ; /R "C:\F\FRAZARO.XLAM" ; /R "C:\c\C.xlam" ; C:\d\D.xlam | C:\a\A.xlam ; C:\b\B.xlam ; /R "C:\c\C.xlam" ; C:\d\D.xlam
+plan | C:\f\Frazaro.xlam | C:\u\AddIns | C:\f\Frazaro.xlam ; C:\a\A.xlam ; /R "C:\F\FRAZARO.XLAM" ; C:\b\B.xlam | C:\a\A.xlam ; C:\b\B.xlam
+plan | C:\f\Frazaro.xlam | C:\u\AddIns | C:\f\Frazaro.xlam ; "C:\f\Frazaro.xlam" | -
+plan | C:\u\AddIns\Frazaro_English.xlam | C:\u\AddIns | C:\a\A.xlam ; Frazaro_English.xlam ; C:\b\B.xlam | C:\a\A.xlam ; C:\b\B.xlam
+
+# --- plan: nothing of Frazaro's, nothing changed ---
+plan | C:\f\Frazaro.xlam | C:\u\AddIns | - | -
+plan | C:\f\Frazaro.xlam | C:\u\AddIns | C:\a\A.xlam ; C:\b\B.xlam | C:\a\A.xlam ; C:\b\B.xlam
+plan | C:\f\Frazaro.xlam | C:\u\AddIns | C:\a\A.xlam ; "C:\f\Frazaro.xlam.old" ; - ; C:\b\B.xlam | C:\a\A.xlam ; "C:\f\Frazaro.xlam.old" ; - ; C:\b\B.xlam
+plan | C:\f\Frazaro.xlam | C:\u\AddIns | - ; C:\a\A.xlam ; # | - ; C:\a\A.xlam ; #
+
+# --- plan: nothing is moved across a place with no value ---
+plan | C:\f\Frazaro.xlam | C:\u\AddIns | C:\a\A.xlam ; C:\f\Frazaro.xlam ; - ; C:\b\B.xlam | C:\a\A.xlam ; - ; - ; C:\b\B.xlam
+plan | C:\f\Frazaro.xlam | C:\u\AddIns | C:\a\A.xlam ; - ; C:\f\Frazaro.xlam ; C:\b\B.xlam | C:\a\A.xlam ; - ; - ; C:\b\B.xlam
+plan | C:\f\Frazaro.xlam | C:\u\AddIns | C:\f\Frazaro.xlam ; C:\a\A.xlam ; - ; C:\b\B.xlam ; C:\f\Frazaro.xlam ; C:\c\C.xlam | C:\a\A.xlam ; - ; - ; C:\b\B.xlam ; - ; C:\c\C.xlam
+plan | C:\f\Frazaro.xlam | C:\u\AddIns | - ; C:\f\Frazaro.xlam ; C:\a\A.xlam | - ; - ; C:\a\A.xlam
+
+# --- plan: a value that is not text is never written, and nothing is moved past one ---
+plan | C:\f\Frazaro.xlam | C:\u\AddIns | C:\a\A.xlam ; C:\f\Frazaro.xlam ; # ; C:\b\B.xlam | C:\a\A.xlam ; - ; # ; C:\b\B.xlam
+plan | C:\f\Frazaro.xlam | C:\u\AddIns | # ; C:\f\Frazaro.xlam ; C:\a\A.xlam | # ; - ; C:\a\A.xlam
+plan | C:\f\Frazaro.xlam | C:\u\AddIns | C:\f\Frazaro.xlam ; C:\a\A.xlam ; # | - ; C:\a\A.xlam ; #
+plan | C:\f\Frazaro.xlam | C:\u\AddIns | C:\f\Frazaro.xlam ; C:\a\A.xlam ; - ; # | C:\a\A.xlam ; - ; - ; #
+plan | C:\f\Frazaro.xlam | C:\u\AddIns | C:\f\Frazaro.xlam ; C:\a\A.xlam ; - ; # ; C:\f\Frazaro.xlam | C:\a\A.xlam ; - ; - ; #
+
+# --- slot: where a new entry goes ---
+slot | C:\f\Frazaro.xlam | C:\u\AddIns | - | 0
+slot | C:\f\Frazaro.xlam | C:\u\AddIns | C:\a\A.xlam | 1
+slot | C:\f\Frazaro.xlam | C:\u\AddIns | C:\a\A.xlam ; C:\b\B.xlam | 2
+slot | C:\f\Frazaro.xlam | C:\u\AddIns | C:\a\A.xlam ; - ; C:\b\B.xlam | 1
+slot | C:\f\Frazaro.xlam | C:\u\AddIns | - ; C:\a\A.xlam | 0
+slot | C:\f\Frazaro.xlam | C:\u\AddIns | - ; C:\a\A.xlam ; - ; C:\b\B.xlam | 0
+slot | C:\f\Frazaro.xlam | C:\u\AddIns | # ; C:\a\A.xlam | 2
+slot | C:\f\Frazaro.xlam | C:\u\AddIns | C:\a\A.xlam ; # ; - ; C:\b\B.xlam | 2
+slot | C:\f\Frazaro.xlam | C:\u\AddIns | C:\a\A.xlam ; "C:\F\Frazaro.xlam" | already
+slot | C:\f\Frazaro.xlam | C:\u\AddIns | C:\a\A.xlam ; - ; /R "C:\f\Frazaro.xlam" | already
+slot | C:\f\Frazaro.xlam | C:\u\AddIns | - ; C:\f\Frazaro.xlam | already
+slot | C:\u\AddIns\Frazaro_English.xlam | C:\u\AddIns | C:\a\A.xlam ; frazaro_english.xlam | already
+slot | C:\f\Frazaro.xlam | C:\u\AddIns | "C:\f\Frazaro.xlam.old" | 1
+
+# --- place: the names Excel reads, the first with no number ---
+place | 0 | OPEN
+place | 1 | OPEN1
+place | 2 | OPEN2
+place | 10 | OPEN10
+place | 50 | OPEN50
