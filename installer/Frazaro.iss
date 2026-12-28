@@ -6,7 +6,9 @@
 ; its entries in Excel's lists of add-ins in whatever form Excel wrote
 ; them, the approvals given to phrasebooks, and the console's history in
 ; the same folder. The uninstall asks for Excel to be closed first
-; ([Code], CurUninstallStepChanged).
+; ([Code], CurUninstallStepChanged). It deletes no file it does not name:
+; a file a person put in the folder stays, and the folder with it
+; ([UninstallDelete]).
 ;
 ; Also auto-registers the add-in with Excel via the OPEN/OPENn
 ; mechanism under HKCU\...\Excel\Options -- the same registry entry the
@@ -88,6 +90,17 @@ UninstallDisplayName={#MyAppName}
 ; cannot quietly ship the uninstaller unsigned again.
 SignTool=frazarosign
 SignedUninstaller=yes
+; SEC.33, the narrower delete: Setup writes what an uninstall is to remove
+; into a record beside the uninstaller (unins000.dat), and by default an
+; install over an older one adds to the older record. Every Setup before
+; this one recorded "delete {app} with everything in it" ([UninstallDelete],
+; below), so an upgrade that added to that record would still delete the
+; folder whole. Each install therefore writes the record anew. Nothing an
+; older Setup installed goes unrecorded by that: every Setup since the
+; first has installed the same three files to the same three places
+; ([Files]). A file that a later Setup stops installing is named under
+; [InstallDelete] from then on, since no record will remember it.
+UninstallLogMode=overwrite
 
 [Files]
 ; EDITIONMANIFEST.2/3: the build's own output renamed Frazaro.xlam ->
@@ -101,7 +114,27 @@ Source: "..\scripts\prelude.vla"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "..\scripts\polyglotta\english.vla"; DestDir: "{app}\scripts"; Flags: ignoreversion
 
 [UninstallDelete]
-Type: filesandordirs; Name: "{app}"
+; SEC.33, the narrower delete. The uninstaller removes what Setup
+; installed, by its own record. Beyond that it is given two files by
+; their names and three folders to remove only when nothing is left in
+; them. The files: the console's history, which the add-in itself writes
+; into the person's folder (VLA_Console: %APPDATA%\Frazaro\history.txt,
+; wherever the add-in was installed); and Excel's lock file for the
+; add-in, hidden beside it, which Excel leaves behind where it ended
+; without closing the add-in. The uninstall runs only while Excel is
+; closed, so a lock file found then is a stale one. The folders: one that
+; stood before the install is in no record of Setup's, so each is named.
+; Until this the one line here was "Type: filesandordirs; Name: {app}",
+; which deleted the folder with everything in it: a phrasebook a person
+; had put beside the add-in, and, for a Setup started with /DIR= at a
+; folder of the person's own, that folder's files. No line here deletes a
+; folder with what it holds, or a file by a pattern
+; (tools\check_autoload_twin.ps1 holds both).
+Type: files; Name: "{userappdata}\Frazaro\history.txt"
+Type: files; Name: "{app}\~$Frazaro.xlam"
+Type: dirifempty; Name: "{app}\scripts"
+Type: dirifempty; Name: "{app}"
+Type: dirifempty; Name: "{userappdata}\Frazaro"
 
 [Code]
 // SEC.33: Excel's list of the add-ins it loads, read and written by one
@@ -154,8 +187,9 @@ begin
   else if CurUninstallStep = usUninstall then
   begin
     // Out of Excel's lists in every Office version, the later entries
-    // moved down; then what the add-in kept for the person outside the
-    // folder [UninstallDelete] removes.
+    // moved down; then what the add-in kept for the person in the
+    // registry and in the temporary folder. Its history file is
+    // [UninstallDelete]'s, by name.
     SetArrayLength(Ops, 0);
     AutoLoadUninstallOps(FrazaroAddin(), ExcelAddinsFolder(), GetEnv('TEMP'), Ops);
     AutoLoadRun(Ops);

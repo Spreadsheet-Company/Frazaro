@@ -35,7 +35,7 @@ maintainer, without warranty.
 
 | What | Where | Removed on uninstall? |
 |---|---|---|
-| The add-in | Standalone: one `.xlam`, anywhere. Installer: `%AppData%\Frazaro\` (`.xlam` and two `.vla` grammar files), per-user, no admin rights, uninstall entry in HKCU [3]; no services, tasks, drivers, shortcuts or `[Run]` (`installer/Frazaro.iss`) | Yes, bar a `scripts` folder a user added (the dialog says so) |
+| The add-in | Standalone: one `.xlam`, anywhere. Installer: `%AppData%\Frazaro\` (`.xlam` and two `.vla` grammar files), per-user, no admin rights, uninstall entry in HKCU [3]; no services, tasks, drivers, shortcuts or `[Run]` (`installer/Frazaro.iss`) | Yes: what Frazaro installed. A file a person put in the install folder stays, and the folder with it (before `0.16.0` the Windows uninstaller deleted the folder with everything in it). Beside a standalone copy a `scripts` folder stays (its dialog says so) |
 | Excel registration | An `OPEN`/`OPENn` value under `HKCU\…\Office\<ver>\Excel\Options`, as Excel's Add-ins dialog writes. Excel itself keeps an add-in it knows and has not ticked under `…\Excel\Add-in Manager` | Yes, only its own, in whatever form Excel wrote the entry, the entries after it moved down (SEC.33). The Windows uninstaller removes the `Add-in Manager` value too; after a standalone uninstall Excel may still list the name, unticked, and offers to drop it when it is chosen |
 | Consents | `HKCU\Software\VB and VBA Program Settings\Frazaro` [4]: raw-VBA consents, phrasebook-path approvals | Yes, by either uninstall (SEC.33). The key is the Windows account's, shared by every copy of Frazaro on it |
 | Console history | `%AppData%\Frazaro\history.txt`: the last 500 commands run in Frazaro's console; a command that names a password, a secret, a token, an API key or a credential is never written | Yes, by either uninstall (SEC.33); the console's *Clear History* removes it sooner |
@@ -143,9 +143,10 @@ releases [7]; the running version shows on the *What can I say?* sheet.
 
 **Removal:** an installed copy is removed by the Windows uninstaller
 (Settings → Apps, or the ribbon's **Uninstall Frazaro**, which starts it):
-it asks for Excel to be closed, then removes the files, the add-in's
-entries in Excel's two lists of add-ins, the phrasebook approvals and the
-console's history. A standalone copy is removed by the ribbon's
+it asks for Excel to be closed, then removes the files it installed, the
+add-in's entries in Excel's two lists of add-ins, the phrasebook approvals
+and the console's history. A file a person put in the install folder is
+left there, with the folder. A standalone copy is removed by the ribbon's
 **Uninstall Frazaro**: it deregisters the add-in, forgets the approvals
 and the history, closes the add-in and deletes its file. The self-delete
 and the uninstaller were each tested live (`DEPLOY.md`). What stays is in

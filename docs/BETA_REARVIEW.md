@@ -3378,7 +3378,10 @@ first.*
   and the item was committed that day at the owner's word ("Yes, go ahead
   and commit SEC.33"). It stays open: for what the short pass did not ask,
   listed below as left for `0.17.0`, and for one thing the owner saw of a
-  copy placed by hand, which is not explained.*
+  copy placed by hand, which is not explained. The uninstaller's narrower
+  delete, built the same day after that commit at the owner's word, is at
+  this record's end; the owner installed and uninstalled it twice that
+  day, it did as written, and it was committed at the owner's word.*
 
   *The finding, read 2026-11-28:* `VlaRegisterForAutoLoad` and
   `VlaUnregisterAutoLoad` (`VLA_IDE.bas`), and their copies in
@@ -3676,7 +3679,22 @@ first.*
   workbook before it. Four steps of the owner's would say which: a copy
   of the add-in in a folder of its own, opened by hand, its **Uninstall
   Frazaro** answered Yes, and the folder read ten seconds after Excel has
-  closed the copy.
+  closed the copy. *Those steps, taken by the owner the same day at
+  13:04:* a copy of `Frazaro_English.xlam` in a folder of its own under
+  `%TEMP%`, opened by hand and never registered, its **Uninstall Frazaro**
+  answered Yes. The folder's listing then showed no file, and the
+  instrument read no `OPEN` value, the approvals' key gone,
+  `%APPDATA%\Frazaro` gone and no `VlaSelfDelete.ps1` in `%TEMP%`, with
+  Excel still running (`target\show_install.txt`, "by hand after"). So a
+  copy alone in its folder, never registered, is removed as written. The
+  first sighting is not reproduced and stays unexplained; what its
+  sitting had that this one had not is a second copy loaded. *One thing
+  that looks like it and is not:* the emptied folder itself could not be
+  removed while Excel ran ("being used by another process") and could
+  once Excel was closed. That is what Windows says of a folder a running
+  program has as its current one, as Excel has the folder of a file
+  opened by hand; it was not measured, and the add-in's file was already
+  gone.
 
   *The same day the owner found the installer's build slow,* "to the
   point where it hangs long enough that it feels frozen (>30 seconds
@@ -3685,7 +3703,15 @@ first.*
   the step this item added, the check with `-Run`, is 2.3, and a copy of
   the test program that no scanner had seen ran in 1.2. The build prints
   a line at each step, so the last line on the screen names the step a
-  slow run is in.
+  slow run is in. *Measured later the same day, and very likely the
+  cause:* a new PowerShell took 26 and 32 seconds to start on the owner's
+  PC and 0.2 with `-NoProfile`, its profile running another program's
+  start-up hook each time. `powershell -File
+  installer\build_installer.ps1`, typed at a prompt, starts one before
+  the build's first line; the build's own steps run with `-NoProfile`
+  and took 7.2 seconds that day, and `installer\show_install.ps1` reads a
+  PC in 0.4. Why a start took five seconds before is not known. A hand
+  test's commands say `powershell -NoProfile -File` from here on.
 
   **Changed for a person.** The ribbon's command no longer asks before
   it starts the Windows uninstaller. That uninstaller refuses while
@@ -3701,7 +3727,8 @@ first.*
   of the folder installed into, so an install sent elsewhere by `/DIR=`
   would take a folder's other files with it, and would leave the
   console's history, which stands under `%APPDATA%\Frazaro` wherever the
-  add-in is. (3) The add-in takes any `unins000.exe` beside it for
+  add-in is: *built 2026-12-28, the narrower delete below.* (3) The
+  add-in takes any `unins000.exe` beside it for
   Frazaro's uninstaller. (4) An upgrade ticks again an add-in the person
   had unticked, and can leave its `Add-in Manager` value beside the new
   entry. (5) An entry of the expanding kind (`%APPDATA%\...`) is read
@@ -3726,7 +3753,121 @@ first.*
   Setup run from a command line with `/DIR=` and of no other, and the
   line is not this item's: every installer since `0.5.0` has had it. A
   narrower delete, Frazaro's own files and the folder only where that
-  leaves it empty, is offered to the owner and not built.
+  leaves it empty, was offered to the owner, who said "Yes, go ahead with
+  the narrower delete".
+
+  **The narrower delete, built 2026-12-28 at that word, after this item's
+  commit, and committed the same day once the owner's install and
+  uninstall of it had passed (this record's last paragraph).**
+  `[UninstallDelete]` held one line, `Type: filesandordirs; Name:
+  "{app}"`: the install folder deleted with everything in it, a file a
+  person had put beside the add-in among Frazaro's. It now holds five. Two
+  name files. One is the console's `history.txt` under
+  `{userappdata}\Frazaro`, which is where the add-in writes it wherever
+  the add-in was installed. The other is Excel's lock file for the add-in,
+  `~$Frazaro.xlam`, hidden beside it, which Excel leaves behind where it
+  ended without closing the add-in: two such files stand beside a workbook
+  and an add-in in the repository's own folder, one since September. The
+  uninstall runs only while Excel is closed, so one found then is stale,
+  and without its line it would keep the folder from going. Whether Excel
+  writes one for an add-in that it loads from its list was not measured;
+  where there is none the line does nothing.
+  Three name folders to remove only when nothing is left in them:
+  `{app}\scripts`, `{app}` and `{userappdata}\Frazaro`. What Setup
+  installed is removed by Setup's own record, as it always was. So a file
+  a person put in the folder stays, and the folder with it, and a Setup
+  sent by `/DIR=` to a folder of the person's own takes nothing of theirs.
+
+  *Two things the lines need, each read in Inno Setup's source and then
+  tried.* (a) A folder that stood before the install is in no record of
+  Setup's: `MakeDir` records a folder for removal only where it made the
+  folder. `%APPDATA%\Frazaro` stands before an install wherever a copy
+  placed by hand has kept a console's history, so each folder is named.
+  (b) Setup adds to an older install's record of what to remove unless it
+  is told otherwise (`UninstallLogMode`, `append` by default), and the
+  record of every Setup before this one holds the old line. An upgrade
+  would have kept it and still deleted the folder whole. `[Setup]` now
+  says `UninstallLogMode=overwrite`: each install writes the record anew.
+  Nothing an older Setup installed goes unrecorded by that, since
+  `[Files]` has not changed since `0.5.0` (three commits touch the
+  script); and the Inno Setup on the owner's PC was installed 2026-08-23,
+  before the first public installer, so a record written by an installer
+  built there is one this Setup can overwrite. *The one-way door:* from
+  here on a file that a later Setup stops installing must be named under
+  `[InstallDelete]`, since no record will remember it; the script's
+  comment says so.
+
+  *What a person sees.* Nothing new where the folder holds nothing of
+  theirs. Where it does, the uninstaller ends with its ordinary words,
+  "Frazaro was successfully removed from your computer.", and the folder
+  stays with their files. Inno Setup counts a folder that it was to
+  remove if empty, and found full, as no failure (`Removed all? Yes` in
+  its log), so nothing tells the person that files were left. A line that
+  says so would be code in the uninstaller and is not built.
+
+  *Tried, in a Setup of the trial's own and nowhere else.* The trial
+  reads `[Files]`, `[UninstallDelete]` and the mode out of `Frazaro.iss`
+  and makes a Setup with the same places and the same lines: three small
+  files of its own, no `[Code]`, no registry value written
+  (`CreateUninstallRegKey=no`), another `AppId`, every folder inside the
+  session's scratch folder, the person's folder standing in as `{app}`,
+  which it is where Setup chose the folder, or as a folder apart, which it
+  is after `/DIR=`. Ten cases: a fresh install; one with the history; a
+  person's files beside the add-in, in `scripts` and in a folder of their
+  own, those and nothing else left; a folder that stood before the
+  install; an upgrade from the committed Setup with a person's file,
+  which stays; the same with nothing of a person's; an install made
+  twice; a Setup sent to a folder of the person's own holding a workbook
+  and a `history.txt` of theirs, both left, the profile's history and its
+  folder gone; a person's file in the profile's folder, left; and a
+  hidden lock file beside the add-in, gone with the folder. Five
+  controls, the bad outcome required of each: the committed line deletes
+  a person's file; without the mode an upgrade does, Setup's log saying
+  "Will append to existing uninstall log"; without the history's line the
+  history stays; without the lock file's line that file stays; without
+  the folders' lines an empty folder stays. Fifteen of fifteen. The real
+  script compiled through `build_installer.ps1` in a scratch copy holding
+  a copy of the add-in, ending `BUILT AND SIGNED`.
+
+  *Held by* `tools/check_autoload_twin.ps1`, whose third part now reads
+  `[UninstallDelete]` and `[InstallDelete]`: every line `files` or
+  `dirifempty`, naming one file or one folder and no pattern, the history
+  and `{app}` among them, and `UninstallLogMode=overwrite` said once.
+  Broken nine ways in copies given by `-Root`, the check named each
+  breakage in its words, and it passes the tree as it stands. No floor
+  moves.
+
+  *The owner's install and uninstall, 2026-12-28, two rounds with Excel
+  closed throughout. Both did as written, and the owner said "Hand tests
+  pass; commit without pushing".* Two installers stood side by side: the
+  owner's build of that morning, whose script held the old line, and this
+  script built through `build_installer.ps1` in a scratch copy of the
+  tree over a copy of the owner's add-in of that noon, the repository's
+  own add-in being older by then than its newest source. *Round one, an
+  upgrade with a person's files in the folder.* The morning's installer
+  installed; two files of the owner's put in the folder,
+  `my_phrasebook.vla` and `scripts\mine.vla`; the new installer installed
+  over it, the folder then holding `Frazaro.xlam`, the two grammar files,
+  the console's `history.txt`, the owner's two files and the
+  uninstaller's three (`unins000.exe`, `unins000.dat`, `unins000.msg`);
+  `unins000.exe` run and its question answered Yes. The instrument then
+  read the folder there with two files, the owner's two and nothing else,
+  no Frazaro among Windows' installed apps, the approvals' key gone and
+  Excel's two lists as before the round. So the record the older
+  installer wrote was replaced by the newer's, and the history went by
+  its name. *Round two, a folder that stood before the install.* The
+  owner's two files deleted by hand, the folder and its `scripts` left
+  standing and empty, the history put back, the new installer installed
+  and uninstalled: the instrument read `%APPDATA%\Frazaro` not there
+  (`target\show_install.txt`, "narrow before", "narrow round 1" and
+  "narrow round 2"). *Not tried on a PC, the trial's alone:* a silent
+  uninstall with these lines, a Setup sent elsewhere by `/DIR=`, and a
+  lock file Excel left. No installer built in the repository has run with
+  these lines: the release's build is the first. *Said by the owner with
+  the result, and neither built at this commit:* "A closing line about
+  what was removed/left sounds like good UX", which is the line *What a
+  person sees* leaves unbuilt; and "maybe the scripts folder should be
+  renamed to frazaro-scripts just to be safe?", a question.
 
 *`SEC.34` — what building `SEC.26` left unmeasured, minted 2026-11-28
 under the owner's standing word for this review.*

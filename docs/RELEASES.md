@@ -398,14 +398,23 @@
     path, and nothing is changed until you answer the uninstaller. A
     silent uninstall (`/VERYSILENT /SUPPRESSMSGBOXES`) run while Excel is
     open cannot ask, so it changes nothing and ends with exit code 1.
+  - *Your own files stay.* Every installer before this one deleted the
+    folder Frazaro is installed into, `%AppData%\Frazaro`, with everything
+    in it, so a phrasebook or a script you had put beside the add-in went
+    with it. The uninstaller now removes what Setup installed and the
+    console's history, and the folder only when nothing else is in it. A
+    file of yours stays where it is. The uninstaller says "Frazaro was
+    successfully removed" either way, so look in that folder if you kept
+    files there. Installing this version over an older one is enough to
+    get this: you do not need to uninstall first.
   - *The standalone copy.* The ribbon's *Uninstall Frazaro* asks once and
     says what goes: the entry, the file, your phrasebook approvals and the
     console's command history on this PC. Excel may still show the name,
     unticked, in its Add-ins box; choose it there and Excel offers to take
-    it off the list. This path has not been tried in front of a person
-    since it changed, and on 2026-12-28 one uninstall of such a copy left
-    the add-in's file in its folder, for a reason not yet known: if yours
-    does, close Excel and delete the file.
+    it off the list. On 2026-12-28 one uninstall of such a copy left the
+    add-in's file in its folder, for a reason not yet known, and a second,
+    of a copy alone in a folder of its own, removed it: if yours stays,
+    close Excel and delete the file.
   - *One thing to know.* The approvals and the history are kept for your
     Windows account, not for one copy of Frazaro. If you keep a second
     copy, uninstalling the first makes the second ask about its

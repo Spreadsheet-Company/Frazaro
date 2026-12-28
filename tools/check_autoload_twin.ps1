@@ -28,7 +28,13 @@ What is checked always, reading files alone:
   2. installer\autoload.iss defines the rule's five functions, each once.
   3. installer\Frazaro.iss includes it, registers and unregisters through
      it, asks for Excel to be closed before an uninstall changes anything,
-     and makes no registry call of its own.
+     and makes no registry call of its own. What its uninstall deletes
+     beyond Setup's own record is a file by its name or a folder only when
+     nothing is left in it, never a folder with what it holds and never a
+     file by a pattern; the console's history and the install folder are
+     among those named; and each install writes the uninstaller's record
+     anew, so that an older Setup's "delete the folder with everything in
+     it" is not kept by an upgrade.
   4. installer\autoload_test.iss includes it and can change nothing: no
      section that installs, no call that writes, deletes or runs.
   5. src\VLA_IDE.bas defines the same five; the two procedures that are
@@ -226,6 +232,45 @@ if ((Count-Matches $issCode '(?i)\bReg(Write|Delete|Query|ValueExists|KeyExists|
 }
 if ((Count-Matches $issCode '(?i)Existing\s*=\s*XlamPath') -gt 0) {
     $failures.Add('installer\Frazaro.iss compares a value with the add-in''s path exactly, which misses an entry Excel wrote again')
+}
+# What an uninstall deletes beyond Setup's own record of what it installed:
+# a file by its name, and a folder only when nothing is left in it. Until
+# 2026-12-28 the one line was "Type: filesandordirs; Name: {app}", which
+# deleted the install folder with everything in it, a person's own files
+# among Frazaro's. A pattern would delete files no one named. An install
+# deletes nothing by the same rule.
+$deleteSection = ''
+$namesHistory = 0
+$namesFolder = 0
+foreach ($line in $issCode) {
+    if ($line -match '^\s*\[(\w+)\]\s*$') { $deleteSection = $Matches[1]; continue }
+    if ($deleteSection -ne 'UninstallDelete' -and $deleteSection -ne 'InstallDelete') { continue }
+    $written = $line.Trim()
+    if ($written -eq '') { continue }
+    $deleteType = ''
+    $deleteName = ''
+    if ($written -match '(?i)\bType\s*:\s*(\w+)') { $deleteType = $Matches[1] }
+    if ($written -match '(?i)\bName\s*:\s*"([^"]*)"') { $deleteName = $Matches[1] }
+    if ($deleteType -ne 'files' -and $deleteType -ne 'dirifempty') {
+        $failures.Add("installer\Frazaro.iss, [$deleteSection]: '$written' is neither 'Type: files' nor 'Type: dirifempty': a file is deleted by its name and a folder only when nothing is left in it, never a folder with what a person put in it")
+    } elseif ($deleteName -eq '' -or $deleteName -match '[*?]') {
+        $failures.Add("installer\Frazaro.iss, [$deleteSection]: '$written' does not name one file or one folder: a pattern deletes files no one named")
+    } elseif ($deleteSection -eq 'UninstallDelete') {
+        if ($deleteType -eq 'files' -and $deleteName -eq '{userappdata}\Frazaro\history.txt') { $namesHistory++ }
+        if ($deleteType -eq 'dirifempty' -and $deleteName -eq '{app}') { $namesFolder++ }
+    }
+}
+if ($namesHistory -ne 1) {
+    $failures.Add('installer\Frazaro.iss, [UninstallDelete]: no one line ''Type: files; Name: "{userappdata}\Frazaro\history.txt"'': the console''s history is the add-in''s own file in the person''s folder, and nothing else removes it at an uninstall')
+}
+if ($namesFolder -ne 1) {
+    $failures.Add('installer\Frazaro.iss, [UninstallDelete]: no one line ''Type: dirifempty; Name: "{app}"'': a folder that stood before the install is in no record of Setup''s, and would be left behind empty')
+}
+# Setup adds to an older install's record of what to remove unless it is
+# told otherwise, and every Setup before 2026-12-28 recorded the delete of
+# the whole folder: an upgrade that kept that record would still make it.
+if ((Count-Matches $issCode '(?i)^\s*UninstallLogMode\s*=\s*overwrite\s*$') -ne 1) {
+    $failures.Add('installer\Frazaro.iss does not say UninstallLogMode=overwrite once: an upgrade would keep an older Setup''s record, which deletes the install folder with everything in it')
 }
 
 # ---- 4. the test program ----
