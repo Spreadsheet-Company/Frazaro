@@ -26212,7 +26212,7 @@ moved and what was built.
   reader the Rust port is building (`PORT.8`, `REFLECT` over a file),
   whichever lands first. The predictions above stand unmeasured, for
   `AXM.13` to test, and `AXM.8` now waits on `AXM.13`.
-- ⬜ **AXM.2 — the act seam, and the Controls sheet as its first arm (Stage
+- ✅ **AXM.2 — the act seam, and the Controls sheet as its first arm (Stage
   1.1; `V.1` re-scoped).** Today `EnTokenize` folds `?` and `!` into `.`
   (`VLA_SentenceEngine.bas`, the terminator arm near L3171: `c = "." Or c =
   "!" Or c = "?"` adds a `.` token), so a row's act is erased before
@@ -26818,6 +26818,116 @@ moved and what was built.
   and messages, only exercise 10's were run in Excel for this slice; the
   others are the runtime's entries read from the source and the owner's
   pictures of slice 2's pass.
+  **Closed 2026-12-28.** The builder had recommended closing after the
+  owner's read and his pass, with what the filing listed after the first arm
+  minted as items of their own. His pass of the fix and of slice 3 was green
+  that day, he read the pages, and he asked for the three items ("mint
+  tolerances, qualifiers, and the Controls sheet as new items"), so the item
+  closes here on the seam and its first arm, built, tested and taught; he
+  did not say the word *close*, and the item is his to reopen. What left
+  with the closing: Stage 1.3, tolerances and tie-outs, is `AXM.14`; Stage
+  1.2, quantifiers, is `AXM.15`, with Stage 1.4, reconciliation, as its last
+  slice, since he asked for three items and its sentence begins with `Every`
+  (his word said "qualifiers", read as the quantifiers, the word of the
+  recommendation he was answering); and the Controls sheet of a built
+  workbook, the writer's slice that `PORT.7`'s scoping moved here, is
+  `AXM.16`. What the filing called a Controls sheet is, as built, a Frazaro
+  sheet whose rows are controls: such a program writes nothing and is made
+  no `Output` sheet, and each control in it names its sheet or stands under
+  a `Go to sheet` row. `V.1` (INTERFACE), which the filing called this
+  item's first slice, keeps its entry there: no row says `verify:`, and
+  whether one should, beside `must`, is the owner's. What the slices found
+  and left is under *Found* above, each unminted.
+- ⬜ **AXM.14 — a control's tolerance, and what `equal` means in a tie-out
+  (Stage 1.3).** *Minted 2026-12-28 at the owner's word ("mint tolerances,
+  qualifiers, and the Controls sheet as new items"): a later slice of
+  `AXM.2`, taken out as that item closed on the seam and the control.* A
+  control that allows a difference, the difference a number or a percent and
+  never a feeling: `Cell B9 must be within 5 of cell C4.`, `Total should be
+  within 5% of last-total.`; "roughly" is refused, since a tolerance is a
+  number (Stage 1.3's catch). *What stands, measured that day.* `within` is
+  refused by name (`english-control-tolerance`), its advice two bounds as
+  two controls, and the gap worked out by hand reads today, three rows for
+  one check: `Set gap to cell B9 minus cell C4.`, `Set gap to absolute of
+  gap.`, `Gap must be at most 5.` And a tie-out's `equal` is VBA's
+  comparison of two numbers to the last bit, on both backends, where a
+  cell's `=` in Excel holds two numbers equal at fifteen digits: a cell that
+  holds `=0.1+0.2` against a cell that holds 0.3 would be reported `Does not
+  hold: 0.3 against 0.3.` (the comparison and the two spellings tried under
+  VBScript, whose numbers and whose `CStr` are VBA's, and read in the code
+  both backends run; not run in Excel). An `If` compares the same way, and
+  did before this line. *The item's first ruling* is what `equal`, `is`, `at
+  most` and their kin mean between two numbers in a control, the bits or
+  Excel's fifteen digits; *its second* the spellings, which cannot be
+  revisited (`SD-4`): `within 5 of`, `within 5% of`, and what a percent is a
+  percent of. Stage 1.3's third pair, a total against last month's file, is
+  not its first slice. `~days`
+  *Measured 2026-12-28, without Excel.* Under VBScript, whose numbers and
+  whose `CStr` are VBA's: `0.1 + 0.2 = 0.3` is False and each side is
+  written `0.3`; ten times 0.1 summed is not 1 and each side is written `1`.
+  Read in the code: a compiled control is `vlacontrol(2, "must", "equals",
+  (vla_control_left = vla_control_right), ...)`, as the door's
+  `translate-vba` writes it; the interpreter's arm is `acc = (acc = rhs)`
+  (`VLA_Interpreter.bas`); and `ControlShown` (`VLA_Runtime.bas`) writes a
+  number as `CStr` does. That Excel's own `=` holds the pair equal is its
+  save of the lookups' fixture, `0.1+0.2=0.3` TRUE (`KERNEL.8`;
+  `compare_numbers` in `vla-lang`'s evaluator follows it). That a cell which
+  holds `=0.1+0.2` is read by VBA as a number other than 0.3 was not run. As
+  things stand, then, a control in the add-in and the same comparison as a
+  cell's formula, `AXM.16`'s, would disagree on such a pair.
+- ⬜ **AXM.15 — a control over many cells: `every`, `no`, `some`, `at most
+  N`, `at least N` and `exactly one`, then reconciliation (Stages 1.2 and
+  1.4).** *Minted 2026-12-28 at the owner's word ("mint tolerances,
+  qualifiers, and the Controls sheet as new items", his "qualifiers" read as
+  the quantifiers): a later slice of `AXM.2`, taken out as that item closed
+  on the seam and the control.* `Every cell in range D2:D26 must not be
+  empty.`, `No cell in column G of sheet Invoices should contain "Unpaid".`,
+  `At most 3 cells in column F should be greater than 10,000.`: one control
+  over the rows of a range, a column or a Table, with the row-level `cond`
+  sub-grammar the first gear has, its result the rows that violate it, which
+  column C and the run's message then name. *What stands, measured that
+  day.* A control checks one value, or looks for one text in a range or a
+  column and names one row where it stands (`Column G must not contain
+  "Unpaid".`). A control that begins with `no`, `every`, `each`, `all`,
+  `any`, `some`, `exactly`, `at most` or `at least` is refused by name
+  (`english-control-quantified`); a range takes only `contain` and `not
+  contain` (`Range B2:B8 must not be empty.` is refused); and a control
+  inside a loop is refused (`english-control-not-alone`), so today such a
+  check is one control a cell. *Proof shape:* `(test-violations "No cell in
+  column G of sheet Invoices should contain \"Unpaid\"." (rows 5 9 14))` in
+  a proof file beside a fixture, on `METAPROOF.4`'s `(tables …)`, which is
+  closed. *Its last slice is reconciliation* (Stage 1.4, `~days` after the
+  quantifiers): `Every row of Table Bank should match a row of Table Ledger
+  on Amount and Date.`, an anti-join whose answer is the unmatched rows on
+  each side, and the sentence `AXM.3` names as its first customer; it was
+  not asked for as an item apart and rides here, the owner's to take out.
+  *To settle at scoping:* the spellings (`SD-4`), what column C says when
+  forty rows violate a control, and whether an empty range satisfies
+  `every`. `~weeks`
+- ⬜ **AXM.16 — the Controls sheet in a built workbook: a control that holds
+  or does not with nothing running.** *Minted 2026-12-28 at the owner's word
+  ("mint tolerances, qualifiers, and the Controls sheet as new items"):
+  `AXM.2`'s writer slice, from `PORT.7`'s scoping of 2026-10-02, taken out
+  as that item closed on the seam and the control.* `frazaro build` renders
+  each `must` and `should` as a formula whose cell says whether it holds,
+  under a conditional format, green where it holds, red for a `must` and
+  yellow for a `should`, by its live result: a workbook built from sentences
+  then checks itself in Excel, in the page and in any program that
+  calculates, with no add-in loaded, held by the build golden. It was
+  `PORT.7`'s first artifact and waited until the VBA had the seam (`SD-18`),
+  which it has since `AXM.2`. *What stands, measured that day.* `frazaro
+  build` refuses a program that holds a control, as a sentence that needs
+  the add-in's Run (`build-not-representable`: "Line 4 asks for more: Cell
+  B9 must equal cell C4."); both doors translate a control to one form, a
+  call of `vlacontrol` under `vlacomparable`; and since `KERNEL.58` the
+  writer writes a conditional format and the machine draws one, which
+  `PORT.7`'s scoping did not have. *To settle at scoping:* where a control's
+  formula stands, a Controls sheet of its own or column C of the `Frazaro`
+  sheet beside its sentence, where the add-in writes a run's result; what
+  its cell says, the add-in's words (`Holds.`, `Does not hold: 1240 against
+  1250.`) or a truth value under a format; and that a cell's `=` and the
+  add-in's comparison answer alike for every pair of values, which is
+  `AXM.14`'s first ruling. `~weeks`
 - ⬜ **AXM.3 — answers as rendered forms: `G-RENDER`'s first user-facing
   job.** An engine returns a form, `(unmatched-rows Bank Ledger (rows 41 42
   97))`, and the phrasebook turns it into a sentence; no engine builds its
@@ -70201,6 +70311,7 @@ numbers. **Quoting a correction is not applying it.**
 ## 🗣🔧🪟 LANGUAGE + MACHINE + PRODUCT · THE SINGULARITY LINE
 
 - ✅ **AXM.1 — the `REFLECT` measurement: how big is a real model, read as relations.** The microscope before Stage 0.1, second in the third gear's order after `METAPROOF.4`, opened 2026-09-30 at the owner's call; owner-verified live and committed 2026-10-03 as the instrument. `tools/VLA_DiagAXM1.bas` reads a workbook the owner opened read-only and writes nothing into it, printing counts and times only, never a name, address or value. It reads every sheet's used range as one array (`Value2`, `Formula`, `FormulaR1C1`, three passes) and counts cells, formulas and distinct formulas from the arrays. It turns sheet-qualified references into a sheet graph by a deliberately crude count. It sizes a clicked cell's cone between Excel's `Precedents` (the floor) and that graph (the ceiling). Then a decision rule written before any run picks `REFLECT`'s shape: the simplest of SCAN THE WORKBOOK, SCAN PER SHEET, CONE and RANGES that fits 2 s a question. Both controls passed: a fixture whose every count was derived by hand (16 of 16), and Frazaro Sample Data (10 of 10), whose one real prediction held: a column width alone does not stretch the used range. The first live runs found five Excel and VBE behaviours, each fixed and recorded as a trap. `nExt` is the keyword `Next`. `Names.Add` refuses `=#REF!`. A workbook added from the Immediate window takes the VBE's project with it, so every entry point runs from Alt+F8. `Charts.Add` can misplace the chart. Excel 365's `_xlfn.SINGLE` is now counted apart from a workbook's own names. The run on a real fifty-sheet model was deferred at the owner's call, with no model or manager's questions to hand, to `AXM.13`, which waits on a reader that sizes true cones: `AXM.7`'s, or the Rust port's `PORT.8`. *(more: the full entry, earlier in this file)* `~hours`
+- ✅ **AXM.2 — the act seam, and the control as its first arm (Stage 1.1; `V.1` re-scoped).** *Scoped 2026-12-23, its five rulings taken 2026-12-24, built in three slices from that day to 2026-12-28, each owner-tested in Excel and committed at the owner's word; closed 2026-12-28.* A row's act is read from its tokens before a word of it is parsed, on both doors: a directive, a control, a question or a topic line. A row that says `must` or `should` outside quotes is a control, `Cell B9 must equal cell C4.`, `Summary!B9 must be GL!C4.`, `Column G should not contain "Unpaid".`, over the twenty comparisons an `If` has, and the two words are reserved, never names; a row that ends with `?` is a question, and a row that ends with `:` and opens no block a topic line, each refused by name until its stage ships; `Sheet!A1` is the cell where a value is read. A control runs and steers nothing: `VlaControl` records whether it holds and what was found, two values compared only where each is one value, so a cell that shows `#N/A` is recorded as not checked where it stopped the run. After a run column C says each control's result beside its sentence, `Holds.` on green, `Does not hold: 1240 against 1250.` on red for a `must` and on yellow for a `should`, and one message lists those that need a look; a run with a failed `must` counts as failed; Check marks a control `Not run yet.`; a program of controls alone is made no `Output` sheet. The tutorial teaches it: Level 1's Lesson 22, the reference's *Checking*, the Wizard's Sections 5 and 12. From its last pass, the first row Check refuses in a workbook leaves the sheet in view where it was (Found 21). **Left with the closing, each an item of its own, minted that day:** a control's tolerance and what `equal` means in a tie-out, `AXM.14`; a control over many cells, then reconciliation, `AXM.15`; the Controls sheet of a built workbook, `AXM.16`. `V.1` keeps its entry under INTERFACE, no row saying `verify:`. Ships in `0.16.0`. *(more: the full entry, earlier in this file)* `~days` for the seam and `~weeks` for the slices at its filing; three slices in five days.
 - ✅ **AXM.7 — the formula-reference reader (Stage 0.2).** Pure string work, host-free, pinned in the pure suite; scoped, built, owner-tested and committed 2026-10-04 at the owner's "proceed with AXM.7", the turn `PORT.8`'s fork 1 put before slice 8b so that the VBA leads (`SD-18`). `src/VLA_Refers.bas` reads the references inside a formula's text in one forward pass, eleven kinds (cell, range, column, row, name, structured, external, 3D, spill, unreadable for `INDIRECT` and `OFFSET` with the read going on inside the call, broken for `#REF!`), as records holding the token as written, the sheet, the book, the numbers, the marks and the position; spells each as `refers`' second field in the treaty's spelling, a bare reference qualified by its sheet, `$` dropped, letters upper-cased, one quoting rule at both ends of a row; and renders the formula in R1C1 relative to its cell as Excel's `FormulaR1C1` does. `TestFormulaRefs`, 110 pins; `scripts/refers.txt` to `scripts/refers_golden.txt` by `VlaWriteRefersGolden`, 85 cases, every item of the catch list by name, the golden written by hand as the prediction and reproduced by the reference in the owner's pass; `check_refers_golden.ps1`, the 43rd check, holds the pair's shape and the eleven kinds; `check_translate_purity.ps1` scans every procedure of the module. Nine of ten step-0 rows held in Excel; the one that fell, a period in a sheet name needing no quotes, was corrected the same day. `Read cell B9's formula to me.` waits for `AXM.3` and the question act; `PORT.8` slice 8b ports the module one match arm per `Case` arm and holds to the golden. *(more: the full entry, earlier in this file)* `~weeks`, taken in a day.
 
 ## 🔧🪟🌍 MACHINE + PRODUCT + COMMONS · THE KERNEL LINE

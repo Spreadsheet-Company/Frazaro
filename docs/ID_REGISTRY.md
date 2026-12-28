@@ -84,7 +84,7 @@ output:
 |---|---|---|
 | AC | AC.4 | AC.5 |
 | AS | AS.10 | AS.11 |
-| AXM | AXM.13 | AXM.14 |
+| AXM | AXM.16 | AXM.17 |
 | CO | CO.5 | CO.6 |
 | DI | DI.7 | DI.8 |
 | DO | DO.6 | DO.7 |
@@ -242,6 +242,18 @@ places.
 fifty-sheet model, taken out of `AXM.1` when it closed as the instrument
 with no real model or manager's questions to hand. It is placed after
 `AXM.7`, and `AXM.8` waits on it.
+
+**`AXM.14`, `AXM.15` and `AXM.16` minted 2026-12-28 at the owner's word**
+("mint tolerances, qualifiers, and the Controls sheet as new items"): what
+`AXM.2`'s filing kept as its later slices, taken out as that item closed on
+the act seam and the control. `AXM.14` is a control's tolerance and what
+`equal` means in a tie-out (Stage 1.3). `AXM.15` is a control over many
+cells, the quantifiers of Stage 1.2, with Stage 1.4's reconciliation as its
+last slice: his word said "qualifiers", read as the quantifiers, and
+reconciliation was not asked for apart, so it rides there, his to take out.
+`AXM.16` is the Controls sheet of a built workbook, the writer's slice that
+`PORT.7`'s scoping moved to `AXM.2`. They stand in `AXM.2`'s place on the
+line. `AXM.17` is next free.
 
 **`KERNEL` is a new family, minted 2026-10-06 at the owner's call:
 twenty-one items, `KERNEL.1`–`KERNEL.21`, under a new line, 🔧🪟🌍 MACHINE +
