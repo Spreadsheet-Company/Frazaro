@@ -7381,7 +7381,7 @@ written against.
   invent host tests it could not run. The refusal *paths* are what
   `check_runtime_raise_dispatch.ps1` now guarantees exist; that they produce
   the right words is what the owner's live pass checks.
-- ⬜ **IN.16 — the interpreter cannot write a cell on another sheet by
+- 🟡 **IN.16 — the interpreter cannot write a cell on another sheet by
   name: "Put 5 into cell B2 of sheet Data." is refused.** *Minted
   2026-09-14, the owner's call, from `U.19`'s live pass.* **Observed:**
   under Interpret Instructions, with the sheet present,
@@ -7425,6 +7425,133 @@ written against.
   `VerifyReports` row), and reword `interp-dynamic-member-refused` to name
   the sentence's problem. *Pays into:* `AS.8` parity. *Depends on:*
   nothing. `~hours`
+
+  **Built 2026-12-28 at the owner's word ("then build IN.16"), by road
+  (a); owner-tested and committed the same day at the owner's word
+  ("Hand tests pass; commit IN.16"), the two rulings below still to
+  build.** The item had
+  grown since its mint. The tutorial's fifth lesson teaches `Put 5 into
+  cell B2 of sheet Data.` with no word about either button, and
+  `G-PARAPHRASE`'s laws brought the wordings a person tries first to the
+  same refusal: `Put 5 into B2 of Data.` under *Interpret and Run*. The
+  road was chosen for what (b) costs and (a) does not. (b) changes the
+  macro, so the line a compiled program runs, both translate goldens,
+  and the arm of the door's `build` that reads the macro's expansion to
+  write a workbook (`core/src/build.rs`, `(. (worksheets S) range R)`);
+  and it leaves the shape refused for the next macro that writes it.
+  (a) moves no phrasebook, no golden and no compiled line.
+
+  *What changed, in `VLA_Interpreter.bas`.* `ExecSet`'s `.` branch reads
+  what a place says after its member (`EvalPositionalArgs` from the
+  fourth element, as `EvalDotForm` reads a read's) and hands it through
+  `WalkMemberSet` to `DynamicSet`, which both take `argVals` before the
+  value; a dotted-global place and a bare computed place hand none.
+  `DynamicSet` sets one member with an argument, `Case "range"` with
+  exactly one: `VlaPutValue(obj.Range(arg), v)`, the sink `Case "value"`
+  writes through, with its log line. So `SEC.4`'s rule and `SEC.26`'s
+  hold on the write: a text that begins as a formula does is written
+  behind an apostrophe, each such text of a list too, and a cell handed
+  as the value is read for its value. The interpreter gains no `.Value
+  =` of its own, no late-bound call and no helper; `SEC.1`'s list is one
+  reviewed line longer, said in `docs/THREAT_MODEL.md` beside the sink.
+  **A second defect stood in the same lines and is mended with the
+  first.** The elements after the member were never read, so every other
+  member was set with what followed it dropped and not even evaluated:
+  `(set! (. (worksheets "Beta") name "x") "Renamed")` renamed the sheet.
+  A member handed an argument is refused by name now, `Range` with none
+  or with two as well, and nothing is written. What a compiled program
+  does with such a line is Excel's own answer and was not measured. The
+  effect log's line for a set with an argument says the argument, `set:
+  .range(b2) on Worksheet = 5`, and the line of a set with none is the
+  line it was, so no golden of the interpreter's moves.
+
+  *The refusal,* `interp-dynamic-member-refused`, one slot, raised where
+  `DynamicGet`, `DynamicCall` and `DynamicSet` end and at the new guard:
+  "The Interpreter cannot run this step: it asks Excel for '{member}' in
+  a way that is not on the Interpreter's fixed list of Excel's features.
+  The list is fixed so that a program the Interpreter runs can reach
+  nothing else in Excel." It names no module, no procedure and no item.
+  It does not name *Compile and Run* either, which has no such list: the
+  list is a limit on what a program run here can reach, and a refusal
+  that pointed past its own limit would hand the way round to whoever
+  wrote the program. That is a judgment of this build and the owner's to
+  overrule: the sentence is one line of `VLA_Messages.bas`, its export
+  and a pin. The export is `vla-lang/data/messages.vla`, written by
+  `tools/export_messages.ps1`; the core's half did not move.
+
+  *The pins.* Pure, `VLA_Tests.bas`, six checks, five of them new:
+  `TestInterpreterSec1DynamicMemberRefused` holds the words, the
+  member's name and the fixed list, and that they name no part of how
+  the interpreter is built; `TestInterpreterSetPlaceArguments`, new, on
+  a real Collection, holds a member that takes no argument handed one,
+  `Range` with two and `Range` with none, each refused by name, and an
+  argument evaluated before the write. Host, `VLA_Tests_Host.bas`,
+  thirteen new checks in `TestCellOfSheetHost` on scratch workbooks: the
+  sentence through the interpreter writes the cell of the sheet named
+  and no cell of the sheet in view, which stays in view; the effect
+  log's line; a sheet named by a bare word; a text that begins `=` left
+  a text, by `HasFormula`; a cell handed as the value; a range by its
+  address written whole; `Range` with two arguments and `name` handed
+  one each refused by name, no cell written and the sheet's name kept;
+  and the sentence compiled, its whole translation as *Compile and Run*
+  makes it, the check's line and the write's line read in the VBA and
+  then run from a scratch module with the stop report armed as the Run
+  button arms it, so that a stop would be words and no dialog: the same
+  cell written and the same sheet in view. And `TestSheetPresentHost`'s
+  last check, which held only that the check passed, holds the cell.
+  **Both backends by a host test and not by a `VerifyReports` row,**
+  which the mint offered. A row asks a sentence of the corpus, which
+  moves both translate goldens and their copy, and it is held only when
+  the corpus is run by hand under each button; the host test runs in
+  every `? VlaSelfTests()`. A row beside it costs a corpus line, a check
+  of `VerifyReport` and the two goldens written again in Excel.
+
+  *Checked without Excel.* Under cscript (`vbs_check.py`, a scratch
+  instrument): the nine procedures written or changed read whole, their
+  VBA-only spellings rewritten, where a block left open or a string
+  unclosed stops the script; and `DynamicSet`, `WalkMemberSet`,
+  `DescendToParent`, `ArgCount` and `ArgAt` run over stand-ins for a
+  sheet and a cell and held to a table of sixteen rows, with six breaks
+  of the source each caught by a row (the guard gone, `Range` with any
+  count, `Range` with none, the write round the sink, the arguments not
+  handed on, the guard refusing `Range` too). The sentences the host
+  test asks were translated and the one it compiles was compiled by the
+  door, each as its pin expects. Cargo's five steps, 1,175 tests among
+  them, and `run_checks.ps1` pass over the change in a copy of the tree
+  at `717dd52`, and `run_checks.ps1` in the tree itself beside its
+  peers' uncommitted work.
+  *What only Excel could say,* and the owner's pass of 2026-12-28 said
+  it: the four modules compile; `VlaProfileAll` green, pure 3,286 of
+  3,286 and host 512 of 512, the eighteen new checks among them and
+  `VLA.21`'s and `VLA.22`'s in the same run; the scratch module's
+  `main` run from the host suite as it runs from the Run button, which
+  no test did before this one; `? VlaGoldens()` green with the three
+  goldens as committed; and by hand `Put 5 into B2 of Data.` under
+  *Interpret and Run*, the cell written, and *Undo Last Run* taking it
+  back. **The owner's two rulings, with the pass,** on the two
+  judgments above: the refusal names *Compile and Run* ("Add a
+  sentence about Compile and Run"), and the corpus gains a sentence so
+  that `VerifyReports` holds both backends ("add a new corpus sentence
+  so VerifyReports can validate the backends"). Both are built after
+  this commit, under this item, which stays open for them. **Found:**
+  1. *The two buttons still differ on a text that begins as a formula
+     does.* Under *Interpret and Run*, `Put "=1+1" into B2 of Data.`
+     writes the text; compiled, the line is `worksheets("data").range("b2")
+     = "=1+1"` and Excel makes a formula of it. That is every value a
+     compiled program writes, `SEC.30`, open, and no part of this item:
+     the parity this item pays into stops there.
+  2. *What a compiled program runs and this form still refuses.* `Range`
+     with two arguments, `(set! (. sheet range "a1" "b2") v)`, on the
+     read side too, and any other member that leads to cells, `(set! (.
+     sheet cells 2 2) v)`. A census of every `.vla` and `.txt` under
+     `scripts/`, `distros/`, `examples/` and the door's data finds
+     `put-into-cell-of-sheet`'s body the one write of the shape a
+     sentence can come to, so nothing asks for them. Each is a reviewed
+     line in `DynamicSet`, and a pin; `Range` with two is the same line
+     again in `DynamicGet`.
+  3. *The scratch instrument is kept in no repository.* The table and
+     its six breaks are a script of the session's; a copy is under
+     `target/in16/` of the tree, which git ignores.
 - ✅ **IN.17 — the interpreter's built-ins took the arguments they
   expected and ignored the rest: `contains`, `does not contain` and
   `starts with` were wrong under Interpret.** *Minted 2026-09-29, the

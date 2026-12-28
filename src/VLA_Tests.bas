@@ -1,6 +1,14 @@
 Attribute VB_Name = "VLA_Tests"
 Option Explicit
-Public Const VLA_TESTS_VERSION As String = "VLA.22"
+Public Const VLA_TESTS_VERSION As String = "IN.16"
+' IN.16: TestInterpreterSec1DynamicMemberRefused holds the refusal to the
+' words a person reads, the member's name and the Interpreter's fixed
+' list, and to naming no part of how the interpreter is built; and
+' TestInterpreterSetPlaceArguments, dispatched after it, holds that what a
+' '.' place says after its member is read and handed to the write: a
+' member that takes no argument handed one, and Range with two or with
+' none, each refused by name where the first was set with its argument
+' dropped, and an argument evaluated before the write.
 ' VLA.22: TestRefuseExpand, dispatched after TestBoundWords, holds a refusal
 ' a source raises in its own words, (refuse-expand piece ...): its words, a
 ' branch not chosen never reaching it, and its own three refusals.
@@ -868,6 +876,7 @@ Public Function VlaSelfTest() As Boolean
     TestInterpreterModuleScope
     TestInterpreterNewCollection
     TestInterpreterSec1DynamicMemberRefused
+    TestInterpreterSetPlaceArguments
     TestInterpreterOnError
     TestContextPushPop
     TestContextUnderflow
@@ -13112,9 +13121,64 @@ Private Sub TestInterpreterSec1DynamicMemberRefused()
     desc = Err.Description
     On Error GoTo 0
     Report "sec.1 tier 2: '.remove' on a real Collection (real, CallByName-resolvable before this fix) is refused in words, not silently dispatched", _
-           raised And InStr(1, desc, "native dynamic-dispatch allowlist", vbTextCompare) > 0, _
-           "wanted a SEC.1 refusal naming the allowlist, got: raised=" & raised & " desc=" & desc
+           raised And InStr(1, desc, "'remove'", vbBinaryCompare) > 0 And InStr(1, desc, "fixed list of Excel's features", vbBinaryCompare) > 0, _
+           "wanted the refusal naming 'remove' and the Interpreter's fixed list, got: raised=" & raised & " desc=" & desc
+    ' IN.16: the words are a person's. They named CallByName, the module
+    ' and its three procedures, which say how the interpreter is built and
+    ' not what the step cannot do.
+    Report "in.16: the refusal names no part of how the interpreter is built", _
+           raised And InStr(1, desc, "CallByName", vbTextCompare) = 0 And InStr(1, desc, "VLA_Interpreter", vbTextCompare) = 0 _
+           And InStr(1, desc, "allowlist", vbTextCompare) = 0 And InStr(1, desc, "Dynamic", vbTextCompare) = 0 _
+           And InStr(1, desc, "SEC.1", vbTextCompare) = 0, _
+           "got: raised=" & raised & " desc=" & desc
 End Sub
+
+' IN.16: what a '.' place says after its member is the member's
+' arguments, and ExecSet never read them: a write carried a value and
+' nothing else, so (set! (. (worksheets s) range r) e), the phrasebook's
+' write to a cell of a sheet named, was refused, and any other member was
+' set with what followed it dropped unread. Held here on a real
+' Collection, host-free: a member that takes no argument handed one is
+' refused by name (it went to the member itself before, the 1 dropped);
+' Range, the one member set with an argument, is refused with two and
+' with none; and an argument is evaluated, so one that cannot be is what
+' stops the row. The write itself needs a sheet: the host suite's
+' TestCellOfSheetHost.
+Private Sub TestInterpreterSetPlaceArguments()
+    CheckV "in.16: a member that takes no argument, handed one in a set, is refused by name", _
+           SetPlaceRefusal("(set! (. c name 1) ""x"")", "'name'"), "refused"
+    CheckV "in.16: Range, the one member set with an argument, is refused with two", _
+           SetPlaceRefusal("(set! (. c range ""a1"" ""b2"") 5)", "'range'"), "refused"
+    CheckV "in.16: and with none, as it always was", _
+           SetPlaceRefusal("(set! (. c range) 5)", "'range'"), "refused"
+    Dim desc As String
+    On Error Resume Next
+    Err.Clear
+    VLA_Interpreter.VlaInterpret "(begin (dim c) (obj-set! c (new Collection)) (set! (. c name (nosuchhelperatall)) ""x""))"
+    desc = Err.Description
+    On Error GoTo 0
+    Report "in.16: an argument of the place is evaluated before the write, so one that cannot be is what stops the row", _
+           InStr(1, desc, "nosuchhelperatall", vbTextCompare) > 0, "got: " & desc
+End Sub
+
+' One set on a (new Collection) named c, through the interpreter:
+' "refused" when it is refused in the words of the Interpreter's fixed
+' list with the member it names, and what it said otherwise.
+Private Function SetPlaceRefusal(ByVal setForm As String, ByVal naming As String) As String
+    Dim desc As String
+    On Error Resume Next
+    Err.Clear
+    VLA_Interpreter.VlaInterpret "(begin (dim c) (obj-set! c (new Collection)) " & setForm & ")"
+    desc = Err.Description
+    On Error GoTo 0
+    If Len(desc) = 0 Then
+        SetPlaceRefusal = "no refusal"
+    ElseIf InStr(1, desc, naming, vbBinaryCompare) > 0 And InStr(1, desc, "fixed list of Excel's features", vbBinaryCompare) > 0 Then
+        SetPlaceRefusal = "refused"
+    Else
+        SetPlaceRefusal = desc
+    End If
+End Function
 
 ' IN3.6: on-error/goto/label/resume - pinned directly against raw VLA
 ' in Case "try"'s own shape (VLA_English.bas's ParseStmt), not just the

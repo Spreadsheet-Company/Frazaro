@@ -1,6 +1,10 @@
 Attribute VB_Name = "VLA_Messages"
 Option Explicit
-Public Const VLA_MESSAGES_VERSION As String = "VLA.22"
+Public Const VLA_MESSAGES_VERSION As String = "IN.16"
+' IN.16: interp-dynamic-member-refused is said to the person whose step it
+' stops: what the step asked Excel for, and that the Interpreter runs a
+' fixed list of Excel's features and nothing outside it. It named the
+' module and the three procedures a developer adds a member to.
 ' VLA.22: a refusal a source raises, three under VLA. vla-refuse-expand - the
 ' words (refuse-expand piece ...) was given, whole and nothing more, since
 ' the sentence is the source's own; vla-refuse-expand-arity - the primitive
@@ -626,7 +630,10 @@ Private Sub AddEntries(ByVal m As Collection)
     ' than a crash.
     AddMsg m, "interp-runtime-helper-call-failed", 5, "VLA-Interpreter", "IN.15: '{head}' is a runtime helper, but this call to it could not be completed - Excel reported error {num}: {desc}. Check the number and kind of values being passed to it."
     AddMsg m, "interp-make-button-not-cell", 5, "VLA-Interpreter", "IN.7: 'make-button' needs a cell for its place, got {type}"
-    AddMsg m, "interp-dynamic-member-refused", 5, "VLA-Interpreter", "SEC.1: '{member}' is not in this interpreter's native dynamic-dispatch allowlist - refused, not attempted via CallByName (Tier 2's own subtractive fix removed that fallback; a real, legitimate use belongs in VLA_Interpreter.bas's own DynamicGet/DynamicCall/DynamicSet, reviewed and added by name)"
+    ' IN.16: in a person's words. It was SEC.1's note to a developer. The
+    ' way round it is not said: the list is a limit on what a program run
+    ' here can reach, and a refusal of it does not point past it.
+    AddMsg m, "interp-dynamic-member-refused", 5, "VLA-Interpreter", "The Interpreter cannot run this step: it asks Excel for '{member}' in a way that is not on the Interpreter's fixed list of Excel's features. The list is fixed so that a program the Interpreter runs can reach nothing else in Excel."
     ' SEC.8: provenance, not verb. SEC.1's refusal above asks "is this
     ' member reachable at all"; this one asks "may the workbook CARRYING
     ' this program reach outside the workbook". The remedy named in the

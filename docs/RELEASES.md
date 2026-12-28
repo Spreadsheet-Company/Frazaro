@@ -112,6 +112,16 @@
     still stops a run in VBA's words where a sentence reads a cell of it
     or protects it: `Set x to cell B2 of sheet Nowhere.`, `Protect sheet
     Nowhere with password "p".` (G-PARAPHRASE).
+- **Under *Interpret and Run*, a sentence can write a cell of a sheet it
+  names.** `Put 5 into cell B2 of sheet Data.`, and its other wordings,
+  `Put 5 into B2 of Data.`, ran under *Compile and Run* and were refused
+  under *Interpret and Run*, in words about how the Interpreter is
+  built. They write the cell now, on the sheet named, and the run stays
+  on the sheet it was on. The value is written as a value, as every
+  value is under *Interpret and Run*: a text that begins with `=` stays
+  the text it is. And where a step asks Excel for something outside the
+  fixed list of Excel's features that the Interpreter runs, the stop now
+  says so in plain words and names what the step asked for. (`IN.16`.)
 - **A cell on another sheet can be read without the word `cell`.** `Put
   Summary!B9 into cell A1.` and `If Summary!B9 equals GL!C4, show
   "tied".` read the cell on that sheet, as `cell Summary!B9` always

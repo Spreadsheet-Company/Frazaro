@@ -1,6 +1,13 @@
 Attribute VB_Name = "VLA_Tests_Host"
 Option Explicit
-Public Const VLA_TESTS_HOST_VERSION As String = "G-PARAPHRASE"
+Public Const VLA_TESTS_HOST_VERSION As String = "IN.16"
+' IN.16: TestCellOfSheetHost, dispatched after TestSheetPresentHost, holds
+' on scratch workbooks that "Put 5 into B2 of sheet X." writes the cell of
+' the sheet named under both backends: through the interpreter, which
+' refused it, with a text that begins as a formula does left a text and a
+' cell handed as the value read for its value, and compiled, the whole
+' translation run as Compile and Run runs it. TestSheetPresentHost's last
+' check holds the cell where it held only that the check passed.
 ' AXM.2 (Found 21): TestRefusedRowKeepsViewHost, dispatched after
 ' TestControlsHost, holds on a scratch workbook of three tabs that the
 ' first row Check refuses leaves the sheet in view where it was, though
@@ -517,6 +524,7 @@ Public Function VlaSelfTestHost() As Boolean
     TestUndoRosterHost
     TestSheetSentencesHost
     TestSheetPresentHost
+    TestCellOfSheetHost
     TestUndoOwnTabHost
     TestUndoReachHost
     TestUndoMadeSheetsHost
@@ -6166,9 +6174,10 @@ Private Sub TestSheetPresentHost()
 
     ' --- the three sentences that write to a sheet named --------------------
     ' The fold-in: each asks for its sheet first, as Go to does. Run here
-    ' through the interpreter, which cannot yet write a cell of a sheet it
-    ' is given by name (IN.16), so that write is held only to pass the
-    ' check; the pure suite holds the line a compiled program runs.
+    ' through the interpreter; the pure suite holds the line a compiled
+    ' program runs. IN.16: the interpreter writes a cell of a sheet it is
+    ' given by name now, so the last of these holds the cell, where it
+    ' held only that the check passed (TestCellOfSheetHost holds the rest).
     wb.Worksheets("Alpha").Activate
     wb.Worksheets("Alpha").Range("A1").Value = "alpha"
     orderWas = SheetOrder(wb)
@@ -6199,8 +6208,8 @@ Private Sub TestSheetPresentHost()
            d & "|" & SheetTabColor(wb, "Beta"), "|255"
     vlaSrc = SheetSentencesVla("Put 5 into B2 of sheet ""Beta"".", d)
     SheetAct wb, vlaSrc, d
-    Report "sheet present: Put into a cell of a sheet that is there passes the check", _
-           InStr(1, d, "there is no sheet called", vbTextCompare) = 0, "got: " & d
+    CheckV "sheet present: Put into a cell of a sheet that is there writes the cell", _
+           d & "|" & SheetCellText(wb, "Beta", "B2"), "|5"
 
     SheetCloseAll wb, Nothing, Nothing, priorWb
     Exit Sub
@@ -6211,6 +6220,132 @@ failed:
     SheetCloseAll wb, Nothing, Nothing, priorWb
     On Error GoTo 0
 End Sub
+
+' ---------------------------------------------------------------------
+'  IN.16: a cell of a sheet named, written under both backends, on
+'  scratch workbooks. "Put 5 into B2 of sheet X." is the phrasebook's
+'  put-into-cell-of-sheet, (set! (. (worksheets s) range r) e), and the
+'  interpreter refused it: its write carried a value and no argument.
+'  Held here through the interpreter: the sentence writes the cell of the
+'  sheet named and no cell of the sheet in view, which stays in view, and
+'  the effect log says the write with its cell; a sheet named by a bare
+'  word is written the same; a text that begins as a formula does stays a
+'  text (SEC.4), and a cell handed as the value is read for its value
+'  (SEC.26); a range by its address is written whole; Range with two
+'  arguments, and a member that takes none handed one, are refused by
+'  name with nothing written, where the second renamed the sheet with its
+'  argument dropped. Then the sentence compiled, as Compile and Run
+'  compiles it: the whole translation, its own handler armed as the Run
+'  button arms it, so that a stop would be words and no dialog, on a
+'  second workbook: the same cell, the same sheet in view. The sheets are
+'  named in quotes, since a bare word names a sheet in lower case.
+'  AS.6-guarded, as TestSheetHelpersHost is.
+' ---------------------------------------------------------------------
+Private Sub TestCellOfSheetHost()
+    Dim priorWb As Workbook
+    Set priorWb = ActiveWorkbook
+    Dim wb As Workbook, wb2 As Workbook
+    Dim d As String
+    Dim vlaSrc As String
+    Dim vba As String
+    Dim stopped As String
+    Dim listWords As String
+    Dim effects As String
+    On Error GoTo failed
+
+    listWords = "fixed list of Excel's features"
+    Set wb = SheetScratchWorkbook()
+    wb.Worksheets("Alpha").Range("A1").Value = "alpha"
+
+    ' --- the sentence, through the interpreter ------------------------------
+    vlaSrc = SheetSentencesVla("Put 5 into B2 of sheet ""Beta"".", d)
+    Report "cell of a sheet: the sentence translates", Len(d) = 0, d
+    SheetAct wb, vlaSrc, d
+    effects = VLA_Interpreter.VlaInterpreterEffectLog()
+    CheckV "cell of a sheet: under the interpreter the sentence writes the cell of the sheet named", _
+           d & "|" & SheetCellText(wb, "Beta", "B2"), "|5"
+    CheckV "cell of a sheet: and no cell of the sheet in view, which stays in view", _
+           SheetCellText(wb, "Alpha", "B2") & "|" & SheetActiveName(wb), "|Alpha"
+    Report "cell of a sheet: the effect log says the write with its cell", _
+           InStr(1, effects, "set: .range(b2) on Worksheet = 5", vbBinaryCompare) > 0, "log: " & effects
+
+    vlaSrc = SheetSentencesVla("Put 7 into C3 of gamma.", d)
+    SheetAct wb, vlaSrc, d
+    CheckV "cell of a sheet: a sheet named by a bare word is written the same", _
+           d & "|" & SheetCellText(wb, "Gamma", "C3"), "|7"
+
+    ' --- the write is the value sink's --------------------------------------
+    vlaSrc = SheetSentencesVla("Put ""=1+1"" into C2 of sheet ""Beta"".", d)
+    SheetAct wb, vlaSrc, d
+    Report "cell of a sheet: a text that begins as a formula does is written as the text it is (SEC.4)", _
+           Len(d) = 0 And (Not wb.Worksheets("Beta").Range("C2").HasFormula) And SheetCellText(wb, "Beta", "C2") = "=1+1", _
+           d & " C2 holds " & wb.Worksheets("Beta").Range("C2").Formula
+    vlaSrc = SheetSentencesVla("Put cell A1 into D2 of sheet ""Beta"".", d)
+    SheetAct wb, vlaSrc, d
+    CheckV "cell of a sheet: a cell handed as the value is read for its value (SEC.26)", _
+           d & "|" & SheetCellText(wb, "Beta", "D2"), "|alpha"
+    SheetAct wb, "(set! (. (worksheets ""Gamma"") range ""d1:e2"") 9)", d
+    CheckV "cell of a sheet: a range by its address is written whole, as the compiled line writes it", _
+           d & "|" & SheetCellText(wb, "Gamma", "D1") & SheetCellText(wb, "Gamma", "E2"), "|99"
+
+    ' --- what is refused, and writes nothing --------------------------------
+    SheetAct wb, "(set! (. (worksheets ""Beta"") range ""c5"" ""d6"") 7)", d
+    Report "cell of a sheet: Range with two arguments is refused by name, and nothing is written", _
+           InStr(1, d, "'range'", vbBinaryCompare) > 0 And InStr(1, d, listWords, vbBinaryCompare) > 0 _
+           And SheetCellText(wb, "Beta", "C5") = "", "got: " & d & " C5: '" & SheetCellText(wb, "Beta", "C5") & "'"
+    SheetAct wb, "(set! (. (worksheets ""Beta"") name ""x"") ""Renamed"")", d
+    Report "cell of a sheet: a member that takes no argument, handed one, is refused by name, and the sheet keeps its name", _
+           InStr(1, d, "'name'", vbBinaryCompare) > 0 And InStr(1, d, listWords, vbBinaryCompare) > 0 _
+           And SheetOrder(wb) = "Alpha,Beta,Gamma", "got: " & d & " tabs: " & SheetOrder(wb)
+
+    ' --- the sentence compiled, as Compile and Run compiles and runs it ------
+    Set wb2 = SheetScratchWorkbook()
+    vlaSrc = SheetCompiledVla("Put 5 into B2 of sheet ""Beta"".", d)
+    Report "cell of a sheet: the sentence translates for a compile", Len(d) = 0, d
+    vba = VLA.VlaTranspile(vlaSrc)
+    Report "cell of a sheet: compiled, the sentence is the check, the write, and a main to run", _
+           InStr(1, vba, "Call vlachecksheetpresent(""Beta"")", vbBinaryCompare) > 0 _
+           And InStr(1, vba, "worksheets(""Beta"").range(""b2"") = 5", vbBinaryCompare) > 0 _
+           And InStr(1, vba, "Sub main()", vbBinaryCompare) > 0, "it begins: " & Left$(vba, 300)
+    If InStr(1, vba, "Sub main()", vbBinaryCompare) > 0 Then
+        DropParityScratch "VLA_Scratch_CellOfSheet"
+        VLA.VlaCompileToModule vlaSrc, "VLA_Scratch_CellOfSheet", ThisWorkbook
+        wb2.Activate
+        VLA_Runtime.VlaArmStopReport True
+        Application.Run "'" & ThisWorkbook.Name & "'!VLA_Scratch_CellOfSheet.main"
+        stopped = VLA_Runtime.VlaStopReport()
+        VLA_Runtime.VlaArmStopReport False
+        DropParityScratch "VLA_Scratch_CellOfSheet"
+        CheckV "cell of a sheet: compiled, the sentence writes the same cell and stays on its sheet", _
+               stopped & "|" & SheetCellText(wb2, "Beta", "B2") & "|" & SheetCellText(wb2, "Alpha", "B2") & "|" & SheetActiveName(wb2), _
+               "|5||Alpha"
+    End If
+
+    SheetCloseAll wb, wb2, Nothing, priorWb
+    Exit Sub
+failed:
+    d = Err.Description
+    Report "cell of a sheet: unexpected error", False, d
+    On Error Resume Next
+    VLA_Runtime.VlaArmStopReport False
+    DropParityScratch "VLA_Scratch_CellOfSheet"
+    SheetCloseAll wb, wb2, Nothing, priorWb
+    On Error GoTo 0
+End Sub
+
+' A program of sentences translated as Compile translates it: step
+' tracking on, so that the program's own handler catches a stop and hands
+' it to VlaReportStop. The phrasebook is the one SheetSentencesVla left
+' loaded. "" comes back, with the refusal's words in d, when the
+' sentences do not translate.
+Private Function SheetCompiledVla(ByVal sentences As String, ByRef d As String) As String
+    d = ""
+    On Error Resume Next
+    SheetCompiledVla = EnglishToVla(sentences)
+    If Err.Number <> 0 Then d = Err.Description
+    On Error GoTo 0
+    If Len(d) > 0 Then SheetCompiledVla = ""
+End Function
 
 ' ---------------------------------------------------------------------
 '  U.34: Undo and a program's own tab, on a scratch workbook with two tabs

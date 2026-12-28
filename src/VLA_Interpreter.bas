@@ -1,6 +1,17 @@
 Attribute VB_Name = "VLA_Interpreter"
 Option Explicit
-Public Const VLA_INTERPRETER_VERSION As String = "AXM.2"
+Public Const VLA_INTERPRETER_VERSION As String = "IN.16"
+' IN.16: a write to a place that names its member's argument. ExecSet
+' reads what a '.' place says after its member, as EvalDotForm reads a
+' read's, and hands it through WalkMemberSet to DynamicSet, which sets one
+' member with an argument: Range with one, a cell or a range of the object
+' by its address, its value written through the runtime's VlaPutValue as
+' Case "value" writes, so SEC.4's rule holds on it. "Put 5 into cell B2 of
+' sheet Data." is that form, (set! (. (worksheets s) range r) e), the
+' phrasebook's put-into-cell-of-sheet, and was refused under Interpret,
+' the write carrying a value and no argument. Any other member handed an
+' argument is refused by name, where the argument was dropped unread and
+' the member set without it.
 ' AXM.2 (slice 2): TryRuntimeHelper's native Cases for a control's three
 ' helpers, VlaControl, VlaComparable and VlaControlUnchecked. A control's
 ' call has six arguments, past what the tier that asks Application.Run
@@ -1050,7 +1061,7 @@ Private Sub ExecSet(lst As Collection, frame As Object)
             Dim globalReceiver As Object
             Set globalReceiver = ResolveGlobalReceiver(VLA_Identity.Fold(Left$(plainName, dotAt2 - 1)))
             If Not globalReceiver Is Nothing Then
-                WalkMemberSet globalReceiver, Mid$(plainName, dotAt2 + 1), v
+                WalkMemberSet globalReceiver, Mid$(plainName, dotAt2 + 1), Array(), v
                 LogEffect "set: " & plainName & " = " & LogText(v)
                 Exit Sub
             End If
@@ -1149,8 +1160,23 @@ Private Sub ExecSet(lst As Collection, frame As Object)
         End If
         Dim memTok As String
         memTok = SymText(Nth(placeLst, 3))
-        WalkMemberSet objVal, memTok, v
-        LogEffect "set: ." & memTok & " on " & TypeName(objVal) & " = " & LogText(v)
+        ' IN.16: what a place says after its member is the member's
+        ' arguments, as a read's are: (. (worksheets s) range "b2") is the
+        ' cell B2 of that sheet. They were never read here, so a write
+        ' carried a value and no argument: the phrasebook's
+        ' put-into-cell-of-sheet was refused, and any other member was set
+        ' with what followed it dropped. They are evaluated after the
+        ' object, as EvalDotForm evaluates a read's, and handed to the
+        ' write, which says what it does with them (DynamicSet). The log
+        ' line of a set with no argument is the line it was.
+        Dim placeArgs As Variant
+        placeArgs = EvalPositionalArgs(placeLst, 4, frame)
+        WalkMemberSet objVal, memTok, placeArgs, v
+        If ArgCount(placeArgs) = 0 Then
+            LogEffect "set: ." & memTok & " on " & TypeName(objVal) & " = " & LogText(v)
+        Else
+            LogEffect "set: ." & memTok & "(" & JoinArgs(placeArgs) & ") on " & TypeName(objVal) & " = " & LogText(v)
+        End If
     ElseIf isArrayPlace Then
         Dim arrName As String
         arrName = HeadSym(placeLst)
@@ -1175,7 +1201,7 @@ Private Sub ExecSet(lst As Collection, frame As Object)
         If Not IsObject(placeObj) Then
             VLA_Messages.RaiseMsg "interp-set-place-not-object"
         End If
-        DynamicSet placeObj, "Value", v
+        DynamicSet placeObj, "Value", Array(), v
         LogEffect "set: " & TypeName(placeObj) & ".Value = " & LogText(v)
     End If
 End Sub
@@ -3584,15 +3610,39 @@ End Sub
 ' read for its values, and every text of a value or of a list is held to
 ' the rule (VlaValueAsWritten, the rule itself, which the suite pins
 ' where it pinned this module's NeutralizeFormulaInjection, now gone).
-Private Sub DynamicSet(ByVal obj As Object, ByVal member As String, ByVal v As Variant)
+'
+' IN.16: argVals is what the place says after its member, none for a
+' member set on its own. One member is set with an argument, Range with
+' one: (set! (. sheet range "b2") v) writes the cell or the range of that
+' address its value, which is what a compiled program's
+' sheet.range("b2") = v does, and the phrasebook's put-into-cell-of-sheet
+' is that form. The value goes through the same sink as Case "value",
+' VlaPutValue, so SEC.4's rule and SEC.26's hold on it: a text that begins
+' as a formula does stays the text it is, and a cell handed as the value
+' is read for its value. Every other member handed an argument, and Range
+' with none or with more than one, is refused by name with nothing
+' written: no member is set with an argument dropped, as each was before.
+Private Sub DynamicSet(ByVal obj As Object, ByVal member As String, ByVal argVals As Variant, ByVal v As Variant)
     Dim foldedMember As String
     foldedMember = VLA_Identity.Fold(member)
+    If ArgCount(argVals) > 0 Then
+        If foldedMember <> "range" Then
+            VLA_Messages.RaiseMsg "interp-dynamic-member-refused", "member", member
+        End If
+    End If
     Select Case foldedMember
         Case "value"
             If VLA_Runtime.VlaPutValue(obj, v) > 0 Then
                 LogEffect "sec.4: neutralized a leading formula-trigger character before writing .Value (was: " & Left$(LogText(v), 40) & ")"
             End If
             Exit Sub
+        Case "range"
+            If ArgCount(argVals) = 1 Then
+                If VLA_Runtime.VlaPutValue(obj.Range(ArgAt(argVals, 0)), v) > 0 Then
+                    LogEffect "sec.4: neutralized a leading formula-trigger character before writing .Value (was: " & Left$(LogText(v), 40) & ")"
+                End If
+                Exit Sub
+            End If
         Case "size": obj.Size = v: Exit Sub
         Case "color": obj.Color = v: Exit Sub
         ' SEC.15: the formula sink is the runtime's VlaSetFormula, one
@@ -3712,11 +3762,13 @@ Private Function WalkMemberNamedCall(ByVal obj As Object, ByVal memberPath As St
     AssignVar WalkMemberNamedCall, DynamicNamedCall(parent, lastSeg, kwArgs)
 End Function
 
-Private Sub WalkMemberSet(ByVal obj As Object, ByVal memberPath As String, ByVal v As Variant)
+' IN.16: argVals is what the place says after its member, the arguments
+' of the last segment as WalkMemberGet's are, handed on to DynamicSet.
+Private Sub WalkMemberSet(ByVal obj As Object, ByVal memberPath As String, ByVal argVals As Variant, ByVal v As Variant)
     Dim lastSeg As String
     Dim parent As Object
     Set parent = DescendToParent(obj, memberPath, lastSeg)
-    DynamicSet parent, lastSeg, v
+    DynamicSet parent, lastSeg, argVals, v
 End Sub
 
 ' Evaluates lst's elements from fromIdx to the end as positional

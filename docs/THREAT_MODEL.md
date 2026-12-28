@@ -123,7 +123,14 @@ called directly as native VBA, never through reflection:
   cell; `VlaFindText` and `VlaCountText` only read.
 - `VlaPutValue` (`SEC.26`, tier 1.3) is the interpreter's value sink, as
   `VlaSetFormula` is the formula sink: the `Value` member writes through
-  it. What it writes is `VlaValueAsWritten`'s answer, `SEC.4`'s rule over
+  it, and since `IN.16` so does the one member a set hands an argument,
+  `Range` with one: `(set! (. sheet range "b2") v)`, the phrasebook's
+  write to a cell of a sheet it names, which the interpreter refused. The
+  argument says which cells of the object, as it does on the read side;
+  the value is held to the same rule. A set hands no other member an
+  argument: it is refused by name, where the argument used to be dropped
+  unread and the member set without it.
+  What it writes is `VlaValueAsWritten`'s answer, `SEC.4`'s rule over
   everything a value can be: a text with a leading `=`/`+`/`-`/`@` is
   written behind an apostrophe; so is each such text of a list, of one
   dimension or two; and a cell or a range handed as the value is read for
