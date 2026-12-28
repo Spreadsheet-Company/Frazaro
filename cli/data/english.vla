@@ -4894,13 +4894,13 @@
 (bool-antonym-family hide-row n (rows n) hidden "hide a row" "show a hidden row")
 (defmacro
     (set-tab-color s c)
-    "set a sheet tab's color"
-    (set! (. (worksheets s) tab.color) c))
+    "set a sheet tab's color - a sheet that is not there is refused in words"
+    (begin (vlachecksheetpresent s) (set! (. (worksheets s) tab.color) c)))
 
 (defmacro
     (copy-range-to-sheet rExpr s rRef)
-    "copy a range into the same address on another sheet"
-    (. rExpr copy :destination (. (worksheets s) range rRef)))
+    "copy a range into the same address on another sheet - a sheet that is not there is refused in words"
+    (begin (vlachecksheetpresent s) (. rExpr copy :destination (. (worksheets s) range rRef))))
 
 (defmacro
     (remove-duplicates r cols)
@@ -4914,8 +4914,8 @@
 
 (defmacro
     (put-into-cell-of-sheet e r s)
-    "write a value into a cell on another sheet"
-    (set! (. (worksheets s) range r) e))
+    "write a value into a cell on another sheet - a sheet that is not there is refused in words"
+    (begin (vlachecksheetpresent s) (set! (. (worksheets s) range r) e)))
 
 (defmacro
     (cell-of-sheet r s)

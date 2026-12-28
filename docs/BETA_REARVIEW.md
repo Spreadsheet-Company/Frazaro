@@ -14762,17 +14762,19 @@ G-TAIL always said this about itself; it is true of the whole tranche.
   G-PIVOT verb got. Then the standard `docs/TESTING.md` Pass 1/3/4 run.
   `~days`, not `~weeks` (the old estimate assumed a Tier-2 helper had
   to be designed from scratch, which is no longer true).
-- 🟡 **G-PARAPHRASE — one thing said more than one way: a cell or a range named
+- ✅ **G-PARAPHRASE — one thing said more than one way: a cell or a range named
   without its keyword, a sheet called a tab or a worksheet, and the sheet
   worked on named with the keyword or with none, each a law of the whole
   phrasebook and no rule of its own.** *Built 2026-12-23 and committed that
   day at the owner's word, after the Excel pass. The owner's rulings given
   2026-12-27, each of the eight as built; its last pass built that day, a
   sheet that is not there said in words, the Excel pass of it green on
-  2026-12-28 and the pass committed then at the owner's word; open on the
-  three sentences asked to be folded in at that commit. Minted 2026-12-23
-  from the owner's two asks after a first demo of Frazaro; the name was
-  the builder's and the owner's to change, and it stands.*
+  2026-12-28 and the pass committed then at the owner's word; the three
+  sentences asked to be folded in at that commit built the same day, the
+  Excel pass of them green, and the fold-in committed and the item closed
+  that day at the owner's word. Minted 2026-12-23 from the
+  owner's two asks after a first demo of Frazaro; the name was the
+  builder's and the owner's to change, and it stands.*
   **The defect.** The first sentence a person typed at the demo was `Work on
   Sheet1.`, and it was refused: "I understood 'work on' - then I expected
   'sheet' but found 'sheet1'. Did you mean: 'work on sheet {s:sheet}'". The
@@ -15435,6 +15437,8 @@ G-TAIL always said this about itself; it is true of the whole tranche.
      file door's builder must learn. The protect rules want their
      template changed, the IDE's scan and seven proofs. Not built: the
      condition approved was the stop that `Go to` and `Work on` reach.
+     *The three statement macros were built 2026-12-28, the fold-in
+     below; the expression and the protect rules remain.*
   12. *A chart sheet is no worksheet,* so `Go to sheet Chart1.` is told
      that there is no sheet of that name, as `Hide sheet Chart1.` always
      was. Read from the code; no Excel ran it.
@@ -15486,6 +15490,128 @@ G-TAIL always said this about itself; it is true of the whole tranche.
   over a built door. The three sentences are the pass after this one,
   which changes the phrasebook again and so asks the exports and goldens
   once more.
+  **The fold-in, 2026-12-28: the three sentences that write to a sheet
+  named.** *The ask,* with the commit above: "Fold in the three
+  sentences". They are *Found* 11's first three, `Put 5 into B2 of
+  Nowhere.` (`put-into-cell-of-sheet`), `Copy A1:D10 to Nowhere.`
+  (`copy-range-to-sheet`) and `Set tab-color of Nowhere to "red".`
+  (`set-tab-color`): six rules over three macros, each of which asked
+  Excel for the sheet with nothing asked first.
+  *The change,* one line a macro and no new code. Each body is `(begin
+  (vlachecksheetpresent s)` and then the act as it was, so the runtime's
+  check, the interpreter's `Case` and the builder's arm are the last
+  pass's, as the owner's Excel pass tried them. A sheet that is not there
+  stops the run in the words `Go to` stops in, with the hint where the
+  workbook has a sheet whose name is that name and more words, and before
+  the value written is computed. Where the sheet is there nothing changes
+  but one line: Compile writes `Call vlachecksheetpresent(...)` and then
+  the line it wrote before.
+  *The file door's builder.* A write into a cell of a sheet is the build
+  it was in every case: the write itself refused a sheet that is not
+  there by name (`build-sheet-unknown`), and the check asks the same
+  question first. A copy to a sheet and a tab's color ask for a host
+  either way (`build-not-representable`); where their sheet is not there
+  either, the refusal is the sheet's now (*Found* 15).
+  *What moved.* The translate golden by the three macros' lines, with its
+  copy in `vla-lang/testdata/`. The emitted golden by one line, a `Call
+  vlachecksheetpresent("demo")` before the line of the corpus's one such
+  sentence, `Set tab-color of sheet Demo to hot-pink.` The three build
+  goldens and six reflect goldens by their stamp. No rule's pattern
+  changed, so the proofs, the readings golden, the refusal golden, the
+  coverage export and the since-ledger stand; `english_expanded.vla` is
+  the owner's export to make again.
+  *Checked without Excel,* in the isolated copy, on `eaba4ef`. `cargo
+  build`, `fmt`, both `clippy` lines and `test` of the workspace are
+  green, 1,175 tests. The builder's test holds a sheet that is not there
+  refused by name before each of the three acts, a copy and a tab's color
+  for a sheet that is there asking for a host as before, and a write into
+  a cell of a sheet that is there the same cell with the check and
+  without it. The door proves `english` `PASS 950/950` and `espanol`
+  `PASS 980/980`, and its audit of the phrasebook is clean. The door's
+  own translation of the corpus is the two translate goldens as written
+  here, but for the reference's stamp line and its last blank line.
+  `run_checks`: 58 of 61, the three that fail each saying that
+  `english_expanded.vla` is stale for the phrasebook.
+  *What Excel alone can say,* and the owner's pass is for: that the
+  modules compile; `TestSheetMacros`' six new pins, the check's line and
+  the act's line of each macro; `TestSheetPresentHost`'s ten new checks
+  through the interpreter, each of the three sentences translating and
+  stopping in the plain words with no sheet made and nothing moved, a
+  copy to a sheet that is there copying and a tab's color set as before,
+  and a write into a cell of a sheet that is there passing the check;
+  and that `? VlaGoldens()` writes the two goldens as predicted here.
+  **Found, at the fold-in:**
+  14. *Under Interpret a cell of a sheet named is not written where the
+     sheet is there,* and was not before: `IN.16`, open since 2026-09-14.
+     The interpreter's write carries a value and no argument, so `(set!
+     (. (worksheets s) range r) e)` is refused in SEC.1's words about the
+     interpreter's allowlist, which say how the interpreter is built and
+     not what the sentence cannot do. Read from the code at this pass
+     (`ExecSet`, `WalkMemberSet`, `DynamicSet`); no Excel ran it then. So
+     the fold-in changes what a person meets under Interpret only where
+     the sheet is not there, and its host test holds that write no
+     further than the check. This item's laws bring more first-day
+     sentences to that refusal than 0.15.0 had, the keyword left out and
+     the name before its word: `Put 5 into B2 of Data.` under *Interpret
+     and Run*. `IN.16`'s second road is this macro's body, `(set! (. (.
+     (worksheets s) range r) value) e)`, which also moves what Compile
+     writes, the builder's arm and the sink the value goes through. Not
+     built: it is an item of its own, and it was not asked for.
+  15. *At the file door a copy to a sheet, or a tab's color, for a sheet
+     that is not there is refused by the sheet's name,*
+     `build-sheet-unknown`, where it was refused as asking for a host,
+     `build-not-representable`. Both refuse, and the sentence asks for a
+     host once the sheet is there too, so a person at the door may meet
+     the two refusals in turn. The builder's test holds it as built. The
+     other way is an arm that looks past the check at the act that
+     follows, which no arm of the builder does.
+  **Files, at the fold-in.** `scripts/polyglotta/english.vla` and
+  `cli/data/english.vla` (the three macros), `core/src/build.rs` (its
+  test), `src/VLA_Tests.bas` (six pins), `src/VLA_Tests_Host.bas` (ten
+  checks and `SheetTabColor`), `scripts/instructions_golden.vla` with its
+  copy in `vla-lang/testdata/`, `scripts/instructions_golden.vba`, and
+  the three build goldens and six reflect goldens of the last pass, by
+  their stamp.
+  **The owner's Excel pass of the fold-in, 2026-12-28.** `VlaProfileAll`:
+  the pure suite 3,228 of 3,228 and the host 499 of 499, `F.4` PASS, the
+  suite PASS. Of the 45 and the 25 over the last pass's counts the
+  fold-in's are 6 and 10; the rest are other sessions' tests in the same
+  tree, `AXM.2`'s second slice having landed between the two passes.
+  `? VlaGoldens()`: the corpus PASS and the interpreter PASS, and each of
+  the two goldens that Excel wrote is the prediction byte for byte
+  (`fc.exe /b` against the copies kept apart: no differences, twice). The
+  phrasebook exported, its stamp and the three macros' two lines each the
+  export's whole change, after which `run_checks` in the shared tree is
+  63 of 63.
+  *The live test,* in one screenshot. `Put 5 into B2 of Nowhere.`, third
+  in a program, stopped the run at line 3 with `there is no sheet called
+  "nowhere" in this workbook.`, the same words after `Stopped here:`
+  beside the line, and `Sheet1` put back. That the same line said of
+  `Sheet1` writes its cell under *Compile and Run* is the owner's word
+  alone, with no screenshot: "Hand tests pass".
+  *The commit and the close,* at the owner's word that day ("Hand tests
+  pass; commit the fold-in, close G-PARAPHRASE, then build IN.16"). Three
+  commits had landed since the fold-in was built, each `AXM.2`'s:
+  `b1cc2ba`, its second slice, then `e636942`, that slice's *Found* 21,
+  and `c4d435e`, its tutorial, the last two while this commit was being
+  checked. Between them they changed five of the fold-in's files. The
+  isolated copy was carried over all three, the three documents merged by
+  git and the two test modules taken from those commits and given the
+  fold-in's edits again. `cargo build`, `fmt`, both `clippy` lines and
+  `test` of the workspace were green on `b1cc2ba`, 1,175 tests, and the
+  two commits after it changed documents and two VBA modules, nothing
+  cargo reads; `run_checks` is 61 of 61 over a built door on `c4d435e`.
+  `VLA_TESTS_HOST_VERSION` names this item, the last to change that
+  module.
+  The item closes with that commit. What it leaves unbuilt is written
+  above, each thing with its cost, and none of it is an item: the
+  sentences held at the second pass (a name of two words without quotes,
+  arithmetic said to a cell, `Delete cell B2.`, `Put 23 to|on cell A1.`
+  and `Save.`), `Duplicate` with no named form, the lesson that sends
+  `Add 5 to B2.` to a second refusal, and the last two of the five places
+  that asked Excel for a sheet with nothing asked first, a cell of a
+  sheet read and a sheet protected. `IN.16` is an item of its own, and
+  the owner's next word.
 - ⬜ **G-WORDORDER — either order: a sentence that ends in its place may begin
   with it, each such rule written once, as its act, its place and its meaning,
   by a macro of the phrasebook that registers both orders.** *Minted
@@ -70156,3 +70282,7 @@ numbers. **Quoting a correction is not applying it.**
 ## 🪟 PRODUCT · DISTRIBUTION
 
 - ✅ **DI.7 — the installer signs its uninstaller, reads who signs from one file, makes no certificate, and names the company as its publisher.** *Minted and built 2026-12-18 at the owner's word ("Yes, go ahead with the installer changes"), for the Microsoft Store's submission: the parts of its checklist that needed no certificate; built by the owner in this tree and committed the same day at their word.* (1) `sign_installer.ps1` signed `FrazaroSetup.exe` after Inno Setup had packed it, so the uninstaller it writes to a person's disk carried no signature: the script is now Inno Setup's own sign tool (`SignTool=frazarosign`, `SignedUninstaller=yes`), run by ISCC on the uninstaller and then on the installer in one compile, and a bare ISCC stops at that line. (2) What a signed installer must show stood in three places, and the release's check compared the signer's name, which any certificate can bear: `installer/signer.psd1` is the one file that names the certificate and what a signed file must show, read by the sign script, which the build and `tools/release.ps1`'s check 9 ask; a certificate is held by its thumbprint or by Windows' trust, never by its name alone. (3) The sign script made a certificate where it found none: it makes none, and a certificate out of reach stops the build. (4) `Frazaro.iss` named the publisher `Frazaro`: it is `Spreadsheet Company LLC`. (5) The installer's last page called `SEC.1` and `SEC.2` open, closed since `0.5.2`, and `DEPLOY.md` kept a stale list of its own: both point to `README.md`'s. *What changes:* the installer is built by `build_installer.ps1` alone, and the build needs the Windows SDK's signtool. *Found beside it, in its record:* nothing requires the installer to be newer than `Frazaro.iss` or `signer.psd1`; `POST_INSTALL.txt` still tells a person who wants Compile to tick Excel's trust setting for the VBA project; a comment of `src/VLA_Build.bas` still says the script runs after ISCC. **The owner's build, 2026-12-18:** `BUILT AND SIGNED`, 6,047,232 bytes, version 0.15.0, the file's company `Spreadsheet Company LLC`, and the sign script's check `AS EXPECTED`. *Not yet seen:* the uninstaller on a person's disk, which no build leaves to read; that is the Store checklist's install test, with the bought certificate, and the certificate is a change to `signer.psd1` alone. Ships in `0.16.0`. *(more: the full entry, earlier in this file)* `~hours`
+
+## 🗣 LANGUAGE · GRAMMAR
+
+- ✅ **G-PARAPHRASE — one thing said more than one way: a cell or a range named without its keyword, a sheet called a tab or a worksheet, and the sheet worked on named with the keyword or with none, each a law of the whole phrasebook and no rule of its own.** *Built 2026-12-23 in two passes and committed that day at the owner's word, his Excel pass green on its second run. The owner's rulings given 2026-12-27, each of the eight as built, and its last pass built that day, a sheet that is not there said in words; the Excel pass of it green and the pass committed 2026-12-28; the three sentences asked to be folded in at that commit built that day, the Excel pass of them green, and the fold-in committed and the item closed 2026-12-28 at the owner's word.* Minted that day from the owner's two asks after his first demo, where the first sentence a person typed, `Work on Sheet1.`, was refused: the sheet worked on said with `sheet`, with `tab` or with neither, and `Switch to` beside it, "so that users can change context to a tab/worksheet in many different ways without needing to expand the core phrasebook", and "fill in as many legal sentence variants as we can now so the tool doesn't feel broken on first use"; the name is the builder's and his to change. *The first pass.* Three laws, written into 124 of the 254 rules where they stand, so that every shipped sentence is read as it was (the shipped proofs untouched; 166 sentences and 5 refusals added, `PASS 678/678`): **K**, the literal `cell`, `range` or `cell|range` before a slot of its type is optional (97 rules: `Put 23 into A1.`); **N**, `sheet` is `sheet|tab|worksheet` and `sheets` is `sheets|tabs|worksheets` (28 rules: `Delete tab Old.`); **S**, `work on` and `go to` take the keyword or none (2 rules), and one new rule, `switch to [sheet|tab|worksheet] {s:sheet}`, means what `work on` means. One rule keeps its words, `copy cell {a:cell} to cell {b:cell}` (a value) beside `copy [range] {a:range} to [range] {b:range}` (Excel's copy). *Measured:* of 118 first-contact sentences written before the build, 31 translated and 67 translate; of 668 variants of the proven sentences tried under both phrasebooks, none that worked changed its meaning or stopped working. The host knew the sheet a program works on by the English word in three places, the Run's workspace, the gate on Frazaro's own sheets and Undo's snapshot scan, and all three read the translation now (`VlaIdeSheetContext`, `VlaIdeDeclaredSheet`). *For his ruling:* (1) the rules are widened in place, where his word of 2026-09-30 was new rules and never a widened alternation, the ledger dating a rule by its pattern: the ledger's rule 3 is extended instead (`carried-by:` naming the wider rule), and the generator, changed to add a rule where it rewrites a pattern, gives sibling rules instead; (2) `Switch to` makes a missing sheet, as `Work on` does; (3) `Copy A1 to C1.` is Excel's copy; (4) each spelling is permanent at 0.16.0's release (`SD-4`). *The second pass, the same day,* at his word after the first, which had listed what was still refused ("Add all of the still-refused sentences too to prepare for LE.12"). Fourteen of the widened rules are widened again where they stand, the sheet's keyword an optional (`Hide Workings.`, `Put 5 into B2 of Data.`; `delete sheet`, `copy sheet`, `show sheet` and `clear everything from sheet` keep it), and 58 rules are new, all at the phrasebook's end behind every rule there was: the sheet's name before its word (20: `Switch to the Data tab.`, which goes to a sheet that is there and never makes one) and the verbs a person tries first (38: `select`, `use`, `duplicate`, `remove`, `create`, `write`, `set [cell] … to`, `let`, `bold`, `italicize`, `color`, `fill … with`, `erase`, `insert row`, `autofit`, `resize`, `freeze`, `save workbook`). Five arms of the engine, in the VBA and the port alike: a word shaped like a cell is the cell where a value is read (`Set total to B2 plus 1.`); a rule that would name a cell steps aside for a later rule, `LX.13`'s lesson raised only where none takes the sentence (`Set A1 to 5.`, `Add border to A1.`); `Create a sheet called …` is left to the rules; a bare `this` is never a sheet's name; and the word `range` may be left out of a function phrase that takes one (`sum of B2:B10`). `PASS 800/800` (312 rules, 232 macros); of the 118 first-contact sentences 115 translate; of 1,464 variants tried against the shipped phrasebook and against the first pass, none that worked changed its meaning or stopped working. *Held, each with its cost in the record:* a name of two words without quotes (`Work on Q1 Data.`), arithmetic said to a cell (`Add 5 to B2.`, for which `Set B2 to B2 plus 5.` works), `Delete cell B2.`, `Put 5 to|on cell A1.`, `Save.` *For his ruling, further:* (5) a word shaped like a cell is the cell wherever a sentence takes one, so `Set q1 to 5.` writes cell Q1 where it was refused with advice: his `LX.13` call of 2026-09-29, a refusal that could become a reading, become one, which is one way; (6) the name before its word never makes a sheet, so `Switch to Data.` makes one and `Switch to the Data tab.` does not, and first in a program leaves the workspace at *Output*; (7) a bare `this` is no sheet's name, which refuses `Go to sheet this.`, read in 0.15.0; (8) two readings pass Check: with the keyword optional after `hide`, `Hide gridlines.` is a sheet called `gridlines`, and with the keyword after the name, `Work on Balance Sheet.` is a sheet called `balance`. And apart from the rulings, the new rules stand at the file's end, so a later rule of a person's own that reads the same words is refused as their duplicate, as the release notes say. *His first Excel run* (`? VlaSelfTests()`, the host suite green) found three failures, each the item's and none a sentence read wrongly: two of `LE.11`'s pins named rules by the patterns they had, and the phrasebook audit (`F.4`'s, which is also the first gate of `VlaBuildAddin`) said of 34 shapes of thirteen rules that each can never fire, twelve that read a range after the twin that reads a cell and `copy … to` a sheet after `copy … to` a range. The audit asked each shape with a name in quotes, which every reference slot takes; it now asks once more, each reference a bare token of its own shape, before it reports, and still reports the same pairs the other way round. The reference's audit, written again over the port's matcher in a scratch test, prints his 34 lines in his order as it stood and none as it stands, over the Spanish chain too. What stays true: a name in quotes goes to the earlier rule of a pair, so `Copy A1:C10 to "Q1 Data".` reads a range of that name, and a sheet whose name needs quotes keeps its word there. *His second run, the same day, was green:* the pure suite 3,047 of 3,047 and the host 433 of 433, the audit clean, both goldens his Excel wrote the predictions byte for byte, the phrasebook exported and `run_checks` 63 of 63. In the live test Undo left the copy that `Duplicate sheet Summary.` makes under Excel's own name, which is `U.32`'s answer and the tutorial's; the hand test had promised otherwise, and he asked at this item's commit for Undo to remove such a sheet, an item of its own, `U.36`. *The owner's rulings, 2026-12-27,* after the eight were listed at the owner's asking, each with its readings measured, its alternatives and a vote ("Recommendations approved. Proceed."): each stands as built. One wider rule and no sibling rules (1); `Switch to` makes a missing sheet (2); `Copy A1 to C1.` is Excel's copy (3); the spellings are permanent at 0.16.0's release (4); a word shaped like a cell is the cell, the `LX.13` calls reversed by the owner's own word, which is one way (5); the name before its word makes no sheet (6); a bare `this` is no sheet's name (7); and the two readings Check passes stand (8). The name `G-PARAPHRASE` stands. *The last pass, the same day,* the builder's one condition on (6) and (8), approved with them: `Go to sheet Nowhere.` stopped a run in VBA's words, "Subscript out of range" (the owner's screenshot at `U.36`'s hand test), the phrasebook's `activate-sheet` asking Excel for the sheet and nothing first. It asks first now, `(begin (vlachecksheetpresent s) (. (worksheets s) activate))` over the runtime's new `VlaCheckSheetPresent`, and a sheet that is not there stops the run in Frazaro's words, `there is no sheet called "nowhere" in this workbook.` Where the workbook has a sheet whose name is that name and more words, the words name it and its quotes, which answers (8) where a person meets it: `Go to the Balance Sheet.` reads a sheet called `balance` and is told `... but there is one called "Balance Sheet" - a name of more than one word goes in quotes: "Balance Sheet".` `Hide`, `Rename` and the other sheet sentences say it the same way, and a `Try:` reads the words as its problem. Compiled code gains one line before each `activate`, fourteen in the emitted golden; the translate golden moves by the macro's line, the build and reflect goldens by their stamp, the since-ledger by one row. Checked without Excel in an isolated copy: both editions prove (950 of 950, 980 of 980), the workspace's tests are green, and the pure rule ran under VBScript with fifteen broken copies caught. *Not built at that pass, with its cost in the record:* five more places asked Excel for a sheet with nothing asked first and stopped in VBA's words, `Put 5 into B2 of Nowhere.`, `Copy A1:D10 to Nowhere.`, a tab's color, a cell of a sheet read and a sheet protected; the first three are the fold-in below, and the last two remain. *The owner's Excel pass of it, 2026-12-28, was green:* the pure suite 3,183 of 3,183 and the host 474 of 474, both goldens that Excel wrote the predictions byte for byte, the phrasebook exported and `run_checks` 63 of 63, and in the live test the stop and the hint as written here; committed that day at the owner's word. *The fold-in, 2026-12-28,* the three sentences asked to be folded in at that commit: `Put 5 into B2 of Nowhere.`, `Copy A1:D10 to Nowhere.` and `Set tab-color of Nowhere to "red".` ask for their sheet first too, one line a macro and no new code, and stop in the same words. Compiled code gains one line before each such write, one in the emitted golden; the translate golden moves by the three macros' lines, and the build and reflect goldens by their stamp. Checked without Excel in the isolated copy: the workspace's tests are green and both editions prove. Under Interpret a cell of a sheet that is there is still not written, which is `IN.16`'s and older than this item; this item's laws bring more first-day sentences to it. *The owner's Excel pass of the fold-in, the same day, was green:* the pure suite 3,228 of 3,228 and the host 499 of 499, both goldens that Excel wrote the predictions byte for byte, the phrasebook exported and `run_checks` 63 of 63, and in the live test `Put 5 into B2 of Nowhere.` stopped the run at its line in the words above; committed that day at the owner's word, and the item closed with it. *Left unbuilt, each with its cost in the record, and none of it an item:* the sentences held above, `Duplicate` with no named form, and a cell of a sheet read and a sheet protected where the sheet is not there. `IN.16` is an item of its own. Ships in `0.16.0`. *(more: the full entry, earlier in this file)*

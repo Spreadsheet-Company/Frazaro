@@ -78,9 +78,11 @@
     *Balance Sheet*, the run stops saying that there is one called
     "Balance Sheet" and that a name of more than one word goes in quotes:
     `Go to "Balance Sheet".` `Hide`, `Rename`, `Move`, `Copy sheet` and
-    the other sheet sentences say the same. Inside a `Try:`, those words
-    are `the problem`. A program compiled before this release keeps the
-    old stop until it is compiled again.
+    the other sheet sentences say the same, and so do the three that
+    write to a sheet they name: `Put 5 into B2 of Nowhere.`, `Copy A1:C10
+    to Nowhere.` and `Set tab-color of Nowhere to "red".` Inside a
+    `Try:`, those words are `the problem`. A program compiled before this
+    release keeps the old stop until it is compiled again.
   - *Where a run starts.* A run starts on the sheet its program works on,
     and makes no `Output` sheet beside it. That is now read from what the
     sentence means and no longer from the English words `Work on sheet`,
@@ -107,9 +109,9 @@
     Data.`; arithmetic said to a cell, `Add 5 to B2.`; and `Delete cell
     B2.`, since Excel's Delete moves the cells beside it: say `Clear B2.`
     or `Delete B2 and shift cells up.` And a sheet that is not there
-    still stops a run in VBA's words where a sentence writes to it, reads
-    it, colors its tab or protects it: `Put 5 into B2 of Nowhere.`, `Copy
-    A1:C10 to Nowhere.` (G-PARAPHRASE).
+    still stops a run in VBA's words where a sentence reads a cell of it
+    or protects it: `Set x to cell B2 of sheet Nowhere.`, `Protect sheet
+    Nowhere with password "p".` (G-PARAPHRASE).
 - **A cell on another sheet can be read without the word `cell`.** `Put
   Summary!B9 into cell A1.` and `If Summary!B9 equals GL!C4, show
   "tied".` read the cell on that sheet, as `cell Summary!B9` always

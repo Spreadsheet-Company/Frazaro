@@ -3,7 +3,9 @@ Option Explicit
 Public Const VLA_TESTS_VERSION As String = "G-PARAPHRASE"
 ' G-PARAPHRASE: TestSheetMacros holds the phrasebook's activate-sheet to
 ' two lines of VBA, the runtime's VlaCheckSheetPresent and then the act
-' as it was, so that a sheet that is not there is refused in words.
+' as it was, so that a sheet that is not there is refused in words; and
+' since the fold-in the three macros that write to a sheet named,
+' put-into-cell-of-sheet, copy-range-to-sheet and set-tab-color, the same.
 ' AXM.2 (slice 2): TestControlReport, dispatched after TestGActSeam,
 ' holds a control's result: the runtime's record of the controls a
 ' program checked and its words for each (VlaControl, VlaComparable and
@@ -13741,6 +13743,14 @@ Private Sub TestSheetMacros()
         CheckSheetMacro "open-workbook, the runtime's guarded open", "(open-workbook ""book.xlsx"")", "Call vlaopenworkbook(""book.xlsx"")"
         CheckSheetMacro "activate-sheet asks for its sheet first", "(activate-sheet ""Data"")", "Call vlachecksheetpresent(""Data"")"
         CheckSheetMacro "activate-sheet, the act as it was", "(activate-sheet ""Data"")", "Call worksheets(""Data"").activate"
+        ' G-PARAPHRASE, the fold-in: the three sentences that write to a
+        ' sheet named ask for it first too, each act the line it was.
+        CheckSheetMacro "put-into-cell-of-sheet asks for its sheet first", "(put-into-cell-of-sheet 5 ""b2"" ""Ledger"")", "Call vlachecksheetpresent(""Ledger"")"
+        CheckSheetMacro "put-into-cell-of-sheet, the act as it was", "(put-into-cell-of-sheet 5 ""b2"" ""Ledger"")", "worksheets(""Ledger"").range(""b2"") = 5"
+        CheckSheetMacro "copy-range-to-sheet asks for its sheet first", "(copy-range-to-sheet (range ""a1:d10"") ""Archive"" ""a1:d10"")", "Call vlachecksheetpresent(""Archive"")"
+        CheckSheetMacro "copy-range-to-sheet, the act as it was", "(copy-range-to-sheet (range ""a1:d10"") ""Archive"" ""a1:d10"")", "Call range(""a1:d10"").copy(destination:=worksheets(""Archive"").range(""a1:d10""))"
+        CheckSheetMacro "set-tab-color asks for its sheet first", "(set-tab-color ""Totals"" 255)", "Call vlachecksheetpresent(""Totals"")"
+        CheckSheetMacro "set-tab-color, the act as it was", "(set-tab-color ""Totals"" 255)", "worksheets(""Totals"").tab.color = 255"
         CheckSheetSentenceScan "Rename sheet Jan to January.", "jan,january"
         CheckSheetSentenceScan "Rename sheet ""Jan"" to ""January 2026"".", "Jan,January 2026"
         CheckSheetSentenceScan "Copy sheet Jan and call it Feb.", "jan,feb"

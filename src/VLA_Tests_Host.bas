@@ -1,6 +1,6 @@
 Attribute VB_Name = "VLA_Tests_Host"
 Option Explicit
-Public Const VLA_TESTS_HOST_VERSION As String = "AXM.2"
+Public Const VLA_TESTS_HOST_VERSION As String = "G-PARAPHRASE"
 ' AXM.2 (Found 21): TestRefusedRowKeepsViewHost, dispatched after
 ' TestControlsHost, holds on a scratch workbook of three tabs that the
 ' first row Check refuses leaves the sheet in view where it was, though
@@ -20,7 +20,9 @@ Public Const VLA_TESTS_HOST_VERSION As String = "AXM.2"
 ' called as compiled code calls it, "Go to" refused by name with nothing
 ' moved, the sheet whose name is that name and more words named with
 ' its quotes, "Work on" making its sheet as before, and a Try's recovery
-' handed the words.
+' handed the words; and since the fold-in the three sentences that write
+' to a sheet named, each stopped in the same words where the sheet is not
+' there, a copy and a tab's color done as before where it is.
 ' U.36: TestUndoMadeSheetsHost, dispatched after TestUndoReachHost, holds
 ' on a scratch workbook what a Run's end marks: a copy under Excel's own
 ' name, a copy whose name is too long for a marker's, under a stand-in,
@@ -5696,6 +5698,14 @@ Private Function SheetCellText(ByVal wb As Workbook, ByVal sheetName As String, 
     On Error GoTo 0
 End Function
 
+' A tab's color as text, "" when the sheet is not there; a tab with no
+' color of its own reads False.
+Private Function SheetTabColor(ByVal wb As Workbook, ByVal sheetName As String) As String
+    On Error Resume Next
+    SheetTabColor = CStr(wb.Worksheets(sheetName).Tab.Color)
+    On Error GoTo 0
+End Function
+
 ' (vlasheetexists "name") through the interpreter's generic tier, as text:
 ' "True", "False", or the error's words.
 Private Function SheetExistsSays(ByVal sheetName As String) As String
@@ -6060,6 +6070,7 @@ Private Sub TestSheetPresentHost()
     Dim errSrc As String
     Dim plain As String
     Dim hinted As String
+    Dim orderWas As String
     On Error GoTo failed
 
     plain = "there is no sheet called ""Nope"" in this workbook."
@@ -6152,6 +6163,44 @@ Private Sub TestSheetPresentHost()
     Report "sheet present: a Try catches it, and its recovery reads the words as the problem", _
            Len(d) = 0 And InStr(1, SheetCellText(wb, "Alpha", "A1"), plain, vbBinaryCompare) > 0, _
            d & " A1: '" & SheetCellText(wb, "Alpha", "A1") & "'"
+
+    ' --- the three sentences that write to a sheet named --------------------
+    ' The fold-in: each asks for its sheet first, as Go to does. Run here
+    ' through the interpreter, which cannot yet write a cell of a sheet it
+    ' is given by name (IN.16), so that write is held only to pass the
+    ' check; the pure suite holds the line a compiled program runs.
+    wb.Worksheets("Alpha").Activate
+    wb.Worksheets("Alpha").Range("A1").Value = "alpha"
+    orderWas = SheetOrder(wb)
+    vlaSrc = SheetSentencesVla("Put 5 into B2 of sheet ""Nope"".", d)
+    Report "sheet present: Put into a cell of a sheet translates", Len(d) = 0, d
+    SheetAct wb, vlaSrc, d
+    Report "sheet present: Put into a cell of a sheet that is not there stops in words", _
+           InStr(1, d, plain, vbBinaryCompare) > 0, "got: " & d
+    vlaSrc = SheetSentencesVla("Copy A1:B2 to sheet ""Nope"".", d)
+    Report "sheet present: Copy to a sheet translates", Len(d) = 0, d
+    SheetAct wb, vlaSrc, d
+    Report "sheet present: Copy to a sheet that is not there stops in words", _
+           InStr(1, d, plain, vbBinaryCompare) > 0, "got: " & d
+    vlaSrc = SheetSentencesVla("Set tab-color of sheet ""Nope"" to ""red"".", d)
+    Report "sheet present: a tab's color translates", Len(d) = 0, d
+    SheetAct wb, vlaSrc, d
+    Report "sheet present: a tab's color for a sheet that is not there stops in words", _
+           InStr(1, d, plain, vbBinaryCompare) > 0, "got: " & d
+    CheckV "sheet present: none of the three made a sheet or moved the program", _
+           SheetActiveName(wb) & "|" & SheetOrder(wb), "Alpha|" & orderWas
+    vlaSrc = SheetSentencesVla("Copy A1:B2 to sheet ""Gamma"".", d)
+    SheetAct wb, vlaSrc, d
+    CheckV "sheet present: Copy to a sheet that is there copies, as before", _
+           d & "|" & SheetCellText(wb, "Gamma", "A1"), "|alpha"
+    vlaSrc = SheetSentencesVla("Set tab-color of sheet ""Beta"" to ""red"".", d)
+    SheetAct wb, vlaSrc, d
+    CheckV "sheet present: a tab's color for a sheet that is there is set, as before", _
+           d & "|" & SheetTabColor(wb, "Beta"), "|255"
+    vlaSrc = SheetSentencesVla("Put 5 into B2 of sheet ""Beta"".", d)
+    SheetAct wb, vlaSrc, d
+    Report "sheet present: Put into a cell of a sheet that is there passes the check", _
+           InStr(1, d, "there is no sheet called", vbTextCompare) = 0, "got: " & d
 
     SheetCloseAll wb, Nothing, Nothing, priorWb
     Exit Sub

@@ -1523,6 +1523,45 @@ mod tests {
             sheets_of("(begin (vlaensuresheet \"data\") (. (worksheets \"data\") activate))");
         assert_eq!(checked, unchecked);
         assert!(checked.iter().any(|n| n == "data"), "{checked:?}");
+        // The same check stands before the three sentences that write to a
+        // sheet named, since the fold-in. A write into a cell of a sheet is
+        // the build it was: a sheet that is not there refused by name, as
+        // the write alone refuses it, and one that is there written. A copy
+        // to a sheet and a tab's color ask for a host either way, and a
+        // sheet that is not there is refused first now, by name.
+        for stmt in [
+            "(set! (. (worksheets \"nowhere\") range \"b2\") 7)",
+            "(begin (vlachecksheetpresent \"nowhere\") (set! (. (worksheets \"nowhere\") range \"b2\") 7))",
+            "(begin (vlachecksheetpresent \"nowhere\") (. (range \"a1:c3\") copy :destination (. (worksheets \"nowhere\") range \"a1:c3\")))",
+            "(begin (vlachecksheetpresent \"nowhere\") (set! (. (worksheets \"nowhere\") tab.color) 255))",
+        ] {
+            let r = build_workbook(program, &vla_with(stmt), "", &[]).expect_err(stmt);
+            assert_eq!(r.id, "build-sheet-unknown", "{stmt}");
+            assert!(r.text.contains("Line 2 names sheet nowhere"), "{}", r.text);
+        }
+        for act in [
+            "(. (range \"a1:c3\") copy :destination (. (worksheets \"data\") range \"a1:c3\"))",
+            "(set! (. (worksheets \"data\") tab.color) 255)",
+        ] {
+            let stmt = format!(
+                "(begin (vlaensuresheet \"data\") (begin (vlachecksheetpresent \"data\") {act}))"
+            );
+            let r = build_workbook(program, &vla_with(&stmt), "", &[]).expect_err(&stmt);
+            assert_eq!(r.id, "build-not-representable", "{stmt}");
+        }
+        let written = |stmt: &str| -> Content {
+            let wb = build_workbook(program, &vla_with(stmt), "", &[]).expect(stmt);
+            let data = wb.sheets.iter().find(|s| s.name == "data").expect("data");
+            data.cells[&(2, 2)].content.clone()
+        };
+        let checked = written(
+            "(begin (vlaensuresheet \"data\") (begin (vlachecksheetpresent \"data\") (set! (. (worksheets \"data\") range \"b2\") 7)))",
+        );
+        let unchecked = written(
+            "(begin (vlaensuresheet \"data\") (set! (. (worksheets \"data\") range \"b2\") 7))",
+        );
+        assert_eq!(checked, Content::Number(7.0));
+        assert_eq!(checked, unchecked);
         // A step that takes values, and a step that calls itself.
         let r = build_workbook(
             program,

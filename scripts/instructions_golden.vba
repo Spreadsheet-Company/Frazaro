@@ -2693,6 +2693,7 @@ vla_tryd_3: ' vla:1148 src:219
     If vlatraceon() Then ' vla:2095
         Call vlatracestep(355, vla_step_text(355)) ' vla:2095
     End If
+    Call vlachecksheetpresent("demo")
     worksheets("demo").tab.color = vlacolor(hot_pink)
     vla_step = 356 ' vla:2098
     If vlatraceon() Then ' vla:2099
