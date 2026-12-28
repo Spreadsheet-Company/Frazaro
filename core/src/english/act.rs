@@ -416,7 +416,6 @@ impl<'g> Parser<'g> {
     }
 
     /// VBA `RefuseControlJoined`: two checks joined by "and" or "or".
-
     fn refuse_control_joined(&mut self, p: usize, sentence: &str) -> Refusal {
         let word = self.tok(p).to_string();
         let loc = self.line_tag(p);
