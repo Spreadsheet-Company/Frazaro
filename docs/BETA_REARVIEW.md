@@ -26562,6 +26562,116 @@ built.
      which a source's definitions stand, held to the determinism wall at its
      scoping, and no afternoon's work. Unminted.
 
+  *Items 3 to 8 are the measurement of 2026-12-28, after the commit, at the
+  owner's word, "measuring whether the two added language features are all the
+  rack needs before 0.16.0 is cut".* The same scratch copy of Alonzo, built
+  over `19a53d5`, with all fifteen modules of its rack said as rows where the
+  proof above said two, no walker and no primitive beyond the thirty. `expand
+  --check` wrote fourteen cartridges byte for byte and Fragments' 3,314 rows
+  the committed ones but for fourteen formulas, thirteen by the anchors of a
+  read of another row's last and one by a fill's place, and for the order of
+  113 rows. Alonzo's suite passed 159 of 161, one test's patch changed by a
+  word (Found 4) and its row of no kind refused where `VLA.22` now refuses it;
+  the two that move are the files a conversion writes again, the describe
+  golden and the replay, and with its header carried the replay played its
+  16,443 frames, each held to the rack's hand, and ended on its golden's 281
+  values. So the two items are all the rack needs of the language. No item
+  below asks anything of the release: each is a refusal that could be kinder,
+  or a widening under which every source written today keeps its meaning. None
+  is minted. Found 1 is answered there too: the rack binds a row's own word
+  again inside the row's own expression, unanchored, and no row's read of its
+  own last moves. With those reads anchored a frame of Fragments cost 4 to 5%
+  more, a median of 53.3 microseconds against 50.9 over 20,000 frames in four
+  alternated rounds, a cell's read of its own last by an anchored address
+  being planned as a reference and not as the cell's own slot.
+
+  3. *A parameter written as a binding's word binds its own name, and nothing
+     says so.* In a template, `(bind-expand ((word (ref "Patch" (&expand "$B$"
+     at)))) (rule "Patch" (&expand "B" at) (+ (last word) 1)))` with `word`
+     the macro's parameter, called with `tally`: substitution never replaces a
+     list's head (`VLA.11`), so the form binds `word` while its body reads
+     `tally`, which nothing binds. `VLA.11`'s check of a template,
+     `RefuseNameAtHead`, passes it, the names a `bind-expand`, a `let-expand`
+     or a loop declares being no heads. The refusal comes at the read and
+     speaks of something else: `vla-reference-expected`, `last: expected one
+     reference on a sheet ... got 'tally', a name`, or `vla-formula-word-free`
+     where the word is read plainly. The way today is the bindings computed,
+     `(bind-expand (list (list word (ref ...))) ...)`, a function's argument
+     being a value's place, which the rack does. Kinder, later: a refusal at
+     the definition that names the parameter and the form; both halves, the
+     fixture's cases and a pass in Excel.
+
+  4. *Decision 4, met by a library's caller.* A module's rows take their words
+     from whoever writes the module, and every macro of the library and of its
+     kit has taken one: 157 names in Alonzo's kit and rack as committed, 54 of
+     them one plain word, `at`, `count`, `every`, `hold`, `on`, `since`.
+     Alonzo's committed test of a patch's own module names a knob `every`, and
+     over a rack that stands on this form it is refused, rightly and by name
+     (`'every' is a macro's name - a word names one thing, so give the place a
+     word of its own`); and a macro added to a kit later takes a word from a
+     patch written before it, aloud and never in silence. A define's word
+     written as a binding's is refused the same way (`is a define's word in
+     this source`). Handed to a function that computes the bindings, it
+     arrives as its form, a define's word being read wherever it stands as a
+     value, and the refusal is the shape's (`vla-bind-expand-shape`), which
+     shows a reference where a word should stand and names no word; the rack
+     refuses that case itself, by `VLA.22`, naming the row. A binding that hid
+     a macro's name or a define's word off a list's head would keep every
+     source's meaning and end decision 4 for this form alone: the owner's to
+     weigh, and not asked for.
+
+  5. *`last` does not read one of Excel's names.* `(last pulse)`, where
+     `pulse` is defined as `(ref "pulse")` and the name names one cell, is
+     refused: `vla-reference-expected`, `last: expected one reference on a
+     sheet ... got '(ref "pulse")', a name`. So a module cannot read another
+     module's jack as the frame before left it while a jack's word is a name;
+     no cable of Alonzo's patch does. A word bound or defined as a reference
+     on a sheet is read under `last` on any sheet, that sheet's own twin
+     answered. `KERNEL.78` reads such a name as its reference where a shape is
+     placed; the expander knows no name's cell.
+
+  6. *A form handed to a macro can be given a cell, and nothing else.* A
+     template's `let-expand` and a loop's names are the template's own and do
+     not reach a form the caller hands in: each is refused by the word,
+     `vla-formula-atom-unspelled` and `vla-arith-expand-not-number-value`. A
+     `bind-expand` reaches such a form, and binds cells alone, decision 2: a
+     number is refused (`vla-reference-expected`, `got '3', no reference`). No
+     number comes back from a word's place either: `(row-expand (range-expand
+     word))` is refused (`vla-expand-arg-is-list`), the readers of a reference
+     being forms of the walk (`VLA.6`), which answer no primitive's argument;
+     and a word that `symbol` fuses where a value stands is not read as the
+     word a form bound (`vla-formula-atom-unspelled`), though one fused in a
+     function before the binding is. So a library cannot hand a caller's row
+     its place in a run, or a channel's number, as a word. The rack needs
+     neither. A kind loops over its channels in its own template; a fill says
+     its place as a cell would, `ROW()-ROW(Patch!$B$41)`, its row less the row
+     of the cell above the fill; and a group's first row can be counted from
+     the kind's own rows, named once by a `let-expand` over a quote, which a
+     probe shows and the scratch rack does not yet do, about twenty places
+     there still typing where a channel's group starts. A word bound to a
+     number is the wider design decision 2 names, and decision 8 stands in its
+     way as built: a primitive takes a bound word as data, so `(&expand "gate
+     " n)` would write the word and not its number.
+
+  7. *No test tells a word from a text or a number.* `list?` tells a list from
+     an atom, and nothing tells a word. A library's writer that takes a
+     number, a text or an expression, as the writers of Alonzo's kit do,
+     writes a bare bound word where a value belongs; the fold reads it there
+     as its place, and the row is one no load takes: `(cell "Patch" "C2" (ref
+     "Patch" "$B$4"))`, `grid-row-malformed`. The caller says the expression,
+     the rack's `(cable word)`, as Alonzo's patch does 23 times already. A
+     test of a word, a primitive more, would let a writer take the bare jack;
+     granted later, it changes no source written today.
+
+  8. *A function that waits on itself stops at fourteen calls,* `VLA.8`'s
+     limit, as its refusal says: `vla-function-depth`, `calls nested more than
+     14 deep - a call that is the function's value, its body, a chosen branch
+     or a let-expand's form, loops and nests none`. A list built by `(cons x
+     (f (cdr xs)))` holds thirteen entries and is refused at the fourteenth,
+     and a module of fourteen rows is such a list. The rack's functions of a
+     list carry what they have built and call themselves as their value.
+     Nothing is asked: noted for whoever writes the next library.
+
 - ✅ **VLA.22 — `refuse-expand`, a refusal a source raises in its own
   words: `(refuse-expand piece ...)`, the thirtieth expand-time primitive,
   its pieces joined as `&expand` joins them and a list written as data, so
