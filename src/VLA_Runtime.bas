@@ -9,7 +9,18 @@ Option Explicit
 ' SIG.0: this notice sits INSIDE the injectable region on purpose, so
 ' it travels with the code it licenses; tools/check_spdx.ps1 fails if
 ' it ever drifts below the boundary.
-Public Const VLA_RUNTIME_VERSION As String = "G-PARAPHRASE"
+Public Const VLA_RUNTIME_VERSION As String = "AXM.2"
+' AXM.2 (slice 2): a control's result. VlaControl is the one call "Cell B9
+' must equal cell C4." is translated to: it records whether the control
+' holds and what was found, and never raises or stops a run. The Run
+' button arms the record first and reads it after (VlaArmControlReport,
+' VlaControlReport, as a stop's), then writes each control's row; with
+' nothing armed, a control that does not hold is shown through the seam.
+' VlaComparable says whether two values can be compared at all, which an
+' error value, a list and several cells cannot, and VlaControlUnchecked
+' records a control whose values could not be. The words are this
+' module's own entries, rt-control-*, read by RuntimeMsgText: a catalogue
+' entry said and never raised.
 ' G-PARAPHRASE: VlaCheckSheetPresent, the check before a sheet is gone
 ' to. The phrasebook's activate-sheet asked Excel for the sheet and
 ' asked nothing first, so "Go to sheet Nowhere." stopped a run with
@@ -323,6 +334,8 @@ Private mStopArmed As Boolean      ' U.25: the Run button is waiting for
 Private mStopped As Boolean        ' a stop - see VlaReportStop
 Private mStopStep As String
 Private mStopWhat As String
+Private mControlArmed As Boolean   ' AXM.2: the Run button is waiting for
+Private mControlRows As String     ' the controls' results - see VlaControl
 
 ' =====================================================================
 '  S3: the message seam. One function carries every product-voiced
@@ -413,6 +426,223 @@ End Sub
 ' (its sentence and " [line N]"), a line feed, and what went wrong.
 Public Function VlaStopReport() As String
     If mStopped Then VlaStopReport = mStopStep & vbLf & mStopWhat
+End Function
+
+' =====================================================================
+'  AXM.2 (slice 2): a control's result. "Cell B9 must equal cell C4." is
+'  translated to one call of VlaControl, handed the row's line, the modal,
+'  the comparison as a condition says it, whether it holds, and the two
+'  values as they were read (VLA_SentenceEngine's ParseControl). A control
+'  reports and never steers: nothing here raises, and nothing stops a run.
+'  When the Run button started the program it armed this first
+'  (VlaArmControlReport), so each result is only recorded, a row a
+'  control: its line, its modal, "holds", "fails" or "unchecked", and the
+'  words for its row, parted by tabs, the rows by line feeds, in the
+'  order the controls ran. The button reads them after the run
+'  (VlaControlReport) and writes each beside its sentence. Run any other
+'  way (its main from Excel's Macros list, a standalone copy, the
+'  console), nothing is waiting, so a control that does not hold is shown
+'  here through the seam, and one that holds says nothing.
+'  The words are entries of this module's catalogue, rt-control-*, read
+'  by RuntimeMsgText, since they are said and never raised.
+' =====================================================================
+Public Sub VlaControl(ByVal lineNo As Long, ByVal modalWord As String, ByVal said As String, _
+                      ByVal holds As Boolean, ByVal leftValue As Variant, ByVal rightValue As Variant)
+    If holds Then
+        ControlKeep lineNo, modalWord, "holds", RuntimeMsgText("rt-control-holds", Array())
+    Else
+        ControlKeep lineNo, modalWord, "fails", ControlFailsWords(said, leftValue, rightValue)
+    End If
+End Sub
+
+' AXM.2: whether a control may compare two values: each is one value, a
+' text, a number, a date, TRUE or FALSE, or nothing. An error value (a cell
+' that shows #N/A), a list and several cells at once are not, and VBA
+' stops a comparison of any of them in its own words, "Type mismatch".
+' Pure: it reads its two arguments and nothing else.
+Public Function VlaComparable(ByVal leftValue As Variant, ByVal rightValue As Variant) As Boolean
+    If Len(ControlNotOneValue(leftValue)) > 0 Then Exit Function
+    VlaComparable = (Len(ControlNotOneValue(rightValue)) = 0)
+End Function
+
+' AXM.2: a control whose two values VlaComparable would not compare. It is
+' recorded as not checked, with which value it was and why, and the run
+' goes on. said rides along as VlaControl's does, so that a control's row
+' of a program is handed to both alike.
+Public Sub VlaControlUnchecked(ByVal lineNo As Long, ByVal modalWord As String, ByVal said As String, _
+                               ByVal leftValue As Variant, ByVal rightValue As Variant)
+    If Len(ControlNotOneValue(leftValue)) > 0 Then
+        ControlKeep lineNo, modalWord, "unchecked", ControlUncheckedWords("before", modalWord, leftValue)
+    Else
+        ControlKeep lineNo, modalWord, "unchecked", ControlUncheckedWords("after", modalWord, rightValue)
+    End If
+End Sub
+
+' AXM.2: the Run button arms this before it runs a program and disarms it
+' after, reading VlaControlReport in between. Either way the record starts
+' empty.
+Public Sub VlaArmControlReport(ByVal onOff As Boolean)
+    mControlArmed = onOff
+    mControlRows = ""
+End Sub
+
+' AXM.2: the controls the armed run checked, a row a control in the order
+' they ran, each "<line> <modal> <holds|fails|unchecked> <words>" parted
+' by tabs; "" when it checked none.
+Public Function VlaControlReport() As String
+    VlaControlReport = mControlRows
+End Function
+
+' One control's result, kept for the Run button or shown at once. A
+' control that must hold and does not is shown as an error, one that
+' should as a note.
+Private Sub ControlKeep(ByVal lineNo As Long, ByVal modalWord As String, ByVal state As String, ByVal words As String)
+    If mControlArmed Then
+        If Len(mControlRows) > 0 Then mControlRows = mControlRows & vbLf
+        mControlRows = mControlRows & lineNo & vbTab & modalWord & vbTab & state & vbTab & ControlOneLine(words)
+    ElseIf state <> "holds" Then
+        If modalWord = "must" Then
+            VlaShowError RuntimeMsgText("rt-control-unarmed", Array("line", lineNo, "modal", modalWord, "words", words))
+        Else
+            VlaShowInfo RuntimeMsgText("rt-control-unarmed", Array("line", lineNo, "modal", modalWord, "words", words))
+        End If
+    End If
+End Sub
+
+' Words that stand on one line of the record, whatever a value held.
+Private Function ControlOneLine(ByVal words As String) As String
+    ControlOneLine = Replace(Replace(Replace(words, vbCr, " "), vbLf, " "), vbTab, " ")
+End Function
+
+' What a control that does not hold found, as its row says it. said is the
+' comparison as a condition says it ("equals", "is not empty"); a search
+' of a range or a column says its place first ("column does not contain"),
+' and hands the row its text was found on as the left value, 0 for none.
+Private Function ControlFailsWords(ByVal said As String, ByVal leftValue As Variant, ByVal rightValue As Variant) As String
+    Select Case ControlFoundKind(said)
+        Case "empty"
+            ControlFailsWords = RuntimeMsgText("rt-control-fails-empty", Array())
+        Case "filled"
+            ControlFailsWords = RuntimeMsgText("rt-control-fails-filled", Array("left", ControlShown(leftValue)))
+        Case "found"
+            ControlFailsWords = RuntimeMsgText("rt-control-fails-found", Array("row", ControlShown(leftValue)))
+        Case "missing"
+            ControlFailsWords = RuntimeMsgText("rt-control-fails-missing", Array("right", ControlShown(rightValue)))
+        Case Else
+            ControlFailsWords = RuntimeMsgText("rt-control-fails-against", _
+                                               Array("left", ControlShown(leftValue), "right", ControlShown(rightValue)))
+    End Select
+End Function
+
+' Which words a comparison that failed is answered in: a value that had
+' to hold something and is empty, one that had to be empty and is filled,
+' a text found where none should be, a text missing where one should be,
+' and every other comparison, the one value against the other.
+Private Function ControlFoundKind(ByVal said As String) As String
+    Select Case said
+        Case "is not empty"
+            ControlFoundKind = "empty"
+        Case "is empty"
+            ControlFoundKind = "filled"
+        Case "range does not contain", "column does not contain"
+            ControlFoundKind = "found"
+        Case "range contains", "column contains"
+            ControlFoundKind = "missing"
+        Case Else
+            ControlFoundKind = "against"
+    End Select
+End Function
+
+' Why a control's value could not be compared, as its row says it. side is
+' "before" or "after": where the value stands, from the modal.
+Private Function ControlUncheckedWords(ByVal side As String, ByVal modalWord As String, ByVal v As Variant) As String
+    If ControlNotOneValue(v) = "error" Then
+        ControlUncheckedWords = RuntimeMsgText("rt-control-unchecked-error-" & side, _
+                                               Array("modal", modalWord, "value", ControlErrorName(CLng(v))))
+    Else
+        ControlUncheckedWords = RuntimeMsgText("rt-control-unchecked-list-" & side, Array("modal", modalWord))
+    End If
+End Function
+
+' "" for one value a comparison can take; "error" for an error value;
+' "list" for a list, several cells, or anything else that is no value.
+Private Function ControlNotOneValue(ByVal v As Variant) As String
+    If IsObject(v) Then
+        ControlNotOneValue = "list"
+    ElseIf IsArray(v) Then
+        ControlNotOneValue = "list"
+    ElseIf IsError(v) Then
+        ControlNotOneValue = "error"
+    ElseIf IsNull(v) Then
+        ControlNotOneValue = "list"
+    End If
+End Function
+
+' A value in a control's words: a text between quotes, cut short where it
+' is long; a number as VBA's CStr writes it, every digit of it, since a
+' control that fails by a thousandth must show the thousandth; a date as
+' this machine's short date; TRUE and FALSE as Excel shows them; and an
+' empty cell or an empty text as the word nothing. Never raises: what is
+' no single value is named and not shown.
+Private Function ControlShown(ByVal v As Variant) As String
+    Select Case ControlNotOneValue(v)
+        Case "error"
+            ControlShown = ControlErrorName(CLng(v))
+            Exit Function
+        Case "list"
+            ControlShown = "a list"
+            Exit Function
+    End Select
+    Select Case VarType(v)
+        Case vbEmpty
+            ControlShown = "nothing"
+        Case vbString
+            If Len(v) = 0 Then
+                ControlShown = "nothing"
+            Else
+                ControlShown = Chr$(34) & ShownText(CStr(v)) & Chr$(34)
+            End If
+        Case vbBoolean
+            If v Then ControlShown = "TRUE" Else ControlShown = "FALSE"
+        Case Else
+            ControlShown = CStr(v)
+    End Select
+End Function
+
+' An error value as a cell shows it, by its number (CLng of the value).
+Private Function ControlErrorName(ByVal code As Long) As String
+    Select Case code
+        Case 2000
+            ControlErrorName = "#NULL!"
+        Case 2007
+            ControlErrorName = "#DIV/0!"
+        Case 2015
+            ControlErrorName = "#VALUE!"
+        Case 2023
+            ControlErrorName = "#REF!"
+        Case 2029
+            ControlErrorName = "#NAME?"
+        Case 2036
+            ControlErrorName = "#NUM!"
+        Case 2042
+            ControlErrorName = "#N/A"
+        Case 2043
+            ControlErrorName = "#GETTING_DATA"
+        Case 2045
+            ControlErrorName = "#SPILL!"
+        Case 2046
+            ControlErrorName = "#CONNECT!"
+        Case 2047
+            ControlErrorName = "#BLOCKED!"
+        Case 2048
+            ControlErrorName = "#UNKNOWN!"
+        Case 2049
+            ControlErrorName = "#FIELD!"
+        Case 2050
+            ControlErrorName = "#CALC!"
+        Case Else
+            ControlErrorName = "error " & code
+    End Select
 End Function
 
 ' =====================================================================
@@ -775,6 +1005,22 @@ Private Sub RuntimeAddEntries(ByVal m As Collection)
     RuntimeAddMsg m, "rt-sheet-last-visible", 5, "VLA-Runtime", "sheet ""{name}"" is the only worksheet showing, and a workbook has to keep one showing, so it can't be {act}."
     RuntimeAddMsg m, "rt-workbook-structure-protected", 5, "VLA-Runtime", "this workbook's structure is protected, so its sheets can't be added, copied, moved, renamed, hidden or deleted - unprotect it first (Review tab, Protect Workbook)."
     RuntimeAddMsg m, "rt-sheet-excel-refused", 5, "VLA-Runtime", "Excel would not {act} sheet ""{name}"": {reason}"
+    ' AXM.2: a control's words, said beside its row and never raised
+    ' (RuntimeMsgText). {left} and {right} are the two values as
+    ' ControlShown writes them, {row} the row a search found its text on,
+    ' {modal} must or should, {value} an error value as a cell shows it,
+    ' and {words} one of the texts above it, in rt-control-unarmed alone.
+    RuntimeAddMsg m, "rt-control-holds", 5, "VLA-Runtime", "Holds."
+    RuntimeAddMsg m, "rt-control-fails-against", 5, "VLA-Runtime", "Does not hold: {left} against {right}."
+    RuntimeAddMsg m, "rt-control-fails-empty", 5, "VLA-Runtime", "Does not hold: it is empty."
+    RuntimeAddMsg m, "rt-control-fails-filled", 5, "VLA-Runtime", "Does not hold: it holds {left}."
+    RuntimeAddMsg m, "rt-control-fails-found", 5, "VLA-Runtime", "Does not hold: found in row {row}."
+    RuntimeAddMsg m, "rt-control-fails-missing", 5, "VLA-Runtime", "Does not hold: {right} was not found."
+    RuntimeAddMsg m, "rt-control-unchecked-error-before", 5, "VLA-Runtime", "Could not be checked: the value before '{modal}' is an error value, {value}."
+    RuntimeAddMsg m, "rt-control-unchecked-error-after", 5, "VLA-Runtime", "Could not be checked: the value after '{modal}' is an error value, {value}."
+    RuntimeAddMsg m, "rt-control-unchecked-list-before", 5, "VLA-Runtime", "Could not be checked: the value before '{modal}' is not one value, and a control compares one value with another."
+    RuntimeAddMsg m, "rt-control-unchecked-list-after", 5, "VLA-Runtime", "Could not be checked: the value after '{modal}' is not one value, and a control compares one value with another."
+    RuntimeAddMsg m, "rt-control-unarmed", 5, "VLA-Runtime", "The control on line {line} says '{modal}'. {words}"
 End Sub
 
 Private Sub RuntimeAddMsg(ByVal m As Collection, ByVal id As String, ByVal errNum As Long, _
@@ -839,6 +1085,19 @@ Private Function RuntimeSlotValue(ByVal slotName As String, ByRef kv As Variant)
         End If
     Next i
     Err.Raise 5, "VLA-Runtime", "RaiseRuntimeMsg: no value supplied for slot '{" & slotName & "}'"
+End Function
+
+' AXM.2: an entry's words with its slots filled, for a text that is said
+' and never raised: a control's result is recorded or shown, and a run
+' goes on. kv is the slots' names and values in turn, as an Array, and
+' Array() for an entry that has no slot. An id this catalogue lacks is a
+' mistake of this module's own, and stops as VBA stops it.
+Private Function RuntimeMsgText(ByVal id As String, ByVal kv As Variant) As String
+    Dim cat As Collection
+    Set cat = RuntimeCatalogue()
+    Dim rec As Variant
+    rec = cat.Item(id)
+    RuntimeMsgText = RuntimeSubstituteSlots(CStr(rec(2)), kv)
 End Function
 
 Public Function VlaDictNew() As Object

@@ -26430,6 +26430,199 @@ moved and what was built.
   was stopped by Check, its row saying that the helper `vlacontrol` is not
   provided and a dialog saying that nothing ran; and `Put Summary!B9 into cell
   A1.`, run, put the 42 of Summary's B9 into A1 of the Output sheet.
+  **Slice 2 built 2026-12-28, at the owner's word ("The pass is green,
+  commit slice 1 and start slice 2"): a control runs. His first run that day
+  failed five host tests, of one cause, mended the same hour; his second
+  pass was green, and the slice was committed at his word ("The pass is
+  green, commit slice 2 before suggesting next steps").** Slice 1 is commit
+  `703826d`.
+  *What slice 2 is.* The run's report, the add-in's alone. `VlaControl`
+  (`VLA_Runtime.bas`, above the inject boundary, so a compiled program
+  carries it) is the one call a control is translated to. It is handed the
+  row's line, the modal, the comparison as a condition says it, whether it
+  holds and the two values as read; it raises nothing and stops nothing. A Run
+  arms a record first and reads it after, as it does a stop's
+  (`VlaArmControlReport`, `VlaControlReport`; the IDE's `ArmControlReport`
+  and `ReadControlReport` over the host's injected copy for a compiled
+  program, the interpreter's Run over this project's own): a row a control,
+  its line, its modal, `holds`, `fails` or `unchecked`, and its words, parted
+  by tabs. With nothing armed (a `main` run from Excel's Macros list, a
+  standalone copy, the CLI window) a control that does not hold is shown at
+  once through the message seam, as an error for a `must` and a note for a
+  `should`, and one that holds says nothing; the CLI window's run captures
+  the seam (`VlaCliRun`), so there the words land in its transcript. The
+  interpreter reaches the three helpers by native `Case`s in
+  `TryRuntimeHelper`: the tier that asks
+  `Application.Run` hands over four arguments at most, and a control's call
+  has six.
+  *Found 5, decided.* A control over two values compares them only where each
+  is one value. Its translation is now `(begin (set! vla-control-left L) (set!
+  vla-control-right R) (if (vlacomparable vla-control-left vla-control-right)
+  (then (vlacontrol ...)) (else (vlacontrolunchecked <line> "<modal>"
+  "<said>" vla-control-left vla-control-right))))`, on both doors.
+  `VlaComparable` is pure: an error value (a cell that shows `#N/A`), a list,
+  several cells and Null are not comparable, and such a control is recorded
+  as not checked, with which value it was and why, where VBA stopped the run
+  with "Type mismatch". A control that searches a range or a column is
+  translated as in slice 1, the search passing over a cell that shows an
+  error. The other way weighed, each control inside the Try shape (`on-error
+  goto`, a label, `resume`), catches more (Found 11) at about twelve
+  generated lines a control, and says VBA's words unless each is translated;
+  it was not taken, and can be laid over the guard.
+  *Column C.* Check marks a control's row `Not run yet.` on the column's
+  gray, where a sentence's row is `OK` on green. A Run that reaches its end
+  writes each control's row (`ReportControls`): `Holds.` on green; for one
+  that does not hold, what was found, red for a `must` and yellow for a
+  `should`: `Does not hold: 1240 against 1250.`, `Does not hold: it is
+  empty.`, `Does not hold: it holds "x".`, `Does not hold: found in row
+  14.`, `Does not hold: "Total" was not found.`; and for one that could not
+  be compared, `Could not be checked: the value before 'must' is an error
+  value, #N/A.`, red for a `must`, since nothing says that it holds. One
+  message at the end when any control needs a look
+  (`VlaIdeControlsMessage`): how many were checked and how many need a look,
+  that the run counts as failed when a `must` is among them, then the `must`
+  rows and the `should` rows, each with its line, its sentence and its
+  words, four at most, a message box holding about a thousand characters;
+  the error's icon when a `must` is among them and the note's otherwise;
+  nothing when every control holds. A Run that stopped says nothing of its
+  controls: its sheets are put back, and each control's row stays as Check
+  marked it.
+  *No Output sheet.* What a program's rows are is read from its translation
+  (`VlaIdeActs`, pure: a row a line and one of `control`, `placed control`,
+  `go to`, `work on` and `other`). A program that has a control, whose every
+  other row goes to a sheet or works on one, and that declares no sheet
+  (`VlaIdeDeclaredSheet`) is made no `Output` sheet, and its own sheet is
+  brought back into view at the end. In such a program Check refuses, at its
+  row and with no dialog (`ide-control-no-sheet`), the first control that
+  names no sheet and has no `Go to sheet` row above it, since it would read
+  the program's own sheet; a row that makes a sheet that is missing, `Work
+  on sheet`, `Switch to sheet` or `Use sheet`, does not count. A control is
+  placed when each of its two values is a text, a number, a word of the
+  program's own or a cell said with its sheet (`Summary!B9`), and a search
+  when its range is said so; so `Summary!B9 must equal GL!C4.` runs alone. A
+  program with any other sentence is as it was: its `Output` sheet is made,
+  and a control reads the sheet the run stands on.
+  *Where the words live, and two departures from ruling 5's drafts.* A
+  control's own words are entries of the runtime's catalogue (`rt-control-*`,
+  eleven), read by `RuntimeMsgText`, which fills an entry's slots and raises
+  nothing, so the armed run and the unarmed say the same words; `Not run
+  yet.` and Check's refusal are `VLA_Messages` entries (`ide-control-not-run`,
+  `ide-control-no-sheet`), exported to `core/data/messages.vla`. The frame of
+  the message at a run's end is written in `VlaIdeControlsMessage`, as
+  `VlaIdeStopMessage`'s is, and stands in no catalogue: ruling 5 said every
+  text an entry, and this one is not. And a number is shown as `CStr` writes
+  it, every digit and no separator, where the draft said `1,240 against
+  1,250.`: a control that fails by a thousandth must show the thousandth, and
+  a separator is the machine's own.
+  *Held by.* The port's six tests in `act.rs`, the value pins and the table's
+  law over the guarded form, with `cargo test --workspace`, 1,171 passing and
+  none failing. `TestGActSeam` asks the reference the same. `TestControlReport`
+  (`VLA_Tests.bas`, pure, 38 assertions): the record, each word, a value that
+  is no one value, a value's words on one line and cut where long, the
+  unarmed run through the seam, the colors, the message a Run ends with and
+  the readers of a program's rows. Before any Excel, the runtime's seventeen
+  procedures on that path and the IDE's fourteen, as they stand in the
+  modules, were converted to VBScript by rule beside stand-ins (an error
+  value a class, VBScript having no `CVErr`; the catalogue a dictionary built
+  from the runtime's own `RuntimeAddMsg` lines; a typed function and a typed
+  variable started at their type's nothing), and `TestControlReport` run as
+  written: 38 of 38. The trial found one thing: `VlaIdeActs` read a line's
+  number by `Val`, which reads past blanks and line feeds inside a number,
+  and reads it digit by digit now. A lint read `Option Explicit` without
+  Excel over the 47 procedures the slice wrote or edited: every name
+  declared, none twice, none used above its `Dim`, three planted mistakes
+  each found. `TestControlsHost` (`VLA_Tests_Host.bas`) runs a `Go to sheet`
+  row and eight controls over a scratch workbook through the interpreter,
+  armed and unarmed, a cell that shows `#N/A` among them; its first runs
+  were the owner's, below.
+  `GRAMMAR_SINCE.md` has the three helpers' rows and the control's note, and
+  `run_checks.ps1` is green with them.
+  *Not verified by the build.* Nothing of the add-in's code had run in
+  Excel when the slice was handed over: `Debug > Compile`, the two suites,
+  a Run's two paths, column C's colors, the message as a dialog and a
+  compiled program's call of the injected copy. The door runs nothing
+  (`PORT.10`), so no check holds any of it: the owner's two runs, below,
+  are what does.
+  *The owner's first run, 2026-12-28.* The pure suite passed, 3,222 of
+  3,222, `TestControlReport`'s 38 among them, so the runtime's and the
+  IDE's halves hold in VBA as they held under VBScript. The host suite
+  failed, 477 of 482, and the five were `TestControlsHost`'s, of one cause:
+  no control ran under the interpreter. `EvalDynamicHead` evaluates a
+  head's arguments before it asks any tier, through `EvalPositionalArgs`,
+  which refused a fifth (`interp-positional-args-too-many`); a control's
+  call has six, so the native `Case` written for it was never reached. The
+  build had read the generic tier's limit, the four arguments
+  `Application.Run` is handed, and written the `Case`s to pass it, and had
+  not read the cap above them; and no trial could show it, the interpreter
+  not being among the procedures tried under VBScript. The fix:
+  `EvalPositionalArgs` takes the most it may evaluate, four unless told, and
+  `EvalDynamicHead` hands it `MostArgsOf` of the head, six for `vlacontrol`,
+  five for `vlacontrolunchecked` and four for every other, each native
+  `Case` still counting its own (`ArityIs`). A compiled program was never
+  under the cap.
+  *The owner's pass, 2026-12-28, in the tree with the other sessions' open
+  work in it.* `VlaProfileAll`: pure 3,228 of 3,228, host 492 of 492, its
+  `F.4` leg and the suite passing, `TestControlsHost`'s eight among them.
+  Then the hand test, by his word and three pictures of the screen. On a
+  program sheet beside a `Summary` and a `GL` sheet, a `Go to sheet` row
+  and six controls: *Validate Instructions* marked the first row `OK` and
+  each control `Not run yet.`; a run wrote `Holds.` on green beside the two
+  that hold, on red `Does not hold: 1240 against 1250.` and, beside the
+  `must` whose cell shows `#N/A`, `Could not be checked: the value before
+  'must' is an error value, #N/A.`, on yellow `Does not hold: it is
+  empty.` and `Does not hold: found in row 3.`, made no `Output` sheet, and
+  ended on the one message, six controls checked and four needing a look,
+  the `must` rows first, to the word as predicted, by *Interpret and Run*
+  and by *Compile and Run* alike. `Cell B9 must equal cell C4.` alone was
+  refused at its row in `ide-control-no-sheet`'s words, with no message,
+  and `Summary!B9 must equal GL!C4.` alone was marked `Not run yet.` and
+  ran to `Holds.`, with no message and no `Output` sheet. One thing he saw
+  that the test did not ask: the first *Validate Instructions* of the
+  refused row showed the `GL` tab, and no later one did (Found 21).
+  *Found by the build, unminted.* (11) A control whose read or whose
+  comparison raises still stops the run, in a stop's words: a sheet named
+  that is not there (`Summary!B9` with no `Summary`), an error value inside a
+  function's phrase (`the sum of range B2:B9` over a cell that shows
+  `#DIV/0!`), an error value sought in a column (`rt-text-error-value`), and
+  `is divisible by` over a text or by zero. The Try shape would record each
+  as not checked, at the cost said above. (12) A Run that stopped says
+  nothing of the controls it had checked before it stopped, a `must` that did
+  not hold among them. (13) With nothing armed each control that does not
+  hold is a message of its own, so a standalone copy of a program of twenty
+  controls can show twenty. (14) `rt-text-error-value` and
+  `rt-join-cell-error` show an error value as VBA writes it, `Error 2042`,
+  where a control says `#N/A` (`ControlErrorName`). (15) A function's phrase
+  over a range said with its sheet (`the sum of range Summary!F2:F9`) is not
+  counted as naming its sheet, so a program of such controls alone needs its
+  `Go to sheet`. (16) `Work on sheet Data.` above controls that each name
+  their sheet makes the sheet `Data` where it is missing, though nothing is
+  written to it. (17) Check's refusal of a control that names no sheet is
+  logged with the sentences Check did not understand (`MarkErr`), as `U.34`'s
+  is. (18) The Spanish edition has no word for either modal (Found 3), so
+  none of this is reachable there. (19) A control's row says its last
+  run's result until the next Check or Run, as a sentence's `OK` does, and
+  nothing dates it: *Undo Last Run* puts the sheets back and leaves
+  `Holds.` beside a control whose cells it has just changed back. Marking
+  those rows `Not run yet.` again needs the rows that are controls, which
+  Undo does not know without translating the program again, Check's cost.
+  (20) A native `Case` of more than four arguments needs its line in the
+  interpreter's `MostArgsOf`, and only a run holds the two together, as the
+  owner's first run showed; a rule of `check_runtime_raise_dispatch.ps1`
+  could, each `ArityIs` above four asked for its line. (21) The first row
+  Check refuses in a workbook can leave another sheet in view, the
+  workbook's last: the owner saw it at his pass, the `GL` tab after the
+  refused control, once. The feedback log's writer (`LogParseFailure`,
+  which `MarkErr` calls) adds the log's sheet, `VLA_Log`, after the last
+  sheet of a workbook that has none, which Excel then shows, and hides it,
+  at which Excel shows the sheet beside it; nothing brings back the sheet
+  that was in view. A later refusal finds the log and adds nothing, and
+  where the sheet in view is the workbook's last tab it is the one Excel
+  falls back to, so the move shows only where other tabs stand after it.
+  Older than this item (the log's code is the first import's) and any
+  refused row's, a sentence Check does not understand among them. Read
+  from the code and not run again. The fix is the sheet in view
+  remembered before the add and shown again after the hide, with a host
+  test that a first refusal leaves the view where it was.
 - ⬜ **AXM.3 — answers as rendered forms: `G-RENDER`'s first user-facing
   job.** An engine returns a form, `(unmatched-rows Bank Ledger (rows 41 42
   97))`, and the phrasebook turns it into a sentence; no engine builds its

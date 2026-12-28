@@ -115,6 +115,46 @@
   "tied".` read the cell on that sheet, as `cell Summary!B9` always
   did. Before, `Summary!B9` without the word was a place to write to and
   could not be read, so such a sentence did not run.
+- **A row that says `must` or `should` is a control: a run checks it and
+  tells you whether it holds.** `Cell B9 must equal cell C4.`, `Summary!B9
+  must equal GL!C4.`, `Cell D2 should not be empty.`, `Cell B9 should be at
+  most 2000.`, and, of a range or a column, `Column G should not contain
+  "Unpaid".` and `Range A1:D50 must contain "Total".` A control takes each
+  comparison an `If` takes. It changes nothing: a run checks every control
+  on its way and stops at none, and when it has finished, column C says
+  each control's result beside its sentence. `Holds.` is green. A `must`
+  that does not hold is red and a `should` yellow, each with what was
+  found: `Does not hold: 1240 against 1250.`, `Does not hold: it is
+  empty.`, `Does not hold: found in row 14.` One message at the end lists
+  the controls that need a look, the `must` rows first, and says that the
+  run counts as failed when a `must` is among them.
+  - *Before a run*, *Validate Instructions* marks a control `Not run
+    yet.`, where it marks an instruction `OK`: only a run can say that a
+    control holds.
+  - *A cell that shows an error*, `#N/A` or `#DIV/0!`, cannot be compared.
+    The control's row says so, `Could not be checked: the value before
+    'must' is an error value, #N/A.`, in red for a `must` and yellow for a
+    `should`, and the run goes on.
+  - *A program of controls alone* writes nothing, so it gets no `Output`
+    sheet. Say where its controls read, with `Go to sheet Summary.` above
+    them or with the sheet beside each cell, `Summary!B9`. A control that
+    says neither is refused by *Validate Instructions*, since it would
+    read the program's own sheet. `Work on sheet`, `Switch to sheet`, and
+    `Use sheet` do not count there: each makes a sheet that is missing,
+    and a control would then hold on an empty sheet.
+  - *A run that stops* at an instruction puts its sheets back, as it
+    always did, and leaves each control marked `Not run yet.`
+  - *In the CLI window*, and in a compiled program run from Excel's own
+    Macros list, no row waits for a result: a control that does not hold
+    is said as the run reaches it, and one that holds says nothing.
+  - *Two words are reserved from this release:* `must` and `should`. A
+    row that says either outside quotes is a control, so neither can name
+    a figure or an action of your own any longer: `Set must to 5.` is
+    refused, in words that say why.
+  - *Not yet:* `and` and `or` inside a control; a control inside an `If`,
+    a loop, or an action of your own; a tolerance, `within 5% of`; a
+    control over many cells at once, `Every cell in column G must ...`;
+    and `cell B9 of sheet Summary`. Each is refused by name. (`AXM.2`.)
 - **A question mark ends a question, and Frazaro says it cannot answer
   one yet.** `Show cell A1?` was read as `Show cell A1.` and ran. A
   sentence that ends with a question mark is now refused, in words that

@@ -1,6 +1,12 @@
 Attribute VB_Name = "VLA_Tests_Host"
 Option Explicit
-Public Const VLA_TESTS_HOST_VERSION As String = "G-PARAPHRASE"
+Public Const VLA_TESTS_HOST_VERSION As String = "AXM.2"
+' AXM.2 (slice 2): TestControlsHost, dispatched after TestLx14MarkNote,
+' runs a row that goes to a sheet and eight controls over a scratch
+' workbook's cells, through the interpreter: each control is a row of the
+' runtime's record, one that reads a cell showing #N/A is not checked and
+' stops nothing, and with nothing waiting each that needs a look is shown
+' through the seam.
 ' G-PARAPHRASE: TestSheetPresentHost, dispatched after
 ' TestSheetSentencesHost, holds on a scratch workbook that a sheet that
 ' is not there is refused in words and never in VBA's "Subscript out of
@@ -497,6 +503,7 @@ Public Function VlaSelfTestHost() As Boolean
     TestU29GivesBackExcel
     TestGFormulaCalculation
     TestLx14MarkNote
+    TestControlsHost
     TestSheetHelpersHost
     TestUndoRosterHost
     TestSheetSentencesHost
@@ -6517,6 +6524,100 @@ failed:
     d = Err.Description
     Report "undo made: unexpected error", False, d
     On Error Resume Next
+    SheetCloseAll wb, Nothing, Nothing, priorWb
+    On Error GoTo 0
+End Sub
+
+' ---------------------------------------------------------------------
+'  AXM.2 (slice 2): a program's controls over real cells, through the
+'  interpreter, on a scratch workbook. Nine rows: one that goes to a
+'  sheet and eight controls, of which three hold, three do not, one
+'  searches a range for a text that is not there, and one reads a cell
+'  that shows #N/A, which stopped the run in VBA's own words before the
+'  control was guarded (the item's Found 5). The record is armed as the
+'  Run button arms it, so each control is a row of it and no control
+'  stops the run; then the same program is run with nothing waiting, and
+'  each control that needs a look is shown through the seam. What the
+'  Run button makes of a record, its message and its colors, is
+'  VLA_Tests' TestControlReport. AS.6-guarded, as TestSheetHelpersHost is.
+' ---------------------------------------------------------------------
+Private Sub TestControlsHost()
+    Dim priorWb As Workbook
+    Set priorWb = ActiveWorkbook
+    Dim wb As Workbook
+    Dim d As String
+    Dim vlaSrc As String
+    Dim sentences As String
+    Dim rep As String, captured As String
+    On Error GoTo failed
+
+    Set wb = SheetScratchWorkbook()
+    With wb.Worksheets("Alpha")
+        .Range("B9").Value = 1250
+        .Range("C4").Value = 1250
+        .Range("B10").Value = 1240
+        .Range("E1").Formula = "=NA()"
+        .Range("G3").Value = "Unpaid"
+    End With
+    wb.Worksheets("Gamma").Range("C4").Value = 1250
+    sentences = "Go to sheet Alpha." & vbCrLf & _
+                "Cell B9 must equal cell C4." & vbCrLf & _
+                "Cell B10 must equal cell C4." & vbCrLf & _
+                "Cell D2 should not be empty." & vbCrLf & _
+                "Cell E1 must be at least 0." & vbCrLf & _
+                "Column G should not contain ""Unpaid""." & vbCrLf & _
+                "Range A1:G9 must contain ""Total""." & vbCrLf & _
+                "Alpha!B9 must equal Gamma!C4." & vbCrLf & _
+                "Cell B9 should be at most 2000."
+    vlaSrc = SheetSentencesVla(sentences, d)
+    Report "controls: a row that goes to a sheet and eight controls translate as one program", Len(d) = 0, d
+    CheckV "controls: the reader of a program's rows says what each is", _
+           Replace(Replace(VLA_IDE.VlaIdeActs(vlaSrc), vbTab, " "), vbLf, "|"), _
+           "1 go to|2 control|3 control|4 control|5 control|6 control|7 control|8 placed control|9 control"
+
+    ' --- armed, as the Run button arms it --------------------------------
+    VLA_Runtime.VlaArmControlReport True
+    SheetAct wb, vlaSrc, d
+    rep = VLA_Runtime.VlaControlReport()
+    VLA_Runtime.VlaArmControlReport False
+    Report "controls: the program runs to its end, no control stopping it", Len(d) = 0, d
+    CheckV "controls: each control is a row of the record, in the program's order", _
+           Replace(Replace(rep, vbTab, "|"), vbLf, "~"), _
+           "2|must|holds|Holds.~" & _
+           "3|must|fails|Does not hold: 1240 against 1250.~" & _
+           "4|should|fails|Does not hold: it is empty.~" & _
+           "5|must|unchecked|Could not be checked: the value before 'must' is an error value, #N/A.~" & _
+           "6|should|fails|Does not hold: found in row 3.~" & _
+           "7|must|fails|Does not hold: ""Total"" was not found.~" & _
+           "8|must|holds|Holds.~" & _
+           "9|should|holds|Holds."
+    CheckV "controls: a must among those that need a look fails the run", VLA_IDE.VlaIdeControlsFailed(rep), True
+    CheckV "controls: and no control changed a cell", _
+           SheetCellText(wb, "Alpha", "B9") & "," & SheetCellText(wb, "Alpha", "B10") & "," & SheetCellText(wb, "Alpha", "D2"), _
+           "1250,1240,"
+
+    ' --- nothing waiting: shown through the seam -------------------------
+    VLA_Runtime.VlaMessageCapture True
+    SheetAct wb, vlaSrc, d
+    captured = VLA_Runtime.VlaCapturedMessages()
+    VLA_Runtime.VlaMessageCapture False
+    Report "controls: run with nothing waiting, the program still reaches its end", Len(d) = 0, d
+    CheckV "controls: and each control that needs a look is shown, one that holds saying nothing", _
+           Replace(captured, vbCrLf, "~"), _
+           "Frazaro: The control on line 3 says 'must'. Does not hold: 1240 against 1250.~" & _
+           "Frazaro: The control on line 4 says 'should'. Does not hold: it is empty.~" & _
+           "Frazaro: The control on line 5 says 'must'. Could not be checked: the value before 'must' is an error value, #N/A.~" & _
+           "Frazaro: The control on line 6 says 'should'. Does not hold: found in row 3.~" & _
+           "Frazaro: The control on line 7 says 'must'. Does not hold: ""Total"" was not found."
+
+    SheetCloseAll wb, Nothing, Nothing, priorWb
+    Exit Sub
+failed:
+    d = Err.Description
+    Report "controls: unexpected error", False, d
+    On Error Resume Next
+    VLA_Runtime.VlaArmControlReport False
+    VLA_Runtime.VlaMessageCapture False
     SheetCloseAll wb, Nothing, Nothing, priorWb
     On Error GoTo 0
 End Sub

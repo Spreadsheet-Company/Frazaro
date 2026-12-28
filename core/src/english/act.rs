@@ -19,8 +19,12 @@
 //! read once into a name of the engine's own, the condition over the two
 //! names, and one call of the runtime's `vlacontrol`, handed the row's
 //! line, the modal, the comparison as a condition says it, whether it
-//! holds, and the two sides. A control reports and never steers: nothing
-//! in its translation stops or branches.
+//! holds, and the two sides. Two values are compared only where each is
+//! one value a comparison can take (`vlacomparable`): an error value, a
+//! cell that shows `#N/A`, would stop the run inside the comparison, so
+//! the control is recorded as not checked instead (`vlacontrolunchecked`).
+//! A control reports and never steers: nothing in its translation stops,
+//! and it branches on nothing but that.
 
 use super::expr::{after_modal, find_in_place, found_cond, Comparison, COMPARISONS};
 use super::matcher::{add_keyed, render_tok, Parser};
@@ -78,6 +82,9 @@ struct Checked {
     reads: String,
     said: String,
     cond: String,
+    /// Whether the condition compares the two values themselves, so that
+    /// an error value in either would stop the run inside it.
+    compares: bool,
     /// The position after the control's last value.
     end: usize,
 }
@@ -204,10 +211,17 @@ impl<'g> Parser<'g> {
         // The two names are the program's, declared once with its others.
         add_keyed(&mut self.assigned, CONTROL_LEFT);
         add_keyed(&mut self.assigned, CONTROL_RIGHT);
-        Ok(format!(
-            "{pad}(begin {} (vlacontrol {} \"{modal}\" \"{}\" {} {CONTROL_LEFT} {CONTROL_RIGHT}))",
-            checked.reads, self.cur_line, checked.said, checked.cond
-        ))
+        let row = format!("{} \"{modal}\" \"{}\"", self.cur_line, checked.said);
+        let sides = format!("{CONTROL_LEFT} {CONTROL_RIGHT}");
+        let call = format!("(vlacontrol {row} {} {sides})", checked.cond);
+        let judged = if checked.compares {
+            format!(
+                "(if (vlacomparable {sides}) (then {call}) (else (vlacontrolunchecked {row} {sides})))"
+            )
+        } else {
+            call
+        };
+        Ok(format!("{pad}(begin {} {judged})", checked.reads))
     }
 
     /// VBA `ControlOfAPlace`: "range A1:D50 must contain x", "column G
@@ -253,6 +267,8 @@ impl<'g> Parser<'g> {
             reads: format!("(set! {CONTROL_RIGHT} {r}) (set! {CONTROL_LEFT} {found})"),
             said,
             cond: found_cond(negated, CONTROL_LEFT),
+            // The search reads its text as text and gives a row's number.
+            compares: false,
             end: p,
         }))
     }
@@ -334,6 +350,7 @@ impl<'g> Parser<'g> {
             reads: format!("(set! {CONTROL_LEFT} {l}) (set! {CONTROL_RIGHT} {r})"),
             said: c.said.to_string(),
             cond: c.form(CONTROL_LEFT, CONTROL_RIGHT),
+            compares: true,
             end: p,
         })
     }
@@ -486,10 +503,20 @@ mod tests {
         p.row_act(1)
     }
 
-    /// A control's translation: the reads, then the one call.
+    /// A control over a place: the reads, then the one call.
     fn control(reads: &str, modal: &str, said: &str, cond: &str) -> String {
         format!(
             "(begin {reads} (vlacontrol 0 \"{modal}\" \"{said}\" {cond} vla-control-left vla-control-right))"
+        )
+    }
+
+    /// A control over two values: the reads, then the call where the two
+    /// can be compared, and the record that they could not be otherwise.
+    fn compared(reads: &str, modal: &str, said: &str, cond: &str) -> String {
+        let row = format!("0 \"{modal}\" \"{said}\"");
+        let sides = "vla-control-left vla-control-right";
+        format!(
+            "(begin {reads} (if (vlacomparable {sides}) (then (vlacontrol {row} {cond} {sides})) (else (vlacontrolunchecked {row} {sides}))))"
         )
     }
 
@@ -552,7 +579,7 @@ mod tests {
         };
         assert_eq!(
             t("Cell B9 must equal cell C4."),
-            control(
+            compared(
                 &of_values("(range \"b9\")", "(range \"c4\")"),
                 "must",
                 "equals",
@@ -561,7 +588,7 @@ mod tests {
         );
         assert_eq!(
             t("Cell B9 should be at least 0."),
-            control(
+            compared(
                 &of_values("(range \"b9\")", "0"),
                 "should",
                 "is at least",
@@ -571,7 +598,7 @@ mod tests {
         // A comparison that takes no value: the right side is the empty text.
         assert_eq!(
             t("Cell D2 must not be empty."),
-            control(
+            compared(
                 &of_values("(range \"d2\")", "\"\""),
                 "must",
                 "is not empty",
@@ -582,7 +609,7 @@ mod tests {
         // a cell on another sheet as Excel says it.
         assert_eq!(
             t("Total must be 5."),
-            control(
+            compared(
                 &of_values("total", "5"),
                 "must",
                 "is",
@@ -591,7 +618,7 @@ mod tests {
         );
         assert_eq!(
             t("Sum of range F2:F100 must equal cell F101."),
-            control(
+            compared(
                 &of_values("(sum-of (range \"f2:f100\"))", "(range \"f101\")"),
                 "must",
                 "equals",
@@ -600,7 +627,7 @@ mod tests {
         );
         assert_eq!(
             t("Summary!B9 must equal GL!C4."),
-            control(
+            compared(
                 &of_values("(range \"summary!b9\")", "(range \"gl!c4\")"),
                 "must",
                 "equals",
@@ -662,7 +689,7 @@ mod tests {
                 let right = if c.alone() { "\"\"" } else { "5" };
                 assert_eq!(
                     got,
-                    control(
+                    compared(
                         &of_values("(range \"a1\")", right),
                         modal,
                         c.said,
@@ -786,6 +813,18 @@ mod tests {
         assert_eq!(vla.matches("(dim vla-control-right)").count(), 1, "{vla}");
         assert!(vla.contains("(vlacontrol 2 \"must\" \"equals\" (= vla-control-left vla-control-right) vla-control-left vla-control-right)"), "{vla}");
         assert!(vla.contains("(vlacontrol 3 \"should\" \"is not empty\" (not (blank? vla-control-left)) vla-control-left vla-control-right)"), "{vla}");
+        // Each is compared only where its two values can be, and recorded
+        // as not checked otherwise, under its own line.
+        assert_eq!(
+            vla.matches(
+                "(if (vlacomparable vla-control-left vla-control-right) (then (vlacontrol "
+            )
+            .count(),
+            2,
+            "{vla}"
+        );
+        assert!(vla.contains("(else (vlacontrolunchecked 2 \"must\" \"equals\" vla-control-left vla-control-right))"), "{vla}");
+        assert!(vla.contains("(else (vlacontrolunchecked 3 \"should\" \"is not empty\" vla-control-left vla-control-right))"), "{vla}");
         // Nowhere else: a block, an action, a handler.
         let id = |text: &str| g.translate_program(text).expect_err(text).id;
         assert_eq!(

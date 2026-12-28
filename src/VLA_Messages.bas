@@ -1,6 +1,11 @@
 Attribute VB_Name = "VLA_Messages"
 Option Explicit
 Public Const VLA_MESSAGES_VERSION As String = "AXM.2"
+' AXM.2 (slice 2), a control's row: two entries under VLA-IDE, each said
+' beside a row and never raised to stop anything. ide-control-not-run -
+' what Check writes on a control it has read and no Run has checked;
+' ide-control-no-sheet - a control of a program of controls alone that
+' reads cells of no named sheet with no Go to sheet above it.
 ' AXM.2, the act seam and the control's first arm: ten refusals under
 ' VLA-English. english-act-question - a sentence that ends with a question
 ' mark, an act not read yet; english-act-topic - a row that ends with a
@@ -528,6 +533,13 @@ Private Sub AddEntries(ByVal m As Collection)
     ' U.34 - a row aimed at one of Frazaro's own sheets, refused at Validate in the words a Run would stop with (the runtime's rt-sheet-is-frazaros, rt-sheet-name-is-frazaros). {act} is the verb.
     AddMsg m, "ide-sheet-is-frazaros", 5, "VLA-IDE", "the sheet ""{name}"" is Frazaro's own - a program tab, its log, or an Undo copy - so a program can't {act} it."
     AddMsg m, "ide-sheet-name-is-frazaros", 5, "VLA-IDE", "the name ""{name}"" is one Frazaro keeps for its own sheets - pick another name."
+    ' AXM.2 (slice 2): a control's row. Neither is raised to stop anything:
+    ' Check writes each beside a row (VLA_IDE's ControlNotRunWords and
+    ' ControlNoSheetWords), the first on a control it has read and no Run
+    ' has checked, the second on a control of a program of controls alone
+    ' that would read the program's own sheet.
+    AddMsg m, "ide-control-not-run", 5, "VLA-IDE", "Not run yet."
+    AddMsg m, "ide-control-no-sheet", 5, "VLA-IDE", "This control does not say which sheet it reads, and no row above it goes to one. Put 'Go to sheet Summary.' above it, with your sheet's name, or say the sheet with each cell: 'Summary!B9 must equal GL!C4.' A row that says 'Work on sheet', 'Switch to sheet', or 'Use sheet' does not count, since each makes a sheet that is missing, and a control would then hold on an empty sheet."
     ' SEC.9 deliberately adds NO id here. Every refusal it can produce is
     ' a decision the person just made in a dialog, not a fault to report
     ' back to them - the gate skips and records rather than raising, so

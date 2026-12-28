@@ -349,6 +349,19 @@ vlachecksheetpresent`, the check the phrasebook's `activate-sheet` makes
 before it goes to a sheet, so that a sheet that is not there is refused by
 name where the run stopped in VBA's own words. No sentence form is new
 with it.
+Then `AXM.2`, in the same `0.16.0`: a row that says `must` or `should` is a
+control, `Cell B9 must equal cell C4.` and `Column G should not contain
+"Unpaid".`, which a run checks and reports beside its sentence. Its two
+shapes are the engine's and have no row here, as an `If`'s condition has
+none: a value, the modal, one of the twenty comparisons a condition makes and
+a value; or a range or a column, the modal, `contain` or `not contain` and a
+text. The two words are reserved from this release: a sentence that says
+either outside quotes is a control, or is refused as one. A sentence that
+ends with a question mark is refused as a question from this release, where
+every release before read it as its sentence with a period, and `Summary!B9`
+is the cell on that sheet wherever a value is read. Three core dispatch arms
+are new, `TryRuntimeHelper vlacontrol`, `vlacomparable` and
+`vlacontrolunchecked`, the helpers a control's translation calls.
 
 ### Phrasebook rules
 
@@ -936,6 +949,9 @@ tag, not assumed.*
 0.8.1  TryRuntimeHelper   vlaclearsheet
 0.5.0  TryRuntimeHelper   vlacolor
 0.5.6  TryRuntimeHelper   vlacolumninrange
+0.16.0  TryRuntimeHelper   vlacomparable
+0.16.0  TryRuntimeHelper   vlacontrol
+0.16.0  TryRuntimeHelper   vlacontrolunchecked
 0.8.1  TryRuntimeHelper   vlacopysheet
 0.7.1  TryRuntimeHelper   vlacounttext
 0.8.1  TryRuntimeHelper   vladeletesheet

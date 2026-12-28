@@ -4,6 +4,14 @@ Public Const VLA_TESTS_VERSION As String = "G-PARAPHRASE"
 ' G-PARAPHRASE: TestSheetMacros holds the phrasebook's activate-sheet to
 ' two lines of VBA, the runtime's VlaCheckSheetPresent and then the act
 ' as it was, so that a sheet that is not there is refused in words.
+' AXM.2 (slice 2): TestControlReport, dispatched after TestGActSeam,
+' holds a control's result: the runtime's record of the controls a
+' program checked and its words for each (VlaControl, VlaComparable and
+' VlaControlUnchecked, armed and read as a stop's is, and shown through
+' the seam when nothing is waiting), and what the Run button makes of a
+' record: the color of a row, the message a Run ends with, and what a
+' program's rows are, read from its translation (VLA_IDE's VlaIdeActs,
+' VlaIdeControlsOnly and VlaIdeUnplacedControl).
 ' AXM.2 (slice 1): VlaSelfTest dispatches VLA_Tests_Grammar's TestGActSeam
 ' after TestGFormulaNamedFigures: the act seam and the control, the port's
 ' tests of core/src/english/act.rs asked of the reference.
@@ -868,6 +876,7 @@ Public Function VlaSelfTest() As Boolean
     TestU29StatusBarBack
     TestGFormulaNamedFigures
     TestGActSeam
+    TestControlReport
     TestU31ReservedWords
     TestU30EngineCallNames
     TestLx14Masking
@@ -3402,6 +3411,215 @@ Private Function U36Marks(ByVal made As String, ByVal roster As String, ByVal ma
                           ByVal parts As String, ByVal tag As String) As String
     U36Marks = U32Join(VLA_IDE.VlaIdeMadeMarks(U35Rows(made), U35Rows(roster), U35Rows(marked), U35Rows(parts), tag))
 End Function
+
+' =====================================================================
+'  AXM.2 (slice 2): a control's result. The runtime's record of the
+'  controls a program checked (VlaControl, VlaComparable,
+'  VlaControlUnchecked, armed and read as a stop's is), its words for
+'  each, and what the Run button makes of a record: the color of a row,
+'  the message a Run ends with, and what a program's rows are, read from
+'  its translation. Pure, no workbook; real cells are TestControlsHost's.
+'  A pin reads a tab as a bar and a line's end as a tilde.
+' =====================================================================
+Private Function ControlRows(ByVal pin As String) As String
+    ControlRows = Replace(Replace(pin, "|", vbTab), "~", vbLf)
+End Function
+
+Private Function ControlPin(ByVal said As String) As String
+    ControlPin = Replace(Replace(Replace(said, vbTab, "|"), vbCrLf, "~"), vbLf, "~")
+End Function
+
+' A control's translation as the engine writes it, for the readers of a
+' program's rows.
+Private Function ControlForm(ByVal leftRead As String, ByVal rightRead As String) As String
+    ControlForm = "(begin (set! vla-control-left " & leftRead & ") (set! vla-control-right " & rightRead & ") " & _
+                  "(if (vlacomparable vla-control-left vla-control-right) (then (vlacontrol 1 ""must"" ""equals"" " & _
+                  "(= vla-control-left vla-control-right) vla-control-left vla-control-right)) " & _
+                  "(else (vlacontrolunchecked 1 ""must"" ""equals"" vla-control-left vla-control-right))))"
+End Function
+
+Private Function ControlProgram(ByVal forms As Variant) As String
+    Dim i As Long
+    Dim t As String
+    t = "(sub main ()"
+    For i = LBound(forms) To UBound(forms)
+        t = t & vbLf & "  (at-line " & (i - LBound(forms) + 1) & vbLf & "  " & CStr(forms(i)) & ")"
+    Next
+    ControlProgram = t & ")"
+End Function
+
+Private Sub TestControlReport()
+    Dim rep As String, captured As String, longText As String, m As String
+    Dim search As String
+
+    ' --- the record: armed, a control is a row, in the order they ran ----
+    VLA_Runtime.VlaArmControlReport True
+    VLA_Runtime.VlaControl 2, "must", "equals", True, 1250, 1250
+    VLA_Runtime.VlaControl 3, "must", "equals", False, 1240, 1250
+    VLA_Runtime.VlaControl 4, "should", "is not empty", False, Empty, ""
+    VLA_Runtime.VlaControl 5, "must", "is empty", False, "x", ""
+    VLA_Runtime.VlaControl 6, "should", "column does not contain", False, 14, "Unpaid"
+    VLA_Runtime.VlaControl 7, "must", "range contains", False, 0, "Total"
+    VLA_Runtime.VlaControl 8, "should", "is at least", False, 3, 5
+    VLA_Runtime.VlaControl 9, "must", "contains", False, "abc", "x"
+    VLA_Runtime.VlaControl 10, "must", "is", False, True, "yes"
+    VLA_Runtime.VlaControl 11, "should", "equals", False, Empty, 7
+    rep = VLA_Runtime.VlaControlReport()
+    CheckV "control record: a row a control, its line, its modal, its state and its words", ControlPin(rep), _
+           "2|must|holds|Holds.~" & _
+           "3|must|fails|Does not hold: 1240 against 1250.~" & _
+           "4|should|fails|Does not hold: it is empty.~" & _
+           "5|must|fails|Does not hold: it holds ""x"".~" & _
+           "6|should|fails|Does not hold: found in row 14.~" & _
+           "7|must|fails|Does not hold: ""Total"" was not found.~" & _
+           "8|should|fails|Does not hold: 3 against 5.~" & _
+           "9|must|fails|Does not hold: ""abc"" against ""x"".~" & _
+           "10|must|fails|Does not hold: TRUE against ""yes"".~" & _
+           "11|should|fails|Does not hold: nothing against 7."
+    VLA_Runtime.VlaArmControlReport True
+    CheckV "control record: arming again starts it empty", VLA_Runtime.VlaControlReport(), ""
+
+    ' --- values that cannot be compared ---------------------------------
+    CheckV "comparable: a number and a text", VLA_Runtime.VlaComparable(1, "x"), True
+    CheckV "comparable: nothing and the empty text", VLA_Runtime.VlaComparable(Empty, ""), True
+    CheckV "comparable: a date and a number", VLA_Runtime.VlaComparable(DateSerial(2026, 12, 31), 5), True
+    CheckV "comparable: an error value on the left is not", VLA_Runtime.VlaComparable(CVErr(2042), 1), False
+    CheckV "comparable: nor on the right", VLA_Runtime.VlaComparable(1, CVErr(2023)), False
+    CheckV "comparable: a list is not", VLA_Runtime.VlaComparable(Array(1, 2), 1), False
+    CheckV "comparable: nor is Null", VLA_Runtime.VlaComparable(1, Null), False
+    VLA_Runtime.VlaControlUnchecked 2, "must", "equals", CVErr(2042), 5
+    VLA_Runtime.VlaControlUnchecked 3, "should", "is at least", 5, CVErr(2007)
+    VLA_Runtime.VlaControlUnchecked 4, "must", "equals", Array(1, 2), 5
+    VLA_Runtime.VlaControlUnchecked 5, "should", "equals", 5, Array(1, 2)
+    VLA_Runtime.VlaControlUnchecked 6, "must", "equals", CVErr(2099), 5
+    rep = VLA_Runtime.VlaControlReport()
+    CheckV "control record: a control whose value cannot be compared says which value and why", ControlPin(rep), _
+           "2|must|unchecked|Could not be checked: the value before 'must' is an error value, #N/A.~" & _
+           "3|should|unchecked|Could not be checked: the value after 'should' is an error value, #DIV/0!.~" & _
+           "4|must|unchecked|Could not be checked: the value before 'must' is not one value, and a control compares one value with another.~" & _
+           "5|should|unchecked|Could not be checked: the value after 'should' is not one value, and a control compares one value with another.~" & _
+           "6|must|unchecked|Could not be checked: the value before 'must' is an error value, error 2099."
+
+    ' --- a value's words stand on one line, and a long text is cut -------
+    VLA_Runtime.VlaArmControlReport True
+    longText = String$(70, "a")
+    VLA_Runtime.VlaControl 2, "must", "equals", False, "a" & vbTab & "b" & vbCrLf & "c", longText
+    rep = VLA_Runtime.VlaControlReport()
+    CheckV "control record: a tab or a line's end in a value is a space, and a long text is cut", ControlPin(rep), _
+           "2|must|fails|Does not hold: ""a b  c"" against """ & String$(57, "a") & "...""."
+    VLA_Runtime.VlaArmControlReport False
+    CheckV "control record: letting it go empties it", VLA_Runtime.VlaControlReport(), ""
+
+    ' --- nothing waiting: shown at once, and one that holds says nothing --
+    VLA_Runtime.VlaMessageCapture True
+    VLA_Runtime.VlaControl 2, "must", "equals", True, 1250, 1250
+    VLA_Runtime.VlaControl 3, "must", "equals", False, 1240, 1250
+    VLA_Runtime.VlaControl 4, "should", "is not empty", False, Empty, ""
+    VLA_Runtime.VlaControlUnchecked 5, "must", "equals", CVErr(2042), 5
+    captured = VLA_Runtime.VlaCapturedMessages()
+    VLA_Runtime.VlaMessageCapture False
+    CheckV "control, nothing waiting: each that needs a look is shown, by its line and its modal", _
+           Replace(captured, vbCrLf, "~"), _
+           "Frazaro: The control on line 3 says 'must'. Does not hold: 1240 against 1250.~" & _
+           "Frazaro: The control on line 4 says 'should'. Does not hold: it is empty.~" & _
+           "Frazaro: The control on line 5 says 'must'. Could not be checked: the value before 'must' is an error value, #N/A."
+    CheckV "control, nothing waiting: and nothing is recorded", VLA_Runtime.VlaControlReport(), ""
+
+    ' --- the color of a row ----------------------------------------------
+    CheckV "control shade: one that holds is green, must or should", _
+           VlaIdeControlShade("must", "holds") & "," & VlaIdeControlShade("should", "holds"), "green,green"
+    CheckV "control shade: a must that does not hold, or could not be checked, is red", _
+           VlaIdeControlShade("must", "fails") & "," & VlaIdeControlShade("must", "unchecked"), "red,red"
+    CheckV "control shade: a should is yellow", _
+           VlaIdeControlShade("should", "fails") & "," & VlaIdeControlShade("should", "unchecked"), "yellow,yellow"
+
+    ' --- the message a Run ends with -------------------------------------
+    CheckV "controls message: every control holding, there is none", _
+           VlaIdeControlsMessage(ControlRows("2|must|holds|Holds.~3|should|holds|Holds."), ""), ""
+    CheckV "controls message: nor with no control at all", VlaIdeControlsMessage("", ""), ""
+    m = VlaIdeControlsMessage(ControlRows("2|must|holds|Holds.~3|must|fails|Does not hold: 1240 against 1250.~" & _
+                                          "4|should|fails|Does not hold: it is empty."), _
+                              ControlRows("3|Cell B10 must equal cell C4.~4|Cell D2 should not be empty."))
+    CheckV "controls message: the musts, then the shoulds, each with its line, its sentence and its words", ControlPin(m), _
+           "The run finished. It checked 3 controls, and 2 of them need a look. At least one says 'must', so the run counts as failed.~" & _
+           "~Must:~Line 3: Cell B10 must equal cell C4.~    Does not hold: 1240 against 1250.~" & _
+           "~Should:~Line 4: Cell D2 should not be empty.~    Does not hold: it is empty.~" & _
+           "~Column C says each control's result beside its sentence."
+    m = VlaIdeControlsMessage(ControlRows("2|should|fails|Does not hold: it is empty."), ControlRows("2|Cell D2 should not be empty."))
+    CheckV "controls message: one control, a should, and the run does not count as failed", ControlPin(m), _
+           "The run finished. It checked 1 control, and that one needs a look.~" & _
+           "~Should:~Line 2: Cell D2 should not be empty.~    Does not hold: it is empty.~" & _
+           "~Column C says each control's result beside its sentence."
+    m = VlaIdeControlsMessage(ControlRows("1|must|holds|Holds.~2|must|unchecked|Could not be checked: x."), ControlRows("2|Cell E1 must be 5."))
+    CheckV "controls message: one of two, and a must that could not be checked fails the run", ControlPin(m), _
+           "The run finished. It checked 2 controls, and 1 of them needs a look. At least one says 'must', so the run counts as failed.~" & _
+           "~Must:~Line 2: Cell E1 must be 5.~    Could not be checked: x.~" & _
+           "~Column C says each control's result beside its sentence."
+    m = VlaIdeControlsMessage(ControlRows("1|should|fails|a.~2|must|fails|b.~3|must|fails|c.~4|should|fails|d.~5|must|fails|e.~6|must|fails|f."), _
+                              ControlRows("1|S1.~2|S2.~3|S3.~4|S4.~5|S5.~6|S6."))
+    CheckV "controls message: four are listed, the musts first, and the rest counted", ControlPin(m), _
+           "The run finished. It checked 6 controls, and 6 of them need a look. At least one says 'must', so the run counts as failed.~" & _
+           "~Must:~Line 2: S2.~    b.~Line 3: S3.~    c.~Line 5: S5.~    e.~Line 6: S6.~    f.~" & _
+           "~And 2 more. Column C says each control's result beside its sentence."
+    m = VlaIdeControlsMessage(ControlRows("1|must|fails|" & String$(130, "w")), ControlRows("1|" & String$(80, "s")))
+    CheckV "controls message: a long sentence and long words are cut", ControlPin(m), _
+           "The run finished. It checked 1 control, and that one needs a look. At least one says 'must', so the run counts as failed.~" & _
+           "~Must:~Line 1: " & String$(57, "s") & "...~    " & String$(107, "w") & "...~" & _
+           "~Column C says each control's result beside its sentence."
+    CheckV "controls failed: a must that does not hold fails the run, a should does not", _
+           VlaIdeControlsFailed(ControlRows("1|should|fails|a.~2|must|fails|b.")) & "," & _
+           VlaIdeControlsFailed(ControlRows("1|should|fails|a.~2|must|holds|Holds.")) & "," & VlaIdeControlsFailed(""), _
+           "True,False,False"
+
+    ' --- what a program's rows are, read from its translation ------------
+    search = "(begin (set! vla-control-right ""Unpaid"") (set! vla-control-left (vlafindtext (columns ""g"") " & _
+             "vla-control-right ""row"")) (vlacontrol 3 ""should"" ""column does not contain"" (zero? vla-control-left) " & _
+             "vla-control-left vla-control-right))"
+    CheckV "acts: a row that goes to a sheet, a control, and a control that searches a column", _
+           ControlPin(VlaIdeActs(ControlProgram(Array("(activate-sheet ""summary"")", ControlForm("(range ""b9"")", "(range ""c4"")"), search)))), _
+           "1|go to~2|control~3|control"
+    CheckV "acts: a control whose every cell names its sheet is placed", _
+           ControlPin(VlaIdeActs(ControlProgram(Array(ControlForm("(range ""summary!b9"")", "(range ""gl!c4"")"), _
+                                                ControlForm("(range ""summary!b9"")", "1250"), _
+                                                ControlForm("(range ""summary!b9"")", """paid"""), _
+                                                ControlForm("(range ""summary!b9"")", "limit"))))), _
+           "1|placed control~2|placed control~3|placed control~4|placed control"
+    CheckV "acts: one bare cell, a function's phrase or a text that holds a bang is not", _
+           ControlPin(VlaIdeActs(ControlProgram(Array(ControlForm("(range ""summary!b9"")", "(range ""c4"")"), _
+                                                ControlForm("(sum-of (range ""summary!f2:f9""))", "5"), _
+                                                ControlForm("(range ""b9"")", """a!b"""))))), _
+           "1|control~2|control~3|control"
+    CheckV "acts: a search of a range named with its sheet is placed", _
+           ControlPin(VlaIdeActs(ControlProgram(Array(Replace(search, "(columns ""g"")", "(range ""data!a1:d50"")"))))), "1|placed control"
+    CheckV "acts: a row that works on a sheet, and every other sentence", _
+           ControlPin(VlaIdeActs(ControlProgram(Array("(begin (vlaensuresheet ""data"") (activate-sheet ""data""))", _
+                                                "(set! (range ""a1"") 5)", "(begin (set! total 5) (msgbox total))", _
+                                                "(if (= total 5) (then (msgbox ""(vlacontrol 1)"")))", _
+                                                "(begin (set! total 5) (msgbox ""(vlacontrol 1 2)""))")))), _
+           "1|work on~2|other~3|other~4|other~5|other"
+    CheckV "acts: a sentence inside a block is a row of its own", _
+           ControlPin(VlaIdeActs("(sub main ()" & vbLf & "  (at-line 1" & vbLf & "  (if (= total 5) (then" & vbLf & _
+                                 "    (at-line 2" & vbLf & "    (msgbox 1))))))")), "1|other~2|other"
+    CheckV "acts: a translation with no line marked says nothing", _
+           VlaIdeActs("(sub main ()" & vbLf & "  " & ControlForm("(range ""b9"")", "5") & ")"), ""
+    CheckV "acts: nor does none", VlaIdeActs(""), ""
+
+    CheckV "controls only: controls, and rows that go to a sheet or work on one", _
+           VlaIdeControlsOnly(ControlRows("1|go to~2|control~3|placed control")) & "," & _
+           VlaIdeControlsOnly(ControlRows("1|work on~2|control")) & "," & VlaIdeControlsOnly(ControlRows("1|placed control")), _
+           "True,True,True"
+    CheckV "controls only: not with any other sentence, and not with no control", _
+           VlaIdeControlsOnly(ControlRows("1|go to~2|control~3|other")) & "," & _
+           VlaIdeControlsOnly(ControlRows("1|go to")) & "," & VlaIdeControlsOnly(""), "False,False,False"
+    CheckV "unplaced control: none under a row that goes to a sheet, and none where each names its sheet", _
+           VlaIdeUnplacedControl(ControlRows("1|go to~2|control~3|control")) & "," & _
+           VlaIdeUnplacedControl(ControlRows("1|placed control~2|placed control")) & "," & VlaIdeUnplacedControl(""), "0,0,0"
+    CheckV "unplaced control: the first control above every row that goes to a sheet", _
+           VlaIdeUnplacedControl(ControlRows("1|control~2|go to")) & "," & _
+           VlaIdeUnplacedControl(ControlRows("1|placed control~2|control~3|go to~4|control")), "1,2"
+    CheckV "unplaced control: a row that works on a sheet does not place a control", _
+           VlaIdeUnplacedControl(ControlRows("1|work on~2|control")), "2"
+End Sub
 
 ' U.35: the roster's stand-in rows, from one text with | between them.
 Private Function U35Rows(ByVal joined As String) As Collection

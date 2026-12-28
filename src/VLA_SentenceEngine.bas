@@ -1,6 +1,15 @@
 Attribute VB_Name = "VLA_SentenceEngine"
 Option Explicit
 Public Const VLA_SENTENCEENGINE_VERSION As String = "AXM.2"
+' AXM.2 (slice 2): a control compares its two values only where each is
+' one value a comparison can take. ParseControl hands a control of two
+' values to the runtime's VlaComparable first: where it says yes, the one
+' call of VlaControl as before; where it says no, an error value a cell
+' shows (#N/A) or a list, a call of VlaControlUnchecked, which records
+' the control as not checked. VBA stopped such a comparison in its own
+' words, "Type mismatch", and the run with it (the item's Found 5). A
+' control that searches a range or a column is as it was: the search
+' passes over a cell that shows an error.
 ' AXM.2 (slice 1): the act seam, and the control, its first arm
 ' (docs/SINGULARITY.md, Stage 1.1). A sentence is one of four acts, and
 ' which one is read from its tokens before a word of it is parsed
@@ -7898,8 +7907,12 @@ End Function
 '  read once into a name of the engine's own, the condition over the two
 '  names, and one call of the runtime's vlacontrol, handed the row's
 '  line, the modal, the comparison as a condition says it, whether it
-'  holds, and the two sides. A control reports and never steers: nothing
-'  in its translation stops or branches. The port's twin is
+'  holds, and the two sides. Two values are compared only where each is
+'  one value a comparison can take (vlacomparable): an error value, a
+'  cell that shows #N/A, would stop the run inside the comparison, so
+'  the control is recorded as not checked instead (vlacontrolunchecked).
+'  A control reports and never steers: nothing in its translation stops,
+'  and it branches on nothing but that. The port's twin is
 '  core/src/english/act.rs.
 ' =====================================================================
 
@@ -8010,7 +8023,8 @@ Private Function ParseControl(toks() As String, ByRef pos As Long, ByVal pad As 
     Dim start As Long, m As Long, i As Long, p As Long
     Dim modalWord As String, sentence As String, t As String
     Dim reads As String, said As String, cond As String
-    Dim afterOpener As Boolean
+    Dim row As String, sides As String, judged As String
+    Dim afterOpener As Boolean, compares As Boolean
     Claim "a control"
     start = pos
     m = start
@@ -8044,16 +8058,25 @@ Private Function ParseControl(toks() As String, ByRef pos As Long, ByVal pad As 
         End If
         i = i + 1
     Loop
+    ' A search reads its text as text and gives a row's number; a control
+    ' of two values compares the values themselves.
     If Not ControlOfAPlace(toks, start, m, modalWord, sentence, reads, said, cond, p) Then
         ControlOfAValue toks, start, m, modalWord, sentence, reads, said, cond, p
+        compares = True
     End If
     If TokAt(toks, p) <> "." Then RefuseControlEnd toks, p, modalWord, sentence
     pos = p + 1
     ' The two names are the program's, declared once with its others.
     AddKeyed mAssigned, CONTROL_LEFT
     AddKeyed mAssigned, CONTROL_RIGHT
-    ParseControl = pad & "(begin " & reads & " (vlacontrol " & mCurLine & " """ & modalWord & """ """ & said & """ " & _
-                   cond & " " & CONTROL_LEFT & " " & CONTROL_RIGHT & "))"
+    row = mCurLine & " """ & modalWord & """ """ & said & """"
+    sides = CONTROL_LEFT & " " & CONTROL_RIGHT
+    judged = "(vlacontrol " & row & " " & cond & " " & sides & ")"
+    If compares Then
+        judged = "(if (vlacomparable " & sides & ") (then " & judged & ") (else (vlacontrolunchecked " & _
+                 row & " " & sides & ")))"
+    End If
+    ParseControl = pad & "(begin " & reads & " " & judged & ")"
 End Function
 
 ' "Range A1:D50 must contain x", "column G should not contain x": the

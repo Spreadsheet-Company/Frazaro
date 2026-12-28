@@ -1,6 +1,16 @@
 Attribute VB_Name = "VLA_Interpreter"
 Option Explicit
-Public Const VLA_INTERPRETER_VERSION As String = "G-PARAPHRASE"
+Public Const VLA_INTERPRETER_VERSION As String = "AXM.2"
+' AXM.2 (slice 2): TryRuntimeHelper's native Cases for a control's three
+' helpers, VlaControl, VlaComparable and VlaControlUnchecked. A control's
+' call has six arguments, past what the tier that asks Application.Run
+' can hand over, so without its Case a control was no helper at all.
+' And past what EvalDynamicHead evaluated for any head: EvalPositionalArgs
+' refused a fifth argument before a tier was asked, so the Cases stood and
+' no control reached them (the owner's first run of the slice, five host
+' failures of that one cause). EvalPositionalArgs now takes the most it may
+' evaluate, four unless told, and EvalDynamicHead hands it MostArgsOf of
+' the head: six for vlacontrol, five for vlacontrolunchecked.
 ' G-PARAPHRASE: TryRuntimeHelper's native Case for VlaCheckSheetPresent,
 ' the check the phrasebook's activate-sheet makes before it goes to a
 ' sheet. It refuses a sheet that is not there by name, so it has its
@@ -2190,7 +2200,9 @@ Private Function EvalDynamicHead(ByVal h As String, lst As Collection, frame As 
     End If
 
     Dim argVals As Variant
-    argVals = EvalPositionalArgs(lst, 2, frame)
+    ' AXM.2 (slice 2): four at most, except for a runtime helper whose
+    ' native Case takes more, which MostArgsOf says.
+    argVals = EvalPositionalArgs(lst, 2, frame, MostArgsOf(h))
 
     ' The six place helpers are called NATIVELY, not through CallByName
     ' - a real, empirically-found gap this pass's first draft got
@@ -2878,6 +2890,31 @@ Private Function TryRuntimeHelper(ByVal h As String, ByVal argVals As Variant, B
         Case "vlacounttext"
             If Not ArityIs(argVals, 2, handled) Then Exit Function
             AssignVar TryRuntimeHelper, VLA_Runtime.VlaCountText(ArgAt(argVals, 0), ArgAt(argVals, 1))
+            handled = True
+            Exit Function
+        ' AXM.2 (slice 2): a control's three helpers. The tier below hands
+        ' Application.Run four arguments at most, and a control's call
+        ' has six, so each has its native Case; VlaComparable stands with
+        ' them, so that a control asks nothing of Application.Run. They
+        ' reach this project's own runtime, whose record of controls is
+        ' the one the Interpret button arms. A Case that counts more than
+        ' four arguments needs its line in MostArgsOf, or its call is
+        ' refused before this function is asked.
+        Case "vlacontrol"
+            If Not ArityIs(argVals, 6, handled) Then Exit Function
+            VLA_Runtime.VlaControl CLng(ArgAt(argVals, 0)), CStr(ArgAt(argVals, 1)), CStr(ArgAt(argVals, 2)), _
+                                   CBool(ArgAt(argVals, 3)), ArgAt(argVals, 4), ArgAt(argVals, 5)
+            handled = True
+            Exit Function
+        Case "vlacomparable"
+            If Not ArityIs(argVals, 2, handled) Then Exit Function
+            AssignVar TryRuntimeHelper, VLA_Runtime.VlaComparable(ArgAt(argVals, 0), ArgAt(argVals, 1))
+            handled = True
+            Exit Function
+        Case "vlacontrolunchecked"
+            If Not ArityIs(argVals, 5, handled) Then Exit Function
+            VLA_Runtime.VlaControlUnchecked CLng(ArgAt(argVals, 0)), CStr(ArgAt(argVals, 1)), CStr(ArgAt(argVals, 2)), _
+                                            ArgAt(argVals, 3), ArgAt(argVals, 4)
             handled = True
             Exit Function
         Case "vlapivotrefresh"
@@ -3693,11 +3730,15 @@ End Sub
 ' will. Only ExecDotCall (statement position) routes there today - see
 ' its own IN2.5 note for why expression-position '.' reads do not need
 ' it yet.
-Private Function EvalPositionalArgs(lst As Collection, ByVal fromIdx As Long, frame As Object) As Variant
+' AXM.2 (slice 2): most is how many arguments the caller can pass on.
+' Four unless told, which is what the generic tiers can hand CallByName
+' and Application.Run; EvalDynamicHead asks MostArgsOf, below.
+Private Function EvalPositionalArgs(lst As Collection, ByVal fromIdx As Long, frame As Object, _
+                                    Optional ByVal most As Long = 4) As Variant
     Dim n As Long
     n = lst.Count - fromIdx + 1
     If n < 0 Then n = 0
-    If n > 4 Then
+    If n > most Then
         VLA_Messages.RaiseMsg "interp-positional-args-too-many", "n", n
     End If
     If n = 0 Then
@@ -3716,6 +3757,22 @@ Private Function EvalPositionalArgs(lst As Collection, ByVal fromIdx As Long, fr
         AssignVar vals(i - 1), EvalExpr(tok, frame)
     Next i
     EvalPositionalArgs = vals
+End Function
+
+' AXM.2 (slice 2): how many positional arguments a head may be handed.
+' Four is what the generic tiers can pass on, CallByName's Select Case
+' and Application.Run's alike, so four it is for every head but a
+' runtime helper whose native Case in TryRuntimeHelper takes more. That
+' Case calls the helper itself and counts its arguments (ArityIs), so
+' nothing generic is asked of a fifth or a sixth. A control's call has
+' six arguments and its unchecked form five. h is the head folded, as
+' EvalExpr hands it on.
+Private Function MostArgsOf(ByVal h As String) As Long
+    Select Case h
+        Case "vlacontrol": MostArgsOf = 6
+        Case "vlacontrolunchecked": MostArgsOf = 5
+        Case Else: MostArgsOf = 4
+    End Select
 End Function
 
 ' IN2.5: named-argument dispatch. Evaluates lst's elements from

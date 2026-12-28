@@ -1,6 +1,25 @@
 Attribute VB_Name = "VLA_IDE"
 Option Explicit
-Public Const VLA_IDE_VERSION As String = "U.36"
+Public Const VLA_IDE_VERSION As String = "AXM.2"
+' AXM.2 (slice 2): a control's result, beside its sentence. A row that
+' says must or should is checked by the Run and reports; it changes
+' nothing a program does. Check marks a control's row "Not run yet." on
+' the column's gray, where it marked it OK on green, which beside a
+' control reads as a control that holds. A Run arms the runtime's record
+' of controls as it arms the stop's (ArmControlReport, ReadControlReport)
+' and, when it has reached its end, writes each control's words on its
+' row (ReportControls): green where it holds, red where one that must
+' hold does not or could not be checked, yellow for one that should. One
+' message at the end lists those that need a look, the musts first
+' (VlaIdeControlsMessage, pure). A Run that stopped leaves the rows as
+' Check marked them, since its sheets are put back and a result would be
+' of a state that is gone. What a program's rows are is read from its
+' translation (VlaIdeActs, pure): a program of controls and Go to sheet
+' rows alone gets no Output sheet, and Check refuses a control there that
+' reads cells of no named sheet with no Go to sheet above it
+' (VlaIdeControlsOnly, VlaIdeUnplacedControl), since it would read the
+' program's own sheet.
+'
 ' U.36: Undo Last Run removes every sheet the Run made. It removed a
 ' sheet whose name the scan had read before the Run, and left one made
 ' under a name the program did not say: the copy that Duplicate sheet
@@ -1360,9 +1379,15 @@ Private Sub RunProgram(ByVal wantTrace As Boolean)
     ' copied and put back, as ever.
     Dim outName As String
     outName = VlaIdeDeclaredSheet(vla)
+    ' AXM.2 (slice 2): a program of controls alone writes nothing, so it
+    ' is made no Output sheet (VlaIdeControlsOnly): its own rows are
+    ' what it has to show, and Check has seen that each control says its
+    ' sheet or stands under a row that goes to one.
+    Dim controlsAlone As Boolean
+    controlsAlone = (Len(outName) = 0 And VlaIdeControlsOnly(VlaIdeActs(vla)))
     If Len(outName) = 0 Then outName = OUT_SHEET
     Dim outWs As Worksheet
-    Set outWs = GetOrCreateSheet(outName)
+    If Not controlsAlone Then Set outWs = GetOrCreateSheet(outName)
 
     ' U.29: Excel's settings as the run found them, recorded before its
     ' first change and given back on every exit below (VlaIdeRecordExcel
@@ -1382,7 +1407,7 @@ Private Sub RunProgram(ByVal wantTrace As Boolean)
     ' whatever it was, which would have taken a person's protection
     ' away; Check's first write to column C refuses a protected sheet
     ' in Excel's own words, so no Run reached that far until now.)
-    outWs.Activate
+    If Not outWs Is Nothing Then outWs.Activate
     runProtected = Not ws.ProtectContents
     If runProtected Then ws.Protect
     ' V1: the run bracket - screen updating off for the duration,
@@ -1430,6 +1455,9 @@ Private Sub RunProgram(ByVal wantTrace As Boolean)
     ' stop instead of showing it, and the stop is handled below exactly
     ' as the interpreter's is.
     ArmStopReport hb, True
+    ' AXM.2 (slice 2): and the record of controls, read below when the
+    ' run has reached its end.
+    ArmControlReport hb, True
     running = True
     Application.ScreenUpdating = False
     Application.Run "'" & hb.Name & "'!" & outMod & ".main"
@@ -1440,6 +1468,12 @@ Private Sub RunProgram(ByVal wantTrace As Boolean)
     Dim stopRep As String
     stopRep = ReadStopReport(hb)
     ArmStopReport hb, False
+    ' AXM.2 (slice 2): the controls the run checked, read before their
+    ' record is let go. A run that stopped does not say them: its sheets
+    ' are put back, and a control's row stays as Check marked it.
+    Dim controlRep As String
+    controlRep = ReadControlReport(hb)
+    ArmControlReport hb, False
     If wantTrace Then ArmTrace hb, False
     If Len(stopRep) > 0 Then
         Dim stopLine As Long, stopCut As Long, stopSentence As String
@@ -1457,6 +1491,9 @@ Private Sub RunProgram(ByVal wantTrace As Boolean)
     ' U.36: and a sheet the Run made under a name it did not say is
     ' marked, so that Undo removes that one too (MarkMadeSheets).
     MarkMadeSheets hb, runTag, runBefore
+    ' AXM.2 (slice 2): each control's result beside its sentence, and one
+    ' message when any needs a look.
+    ReportControls ws, controlRep, controlsAlone
     If wantTrace Then ShowTraceWindow hb
     ' VerifyReports stale-read fix (VLA_Runtime's own header note has
     ' the full incident): only stamped on a run that reached HERE
@@ -1483,6 +1520,7 @@ failed:
     ' the LOCAL instance, which standalone is the wrong one.)
     If wantTrace Then ArmTrace hb, False
     ArmStopReport hb, False
+    ArmControlReport hb, False
     On Error GoTo 0
     ' U.25: a failure that escaped the program's own handler while it
     ' ran is a stop too, with no step to name.
@@ -1584,16 +1622,22 @@ Private Sub InterpretProgram(ByVal wantTrace As Boolean)
     ' U.28: the workspace sheet after the snapshot - RunProgram's says why.
     Dim outName As String
     outName = VlaIdeDeclaredSheet(vla)
+    ' AXM.2 (slice 2): a program of controls alone writes nothing, so it
+    ' is made no Output sheet (VlaIdeControlsOnly): its own rows are
+    ' what it has to show, and Check has seen that each control says its
+    ' sheet or stands under a row that goes to one.
+    Dim controlsAlone As Boolean
+    controlsAlone = (Len(outName) = 0 And VlaIdeControlsOnly(VlaIdeActs(vla)))
     If Len(outName) = 0 Then outName = OUT_SHEET
     Dim outWs As Worksheet
-    Set outWs = GetOrCreateSheet(outName)
+    If Not controlsAlone Then Set outWs = GetOrCreateSheet(outName)
 
     ' U.29: Excel's settings recorded before the run's first change, and
     ' the program sheet protected only when it has no protection - as in
     ' RunProgram, which says why.
     VlaIdeRecordExcel borrowed
     recorded = True
-    outWs.Activate
+    If Not outWs Is Nothing Then outWs.Activate
     runProtected = Not ws.ProtectContents
     If runProtected Then ws.Protect
     Application.ScreenUpdating = False
@@ -1605,9 +1649,16 @@ Private Sub InterpretProgram(ByVal wantTrace As Boolean)
     ' is a stop, and the handler puts the sheets back; one before it
     ' (Check, the snapshot) changed nothing, and one after it (the event
     ' registrations) comes once every sentence has run.
+    ' AXM.2 (slice 2): the record of controls, armed on this project's
+    ' own runtime, the one the interpreter calls, and read once the run
+    ' has reached its end.
+    VlaArmControlReport True
     running = True
     VLA_Interpreter.VlaInterpret vla, hb
     running = False
+    Dim controlRep As String
+    controlRep = VlaControlReport()
+    VlaArmControlReport False
     ' U.35: the Run has finished - as RunProgram's, which says why.
     DropUnmadeMarkers hb, runTag
     ' U.36: and the sheets it made are marked - as RunProgram's.
@@ -1634,6 +1685,9 @@ Private Sub InterpretProgram(ByVal wantTrace As Boolean)
         VLA_Events.VlaRegisterButtonClickHandler hb, CStr(clkNames.Item(ci)), vla, CStr(clkProcs.Item(ci))
     Next
     GiveBackRun ws, borrowed, runProtected
+    ' AXM.2 (slice 2): each control's result beside its sentence - as
+    ' RunProgram's.
+    ReportControls ws, controlRep, controlsAlone
     If wantTrace Then ShowInterpreterTraceWindow
     ' VerifyReports stale-read fix - same reasoning as RunProgram's own
     ' stamp, "interpreter" instead of "emitter". Covers the button-
@@ -1654,6 +1708,7 @@ failed:
     Else
         Application.ScreenUpdating = True
     End If
+    VlaArmControlReport False
     On Error GoTo 0
     If running Then
         ReportStoppedRun hb, ws, VLA_Interpreter.VlaInterpreterLine(), "", d, runBefore
@@ -1837,6 +1892,462 @@ Private Function ReadStopReport(hb As Workbook) As String
     Exit Function
 localOnly:
     ReadStopReport = VlaStopReport()
+End Function
+
+' =====================================================================
+'  AXM.2 (slice 2): a Run's controls. The runtime records each control's
+'  result while the program runs (VLA_Runtime.VlaControl); these read the
+'  record and say it.
+' =====================================================================
+
+' Arm the record of controls on the copy a compiled program calls - the
+' host's Frazaro_EN_Runtime, or this project's own in the dev topology,
+' ArmStopReport's shape for its reasons.
+Private Sub ArmControlReport(hb As Workbook, ByVal onOff As Boolean)
+    On Error GoTo localOnly
+    Application.Run "'" & hb.Name & "'!Frazaro_EN_Runtime.VlaArmControlReport", onOff
+    Exit Sub
+localOnly:
+    VlaArmControlReport onOff
+End Sub
+
+' The controls the compiled program checked, "" when it checked none.
+Private Function ReadControlReport(hb As Workbook) As String
+    On Error GoTo localOnly
+    ReadControlReport = CStr(Application.Run("'" & hb.Name & "'!Frazaro_EN_Runtime.VlaControlReport"))
+    Exit Function
+localOnly:
+    ReadControlReport = VlaControlReport()
+End Function
+
+' A Run that reached its end: each control's words on its own row, in its
+' color, and one message when any needs a look. controlsAlone brings the
+' program's sheet back into view, since the rows are all a program of
+' controls has to show. A row that cannot be written is passed over: the
+' Run is over, and the message below still says every result.
+Private Sub ReportControls(ws As Worksheet, ByVal report As String, ByVal controlsAlone As Boolean)
+    If Len(report) = 0 Then Exit Sub
+    Dim lastRow As Long
+    Dim rec As Variant
+    Dim parts() As String
+    Dim r As Long
+    Dim sentence As String, sentences As String
+    Dim m As String
+    ' The program's sheet may be gone, a program being free to close its
+    ' own workbook: then no row is written, and the message says it all.
+    On Error Resume Next
+    lastRow = IdeLastRow(ws)
+    On Error GoTo 0
+    For Each rec In Split(report, vbLf)
+        parts = Split(CStr(rec), vbTab, 4)
+        If UBound(parts) = 3 Then
+            r = FIRST_ROW + CLng(Val(parts(0))) - 1
+            If r >= FIRST_ROW And r <= lastRow Then
+                sentence = ""
+                On Error Resume Next
+                MarkControl ws, r, parts(3), VlaIdeControlShade(parts(1), parts(2))
+                sentence = Trim$(CStr(ws.Cells(r, 2).Value))
+                On Error GoTo 0
+                If parts(2) <> "holds" Then
+                    If Len(sentences) > 0 Then sentences = sentences & vbLf
+                    sentences = sentences & parts(0) & vbTab & sentence
+                End If
+            End If
+        End If
+    Next
+    If controlsAlone Then
+        On Error Resume Next
+        ws.Activate
+        On Error GoTo 0
+    End If
+    m = VlaIdeControlsMessage(report, sentences)
+    If Len(m) = 0 Then Exit Sub
+    If VlaIdeControlsFailed(report) Then
+        VlaShowError m
+    Else
+        VlaShowInfo m
+    End If
+End Sub
+
+' The rows of a program's controls marked as Check leaves them, down to
+' row upTo: understood, and not run.
+Private Sub MarkControlsUnrun(ws As Worksheet, ByVal acts As String, ByVal upTo As Long)
+    Dim act As Variant
+    Dim parts() As String
+    Dim r As Long
+    Dim words As String
+    If Len(acts) = 0 Then Exit Sub
+    words = ControlNotRunWords()
+    For Each act In Split(acts, vbLf)
+        parts = Split(CStr(act), vbTab, 2)
+        If UBound(parts) = 1 Then
+            If Right$(parts(1), 7) = "control" Then
+                r = FIRST_ROW + CLng(Val(parts(0))) - 1
+                If r >= FIRST_ROW And r <= upTo Then MarkControl ws, r, words, "gray"
+            End If
+        End If
+    Next
+End Sub
+
+' One control's row: its words, on the color of what they say.
+Private Sub MarkControl(ws As Worksheet, ByVal r As Long, ByVal words As String, ByVal shade As String)
+    ws.Cells(r, 3).Value = VlaIdeCellText(words)
+    Select Case shade
+        Case "green"
+            ws.Cells(r, 3).Interior.Color = RGB(221, 235, 221)
+        Case "yellow"
+            ws.Cells(r, 3).Interior.Color = RGB(255, 242, 204)
+        Case "red"
+            ws.Cells(r, 3).Interior.Color = RGB(247, 215, 215)
+        Case Else
+            ws.Cells(r, 3).Interior.Color = RGB(242, 242, 242)
+    End Select
+End Sub
+
+' The catalogue's words for a control Check has read and no Run has
+' checked, and for one that says no sheet: each said beside a row and
+' never raised, so read as SheetRefusalWords reads its two.
+Private Function ControlNotRunWords() As String
+    On Error Resume Next
+    VLA_Messages.RaiseMsg "ide-control-not-run"
+    ControlNotRunWords = Err.Description
+    Err.Clear
+    On Error GoTo 0
+End Function
+
+Private Function ControlNoSheetWords() As String
+    On Error Resume Next
+    VLA_Messages.RaiseMsg "ide-control-no-sheet"
+    ControlNoSheetWords = Err.Description
+    Err.Clear
+    On Error GoTo 0
+End Function
+
+' The color of a control's row: green where it holds; red where one that
+' must hold does not, or could not be checked; yellow for one that should.
+' Pure, for the self-test.
+Public Function VlaIdeControlShade(ByVal modalWord As String, ByVal state As String) As String
+    If state = "holds" Then
+        VlaIdeControlShade = "green"
+    ElseIf modalWord = "must" Then
+        VlaIdeControlShade = "red"
+    Else
+        VlaIdeControlShade = "yellow"
+    End If
+End Function
+
+' Whether a record holds a control that says must and does not hold, or
+' could not be checked: the run then counts as failed. Pure.
+Public Function VlaIdeControlsFailed(ByVal report As String) As Boolean
+    Dim rec As Variant
+    Dim parts() As String
+    If Len(report) = 0 Then Exit Function
+    For Each rec In Split(report, vbLf)
+        parts = Split(CStr(rec), vbTab, 4)
+        If UBound(parts) = 3 Then
+            If parts(1) = "must" And parts(2) <> "holds" Then
+                VlaIdeControlsFailed = True
+                Exit Function
+            End If
+        End If
+    Next
+End Function
+
+' The words a Run ends with when a control needs a look: how many it
+' checked and how many of them, then those that say must and those that
+' say should, each with its line, its sentence and its own words, four at
+' most, since a message box holds about a thousand characters. "" when
+' every control holds, and when there were none. report is the runtime's
+' record, a row a control ("<line> <modal> <state> <words>" parted by
+' tabs); sentences is "<line> <sentence>" parted by a tab, a row each,
+' for the rows to be listed. Pure, for the self-test.
+Public Function VlaIdeControlsMessage(ByVal report As String, ByVal sentences As String) As String
+    Const SHOWN_MOST As Long = 4
+    Dim rec As Variant
+    Dim parts() As String
+    Dim total As Long, bad As Long, shown As Long
+    Dim musts As String, shoulds As String, entry As String
+    Dim m As String
+    If Len(report) = 0 Then Exit Function
+    For Each rec In Split(report, vbLf)
+        parts = Split(CStr(rec), vbTab, 4)
+        If UBound(parts) = 3 Then
+            total = total + 1
+            If parts(2) <> "holds" Then bad = bad + 1
+        End If
+    Next
+    If bad = 0 Then Exit Function
+    ' The musts first, then the shoulds, each in the program's order.
+    For Each rec In Split(report, vbLf)
+        parts = Split(CStr(rec), vbTab, 4)
+        If UBound(parts) = 3 Then
+            If parts(2) <> "holds" And parts(1) = "must" And shown < SHOWN_MOST Then
+                musts = musts & ControlEntry(parts(0), sentences, parts(3))
+                shown = shown + 1
+            End If
+        End If
+    Next
+    For Each rec In Split(report, vbLf)
+        parts = Split(CStr(rec), vbTab, 4)
+        If UBound(parts) = 3 Then
+            If parts(2) <> "holds" And parts(1) <> "must" And shown < SHOWN_MOST Then
+                shoulds = shoulds & ControlEntry(parts(0), sentences, parts(3))
+                shown = shown + 1
+            End If
+        End If
+    Next
+    If total = 1 Then
+        m = "The run finished. It checked 1 control, and that one needs a look."
+    ElseIf bad = 1 Then
+        m = "The run finished. It checked " & total & " controls, and 1 of them needs a look."
+    Else
+        m = "The run finished. It checked " & total & " controls, and " & bad & " of them need a look."
+    End If
+    If VlaIdeControlsFailed(report) Then m = m & " At least one says 'must', so the run counts as failed."
+    m = m & vbCrLf
+    If Len(musts) > 0 Then m = m & vbCrLf & "Must:" & vbCrLf & musts
+    If Len(shoulds) > 0 Then m = m & vbCrLf & "Should:" & vbCrLf & shoulds
+    If bad > shown Then
+        entry = "And " & (bad - shown) & " more. "
+    Else
+        entry = ""
+    End If
+    VlaIdeControlsMessage = m & vbCrLf & entry & "Column C says each control's result beside its sentence."
+End Function
+
+' One control of the message: its line and sentence, and its words under
+' them. A long sentence and long words are cut, so four fit a message.
+Private Function ControlEntry(ByVal lineText As String, ByVal sentences As String, ByVal words As String) As String
+    Dim said As Variant
+    Dim cut As Long
+    Dim sentence As String
+    For Each said In Split(sentences, vbLf)
+        cut = InStr(CStr(said), vbTab)
+        If cut > 0 Then
+            If Left$(CStr(said), cut - 1) = lineText Then sentence = Mid$(CStr(said), cut + 1)
+        End If
+    Next
+    If Len(sentence) > 60 Then sentence = Left$(sentence, 57) & "..."
+    If Len(words) > 110 Then words = Left$(words, 107) & "..."
+    ControlEntry = "Line " & lineText & ": " & sentence & vbCrLf & "    " & words & vbCrLf
+End Function
+
+' =====================================================================
+'  AXM.2 (slice 2): what a program's rows are, as its translation says
+'  them. A row is a line of the answer, the program's line and one of
+'  five words parted by a tab, in the translation's order: "control", a
+'  row that says must or should; "placed control", a control whose every
+'  cell names its sheet as Excel does (Summary!B9 must equal GL!C4.), so
+'  that it reads the same cells whatever sheet is in view; "go to", a row
+'  that goes to a sheet; "work on", one that works on a sheet, making it
+'  where it is missing; and "other", every other sentence. A program's
+'  constants (Define) are not rows of its run and are not listed. Only a
+'  translation with its lines marked says anything: Check's and a Run's
+'  are. Pure, for the self-test.
+' =====================================================================
+Public Function VlaIdeActs(ByVal translation As String) As String
+    Dim text As String
+    text = WithoutMacroDefinitions(translation)
+    Dim blanks As String
+    blanks = " " & vbTab & vbCr & vbLf
+    Dim p As Long, q As Long, s As Long
+    Dim hd As String
+    Dim curLine As Long, digit As Long
+    Dim acts As String
+    p = 1
+    Do While p <= Len(text)
+        q = PastText(text, p)
+        If q > p Then
+            p = q
+        ElseIf Mid$(text, p, 1) <> "(" Then
+            p = p + 1
+        Else
+            hd = ActHeadAt(text, p, q)
+            If hd = "at-line" Then
+                ' The line's number, digit by digit, then the sentence's
+                ' own form.
+                s = q
+                Do While s <= Len(text)
+                    If InStr(blanks, Mid$(text, s, 1)) = 0 Then Exit Do
+                    s = s + 1
+                Loop
+                curLine = 0
+                Do While s <= Len(text)
+                    digit = InStr("0123456789", Mid$(text, s, 1))
+                    If digit = 0 Then Exit Do
+                    If curLine < 100000000 Then curLine = curLine * 10 + digit - 1
+                    s = s + 1
+                Loop
+                Do While s <= Len(text)
+                    If InStr(blanks, Mid$(text, s, 1)) = 0 Then Exit Do
+                    s = s + 1
+                Loop
+                If Len(acts) > 0 Then acts = acts & vbLf
+                acts = acts & curLine & vbTab & ActKindAt(text, s)
+            End If
+            p = q
+        End If
+    Loop
+    VlaIdeActs = acts
+End Function
+
+' The head of the form that opens at p, folded, and the position after it.
+Private Function ActHeadAt(ByRef text As String, ByVal p As Long, ByRef afterHead As Long) As String
+    Dim blanks As String
+    blanks = " " & vbTab & vbCr & vbLf
+    Dim h As Long, q As Long
+    h = p + 1
+    Do While h <= Len(text)
+        If InStr(blanks, Mid$(text, h, 1)) = 0 Then Exit Do
+        h = h + 1
+    Loop
+    q = h
+    Do While q <= Len(text)
+        If InStr(blanks & "()" & Chr$(34), Mid$(text, q, 1)) > 0 Then Exit Do
+        q = q + 1
+    Loop
+    afterHead = q
+    ActHeadAt = VLA_Identity.Fold(Mid$(text, h, q - h))
+End Function
+
+' What the sentence whose form opens at s is: one of VlaIdeActs' words.
+Private Function ActKindAt(ByRef text As String, ByVal s As Long) As String
+    Dim q As Long, inner As Long
+    Dim hd As String, form As String
+    ActKindAt = "other"
+    If Mid$(text, s, 1) <> "(" Then Exit Function
+    hd = ActHeadAt(text, s, q)
+    Select Case hd
+        Case "activate-sheet"
+            ActKindAt = "go to"
+        Case "vlaensuresheet"
+            ActKindAt = "work on"
+        Case "begin"
+            ' The first form inside says which sentence wrote the begin.
+            inner = InStr(q, text, "(")
+            If inner = 0 Then Exit Function
+            form = ActFormAt(text, s)
+            If inner >= s + Len(form) Then Exit Function
+            hd = ActHeadAt(text, inner, q)
+            If hd = "vlaensuresheet" Then
+                ActKindAt = "work on"
+            ElseIf LCase$(Mid$(text, inner, 18)) = "(set! vla-control-" Then
+                ' A control begins by reading a value into a name of the
+                ' engine's own, which no sentence of a person's can say.
+                If ControlNamesItsSheets(form) Then
+                    ActKindAt = "placed control"
+                Else
+                    ActKindAt = "control"
+                End If
+            End If
+    End Select
+End Function
+
+' The whole of the form or the word that begins at p: a text to its
+' closing quote, a form to its closing parenthesis, a word to its end.
+Private Function ActFormAt(ByRef text As String, ByVal p As Long) As String
+    Dim q As Long, t As Long
+    Dim depth As Long
+    Dim c As String
+    q = PastText(text, p)
+    If q > p Then
+        ActFormAt = Mid$(text, p, q - p)
+        Exit Function
+    End If
+    q = p
+    If Mid$(text, p, 1) <> "(" Then
+        Do While q <= Len(text)
+            If InStr(" " & vbTab & vbCr & vbLf & "()", Mid$(text, q, 1)) > 0 Then Exit Do
+            q = q + 1
+        Loop
+        ActFormAt = Mid$(text, p, q - p)
+        Exit Function
+    End If
+    Do While q <= Len(text)
+        t = PastText(text, q)
+        If t > q Then
+            q = t
+        Else
+            c = Mid$(text, q, 1)
+            If c = "(" Then depth = depth + 1
+            If c = ")" Then depth = depth - 1
+            q = q + 1
+            If depth = 0 Then Exit Do
+        End If
+    Loop
+    ActFormAt = Mid$(text, p, q - p)
+End Function
+
+' Whether a control reads no cell but one named with its sheet: each of
+' its two values a text, a number, a word of the program's own, or a cell
+' said as Excel says it, (range "summary!b9"), and a search made of a
+' range said so. Anything else, a bare cell, a column, a function's
+' phrase, may read the sheet in view, and is not known to read another.
+Private Function ControlNamesItsSheets(ByVal form As String) As Boolean
+    Dim side As Variant
+    Dim found As Long
+    For Each side In Array("(set! vla-control-left ", "(set! vla-control-right ")
+        found = InStr(1, form, CStr(side), vbTextCompare)
+        If found = 0 Then Exit Function
+        If Not ValueNamesItsSheet(ActFormAt(form, found + Len(CStr(side)))) Then Exit Function
+    Next
+    ControlNamesItsSheets = True
+End Function
+
+' One value of a control, as its translation writes it.
+Private Function ValueNamesItsSheet(ByVal written As String) As Boolean
+    Dim inner As String
+    If Len(written) = 0 Then Exit Function
+    If Left$(written, 1) <> "(" Then
+        ' A text, a number or a word: it reads no cell.
+        ValueNamesItsSheet = True
+    ElseIf LCase$(Left$(written, 13)) = "(vlafindtext " Then
+        ' A search: the place it searches is its first argument.
+        ValueNamesItsSheet = ValueNamesItsSheet(ActFormAt(written, 14))
+    ElseIf LCase$(Left$(written, 8)) = "(range " & Chr$(34) Then
+        inner = Mid$(written, 8)
+        If inner = ActFormAt(inner, 1) & ")" Then ValueNamesItsSheet = (InStr(inner, "!") > 1)
+    End If
+End Function
+
+' Whether a program is controls alone: it has a control, and its every
+' other row goes to a sheet or works on one. Such a program writes
+' nothing, so a Run makes it no Output sheet. Pure.
+Public Function VlaIdeControlsOnly(ByVal acts As String) As Boolean
+    Dim act As Variant
+    Dim cut As Long
+    Dim kind As String
+    Dim hasControl As Boolean
+    If Len(acts) = 0 Then Exit Function
+    For Each act In Split(acts, vbLf)
+        cut = InStr(CStr(act), vbTab)
+        kind = Mid$(CStr(act), cut + 1)
+        If kind = "other" Then Exit Function
+        If Right$(kind, 7) = "control" Then hasControl = True
+    Next
+    VlaIdeControlsOnly = hasControl
+End Function
+
+' In a program of controls alone, the line of the first control that
+' reads a cell of no named sheet with no row above it that goes to a
+' sheet; 0 when there is none. Such a control would read the program's
+' own sheet, the one in view when a Run begins. A row that works on a
+' sheet does not count as going to one: it makes a sheet that is missing,
+' and a control would then hold on an empty sheet. Pure.
+Public Function VlaIdeUnplacedControl(ByVal acts As String) As Long
+    Dim act As Variant
+    Dim cut As Long
+    Dim kind As String
+    If Len(acts) = 0 Then Exit Function
+    For Each act In Split(acts, vbLf)
+        cut = InStr(CStr(act), vbTab)
+        kind = Mid$(CStr(act), cut + 1)
+        If kind = "go to" Then Exit Function
+        If kind = "control" Then
+            VlaIdeUnplacedControl = CLng(Val(Left$(CStr(act), cut - 1)))
+            Exit Function
+        End If
+    Next
 End Function
 
 ' =====================================================================
@@ -3022,9 +3533,32 @@ Private Function DoCheck(ws As Worksheet, Optional ByRef vlaOut As String, _
                          "If the message names a library file, the problem lives in that file, not in these instructions."
             Exit Function
         End If
+        ' AXM.2 (slice 2): a program of controls alone gets no Output sheet,
+        ' so a control in it that names no sheet, with no row above it that
+        ' goes to one, would read the program's own sheet. Refused at its
+        ' row, as any refused row is, with no dialog.
+        Dim acts As String
+        Dim uLine As Long, uRow As Long
+        acts = VlaIdeActs(vlaOut)
+        If VlaIdeControlsOnly(acts) Then
+            uLine = VlaIdeUnplacedControl(acts)
+            If uLine > 0 Then
+                uRow = FIRST_ROW + uLine - 1
+                If uRow < FIRST_ROW Or uRow > lastRow Then uRow = lastRow
+                For r = FIRST_ROW To uRow - 1
+                    If Len(Trim$(CStr(ws.Cells(r, 2).Value))) > 0 Then MarkOK ws, r
+                Next
+                MarkControlsUnrun ws, acts, uRow - 1
+                MarkErr ws, uRow, ControlNoSheetWords()
+                Exit Function
+            End If
+        End If
         For r = FIRST_ROW To lastRow
             If Len(Trim$(CStr(ws.Cells(r, 2).Value))) > 0 Then MarkOK ws, r
         Next
+        ' AXM.2 (slice 2): a control's row is understood and not yet run,
+        ' which OK on green would not say.
+        MarkControlsUnrun ws, acts, lastRow
         ' LX.14 (call 2): the translation's notes, each on its own line's
         ' row, beside OK - a program's own word masking a phrasebook's.
         Dim note As Variant, bar As Long, noteRow As Long
