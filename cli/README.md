@@ -230,7 +230,7 @@ byte:
 | `frazaro load <phrasebook.vla> [--prelude <prelude.vla>] [--allow-raw]` | what the phrasebook holds, its proofs run |
 | `frazaro prove <phrasebook.vla|folder> [--prelude <prelude.vla>] [--allow-raw]` | every failing proof, then `PASS n/n` or `FAIL k/n`; a distro folder proved whole, one line a book |
 | `frazaro audit-phrasebook <phrasebook.vla ...|folder> [--prelude <prelude.vla>] [--allow-raw]` | every defect no proof shows, a line each, then `CLEAN` or `DEFECTS n`; a distro folder audited whole, one line a book |
-| `frazaro diff-phrasebook [<old.vla>] <new.vla> [--over <base.vla> ...] [--prelude <prelude.vla>] [--allow-raw] [--counts]` | what two phrasebooks read differently, a row a sentence: `changed`, `lost`, `moved` or `gained` |
+| `frazaro diff-phrasebook [<old.vla>] <new.vla> [--over <base.vla> ...] [--old-over <base.vla> ...] [--readings <old_readings.txt>] [--prelude <prelude.vla>] [--old-prelude <prelude.vla>] [--allow-raw] [--counts] [--kept]` | what two phrasebooks read differently, a row a sentence: `changed`, `lost`, `moved` or `gained`; with `--kept`, exit 1 where one is `changed` or `lost`; with `--readings`, the older side is a file of readings |
 | `frazaro compile <program.vla> [--prelude <prelude.vla>]` | a program already in VLA, compiled to VBA |
 | `frazaro version`, `frazaro help` | the version; the usage text |
 
@@ -1249,8 +1249,9 @@ and exits 0.
 ### `frazaro diff-phrasebook`
 
 ```text
-frazaro diff-phrasebook <old.vla> <new.vla> [--over <base.vla> ...] [--prelude <prelude.vla>] [--allow-raw] [--counts]
-frazaro diff-phrasebook <new.vla> [--over <base.vla> ...] [--prelude <prelude.vla>] [--allow-raw] [--counts]
+frazaro diff-phrasebook <old.vla> <new.vla> [--over <base.vla> ...] [--old-over <base.vla> ...] [--prelude <prelude.vla>] [--old-prelude <prelude.vla>] [--allow-raw] [--counts] [--kept]
+frazaro diff-phrasebook <new.vla> [--over <base.vla> ...] [--prelude <prelude.vla>] [--allow-raw] [--counts] [--kept]
+frazaro diff-phrasebook <new.vla> --readings <old_readings.txt> [--over <base.vla> ...] [--prelude <prelude.vla>] [--allow-raw] [--counts] [--kept]
 ```
 
 What changed in a phrasebook. A proof holds one sentence somebody wrote
@@ -1317,7 +1318,61 @@ proof stops nothing here, since a phrasebook written for an older engine is
 compared all the same: it is one note on stderr for each such book, and
 `frazaro prove` says which proof. Both sides are read by this executable's
 engine, so the rows are what the phrasebooks' texts change and never what
-an engine's release did.
+an engine's release did; `--readings`, below, is what sees that.
+
+**Kept, as an exit code.** A sentence somebody wrote last month should mean
+today what it meant then. With `--kept` the command exits 1 where a
+sentence is `changed` or `lost`, after printing its rows or its counts as
+before, and says the two counts on stderr:
+
+```text
+frazaro diff-phrasebook before\phrasebook.vla phrasebook.vla --over english.vla --kept
+```
+
+prints the six rows above, then `frazaro: 4 of the 3345 sentences asked are
+read differently or refused now: 3 changed and 1 lost`, and exits 1. A
+sentence that `moved` writes what it wrote, and one `gained` had no meaning
+to keep, so neither fails. A script that holds a phrasebook to its last
+version is this one line.
+
+**An older side of its own.** `--over` puts both phrasebooks over the same
+books. Where the older one stood over other books then, `--old-over` names
+those, and `--old-prelude` the prelude it was read under, so that each side
+is its own whole chain. This matters because a rule put into a base stands
+before the rules of the book over it, and can take a sentence that book
+read. So a phrasebook of your own is held across a new release of the
+shipped one by naming it twice:
+
+```text
+frazaro diff-phrasebook phrasebook.vla phrasebook.vla --old-over before\english.vla --over english.vla --kept
+```
+
+Both words belong to the first of two phrasebooks, and with one named they
+are a usage error.
+
+**The older side as a record.** With `--readings` and one phrasebook, the
+older side is no phrasebook but a file of readings, written when it was
+current: a row a sentence,
+
+```text
+(asked "flag cell a1." (read "flag cell {r:cell}" (make-bold (range "a1"))))
+(asked "close month 5." (read "close month {n:expr}" (debug-print 5)))
+(asked "flag a1." (refused english-parse-error))
+```
+
+the sentence and one side as the rows above write a side. Each sentence the
+file holds is read by the phrasebook, over the books `--over` names, and a
+row is printed where the two sides differ; no other sentence is asked, so
+a rule that is new shows only where it reads a sentence the file holds
+as refused. The file says what was read
+then by whatever engine read it, which is what two phrasebooks under one
+executable cannot say: a release whose engine reads a sentence otherwise
+shows as a `changed` row though no phrasebook was touched. The repository's
+`scripts/polyglotta/english_readings.txt` is such a file, the add-in's own
+reading of every sentence `english.vla` can make, and this is how a release
+is held to the readings of the one before it. A line that is no reading
+(the file's rows are exact, to the character) is said by its number, exit
+2. This executable does not write such a file yet.
 
 ### `frazaro compile`
 

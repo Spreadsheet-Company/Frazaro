@@ -10,30 +10,61 @@
 //! A proof holds the sentences somebody wrote down. This asks the rest: a
 //! rule widened, put in or moved may read a sentence no proof names, and
 //! write something else for it, or stop reading it.
+//!
+//! And it is how a release is held to the one before it (SD-4: a shipped
+//! spelling keeps its meaning; `tools/spellings_kept.ps1` is the release
+//! script's use of it). `--kept` makes the answer an exit code, 1 where a
+//! sentence is `changed` or `lost`. The older side may be a whole chain of
+//! its own, `--old-over` and `--old-prelude` naming what the older
+//! phrasebook stood over then, where a base has changed under a dialect. And
+//! it may be no phrasebook at all but a record, `--readings`, a file of
+//! readings written when the older phrasebook was current, by whatever
+//! engine read it then: the add-in's `english_readings.txt` as a release's
+//! tag holds it. A record shows what an engine's change did to a sentence,
+//! which two phrasebooks read by one door cannot.
 
 use std::io::Write;
 use std::process::ExitCode;
 
-use frazaro_core::english::readings::{self, Comparison};
+use frazaro_core::english::readings::{self, Comparison, Kind, Side};
 use frazaro_core::english::Grammar;
 
 use super::phrasebook::{read_book, read_prelude};
-use super::{is_file, ms_since, BUILT_IN_ENGLISH, BUILT_IN_ENGLISH_NAME, BUILT_IN_PRELUDE};
+use super::{
+    is_file, ms_since, read_text, refuse_missing, BUILT_IN_ENGLISH, BUILT_IN_ENGLISH_NAME,
+    BUILT_IN_PRELUDE,
+};
 
 const USAGE_LINES: &str = "\
-usage: frazaro diff-phrasebook <old.vla> <new.vla> [--over <base.vla> ...] [--prelude <prelude.vla>] [--allow-raw] [--counts]
-       frazaro diff-phrasebook <new.vla> [--over <base.vla> ...] [--prelude <prelude.vla>] [--allow-raw] [--counts]";
+usage: frazaro diff-phrasebook <old.vla> <new.vla> [--over <base.vla> ...] [--old-over <base.vla> ...] [--prelude <prelude.vla>] [--old-prelude <prelude.vla>] [--allow-raw] [--counts] [--kept]
+       frazaro diff-phrasebook <new.vla> [--over <base.vla> ...] [--prelude <prelude.vla>] [--allow-raw] [--counts] [--kept]
+       frazaro diff-phrasebook <new.vla> --readings <old_readings.txt> [--over <base.vla> ...] [--prelude <prelude.vla>] [--allow-raw] [--counts] [--kept]";
 
 /// What the command was given: one phrasebook or two, the books both stand
-/// over, and the options; a word this version does not know is a usage
-/// error, never passed over.
+/// over, what the older side is where it is not that, and the options; a
+/// word this version does not know is a usage error, never passed over.
 #[derive(Debug, Default, PartialEq, Eq)]
 struct Asked<'a> {
     books: Vec<&'a str>,
     over: Vec<&'a str>,
+    /// The books the older phrasebook stands over, where they are not
+    /// `over`'s: its base as it was then.
+    old_over: Vec<&'a str>,
     prelude: Option<&'a str>,
+    /// The prelude the older side is read under, where it is not the
+    /// newer side's.
+    old_prelude: Option<&'a str>,
+    /// The older side as a file of readings, in the place of a phrasebook.
+    readings: Option<&'a str>,
     allow_raw: bool,
     counts: bool,
+    kept: bool,
+}
+
+/// An option's one word, the word after it, which it must have; said twice
+/// is a usage error.
+fn once<'a>(held: &mut Option<&'a str>, args: &'a [String], at: usize) -> Option<()> {
+    held.replace(args.get(at)?).is_none().then_some(())
 }
 
 fn asked(args: &[String]) -> Option<Asked<'_>> {
@@ -43,33 +74,58 @@ fn asked(args: &[String]) -> Option<Asked<'_>> {
         match args[at].as_str() {
             "--allow-raw" => asked.allow_raw = true,
             "--counts" => asked.counts = true,
+            "--kept" => asked.kept = true,
             // Each takes the word after it, and must have one.
             "--over" => {
                 at += 1;
                 asked.over.push(args.get(at)?);
             }
+            "--old-over" => {
+                at += 1;
+                asked.old_over.push(args.get(at)?);
+            }
             "--prelude" => {
                 at += 1;
-                if asked.prelude.replace(args.get(at)?).is_some() {
-                    return None;
-                }
+                once(&mut asked.prelude, args, at)?;
+            }
+            "--old-prelude" => {
+                at += 1;
+                once(&mut asked.old_prelude, args, at)?;
+            }
+            "--readings" => {
+                at += 1;
+                once(&mut asked.readings, args, at)?;
             }
             word if word.starts_with("--") => return None,
             word => asked.books.push(word),
         }
         at += 1;
     }
-    if asked.books.is_empty() || asked.books.len() > 2 {
-        return None;
-    }
-    Some(asked)
+    let older_named = !asked.old_over.is_empty() || asked.old_prelude.is_some();
+    let named = asked.books.len();
+    let fits = match (asked.readings.is_some(), older_named) {
+        // A record stands in the older phrasebook's place: one is named.
+        (true, false) => named == 1,
+        // And a record is read under no prelude and stands over no book.
+        (true, true) => false,
+        // An older side of its own is the first of two phrasebooks'.
+        (false, true) => named == 2,
+        (false, false) => named == 1 || named == 2,
+    };
+    fits.then_some(asked)
 }
 
 /// The two chains to load, each book a name: the books both stand over,
 /// then the first phrasebook on one side and the second on the other. With
 /// one phrasebook named, the first side is what stands under it alone.
+/// Where `--old-over` names any book, the first phrasebook stands over
+/// those and not over `--over`'s.
 fn sides<'a>(asked: &Asked<'a>) -> (Vec<&'a str>, Vec<&'a str>) {
-    let mut old = asked.over.clone();
+    let mut old = if asked.old_over.is_empty() {
+        asked.over.clone()
+    } else {
+        asked.old_over.clone()
+    };
     let mut new = asked.over.clone();
     if asked.books.len() == 2 {
         old.push(asked.books[0]);
@@ -107,18 +163,101 @@ fn failing_proofs(grammar: &Grammar) -> Vec<String> {
         .collect()
 }
 
+/// One side's chain loaded, each book a name, under a prelude; or the exit
+/// code to end with. `english.vla` with no such file beside the caller is
+/// the one inside the door.
+fn loaded(names: &[&str], prelude: &str, allow_raw: bool) -> Result<Grammar, ExitCode> {
+    let mut books: Vec<(String, String)> = Vec::with_capacity(names.len());
+    for name in names {
+        if !is_file(name) && *name == "english.vla" {
+            books.push((
+                BUILT_IN_ENGLISH_NAME.to_string(),
+                BUILT_IN_ENGLISH.to_string(),
+            ));
+            continue;
+        }
+        books.push((name.to_string(), read_book(name, allow_raw)?));
+    }
+    let chain: Vec<(&str, &str)> = books
+        .iter()
+        .map(|(name, text)| (name.as_str(), text.as_str()))
+        .collect();
+    readings::load_chain(prelude, &chain).map_err(|refusal| {
+        eprintln!("{refusal}");
+        ExitCode::from(1)
+    })
+}
+
+/// The older side of a comparison: a phrasebook's chain loaded, or a file
+/// of readings written when it was current.
+enum Older {
+    Chain(Box<Grammar>),
+    Record(Vec<(String, Side)>),
+}
+
+/// What a file of readings says is wrong with it: the line that is no
+/// reading, by its number, and its first characters.
+fn no_reading(path: &str, text: &str, line: usize) -> String {
+    let held = text.split('\n').nth(line - 1).unwrap_or("");
+    let shown: String = held.trim_end_matches('\r').chars().take(60).collect();
+    format!(
+        "frazaro: {path}: line {line} is no reading as frazaro writes one, (asked \"<sentence>\" (read ...)) or (asked \"<sentence>\" (refused <id>)): {shown}"
+    )
+}
+
+/// A file of readings read, a row a sentence and its side; or the exit code
+/// to end with. A file that is not there is the catalogue's refusal, exit
+/// 1; one that cannot be read, or that holds a line that is no reading,
+/// exit 2.
+fn read_record(path: &str) -> Result<Vec<(String, Side)>, ExitCode> {
+    if !is_file(path) {
+        return Err(refuse_missing("vla-file-not-found", path));
+    }
+    let text = read_text(path).map_err(|e| {
+        eprintln!("frazaro: {e}");
+        ExitCode::from(2)
+    })?;
+    readings::recorded(&text).map_err(|line| {
+        eprintln!("{}", no_reading(path, &text, line));
+        ExitCode::from(2)
+    })
+}
+
+/// What `--kept` says where a sentence is not kept, the two counts that
+/// are the reason; nothing where every sentence asked keeps its meaning.
+fn not_kept(found: &Comparison) -> Option<String> {
+    if found.kept() {
+        return None;
+    }
+    let (changed, lost) = (found.count(Kind::Changed), found.count(Kind::Lost));
+    Some(format!(
+        "frazaro: {} of the {} sentences asked {} read differently or refused now: {changed} changed and {lost} lost",
+        changed + lost,
+        found.asked,
+        if changed + lost == 1 { "is" } else { "are" }
+    ))
+}
+
 /// `frazaro diff-phrasebook <old.vla> <new.vla> [--over <base.vla> ...]
-/// [--prelude <prelude.vla>] [--allow-raw] [--counts]`: both phrasebooks
+/// [--old-over <base.vla> ...] [--prelude <prelude.vla>] [--old-prelude
+/// <prelude.vla>] [--allow-raw] [--counts] [--kept]`: both phrasebooks
 /// load, each over the books `--over` names in the order given, and every
 /// sentence either makes is read by both; a sentence read differently is
 /// one row, `(changed ...)`, `(lost ...)`, `(moved ...)` or `(gained ...)`,
 /// the sentence and its two sides. With one phrasebook named, the first
 /// side is the books it stands over alone, so the rows are what it adds to
 /// them and takes from them. `english.vla` with no such file beside the
-/// caller is the one inside the door. With `--counts`, one line of counts
-/// and times. Exit 0 whenever the comparison ran: the rows are the answer.
-/// A phrasebook that does not load is a refusal, exit 1; a failing proof is
-/// a note on stderr and stops nothing.
+/// caller is the one inside the door. Where the older phrasebook stood
+/// over other books than the newer does, or under another prelude,
+/// `--old-over` and `--old-prelude` name them, and each side is its own
+/// whole chain. With `--readings <old_readings.txt>` and one phrasebook,
+/// the older side is that file, a row a sentence as `asked_line` writes
+/// one: each sentence it holds is read by the phrasebook, and no other
+/// sentence is asked. With `--counts`, one line of counts and times. Exit 0
+/// whenever the comparison ran: the rows are the answer; with `--kept`,
+/// exit 1 where a sentence is `changed` or `lost`, the two counts said on
+/// stderr after the rows. A phrasebook that does not load is a refusal,
+/// exit 1; a failing proof is a note on stderr and stops nothing.
 pub fn diff_phrasebook(args: &[String]) -> ExitCode {
     let Some(asked) = asked(args) else {
         eprintln!("{USAGE_LINES}");
@@ -131,40 +270,35 @@ pub fn diff_phrasebook(args: &[String]) -> ExitCode {
         },
         None => BUILT_IN_PRELUDE.to_string(),
     };
+    let old_prelude = match asked.old_prelude {
+        Some(path) => match read_prelude(path) {
+            Ok(p) => p,
+            Err(code) => return code,
+        },
+        None => prelude.clone(),
+    };
     let started = std::time::Instant::now();
     let (old_names, new_names) = sides(&asked);
-    let mut loaded: Vec<Grammar> = Vec::with_capacity(2);
-    for names in [&old_names, &new_names] {
-        let mut books: Vec<(String, String)> = Vec::with_capacity(names.len());
-        for name in names {
-            if !is_file(name) && *name == "english.vla" {
-                books.push((
-                    BUILT_IN_ENGLISH_NAME.to_string(),
-                    BUILT_IN_ENGLISH.to_string(),
-                ));
-                continue;
-            }
-            match read_book(name, asked.allow_raw) {
-                Ok(text) => books.push((name.to_string(), text)),
-                Err(code) => return code,
-            }
-        }
-        let chain: Vec<(&str, &str)> = books
-            .iter()
-            .map(|(name, text)| (name.as_str(), text.as_str()))
-            .collect();
-        match readings::load_chain(&prelude, &chain) {
-            Ok(grammar) => loaded.push(grammar),
-            Err(refusal) => {
-                eprintln!("{refusal}");
-                return ExitCode::from(1);
-            }
-        }
-    }
-    let (old, new) = (&loaded[0], &loaded[1]);
+    let older = match asked.readings {
+        Some(path) => match read_record(path) {
+            Ok(record) => Older::Record(record),
+            Err(code) => return code,
+        },
+        None => match loaded(&old_names, &old_prelude, asked.allow_raw) {
+            Ok(grammar) => Older::Chain(Box::new(grammar)),
+            Err(code) => return code,
+        },
+    };
+    let new = match loaded(&new_names, &prelude, asked.allow_raw) {
+        Ok(grammar) => grammar,
+        Err(code) => return code,
+    };
     // A book both sides stand over fails alike on both: said once.
-    let mut notes = failing_proofs(old);
-    for note in failing_proofs(new) {
+    let mut notes = match &older {
+        Older::Chain(old) => failing_proofs(old),
+        Older::Record(_) => Vec::new(),
+    };
+    for note in failing_proofs(&new) {
         if !notes.contains(&note) {
             notes.push(note);
         }
@@ -174,23 +308,32 @@ pub fn diff_phrasebook(args: &[String]) -> ExitCode {
     }
     let load_ms = ms_since(started);
     let started = std::time::Instant::now();
-    let found = readings::compare(old, new);
+    let found = match &older {
+        Older::Record(record) => readings::compare_recorded(record, &new),
+        Older::Chain(old) => readings::compare(old, &new),
+    };
     if asked.counts {
         println!(
             "diff-phrasebook: {} loaded {load_ms:.1} ms compared {:.1} ms",
             found.line(),
             ms_since(started)
         );
-        return ExitCode::SUCCESS;
+    } else {
+        let mut out = std::io::BufWriter::new(std::io::stdout().lock());
+        for row in rows(&found) {
+            let _ = writeln!(out, "{row}");
+        }
+        if out.flush().is_err() {
+            return ExitCode::from(2);
+        }
     }
-    let mut out = std::io::BufWriter::new(std::io::stdout().lock());
-    for row in rows(&found) {
-        let _ = writeln!(out, "{row}");
+    match not_kept(&found).filter(|_| asked.kept) {
+        Some(why) => {
+            eprintln!("{why}");
+            ExitCode::from(1)
+        }
+        None => ExitCode::SUCCESS,
     }
-    if out.flush().is_err() {
-        return ExitCode::from(2);
-    }
-    ExitCode::SUCCESS
 }
 
 #[cfg(test)]
@@ -253,6 +396,144 @@ mod tests {
             "q.vla"
         ]))
         .is_none());
+    }
+
+    #[test]
+    fn the_older_side_may_be_a_chain_of_its_own_or_a_record() {
+        // A dialect at a release against the dialect today, each over the
+        // base of its own day and under its own prelude.
+        let given = args(&[
+            "then/dansk.vla",
+            "dansk.vla",
+            "--old-over",
+            "then/english.vla",
+            "--over",
+            "english.vla",
+            "--old-prelude",
+            "then/prelude.vla",
+            "--kept",
+        ]);
+        let read = asked(&given).unwrap();
+        assert_eq!(read.old_prelude, Some("then/prelude.vla"));
+        assert_eq!(read.prelude, None);
+        assert!(read.kept && !read.counts);
+        assert_eq!(
+            sides(&read),
+            (
+                vec!["then/english.vla", "then/dansk.vla"],
+                vec!["english.vla", "dansk.vla"]
+            )
+        );
+        // The older side's own words are the first of two phrasebooks':
+        // with one named there is no older phrasebook.
+        assert!(asked(&args(&["a.vla", "--old-over", "b.vla"])).is_none());
+        assert!(asked(&args(&["a.vla", "--old-prelude", "p.vla"])).is_none());
+        assert!(asked(&args(&["a.vla", "b.vla", "--old-over"])).is_none());
+        assert!(asked(&args(&[
+            "a.vla",
+            "b.vla",
+            "--old-prelude",
+            "p.vla",
+            "--old-prelude",
+            "q.vla"
+        ]))
+        .is_none());
+        // A record in the older phrasebook's place: one phrasebook named,
+        // the books it stands over, and nothing of an older side's own.
+        let given = args(&[
+            "ours.vla",
+            "--readings",
+            "ours_readings.txt",
+            "--over",
+            "english.vla",
+            "--counts",
+        ]);
+        let read = asked(&given).unwrap();
+        assert_eq!(read.readings, Some("ours_readings.txt"));
+        assert_eq!(sides(&read).1, ["english.vla", "ours.vla"]);
+        assert!(asked(&args(&["a.vla", "b.vla", "--readings", "r.txt"])).is_none());
+        assert!(asked(&args(&["--readings", "r.txt"])).is_none());
+        assert!(asked(&args(&["a.vla", "--readings"])).is_none());
+        assert!(asked(&args(&[
+            "a.vla",
+            "--readings",
+            "r.txt",
+            "--readings",
+            "s.txt"
+        ]))
+        .is_none());
+        assert!(asked(&args(&[
+            "a.vla",
+            "--readings",
+            "r.txt",
+            "--old-over",
+            "b.vla"
+        ]))
+        .is_none());
+        assert!(asked(&args(&[
+            "a.vla",
+            "--readings",
+            "r.txt",
+            "--old-prelude",
+            "p.vla"
+        ]))
+        .is_none());
+    }
+
+    #[test]
+    fn kept_is_said_only_where_a_sentence_is_changed_or_lost() {
+        let zap = "(english-vla \"zap [cell] {r:cell}\" (debug-print (range {r})))";
+        let narrowed = "(english-vla \"zap cell {r:cell}\" (msgbox (range {r})))";
+        let old = readings::load_chain(BUILT_IN_PRELUDE, &[("old.vla", zap)]).unwrap();
+        let new = readings::load_chain(BUILT_IN_PRELUDE, &[("new.vla", narrowed)]).unwrap();
+        // Two sentences with the word cell write a message box now, and
+        // the two without it are refused.
+        let found = readings::compare(&old, &new);
+        assert_eq!(
+            not_kept(&found).unwrap(),
+            "frazaro: 4 of the 15 sentences asked are read differently or refused now: 2 changed and 2 lost"
+        );
+        // Turned round, the same four rows are gained and changed: a
+        // sentence gained had no meaning to keep, and the two changed are
+        // said.
+        let found = readings::compare(&new, &old);
+        assert_eq!(
+            not_kept(&found).unwrap(),
+            "frazaro: 2 of the 15 sentences asked are read differently or refused now: 2 changed and 0 lost"
+        );
+        assert_eq!(not_kept(&readings::compare(&old, &old)), None);
+        // One sentence is one sentence. The older side here is a record of
+        // one row, which this door reads otherwise.
+        let record = readings::recorded(
+            "(asked \"zap cell a1.\" (read \"zap cell {r:cell}\" (debug-print (range \"a1\"))))",
+        )
+        .unwrap();
+        let found = readings::compare_recorded(&record, &new);
+        assert_eq!(
+            not_kept(&found).unwrap(),
+            "frazaro: 1 of the 1 sentences asked is read differently or refused now: 1 changed and 0 lost"
+        );
+        // A record of what the phrasebook reads is kept by it.
+        let own = readings::recorded(&readings::readings_report(&new)).unwrap();
+        assert_eq!(not_kept(&readings::compare_recorded(&own, &new)), None);
+    }
+
+    #[test]
+    fn a_line_that_is_no_reading_is_said_by_its_number_and_its_start() {
+        let text = "(asked \"zap a1.\" (refused english-parse-error))\r\n\
+                    (changed \"zap a1.\" (refused a) (refused b))\r\n";
+        assert_eq!(readings::recorded(text), Err(2));
+        assert_eq!(
+            no_reading("then.txt", text, 2),
+            "frazaro: then.txt: line 2 is no reading as frazaro writes one, (asked \"<sentence>\" (read ...)) or (asked \"<sentence>\" (refused <id>)): (changed \"zap a1.\" (refused a) (refused b))"
+        );
+        // A long line is shown by its first sixty characters.
+        let long = format!("(asked {}", "x".repeat(200));
+        let said = no_reading("then.txt", &long, 1);
+        assert!(
+            said.ends_with(&format!(": (asked {}", "x".repeat(53))),
+            "{said}"
+        );
     }
 
     #[test]

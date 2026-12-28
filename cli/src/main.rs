@@ -56,8 +56,9 @@ usage:
                          english.vla phrasebook.vla; a folder holding
                          distro.vla is a distro, each book audited as prove
                          proves it, one line a book, and the total last
-  frazaro diff-phrasebook <old.vla> <new.vla> [--over <base.vla> ...] [--prelude <prelude.vla>] [--allow-raw] [--counts]
-  frazaro diff-phrasebook <new.vla> [--over <base.vla> ...] [--prelude <prelude.vla>] [--allow-raw] [--counts]
+  frazaro diff-phrasebook <old.vla> <new.vla> [--over <base.vla> ...] [--old-over <base.vla> ...] [--prelude <prelude.vla>] [--old-prelude <prelude.vla>] [--allow-raw] [--counts] [--kept]
+  frazaro diff-phrasebook <new.vla> [--over <base.vla> ...] [--prelude <prelude.vla>] [--allow-raw] [--counts] [--kept]
+  frazaro diff-phrasebook <new.vla> --readings <old_readings.txt> [--over <base.vla> ...] [--prelude <prelude.vla>] [--allow-raw] [--counts] [--kept]
                          what changed in a phrasebook: both load, each over
                          the books --over names, and every sentence either
                          can be asked is read by both - each shape of each
@@ -73,7 +74,15 @@ usage:
                          english.vla with no such file beside the caller
                          is the one inside frazaro; a failing proof is a
                          note and stops nothing; with --counts, the counts
-                         and times alone; exit 0 whenever it ran
+                         and times alone; exit 0 whenever it ran; with
+                         --kept, exit 1 where a sentence is changed or
+                         lost, which is how a release is held to the one
+                         before it; --old-over and --old-prelude name what
+                         the older phrasebook stood over and under, where
+                         that is not the newer one's; with --readings, the
+                         older side is a file of readings written when it
+                         was current, a row a sentence, (asked ...), and
+                         only its sentences are asked
   frazaro translate-vla <program.txt> [--prelude <prelude.vla>] [--phrasebook <file.vla> ...] [--allow-raw]
                          the treaty's oracle 1: the program's VLA, the text
                          EnglishToVla writes, to stdout (PORT.6, slice 6e);

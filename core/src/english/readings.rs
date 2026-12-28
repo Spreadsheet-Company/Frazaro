@@ -45,11 +45,23 @@
 //! what the comparison above cannot, since there one engine reads both
 //! sides. So the sentences, their order and the row are written twice, here
 //! and in VLA_SentenceEngine.bas, and a change to one is a change to both.
+//!
+//! And a record is compared with a phrasebook (`recorded`,
+//! `compare_recorded`): a file of readings read back, each of its sentences
+//! read by the grammar as it stands, and the same four rows where the side
+//! recorded and today's differ. The recorded side is whatever engine wrote
+//! it, so this shows what an engine's change did to a sentence too. It is
+//! how a release is held to the one before it (SD-4,
+//! `tools/spellings_kept.ps1`): the readings the last release recorded,
+//! asked of today's phrasebook, none of them `changed` and none `lost`
+//! (`Comparison::kept`).
 
 use std::collections::HashSet;
 
+use crate::form::Form;
 use crate::intrinsics::fold;
 use crate::messages::Refusal;
+use crate::reader::read_forms;
 
 use super::audit::signature_to_sentence;
 use super::coverage::read_as_a_proof;
@@ -205,6 +217,13 @@ impl Comparison {
             self.asked
         )
     }
+
+    /// Whether every sentence asked keeps what it meant (SD-4): none
+    /// `changed` and none `lost`. A sentence that `moved` writes what it
+    /// wrote, and one `gained` had no meaning to keep.
+    pub fn kept(&self) -> bool {
+        self.count(Kind::Changed) == 0 && self.count(Kind::Lost) == 0
+    }
 }
 
 /// Two grammars compared: the second's sentences and then the first's that
@@ -293,10 +312,102 @@ pub fn english_readings_report(
     Ok(readings_report(&g))
 }
 
+// ---- readings recorded, and what a phrasebook keeps of them -------------------
+
+/// One row of a file of readings read back: its sentence and its side. The
+/// reader says what the row holds, one form of three items; what a rule
+/// wrote is the row's own text, never the reader's writing of it again; and
+/// a row is a reading only as `asked_line` writes one, to the character, so
+/// that a side is never compared as something the file did not say.
+fn recorded_row(row: &str) -> Option<(String, Side)> {
+    let forms = read_forms(row).ok()?;
+    let [Form::List(asked)] = forms.as_slice() else {
+        return None;
+    };
+    let [Form::Sym(head), Form::Str(sentence), Form::List(said)] = asked.items.as_slice() else {
+        return None;
+    };
+    if head != "asked" {
+        return None;
+    }
+    let side = match said.items.as_slice() {
+        [Form::Sym(word), Form::Sym(id)] if word == "refused" => Side::Refused { id: id.clone() },
+        [Form::Sym(word), reader, _wrote, ..] if word == "read" => {
+            let (rule, lead) = match reader {
+                Form::Str(pattern) => (
+                    Some(pattern.clone()),
+                    format!(
+                        "(asked {} (read {} ",
+                        vla_string_lit(sentence),
+                        vla_string_lit(pattern)
+                    ),
+                ),
+                Form::Sym(own) if own == "engine" => (
+                    None,
+                    format!("(asked {} (read engine ", vla_string_lit(sentence)),
+                ),
+                _ => return None,
+            };
+            let wrote = row.strip_prefix(lead.as_str())?.strip_suffix("))")?;
+            Side::Read {
+                rule,
+                wrote: wrote.to_string(),
+            }
+        }
+        _ => return None,
+    };
+    (asked_line(sentence, &side) == row).then(|| (sentence.clone(), side))
+}
+
+/// A file of readings read back, a row a line: each sentence and the side
+/// recorded for it, in the file's order. The line breaks are either kind,
+/// and those at the file's end are no rows. A line that is no row as this
+/// module writes one is the error, its number counted from 1; the
+/// reference's `(raised ...)` is such a line, being no reading.
+pub fn recorded(text: &str) -> Result<Vec<(String, Side)>, usize> {
+    let rows = text.trim_end_matches(['\r', '\n']);
+    // A file that holds nothing has no rows, and no first line to fail.
+    if rows.is_empty() {
+        return Ok(Vec::new());
+    }
+    rows.split('\n')
+        .enumerate()
+        .map(|(at, line)| recorded_row(line.strip_suffix('\r').unwrap_or(line)).ok_or(at + 1))
+        .collect()
+}
+
+/// Recorded readings compared with a grammar's own: each recorded sentence
+/// read by the grammar as it stands, and a row where the two sides differ,
+/// by kind and then in the record's order. The recorded side is whatever
+/// engine wrote it, so this shows an engine's change too, which `compare`
+/// cannot, one engine reading both of its sides. A sentence the grammar
+/// offers and the record does not hold is not asked: nothing was said of
+/// it.
+pub fn compare_recorded(record: &[(String, Side)], new: &Grammar) -> Comparison {
+    let stands: HashSet<&str> = new.rules().iter().map(|r| r.text.as_str()).collect();
+    let mut changes: Vec<Change> = Vec::new();
+    for (sentence, was) in record {
+        let is = reading(new, sentence);
+        if let Some(kind) = kind_of(was, &is, &stands) {
+            changes.push(Change {
+                kind,
+                sentence: sentence.clone(),
+                was: was.clone(),
+                is,
+            });
+        }
+    }
+    // A stable sort: in each kind, the record's order.
+    changes.sort_by_key(|c| c.kind);
+    Comparison {
+        asked: record.len(),
+        changes,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::reader::read_forms;
 
     const PRELUDE: &str = include_str!("../../../scripts/prelude.vla");
     const ENGLISH: &str = include_str!("../../../scripts/polyglotta/english.vla");
@@ -682,4 +793,207 @@ mod tests {
 
     /// The fewest rows the readings of english.vla may hold.
     const READINGS_FLOOR: usize = 3_300;
+
+    // ---- a record read back, and what a phrasebook keeps of it -----------------
+
+    #[test]
+    fn the_golden_read_back_is_the_golden() {
+        // Every row the reference wrote is a row here, its sentence and its
+        // side, and all three kinds of side are among them.
+        let held =
+            std::fs::read_to_string(READINGS).unwrap_or_else(|_| panic!("{READINGS} is not there"));
+        let record = recorded(&held).unwrap_or_else(|line| panic!("line {line} is no row"));
+        let lines = lines_of(&held);
+        assert_eq!(record.len(), lines.len());
+        for ((sentence, side), line) in record.iter().zip(&lines) {
+            assert_eq!(&asked_line(sentence, side), line);
+        }
+        let by_a_rule = |side: &Side| matches!(side, Side::Read { rule: Some(_), .. });
+        let by_the_engine = |side: &Side| matches!(side, Side::Read { rule: None, .. });
+        let refused = |side: &Side| matches!(side, Side::Refused { .. });
+        assert!(record.iter().any(|(_, side)| by_a_rule(side)));
+        assert!(record.iter().any(|(_, side)| by_the_engine(side)));
+        assert!(record.iter().any(|(_, side)| refused(side)));
+        // A quote inside a sentence comes back a quote.
+        assert!(record.iter().any(|(sentence, _)| sentence.contains('"')));
+    }
+
+    #[test]
+    fn a_line_that_is_no_row_is_named_by_its_number() {
+        let read =
+            "(asked \"zap a1.\" (read \"zap [cell] {r:cell}\" (debug-print (range \"a1\"))))";
+        let refused = "(asked \"Zap everything.\" (refused english-parse-error))";
+        let own = "(asked \"Create a number called total.\" (read engine (dim total Double)))";
+        // Either line break, and the breaks at a file's end are no rows.
+        assert_eq!(
+            recorded(&format!("{read}\r\n{refused}\r\n{own}\r\n")).unwrap(),
+            [
+                (
+                    "zap a1.".to_string(),
+                    Side::Read {
+                        rule: Some("zap [cell] {r:cell}".to_string()),
+                        wrote: "(debug-print (range \"a1\"))".to_string()
+                    }
+                ),
+                (
+                    "Zap everything.".to_string(),
+                    Side::Refused {
+                        id: "english-parse-error".to_string()
+                    }
+                ),
+                (
+                    "Create a number called total.".to_string(),
+                    Side::Read {
+                        rule: None,
+                        wrote: "(dim total Double)".to_string()
+                    }
+                ),
+            ]
+        );
+        assert_eq!(
+            recorded(&format!("{read}\n{refused}\n\n")).unwrap().len(),
+            2
+        );
+        assert!(recorded("").unwrap().is_empty());
+        assert!(recorded("\r\n").unwrap().is_empty());
+        // A backslash and a quote in a sentence are read back as they were
+        // said.
+        let odd = asked_line(
+            "say \"a\\b\".",
+            &Side::Refused {
+                id: "english-parse-error".to_string(),
+            },
+        );
+        assert_eq!(recorded(&odd).unwrap()[0].0, "say \"a\\b\".");
+        // Each of these, put between two rows, is the second line and no row.
+        for bad in [
+            "",
+            " ",
+            // The reference's row for an error that is no refusal.
+            "(asked \"zap a1.\" (raised 5 \"Invalid procedure call or argument\"))",
+            // A space after the row, and one before it.
+            "(asked \"Zap everything.\" (refused english-parse-error)) ",
+            " (asked \"Zap everything.\" (refused english-parse-error))",
+            // A parenthesis short, one too many, and a second form.
+            "(asked \"Zap everything.\" (refused english-parse-error)",
+            "(asked \"Zap everything.\" (refused english-parse-error)))",
+            "(asked \"Zap everything.\" (refused english-parse-error)) (x)",
+            // A fourth item, a side with nothing written, another head.
+            "(asked \"a.\" (read engine (dim x)) (refused y))",
+            "(asked \"a.\" (read engine))",
+            "(told \"a.\" (refused english-parse-error))",
+            "(asked \"a.\" (refused two words))",
+            "(asked a (refused english-parse-error))",
+            // Two spaces where a row has one.
+            "(asked  \"a.\" (refused english-parse-error))",
+            // A comparison's row is no reading.
+            "(gained \"a.\" (refused english-parse-error) (read engine (dim x)))",
+        ] {
+            assert_eq!(
+                recorded(&format!("{read}\n{bad}\n{refused}")),
+                Err(2),
+                "{bad:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_record_and_its_own_phrasebook_differ_in_nothing() {
+        let english = load_chain(PRELUDE, &[("english.vla", ENGLISH)]).unwrap();
+        let record = recorded(&readings_report(&english)).unwrap();
+        let found = compare_recorded(&record, &english);
+        assert!(found.changes.is_empty(), "{:?}", rows(&found));
+        assert_eq!(found.asked, sentences(&english).len());
+        assert!(found.kept());
+    }
+
+    /// A change by what it says, its sentence by its fold: two comparisons
+    /// may ask one sentence in two spellings.
+    fn said(found: &Comparison) -> Vec<(Kind, String, Side, Side)> {
+        let mut all: Vec<(Kind, String, Side, Side)> = found
+            .changes
+            .iter()
+            .map(|c| (c.kind, fold(&c.sentence), c.was.clone(), c.is.clone()))
+            .collect();
+        all.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
+        all
+    }
+
+    #[test]
+    fn a_record_compared_is_the_two_phrasebooks_compared_on_its_sentences() {
+        // The record here is the first phrasebook's readings by this engine,
+        // so what it and the second differ in is what the two phrasebooks
+        // differ in, on the sentences the first one offered; and a release
+        // keeps what it read where none of those is changed or lost.
+        let widened = "(english-vla \"zap [cell] {r:cell}\" (debug-print (range {r})))";
+        let rewritten = "(english-vla \"zap cell {r:cell}\" (msgbox (range {r})))";
+        let taken = "(english-vla \"zap [range] {r:range}\" (debug-print (range {r})))\n\
+                     (english-vla \"zap [cell] {r:cell}\" (debug-print (range {r})))";
+        let proved = "(english-vla \"zap [cell] {r:cell}\" (debug-print (range {r})))\n\
+                      (test-success \"Zap cell C7.\" (debug-print (range \"c7\")))\n\
+                      (test-fail \"Zap everything.\" \"I expected a cell\")";
+        let read_now = "(english-vla \"zap [cell] {r:cell}\" (debug-print (range {r})))\n\
+                        (english-vla \"zap everything\" (msgbox \"all\"))";
+        for (old, new, kept, kinds) in [
+            // A rule widened: what it read it reads still, written again.
+            (ZAP_CELL, widened, true, vec![]),
+            (widened, ZAP_CELL, false, vec![Kind::Lost, Kind::Lost]),
+            (
+                ZAP_CELL,
+                rewritten,
+                false,
+                vec![Kind::Changed, Kind::Changed],
+            ),
+            // A sentence that moved writes what it wrote.
+            (widened, taken, true, vec![Kind::Moved, Kind::Moved]),
+            // A refusal's proof that is read now is gained.
+            (proved, read_now, true, vec![Kind::Gained]),
+        ] {
+            let record =
+                recorded(&english_readings_report(PRELUDE, old, "old.vla").unwrap()).unwrap();
+            let old_grammar = load_chain(PRELUDE, &[("old.vla", old)]).unwrap();
+            let new_grammar = load_chain(PRELUDE, &[("new.vla", new)]).unwrap();
+            let found = compare_recorded(&record, &new_grammar);
+            assert_eq!(found.asked, record.len());
+            assert_eq!(found.asked, sentences(&old_grammar).len());
+            let offered: HashSet<String> =
+                sentences(&old_grammar).iter().map(|s| fold(s)).collect();
+            let mut both = compare(&old_grammar, &new_grammar);
+            both.changes
+                .retain(|c| offered.contains(&fold(&c.sentence)));
+            assert_eq!(said(&found), said(&both), "{old} then {new}");
+            let found_kinds: Vec<Kind> = found.changes.iter().map(|c| c.kind).collect();
+            assert_eq!(found_kinds, kinds, "{old} then {new}");
+            assert_eq!(found.kept(), kept, "{old} then {new}");
+        }
+    }
+
+    #[test]
+    fn a_record_another_engine_wrote_is_held_to_this_one() {
+        // The file says what was read when it was written, by whatever read
+        // it then. Here it says a sentence wrote a message box and that
+        // another was refused by an id of its own; the phrasebook has not
+        // changed, and the rows are what this engine makes of them now.
+        let record = recorded(
+            "(asked \"zap cell a1.\" (read \"zap cell {r:cell}\" (msgbox (range \"a1\"))))\n\
+             (asked \"zap cell \\\"x\\\".\" (read engine (debug-print (range \"x\"))))\n\
+             (asked \"Zap everything.\" (refused an-older-refusal))\n\
+             (asked \"zap cell b2.\" (refused an-older-refusal))\n",
+        )
+        .unwrap();
+        let now = load_chain(PRELUDE, &[("new.vla", ZAP_CELL)]).unwrap();
+        let found = compare_recorded(&record, &now);
+        assert_eq!(
+            rows(&found),
+            [
+                "(changed \"zap cell a1.\" (read \"zap cell {r:cell}\" (msgbox (range \"a1\"))) (read \"zap cell {r:cell}\" (debug-print (range \"a1\"))))",
+                "(gained \"zap cell b2.\" (refused an-older-refusal) (read \"zap cell {r:cell}\" (debug-print (range \"b2\"))))",
+            ]
+        );
+        // A sentence the engine's own form read and a rule reads now, the
+        // same VLA, is no row; nor is one refused then and now, whatever
+        // the two refusals are called.
+        assert_eq!(found.line(), "changed 1 lost 0 moved 0 gained 1 asked 4");
+        assert!(!found.kept());
+    }
 }

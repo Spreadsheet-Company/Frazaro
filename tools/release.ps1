@@ -51,6 +51,17 @@ What it verifies before touching the remote, in order:
      carries. The uninstaller packed inside the .exe cannot be read from
      here; Inno Setup signs it at every compile while Frazaro.iss names a
      sign tool and asks for it, so those two lines are held too.
+ 10. Every sentence the last release read is read the same way now (SD-4:
+     a shipped spelling keeps its meaning). tools\spellings_kept.ps1 asks
+     it: the phrasebooks the distro manifests named at the last release's
+     tag, each shape of each rule made a sentence and each proof's, read
+     again by the phrasebooks as they stand, and none `changed` and none
+     `lost`; and, from the first tag that holds the add-in's readings
+     (scripts/polyglotta/english_readings.txt), every sentence recorded
+     there, which is what sees a change to the engine. Added 2026-12-28:
+     the proofs held the sentences somebody wrote down, and nothing at a
+     release asked the rest. It needs the door built after the last edit
+     to the crates (cargo build -p frazaro), and says so where it is not.
 
 Usage:
   powershell -File tools\release.ps1 -Version 0.5.3 -Locked -Signed
@@ -125,6 +136,18 @@ foreach ($chk in Get-ChildItem (Join-Path $root 'tools') -Filter 'check_*.ps1' |
     else { Write-Host ("  ok  " + $chk.Name) }
 }
 $ErrorActionPreference = $prevEap
+
+# 10. the spellings kept (SD-4; see the header). The script that asks writes
+# to standard output alone, so nothing here is redirected. Its last line is
+# its verdict; where it fails, all it printed is kept, since the rows that
+# name a sentence with both of its readings stand under the first book that
+# gave them and not at the end, and it prints twelve of a book's at most.
+$spellings = Join-Path $root 'tools\spellings_kept.ps1'
+$said = @(& powershell -NoProfile -ExecutionPolicy Bypass -File $spellings)
+$code = $LASTEXITCODE
+if ($code -ne 0) {
+    $fail.Add("tools\spellings_kept.ps1 exited $code - a sentence the last release read is read differently or refused now, or it could not be asked (SD-4):`n" + ($said -join "`n"))
+} else { Write-Host ("  ok  spellings_kept.ps1 - " + ($said | Select-Object -Last 1)) }
 
 # 6. build artifacts present and fresh
 $assets = @('Frazaro_English.xlam', 'Frazaro_Espanol.xlam') | ForEach-Object { Join-Path $root $_ }
