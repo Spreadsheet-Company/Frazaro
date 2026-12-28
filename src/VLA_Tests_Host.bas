@@ -7,7 +7,11 @@ Public Const VLA_TESTS_HOST_VERSION As String = "IN.16"
 ' refused it, with a text that begins as a formula does left a text and a
 ' cell handed as the value read for its value, and compiled, the whole
 ' translation run as Compile and Run runs it. TestSheetPresentHost's last
-' check holds the cell where it held only that the check passed.
+' check holds the cell where it held only that the check passed. And at
+' the owner's ruling of the item's pass VerifyReportChecks gains the
+' Elsewhere rows, three, over the corpus's own sentence of the form: the
+' value on the sheet named and Output's own cell kept, read after each
+' button's run of the corpus.
 ' AXM.2 (Found 21): TestRefusedRowKeepsViewHost, dispatched after
 ' TestControlsHost, holds on a scratch workbook of three tabs that the
 ' first row Check refuses leaves the sheet in view where it was, though
@@ -5278,6 +5282,22 @@ Private Sub VerifyReportChecks(ws As Worksheet)
         CheckV "a phrase over a column: its last filled row plus 1 (H5)", wsLph.Range("H5").Value, 7
         CheckV "a phrase with its reading named, in a condition: the population's standard deviation is less than 2 (H6)", _
                wsLph.Range("H6").Value, "narrow"
+    End If
+
+    ' IN.16: a cell of a sheet the sentence names, on both backends. The
+    ' corpus clears Elsewhere's cells, goes back to Output and puts 16 into
+    ' cell B2 of sheet Elsewhere: the 16 is read there, and Output's own B2
+    ' keeps the 15 the report's first row reads, which a write gone to the
+    ' sheet worked on would have replaced. (wsNamed: no earlier block Dims
+    ' it, and a Dim is the whole procedure's.)
+    Dim wsNamed As Worksheet
+    On Error Resume Next
+    Set wsNamed = ActiveWorkbook.Worksheets("Elsewhere")
+    On Error GoTo 0
+    Report "Elsewhere sheet exists", Not (wsNamed Is Nothing), "no Elsewhere sheet - Run the program first"
+    If Not wsNamed Is Nothing Then
+        CheckV "a cell of a sheet named: the value is written on that sheet (Elsewhere B2)", wsNamed.Range("B2").Value, 16
+        CheckV "a cell of a sheet named: the sheet worked on keeps its own cell (Output B2)", ws.Range("B2").Value, 15
     End If
 End Sub
 

@@ -5,7 +5,10 @@ Public Const VLA_MESSAGES_VERSION As String = "IN.16"
 ' IN.16: interp-dynamic-member-refused is said to the person whose step it
 ' stops: what the step asked Excel for, and that the Interpreter runs a
 ' fixed list of Excel's features and nothing outside it. It named the
-' module and the three procedures a developer adds a member to.
+' module and the three procedures a developer adds a member to. At the
+' owner's ruling of the item's pass it ends on the way on: Compile and
+' Run, which writes the program into the workbook as code and is not held
+' to the list.
 ' VLA.22: a refusal a source raises, three under VLA. vla-refuse-expand - the
 ' words (refuse-expand piece ...) was given, whole and nothing more, since
 ' the sentence is the source's own; vla-refuse-expand-arity - the primitive
@@ -645,7 +648,7 @@ Private Sub AddEntries(ByVal m As Collection)
     ' IN.16: in a person's words. It was SEC.1's note to a developer. The
     ' way round it is not said: the list is a limit on what a program run
     ' here can reach, and a refusal of it does not point past it.
-    AddMsg m, "interp-dynamic-member-refused", 5, "VLA-Interpreter", "The Interpreter cannot run this step: it asks Excel for '{member}' in a way that is not on the Interpreter's fixed list of Excel's features. The list is fixed so that a program the Interpreter runs can reach nothing else in Excel."
+    AddMsg m, "interp-dynamic-member-refused", 5, "VLA-Interpreter", "The Interpreter cannot run this step: it asks Excel for '{member}' in a way that is not on the Interpreter's fixed list of Excel's features. The list is fixed so that a program the Interpreter runs can reach nothing else in Excel. Press Compile and Run instead, which writes the program into the workbook as code and is not held to this list."
     ' SEC.8: provenance, not verb. SEC.1's refusal above asks "is this
     ' member reachable at all"; this one asks "may the workbook CARRYING
     ' this program reach outside the workbook". The remedy named in the

@@ -8315,7 +8315,7 @@ written against.
   invent host tests it could not run. The refusal *paths* are what
   `check_runtime_raise_dispatch.ps1` now guarantees exist; that they produce
   the right words is what the owner's live pass checks.
-- 🟡 **IN.16 — the interpreter cannot write a cell on another sheet by
+- ✅ **IN.16 — the interpreter cannot write a cell on another sheet by
   name: "Put 5 into cell B2 of sheet Data." is refused.** *Minted
   2026-09-14, the owner's call, from `U.19`'s live pass.* **Observed:**
   under Interpret Instructions, with the sheet present,
@@ -8362,8 +8362,10 @@ written against.
 
   **Built 2026-12-28 at the owner's word ("then build IN.16"), by road
   (a); owner-tested and committed the same day at the owner's word
-  ("Hand tests pass; commit IN.16"), the two rulings below still to
-  build.** The item had
+  ("Hand tests pass; commit IN.16"), as `d94085f`; the two rulings
+  below built after it the same day, owner-tested and committed at the
+  owner's word ("commit the rulings"), the item closing with them.** The
+  item had
   grown since its mint. The tutorial's fifth lesson teaches `Put 5 into
   cell B2 of sheet Data.` with no word about either button, and
   `G-PARAPHRASE`'s laws brought the wordings a person tries first to the
@@ -8467,7 +8469,71 @@ written against.
   sentence about Compile and Run"), and the corpus gains a sentence so
   that `VerifyReports` holds both backends ("add a new corpus sentence
   so VerifyReports can validate the backends"). Both are built after
-  this commit, under this item, which stays open for them. **Found:**
+  this commit, under this item, which stays open for them.
+
+  **The two rulings, built 2026-12-28 after the commit, owner-tested the
+  same day and committed at the owner's word.** *(a) The refusal ends on
+  Compile and Run.* `interp-dynamic-member-refused` gains a third
+  sentence: "Press Compile and Run instead, which writes the program
+  into the workbook as code and is not held to this list." It is said as
+  the catalogue's two messages that name the other button are said
+  (`runtime-helpers-unreadable` and `vla-module-not-ours`: "Press
+  Interpret and Run instead, which runs the program without writing any
+  code into the workbook"), and it says the one thing a person who has
+  only pressed *Interpret and Run* cannot know of the other button, that
+  the program is written into the file as code. It does not promise that
+  the step runs: a member Excel does not have stops a compiled program
+  too, in Excel's own words. The judgment it overrules stands above as
+  it was written. Its cost was the one that judgment named: a line of
+  `VLA_Messages.bas`, the export's line, and one pure check more in
+  `TestInterpreterSec1DynamicMemberRefused`, `in.16: the refusal ends on
+  Compile and Run, which is not held to the list`. `check_no_vba_advice`
+  holds: a ribbon's button by its name is what that check asks for where
+  a message would have said VBA.
+  *(b) The corpus says the sentence.* `scripts/instructions.txt` gains
+  four sentences under a comment, after `Go to sheet Output.` and before
+  `Tidy-up.`: `Work on sheet Elsewhere.`, `Clear everything from
+  A1:C5.`, `Go to sheet Output.` and `Put 16 into cell B2 of sheet
+  Elsewhere.` The sheet is made if it is missing and its cells are
+  cleared, so the 16 is the run's own; that matters for the
+  interpreter's half, since `VerifyReportInterpreter` deletes `Output`
+  before its run and no other sheet. The work is back on `Output` when
+  the sentence runs, whose own `B2` holds the 15 that the report's first
+  row reads. `VerifyReportChecks` gains three rows: the sheet is there,
+  its `B2` is 16, and `Output`'s `B2` is still 15, which a write gone to
+  the sheet worked on would have replaced. The sentences stand at the
+  program's end so that the goldens move at their end alone: steps 860
+  to 863 are new, and the last three sentences are steps 864 to 866, at
+  lines 1453 to 1455. `instructions_golden.vla` moves by 28 lines for 8;
+  `instructions_golden.vba` by 907 for 871, 868 of them a line whose `'
+  vla:` mark alone moved, the step-text function standing 16 lines
+  lower. `scripts/interpreter_golden.txt` does not move, being eight
+  lines of a fixed program and no log of the corpus. The two goldens in
+  the tree, and the crate's copy of the first, are the door's writing in
+  the reference's shape, and the shape was proven first on the corpus as
+  committed: the golden's stamp line and the door's `translate-vla`, and
+  the door's `compile` of that less its stamp, are the committed goldens
+  byte for byte, and the new corpus's were written the same way
+  (`regen_corpus_goldens.py`, kept with its two predictions under
+  `target/in16/` of the tree, which git ignores). The reference writes
+  them again in Excel, and the witness is `fc.exe /b` against the
+  predictions. The two floors rise with them, as their checks ask at
+  every run and no change since October had done:
+  `check_translate_prefix`'s to 226,973 characters and
+  `check_compile_prefix`'s to 293,190, each the whole of its golden.
+  *Checked without Excel:* cargo's five steps, 1,180 tests among them,
+  and `run_checks.ps1` over the change in a copy of the tree at
+  `d94085f`, and `run_checks.ps1` in the tree itself beside its peers'
+  uncommitted work; both checks' `-Control` at the new floors; and the
+  four sentences translated and compiled by the door before they were
+  written into the corpus. *What only Excel could say,* and the owner's
+  pass of 2026-12-28 said it: the three modules compile; `VlaProfileAll`
+  green, pure 3,320 of 3,320 and host 521 of 521, the new check among
+  them beside other sessions' of the same day; `? VlaGoldens()` green,
+  and the two goldens the reference wrote are the predictions byte for
+  byte (`fc.exe /b`, twice); and the corpus under *Compile and Run*, then
+  `? VerifyReports()`, emitter 374 of 374 and interpreter 374 of 374.
+  **Found:**
   1. *The two buttons still differ on a text that begins as a formula
      does.* Under *Interpret and Run*, `Put "=1+1" into B2 of Data.`
      writes the text; compiled, the line is `worksheets("data").range("b2")
@@ -8486,6 +8552,12 @@ written against.
   3. *The scratch instrument is kept in no repository.* The table and
      its six breaks are a script of the session's; a copy is under
      `target/in16/` of the tree, which git ignores.
+  4. *`docs/TESTING.md`'s fourth pass starts the compiled run by a
+     button the ribbon does not have.* Its step 12 says 'ribbon "Run"';
+     the ribbon's two are *Compile and Run* and *Compile and Trace*, and
+     either stamps the run that `VerifyReport` asks for. Found while the
+     second ruling's hand test was written; the file holds a peer's
+     uncommitted work and was left alone.
 - ✅ **IN.17 — the interpreter's built-ins took the arguments they
   expected and ignored the rest: `contains`, `does not contain` and
   `starts with` were wrong under Interpret.** *Minted 2026-09-29, the
@@ -71813,6 +71885,8 @@ numbers. **Quoting a correction is not applying it.**
 ## 🗣🔧 LANGUAGE + MACHINE · THE TWO NEUTRALITIES · Part B
 
 - ✅ **IN.17 — the interpreter's built-ins took the arguments they expected and ignored the rest.** Audit C3, confirmed live by the owner 2026-09-28; **built, owner-verified live and committed 2026-09-29** (`VLA_SELF-TESTS` pure 1537/1537 as predicted and host 241/241; `TestDSLs` 2330/0; `VerifyReports` 317/317 on both backends, six rows new; the goldens as predicted; five hand tests, with `inputbox`'s title and default not run live). Under Interpret, `contains` and `starts with` never held and `does not contain` always did: English writes VBA's four-argument `InStr`, and the interpreter's `instr` read two, so it searched the text "1". Every `TryEvalBuiltin` arm now takes exactly the argument counts VBA's own function takes (`instr` 2–4, `round` 1–2, `msgbox` and `inputbox` 1–3, the rest one count) and refuses any other by name (`interp-builtin-arity`); `msgbox` answers the button pressed, so a raw `(msgbox "hi")` in the CLI shows 1. Pinned at each count, and by six GText corpus rows that fail under Interpret if a condition is read wrongly either way. *(more: the full entry, earlier in this file)* `~hours`
+
+- ✅ **IN.16 — the interpreter cannot write a cell on another sheet by name.** Minted 2026-09-14 from `U.19`'s live pass. **Built 2026-12-28 at the owner's word, owner-tested and committed the same day (`d94085f`); the owner's two rulings of that day built after it, owner-tested and committed the same day, the refusal ending on *Compile and Run* and a corpus sentence that `VerifyReports` holds under both buttons (`VlaProfileAll` pure 3,320 of 3,320 and host 521 of 521; `VerifyReports` emitter 374 of 374, interpreter 374 of 374).** Under *Interpret and Run*, `Put 1 into cell B2 of sheet Omega19.` was refused with SEC.1's "'range' is not in this interpreter's native dynamic-dispatch allowlist", though the phrasebook documents it as a one-sentence cross-sheet write and the tutorial's fifth lesson teaches it; `G-PARAPHRASE` had since brought `Put 5 into B2 of Data.` to the same refusal. The phrase expands to `(set! (. (worksheets s) range r) e)`, and the interpreter's write carried the value and never the `r` that `Range(r)` needs. Built by the item's first road, inside SEC.1's list and with no late-bound call: `ExecSet` reads what a `.` place says after its member, as a read's is read, and `DynamicSet` sets one member with an argument, `Range` with one, its value through `VlaPutValue`, so SEC.4's rule and SEC.26's hold on the write. Any other member handed an argument is refused by name, where the argument was dropped unread and the member set without it. No phrasebook, golden or compiled line moves. The refusal is said to the person whose step it stops, names no part of the interpreter and, by the first ruling, ends on *Compile and Run*, which writes the program into the workbook as code and is not held to the list. Pinned under both backends by a host test on scratch workbooks, `TestCellOfSheetHost`, the sentence compiled whole and run as *Compile and Run* runs it, and, by the second ruling, by the corpus's own sentence, `Put 16 into cell B2 of sheet Elsewhere.`, which three rows of `VerifyReportChecks` read after each button's run; the corpus's two translate goldens move at their end. *(more: the full entry, earlier in this file)* `~hours`
 
 ## 🗣🔧 LANGUAGE + MACHINE · THE TWO NEUTRALITIES · Part C
 

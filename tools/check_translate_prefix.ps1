@@ -47,7 +47,10 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 # 2026-10-07, L-SHEET-HELPERS: 225,531 - the eleven sheet macros joined the
 # phrasebook and delete-sheet's body became one call, all carried into the
 # golden's tail; the whole of the regenerated .vla.
-$floor = 225531
+# 2026-12-28, IN.16: 226,973 - the corpus says the sentence of a cell of a
+# sheet named, four sentences at its end, and the floor takes in with them
+# what the golden grew by since October; the whole of the regenerated .vla.
+$floor = 226973
 
 $program   = Join-Path $repoRoot 'scripts/instructions.txt'
 $goldenVla = Join-Path $repoRoot 'scripts/instructions_golden.vla'

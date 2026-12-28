@@ -3,7 +3,8 @@ Option Explicit
 Public Const VLA_TESTS_VERSION As String = "IN.16"
 ' IN.16: TestInterpreterSec1DynamicMemberRefused holds the refusal to the
 ' words a person reads, the member's name and the Interpreter's fixed
-' list, and to naming no part of how the interpreter is built; and
+' list, to naming no part of how the interpreter is built and, at the
+' owner's ruling of the item's pass, to ending on Compile and Run; and
 ' TestInterpreterSetPlaceArguments, dispatched after it, holds that what a
 ' '.' place says after its member is read and handed to the write: a
 ' member that takes no argument handed one, and Range with two or with
@@ -13459,6 +13460,13 @@ Private Sub TestInterpreterSec1DynamicMemberRefused()
            raised And InStr(1, desc, "CallByName", vbTextCompare) = 0 And InStr(1, desc, "VLA_Interpreter", vbTextCompare) = 0 _
            And InStr(1, desc, "allowlist", vbTextCompare) = 0 And InStr(1, desc, "Dynamic", vbTextCompare) = 0 _
            And InStr(1, desc, "SEC.1", vbTextCompare) = 0, _
+           "got: raised=" & raised & " desc=" & desc
+    ' The owner's ruling at the item's pass: the refusal ends on the way
+    ' on, the button that runs the same program and is not held to the
+    ' list, said as the catalogue says Interpret and Run elsewhere.
+    Report "in.16: the refusal ends on Compile and Run, which is not held to the list", _
+           raised And InStr(1, desc, "Press Compile and Run instead", vbBinaryCompare) > 0 _
+           And InStr(1, desc, "is not held to this list", vbBinaryCompare) > 0, _
            "got: raised=" & raised & " desc=" & desc
 End Sub
 

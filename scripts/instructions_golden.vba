@@ -4701,2616 +4701,2652 @@ vla_tryd_11: ' vla:3560 src:1201
     If vlatraceon() Then ' vla:3671
         Call vlatracestep(860, vla_step_text(860)) ' vla:3671
     End If
-    Call tidy_up ' vla:3673 src:1442
+    Call vlaensuresheet("elsewhere") ' vla:3673 src:1448
+    Call vlachecksheetpresent("elsewhere")
+    Call worksheets("elsewhere").activate
     vla_step = 861 ' vla:3674
     If vlatraceon() Then ' vla:3675
         Call vlatracestep(861, vla_step_text(861)) ' vla:3675
     End If
-    application.screenupdating = True
+    Call range("a1:c5").clear
     vla_step = 862 ' vla:3678
     If vlatraceon() Then ' vla:3679
         Call vlatracestep(862, vla_step_text(862)) ' vla:3679
     End If
-    Debug.Print "report finished" ' vla:3681 src:1444
-    Exit Sub ' vla:3682
-vla_fail: ' vla:3683
-    Call vla_report_error ' vla:3684
+    Call vlachecksheetpresent("output")
+    Call worksheets("output").activate
+    vla_step = 863 ' vla:3682
+    If vlatraceon() Then ' vla:3683
+        Call vlatracestep(863, vla_step_text(863)) ' vla:3683
+    End If
+    Call vlachecksheetpresent("elsewhere")
+    worksheets("elsewhere").range("b2") = 16
+    vla_step = 864 ' vla:3686
+    If vlatraceon() Then ' vla:3687
+        Call vlatracestep(864, vla_step_text(864)) ' vla:3687
+    End If
+    Call tidy_up ' vla:3689 src:1453
+    vla_step = 865 ' vla:3690
+    If vlatraceon() Then ' vla:3691
+        Call vlatracestep(865, vla_step_text(865)) ' vla:3691
+    End If
+    application.screenupdating = True
+    vla_step = 866 ' vla:3694
+    If vlatraceon() Then ' vla:3695
+        Call vlatracestep(866, vla_step_text(866)) ' vla:3695
+    End If
+    Debug.Print "report finished" ' vla:3697 src:1455
+    Exit Sub ' vla:3698
+vla_fail: ' vla:3699
+    Call vla_report_error ' vla:3700
 End Sub
 
 Public Sub vla_report_error()
-    Call vlareportstop(vla_step, vla_step_text(vla_step), err.description) ' vla:3687
+    Call vlareportstop(vla_step, vla_step_text(vla_step), err.description) ' vla:3703
 End Sub
 
 Public Function vla_step_text(ByVal n As Long) As String
-    Select Case n ' vla:3690
+    Select Case n ' vla:3706
         Case 1
-            vla_step_text = "Work on sheet Output. [line 18]" ' vla:3691
+            vla_step_text = "Work on sheet Output. [line 18]" ' vla:3707
             Exit Function
         Case 2
-            vla_step_text = "Turn off screen updating. [line 20]" ' vla:3692
+            vla_step_text = "Turn off screen updating. [line 20]" ' vla:3708
             Exit Function
         Case 3
-            vla_step_text = "Create a number called total. [line 21]" ' vla:3693
+            vla_step_text = "Create a number called total. [line 21]" ' vla:3709
             Exit Function
         Case 4
-            vla_step_text = "Set total to 0. [line 22]" ' vla:3694
+            vla_step_text = "Set total to 0. [line 22]" ' vla:3710
             Exit Function
         Case 5
-            vla_step_text = "Put ""Test Report"" into cell A1. [line 23]" ' vla:3695
+            vla_step_text = "Put ""Test Report"" into cell A1. [line 23]" ' vla:3711
             Exit Function
         Case 6
-            vla_step_text = "Make cell A1 bold. [line 24]" ' vla:3696
+            vla_step_text = "Make cell A1 bold. [line 24]" ' vla:3712
             Exit Function
         Case 7
-            vla_step_text = "Set font size of cell A1 to 14. [line 25]" ' vla:3697
+            vla_step_text = "Set font size of cell A1 to 14. [line 25]" ' vla:3713
             Exit Function
         Case 8
-            vla_step_text = "Put today into cell D1. [line 26]" ' vla:3698
+            vla_step_text = "Put today into cell D1. [line 26]" ' vla:3714
             Exit Function
         Case 9
-            vla_step_text = "Repeat 5 times: [line 28]" ' vla:3699
+            vla_step_text = "Repeat 5 times: [line 28]" ' vla:3715
             Exit Function
         Case 10
-            vla_step_text = "Increase total by counter. [line 29]" ' vla:3700
+            vla_step_text = "Increase total by counter. [line 29]" ' vla:3716
             Exit Function
         Case 11
-            vla_step_text = "If counter is divisible by 2, log ""even step "" joined with counter. [line 30]" ' vla:3701
+            vla_step_text = "If counter is divisible by 2, log ""even step "" joined with counter. [line 30]" ' vla:3717
             Exit Function
         Case 12
-            vla_step_text = "Put total into cell B2. [line 32]" ' vla:3702
+            vla_step_text = "Put total into cell B2. [line 32]" ' vla:3718
             Exit Function
         Case 13
-            vla_step_text = "Put formula ""=B2*2"" into cell B3. [line 33]" ' vla:3703
+            vla_step_text = "Put formula ""=B2*2"" into cell B3. [line 33]" ' vla:3719
             Exit Function
         Case 14
-            vla_step_text = "Put sum of range ""B2:B3"" into cell B4. [line 37]" ' vla:3704
+            vla_step_text = "Put sum of range ""B2:B3"" into cell B4. [line 37]" ' vla:3720
             Exit Function
         Case 15
-            vla_step_text = "Set grand to sum of range B2:B3. [line 38]" ' vla:3705
+            vla_step_text = "Set grand to sum of range B2:B3. [line 38]" ' vla:3721
             Exit Function
         Case 16
-            vla_step_text = "Log ""grand is "" joined with grand. [line 39]" ' vla:3706
+            vla_step_text = "Log ""grand is "" joined with grand. [line 39]" ' vla:3722
             Exit Function
         Case 17
-            vla_step_text = "If grand is greater than 40: [line 43]" ' vla:3707
+            vla_step_text = "If grand is greater than 40: [line 43]" ' vla:3723
             Exit Function
         Case 18
-            vla_step_text = "Put ""PASS"" into cell C4. [line 44]" ' vla:3708
+            vla_step_text = "Put ""PASS"" into cell C4. [line 44]" ' vla:3724
             Exit Function
         Case 19
-            vla_step_text = "Repeat 2 times: [line 45]" ' vla:3709
+            vla_step_text = "Repeat 2 times: [line 45]" ' vla:3725
             Exit Function
         Case 20
-            vla_step_text = "Log ""pass check "" joined with counter. [line 46]" ' vla:3710
+            vla_step_text = "Log ""pass check "" joined with counter. [line 46]" ' vla:3726
             Exit Function
         Case 21
-            vla_step_text = "Make cell C4 bold. [line 48]" ' vla:3711
+            vla_step_text = "Make cell C4 bold. [line 48]" ' vla:3727
             Exit Function
         Case 22
-            vla_step_text = "Put ""CHECK"" into cell C4. [line 51]" ' vla:3712
+            vla_step_text = "Put ""CHECK"" into cell C4. [line 51]" ' vla:3728
             Exit Function
         Case 23
-            vla_step_text = "If grand is at least 45, make cell C4 yellow. [line 53]" ' vla:3713
+            vla_step_text = "If grand is at least 45, make cell C4 yellow. [line 53]" ' vla:3729
             Exit Function
         Case 24
-            vla_step_text = "Create a text called label. [line 54]" ' vla:3714
+            vla_step_text = "Create a text called label. [line 54]" ' vla:3730
             Exit Function
         Case 25
-            vla_step_text = "Set label to ""Total: "" joined with total. [line 55]" ' vla:3715
+            vla_step_text = "Set label to ""Total: "" joined with total. [line 55]" ' vla:3731
             Exit Function
         Case 26
-            vla_step_text = "Put label into cell A6. [line 56]" ' vla:3716
+            vla_step_text = "Put label into cell A6. [line 56]" ' vla:3732
             Exit Function
         Case 27
-            vla_step_text = "Set font-color of cell A6 to hot-pink. [line 57]" ' vla:3717
+            vla_step_text = "Set font-color of cell A6 to hot-pink. [line 57]" ' vla:3733
             Exit Function
         Case 28
-            vla_step_text = "Remember range B2:B4 as results. [line 58]" ' vla:3718
+            vla_step_text = "Remember range B2:B4 as results. [line 58]" ' vla:3734
             Exit Function
         Case 29
-            vla_step_text = "For each r in results, log r. [line 59]" ' vla:3719
+            vla_step_text = "For each r in results, log r. [line 59]" ' vla:3735
             Exit Function
         Case 30
-            vla_step_text = "Set biggest to largest of results. [line 60]" ' vla:3720
+            vla_step_text = "Set biggest to largest of results. [line 60]" ' vla:3736
             Exit Function
         Case 31
-            vla_step_text = "Log ""largest result is "" joined with biggest joined with "", label length "" joined with length of label. [line 61]" ' vla:3721
+            vla_step_text = "Log ""largest result is "" joined with biggest joined with "", label length "" joined with length of label. [line 61]" ' vla:3737
             Exit Function
         Case 32
-            vla_step_text = "Repeat 3 times: [line 64]" ' vla:3722
+            vla_step_text = "Repeat 3 times: [line 64]" ' vla:3738
             Exit Function
         Case 33
-            vla_step_text = "Put counter times 10 into column E row counter. [line 65]" ' vla:3723
+            vla_step_text = "Put counter times 10 into column E row counter. [line 65]" ' vla:3739
             Exit Function
         Case 34
-            vla_step_text = "Set probe to cell in column E row 2. [line 67]" ' vla:3724
+            vla_step_text = "Set probe to cell in column E row 2. [line 67]" ' vla:3740
             Exit Function
         Case 35
-            vla_step_text = "Create a text called num-col-check. [line 68]" ' vla:3725
+            vla_step_text = "Create a text called num-col-check. [line 68]" ' vla:3741
             Exit Function
         Case 36
-            vla_step_text = "If cell in column number 5 row 2 is 20, set num-col-check to ""yes"". [line 69]" ' vla:3726
+            vla_step_text = "If cell in column number 5 row 2 is 20, set num-col-check to ""yes"". [line 69]" ' vla:3742
             Exit Function
         Case 37
-            vla_step_text = "Create a text called value-word-check. [line 70]" ' vla:3727
+            vla_step_text = "Create a text called value-word-check. [line 70]" ' vla:3743
             Exit Function
         Case 38
-            vla_step_text = "If value in column number 5 row 3 is 30, set value-word-check to ""ok"". [line 71]" ' vla:3728
+            vla_step_text = "If value in column number 5 row 3 is 30, set value-word-check to ""ok"". [line 71]" ' vla:3744
             Exit Function
         Case 39
-            vla_step_text = "Put ""bang"" into cell Output!H16. [line 72]" ' vla:3729
+            vla_step_text = "Put ""bang"" into cell Output!H16. [line 72]" ' vla:3745
             Exit Function
         Case 40
-            vla_step_text = "Center cell A1. [line 73]" ' vla:3730
+            vla_step_text = "Center cell A1. [line 73]" ' vla:3746
             Exit Function
         Case 41
-            vla_step_text = "Set width of column D to 24. [line 74]" ' vla:3731
+            vla_step_text = "Set width of column D to 24. [line 74]" ' vla:3747
             Exit Function
         Case 42
-            vla_step_text = "Set round-check to 3.14159 rounded to 2 decimals. [line 75]" ' vla:3732
+            vla_step_text = "Set round-check to 3.14159 rounded to 2 decimals. [line 75]" ' vla:3748
             Exit Function
         Case 43
-            vla_step_text = "Log ""rounded is "" joined with round-check. [line 76]" ' vla:3733
+            vla_step_text = "Log ""rounded is "" joined with round-check. [line 76]" ' vla:3749
             Exit Function
         Case 44
-            vla_step_text = "Set thousand-check to 1,000 plus 500. [line 77]" ' vla:3734
+            vla_step_text = "Set thousand-check to 1,000 plus 500. [line 77]" ' vla:3750
             Exit Function
         Case 45
-            vla_step_text = "Log ""thousands read as "" joined with thousand-check. [line 78]" ' vla:3735
+            vla_step_text = "Log ""thousands read as "" joined with thousand-check. [line 78]" ' vla:3751
             Exit Function
         Case 46
-            vla_step_text = "Log ""probe is "" joined with probe. [line 79]" ' vla:3736
+            vla_step_text = "Log ""probe is "" joined with probe. [line 79]" ' vla:3752
             Exit Function
         Case 47
-            vla_step_text = "Create a number called countdown. [line 81]" ' vla:3737
+            vla_step_text = "Create a number called countdown. [line 81]" ' vla:3753
             Exit Function
         Case 48
-            vla_step_text = "Set countdown to 3. [line 82]" ' vla:3738
+            vla_step_text = "Set countdown to 3. [line 82]" ' vla:3754
             Exit Function
         Case 49
-            vla_step_text = "While countdown is greater than 0: [line 83]" ' vla:3739
+            vla_step_text = "While countdown is greater than 0: [line 83]" ' vla:3755
             Exit Function
         Case 50
-            vla_step_text = "Log ""countdown "" joined with countdown. [line 84]" ' vla:3740
+            vla_step_text = "Log ""countdown "" joined with countdown. [line 84]" ' vla:3756
             Exit Function
         Case 51
-            vla_step_text = "Decrease countdown by 1. [line 85]" ' vla:3741
+            vla_step_text = "Decrease countdown by 1. [line 85]" ' vla:3757
             Exit Function
         Case 52
-            vla_step_text = "Put value into column F row row-number. [line 90]" ' vla:3742
+            vla_step_text = "Put value into column F row row-number. [line 90]" ' vla:3758
             Exit Function
         Case 53
-            vla_step_text = "Stamp. [line 92]" ' vla:3743
+            vla_step_text = "Stamp. [line 92]" ' vla:3759
             Exit Function
         Case 54
-            vla_step_text = "Stamp with row-number of 2 and value of ""beta"". [line 93]" ' vla:3744
+            vla_step_text = "Stamp with row-number of 2 and value of ""beta"". [line 93]" ' vla:3760
             Exit Function
         Case 55
-            vla_step_text = "Set f-last to last filled row of column F. [line 94]" ' vla:3745
+            vla_step_text = "Set f-last to last filled row of column F. [line 94]" ' vla:3761
             Exit Function
         Case 56
-            vla_step_text = "Log ""column F filled to row "" joined with f-last. [line 95]" ' vla:3746
+            vla_step_text = "Log ""column F filled to row "" joined with f-last. [line 95]" ' vla:3762
             Exit Function
         Case 57
-            vla_step_text = "Count echo-row from 1 to f-last, log ""echo "" joined with echo-row. [line 96]" ' vla:3747
+            vla_step_text = "Count echo-row from 1 to f-last, log ""echo "" joined with echo-row. [line 96]" ' vla:3763
             Exit Function
         Case 58
-            vla_step_text = "Count check-row from 1 to f-last: [line 97]" ' vla:3748
+            vla_step_text = "Count check-row from 1 to f-last: [line 97]" ' vla:3764
             Exit Function
         Case 59
-            vla_step_text = "If cell in column F row check-row contains ""ok"", make cell in column F row check-row bold. [line 98]" ' vla:3749
+            vla_step_text = "If cell in column F row check-row contains ""ok"", make cell in column F row check-row bold. [line 98]" ' vla:3765
             Exit Function
         Case 60
-            vla_step_text = "Count stripe-row from 1 to f-last step 2: [line 103]" ' vla:3750
+            vla_step_text = "Count stripe-row from 1 to f-last step 2: [line 103]" ' vla:3766
             Exit Function
         Case 61
-            vla_step_text = "Make cell in column F row stripe-row bold. [line 104]" ' vla:3751
+            vla_step_text = "Make cell in column F row stripe-row bold. [line 104]" ' vla:3767
             Exit Function
         Case 62
-            vla_step_text = "Count back-row down from f-last to 1 step 2: [line 106]" ' vla:3752
+            vla_step_text = "Count back-row down from f-last to 1 step 2: [line 106]" ' vla:3768
             Exit Function
         Case 63
-            vla_step_text = "Log ""back-row "" joined with back-row. [line 107]" ' vla:3753
+            vla_step_text = "Log ""back-row "" joined with back-row. [line 107]" ' vla:3769
             Exit Function
         Case 64
-            vla_step_text = "Count search-row from 1 to 10: [line 111]" ' vla:3754
+            vla_step_text = "Count search-row from 1 to 10: [line 111]" ' vla:3770
             Exit Function
         Case 65
-            vla_step_text = "If search-row is 3, stop the loop. [line 112]" ' vla:3755
+            vla_step_text = "If search-row is 3, stop the loop. [line 112]" ' vla:3771
             Exit Function
         Case 66
-            vla_step_text = "Log ""stopped at "" joined with search-row. [line 114]" ' vla:3756
+            vla_step_text = "Log ""stopped at "" joined with search-row. [line 114]" ' vla:3772
             Exit Function
         Case 67
-            vla_step_text = "Create a list called found-items. [line 119]" ' vla:3757
+            vla_step_text = "Create a list called found-items. [line 119]" ' vla:3773
             Exit Function
         Case 68
-            vla_step_text = "Repeat 4 times: [line 120]" ' vla:3758
+            vla_step_text = "Repeat 4 times: [line 120]" ' vla:3774
             Exit Function
         Case 69
-            vla_step_text = "If counter is greater than 2, append counter times 100 to found-items. [line 121]" ' vla:3759
+            vla_step_text = "If counter is greater than 2, append counter times 100 to found-items. [line 121]" ' vla:3775
             Exit Function
         Case 70
-            vla_step_text = "For each f in found-items, log ""found "" joined with f. [line 123]" ' vla:3760
+            vla_step_text = "For each f in found-items, log ""found "" joined with f. [line 123]" ' vla:3776
             Exit Function
         Case 71
-            vla_step_text = "Set list-count to count of found-items. [line 124]" ' vla:3761
+            vla_step_text = "Set list-count to count of found-items. [line 124]" ' vla:3777
             Exit Function
         Case 72
-            vla_step_text = "Log ""list holds "" joined with list-count. [line 125]" ' vla:3762
+            vla_step_text = "Log ""list holds "" joined with list-count. [line 125]" ' vla:3778
             Exit Function
         Case 73
-            vla_step_text = "Create a text called verdict. [line 131]" ' vla:3763
+            vla_step_text = "Create a text called verdict. [line 131]" ' vla:3779
             Exit Function
         Case 74
-            vla_step_text = "If grand is greater than 100: [line 132]" ' vla:3764
+            vla_step_text = "If grand is greater than 100: [line 132]" ' vla:3780
             Exit Function
         Case 75
-            vla_step_text = "Set verdict to ""huge"". [line 133]" ' vla:3765
+            vla_step_text = "Set verdict to ""huge"". [line 133]" ' vla:3781
             Exit Function
         Case 76
-            vla_step_text = "Set verdict to ""solid"". [line 136]" ' vla:3766
+            vla_step_text = "Set verdict to ""solid"". [line 136]" ' vla:3782
             Exit Function
         Case 77
-            vla_step_text = "Set verdict to ""small"". [line 139]" ' vla:3767
+            vla_step_text = "Set verdict to ""small"". [line 139]" ' vla:3783
             Exit Function
         Case 78
-            vla_step_text = "Create a text called region-label. [line 141]" ' vla:3768
+            vla_step_text = "Create a text called region-label. [line 141]" ' vla:3784
             Exit Function
         Case 79
-            vla_step_text = "Set region to ""South"". [line 142]" ' vla:3769
+            vla_step_text = "Set region to ""South"". [line 142]" ' vla:3785
             Exit Function
         Case 80
-            vla_step_text = "When region is ""North"": [line 143]" ' vla:3770
+            vla_step_text = "When region is ""North"": [line 143]" ' vla:3786
             Exit Function
         Case 81
-            vla_step_text = "Set region-label to ""cold"". [line 144]" ' vla:3771
+            vla_step_text = "Set region-label to ""cold"". [line 144]" ' vla:3787
             Exit Function
         Case 82
-            vla_step_text = "Set region-label to ""warm"". [line 147]" ' vla:3772
+            vla_step_text = "Set region-label to ""warm"". [line 147]" ' vla:3788
             Exit Function
         Case 83
-            vla_step_text = "Set region-label to ""unknown"". [line 150]" ' vla:3773
+            vla_step_text = "Set region-label to ""unknown"". [line 150]" ' vla:3789
             Exit Function
         Case 84
-            vla_step_text = "Log ""verdict "" joined with verdict joined with "", region "" joined with region-label. [line 152]" ' vla:3774
+            vla_step_text = "Log ""verdict "" joined with verdict joined with "", region "" joined with region-label. [line 152]" ' vla:3790
             Exit Function
         Case 85
-            vla_step_text = "Create a number called until-count. [line 154]" ' vla:3775
+            vla_step_text = "Create a number called until-count. [line 154]" ' vla:3791
             Exit Function
         Case 86
-            vla_step_text = "Set fuel to 3. [line 155]" ' vla:3776
+            vla_step_text = "Set fuel to 3. [line 155]" ' vla:3792
             Exit Function
         Case 87
-            vla_step_text = "Repeat until fuel is 0: [line 156]" ' vla:3777
+            vla_step_text = "Repeat until fuel is 0: [line 156]" ' vla:3793
             Exit Function
         Case 88
-            vla_step_text = "Decrease fuel by 1. [line 157]" ' vla:3778
+            vla_step_text = "Decrease fuel by 1. [line 157]" ' vla:3794
             Exit Function
         Case 89
-            vla_step_text = "Increase until-count by 1. [line 158]" ' vla:3779
+            vla_step_text = "Increase until-count by 1. [line 158]" ' vla:3795
             Exit Function
         Case 90
-            vla_step_text = "Log ""repeat-until ran "" joined with until-count joined with "" times"". [line 160]" ' vla:3780
+            vla_step_text = "Log ""repeat-until ran "" joined with until-count joined with "" times"". [line 160]" ' vla:3796
             Exit Function
         Case 91
-            vla_step_text = "Create a text called rescue. [line 166]" ' vla:3781
+            vla_step_text = "Create a text called rescue. [line 166]" ' vla:3797
             Exit Function
         Case 92
-            vla_step_text = "Try: [line 167]" ' vla:3782
+            vla_step_text = "Try: [line 167]" ' vla:3798
             Exit Function
         Case 93
-            vla_step_text = "Go to sheet Nowhere-Land. [line 168]" ' vla:3783
+            vla_step_text = "Go to sheet Nowhere-Land. [line 168]" ' vla:3799
             Exit Function
         Case 94
-            vla_step_text = "Set rescue to ""unreachable"". [line 169]" ' vla:3784
+            vla_step_text = "Set rescue to ""unreachable"". [line 169]" ' vla:3800
             Exit Function
         Case 95
-            vla_step_text = "Log ""the problem was "" joined with the problem. [line 172]" ' vla:3785
+            vla_step_text = "Log ""the problem was "" joined with the problem. [line 172]" ' vla:3801
             Exit Function
         Case 96
-            vla_step_text = "If the problem is not empty, set rescue to ""rescued"". [line 173]" ' vla:3786
+            vla_step_text = "If the problem is not empty, set rescue to ""rescued"". [line 173]" ' vla:3802
             Exit Function
         Case 97
-            vla_step_text = "Create a number called risk-free. [line 175]" ' vla:3787
+            vla_step_text = "Create a number called risk-free. [line 175]" ' vla:3803
             Exit Function
         Case 98
-            vla_step_text = "Try: [line 176]" ' vla:3788
+            vla_step_text = "Try: [line 176]" ' vla:3804
             Exit Function
         Case 99
-            vla_step_text = "Set risk-free to 7. [line 177]" ' vla:3789
+            vla_step_text = "Set risk-free to 7. [line 177]" ' vla:3805
             Exit Function
         Case 100
-            vla_step_text = "Set risk-free to -1. [line 180]" ' vla:3790
+            vla_step_text = "Set risk-free to -1. [line 180]" ' vla:3806
             Exit Function
         Case 101
-            vla_step_text = "Log ""rescue "" joined with rescue joined with "", risk-free "" joined with risk-free. [line 182]" ' vla:3791
+            vla_step_text = "Log ""rescue "" joined with rescue joined with "", risk-free "" joined with risk-free. [line 182]" ' vla:3807
             Exit Function
         Case 102
-            vla_step_text = "Give back amount times 0.08. [line 187]" ' vla:3792
+            vla_step_text = "Give back amount times 0.08. [line 187]" ' vla:3808
             Exit Function
         Case 103
-            vla_step_text = "Set fee to tax of 100. [line 189]" ' vla:3793
+            vla_step_text = "Set fee to tax of 100. [line 189]" ' vla:3809
             Exit Function
         Case 104
-            vla_step_text = "Log ""fee is "" joined with fee. [line 190]" ' vla:3794
+            vla_step_text = "Log ""fee is "" joined with fee. [line 190]" ' vla:3810
             Exit Function
         Case 105
-            vla_step_text = "Create a text called fee-size. [line 191]" ' vla:3795
+            vla_step_text = "Create a text called fee-size. [line 191]" ' vla:3811
             Exit Function
         Case 106
-            vla_step_text = "If tax of 50 is greater than 3: [line 192]" ' vla:3796
+            vla_step_text = "If tax of 50 is greater than 3: [line 192]" ' vla:3812
             Exit Function
         Case 107
-            vla_step_text = "Set fee-size to ""big"". [line 193]" ' vla:3797
+            vla_step_text = "Set fee-size to ""big"". [line 193]" ' vla:3813
             Exit Function
         Case 108
-            vla_step_text = "Set fee-size to ""small"". [line 196]" ' vla:3798
+            vla_step_text = "Set fee-size to ""small"". [line 196]" ' vla:3814
             Exit Function
         Case 109
-            vla_step_text = "Fit column A. [line 199]" ' vla:3799
+            vla_step_text = "Fit column A. [line 199]" ' vla:3815
             Exit Function
         Case 110
-            vla_step_text = "Fit column B. [line 200]" ' vla:3800
+            vla_step_text = "Fit column B. [line 200]" ' vla:3816
             Exit Function
         Case 111
-            vla_step_text = "Set font-color of cell A1 to hot-pink. [line 201]" ' vla:3801
+            vla_step_text = "Set font-color of cell A1 to hot-pink. [line 201]" ' vla:3817
             Exit Function
         Case 112
-            vla_step_text = "Give back sale times rate. [line 206]" ' vla:3802
+            vla_step_text = "Give back sale times rate. [line 206]" ' vla:3818
             Exit Function
         Case 113
-            vla_step_text = "Set full-commission to commission using sale of 2000 and rate of 10%. [line 208]" ' vla:3803
+            vla_step_text = "Set full-commission to commission using sale of 2000 and rate of 10%. [line 208]" ' vla:3819
             Exit Function
         Case 114
-            vla_step_text = "Set default-commission to get commission using sale of 600. [line 209]" ' vla:3804
+            vla_step_text = "Set default-commission to get commission using sale of 600. [line 209]" ' vla:3820
             Exit Function
         Case 115
-            vla_step_text = "Log ""commissions "" joined with full-commission joined with "" / "" joined with default-commission. [line 210]" ' vla:3805
+            vla_step_text = "Log ""commissions "" joined with full-commission joined with "" / "" joined with default-commission. [line 210]" ' vla:3821
             Exit Function
         Case 116
-            vla_step_text = "Try: [line 219]" ' vla:3806
+            vla_step_text = "Try: [line 219]" ' vla:3822
             Exit Function
         Case 117
-            vla_step_text = "Add sheet called ""Q1 Data"". [line 220]" ' vla:3807
+            vla_step_text = "Add sheet called ""Q1 Data"". [line 220]" ' vla:3823
             Exit Function
         Case 118
-            vla_step_text = "Go to sheet Output. [line 222]" ' vla:3808
+            vla_step_text = "Go to sheet Output. [line 222]" ' vla:3824
             Exit Function
         Case 119
-            vla_step_text = "Put ""spaced"" into cell 'Q1 Data'!A1. [line 223]" ' vla:3809
+            vla_step_text = "Put ""spaced"" into cell 'Q1 Data'!A1. [line 223]" ' vla:3825
             Exit Function
         Case 120
-            vla_step_text = "Create a text called spaced-check. [line 224]" ' vla:3810
+            vla_step_text = "Create a text called spaced-check. [line 224]" ' vla:3826
             Exit Function
         Case 121
-            vla_step_text = "Set spaced-check to value in cell 'Q1 Data'!A1. [line 225]" ' vla:3811
+            vla_step_text = "Set spaced-check to value in cell 'Q1 Data'!A1. [line 225]" ' vla:3827
             Exit Function
         Case 122
-            vla_step_text = "Give back 20%. [line 230]" ' vla:3812
+            vla_step_text = "Give back 20%. [line 230]" ' vla:3828
             Exit Function
         Case 123
-            vla_step_text = "Create a number called growth-check. [line 237]" ' vla:3813
+            vla_step_text = "Create a number called growth-check. [line 237]" ' vla:3829
             Exit Function
         Case 124
-            vla_step_text = "Set growth-check to 200. [line 238]" ' vla:3814
+            vla_step_text = "Set growth-check to 200. [line 238]" ' vla:3830
             Exit Function
         Case 125
-            vla_step_text = "Grow growth-check by 10%. [line 239]" ' vla:3815
+            vla_step_text = "Grow growth-check by 10%. [line 239]" ' vla:3831
             Exit Function
         Case 126
-            vla_step_text = "Increase growth-check by 50%. [line 240]" ' vla:3816
+            vla_step_text = "Increase growth-check by 50%. [line 240]" ' vla:3832
             Exit Function
         Case 127
-            vla_step_text = "Add 100 percent to growth-check. [line 241]" ' vla:3817
+            vla_step_text = "Add 100 percent to growth-check. [line 241]" ' vla:3833
             Exit Function
         Case 128
-            vla_step_text = "Decrease growth-check by 75%. [line 242]" ' vla:3818
+            vla_step_text = "Decrease growth-check by 75%. [line 242]" ' vla:3834
             Exit Function
         Case 129
-            vla_step_text = "Set pick-check to item 2 of found-items. [line 243]" ' vla:3819
+            vla_step_text = "Set pick-check to item 2 of found-items. [line 243]" ' vla:3835
             Exit Function
         Case 130
-            vla_step_text = "Log ""grew to "" joined with growth-check joined with "", picked "" joined with pick-check joined with "", first "" joined with first of found-items. [line 244]" ' vla:3820
+            vla_step_text = "Log ""grew to "" joined with growth-check joined with "", picked "" joined with pick-check joined with "", first "" joined with first of found-items. [line 244]" ' vla:3836
             Exit Function
         Case 131
-            vla_step_text = "Create a text called quote-check. [line 245]" ' vla:3821
+            vla_step_text = "Create a text called quote-check. [line 245]" ' vla:3837
             Exit Function
         Case 132
-            vla_step_text = "Set quote-check to ""He said """"ok"""""". [line 246]" ' vla:3822
+            vla_step_text = "Set quote-check to ""He said """"ok"""""". [line 246]" ' vla:3838
             Exit Function
         Case 133
-            vla_step_text = "Create a lookup called prices. [line 260]" ' vla:3823
+            vla_step_text = "Create a lookup called prices. [line 260]" ' vla:3839
             Exit Function
         Case 134
-            vla_step_text = "Store 100 at key ""ax-7"" in prices. [line 261]" ' vla:3824
+            vla_step_text = "Store 100 at key ""ax-7"" in prices. [line 261]" ' vla:3840
             Exit Function
         Case 135
-            vla_step_text = "Store 250 under ""bx-2"" in prices. [line 262]" ' vla:3825
+            vla_step_text = "Store 250 under ""bx-2"" in prices. [line 262]" ' vla:3841
             Exit Function
         Case 136
-            vla_step_text = "Store 120 at key ""AX-7"" in prices. [line 263]" ' vla:3826
+            vla_step_text = "Store 120 at key ""AX-7"" in prices. [line 263]" ' vla:3842
             Exit Function
         Case 137
-            vla_step_text = "Set ax-price to prices for ""ax-7"". [line 264]" ' vla:3827
+            vla_step_text = "Set ax-price to prices for ""ax-7"". [line 264]" ' vla:3843
             Exit Function
         Case 138
-            vla_step_text = "Set key-count to count of keys of prices. [line 265]" ' vla:3828
+            vla_step_text = "Set key-count to count of keys of prices. [line 265]" ' vla:3844
             Exit Function
         Case 139
-            vla_step_text = "Set price-sum to prices for ""ax-7"" plus prices for ""bx-2"". [line 266]" ' vla:3829
+            vla_step_text = "Set price-sum to prices for ""ax-7"" plus prices for ""bx-2"". [line 266]" ' vla:3845
             Exit Function
         Case 140
-            vla_step_text = "Create a text called key-list. [line 267]" ' vla:3830
+            vla_step_text = "Create a text called key-list. [line 267]" ' vla:3846
             Exit Function
         Case 141
-            vla_step_text = "For each k in keys of prices: [line 268]" ' vla:3831
+            vla_step_text = "For each k in keys of prices: [line 268]" ' vla:3847
             Exit Function
         Case 142
-            vla_step_text = "Set key-list to key-list joined with k. [line 269]" ' vla:3832
+            vla_step_text = "Set key-list to key-list joined with k. [line 269]" ' vla:3848
             Exit Function
         Case 143
-            vla_step_text = "Create a text called price-verdict. [line 271]" ' vla:3833
+            vla_step_text = "Create a text called price-verdict. [line 271]" ' vla:3849
             Exit Function
         Case 144
-            vla_step_text = "If prices for ""bx-2"" is greater than 200, set price-verdict to ""steep"". [line 272]" ' vla:3834
+            vla_step_text = "If prices for ""bx-2"" is greater than 200, set price-verdict to ""steep"". [line 272]" ' vla:3850
             Exit Function
         Case 145
-            vla_step_text = "Create a text called pair-trace. [line 273]" ' vla:3835
+            vla_step_text = "Create a text called pair-trace. [line 273]" ' vla:3851
             Exit Function
         Case 146
-            vla_step_text = "For each pair in prices: [line 274]" ' vla:3836
+            vla_step_text = "For each pair in prices: [line 274]" ' vla:3852
             Exit Function
         Case 147
-            vla_step_text = "If value of pair is greater than 200, set pair-trace to pair-trace joined with key of pair. [line 275]" ' vla:3837
+            vla_step_text = "If value of pair is greater than 200, set pair-trace to pair-trace joined with key of pair. [line 275]" ' vla:3853
             Exit Function
         Case 148
-            vla_step_text = "Log ""lookup: ax "" joined with ax-price joined with "", keys "" joined with key-list joined with "", pairs "" joined with pair-trace. [line 277]" ' vla:3838
+            vla_step_text = "Log ""lookup: ax "" joined with ax-price joined with "", keys "" joined with key-list joined with "", pairs "" joined with pair-trace. [line 277]" ' vla:3854
             Exit Function
         Case 149
-            vla_step_text = "Put ""Item"" into cell J1. [line 284]" ' vla:3839
+            vla_step_text = "Put ""Item"" into cell J1. [line 284]" ' vla:3855
             Exit Function
         Case 150
-            vla_step_text = "Put ""Amount"" into cell K1. [line 285]" ' vla:3840
+            vla_step_text = "Put ""Amount"" into cell K1. [line 285]" ' vla:3856
             Exit Function
         Case 151
-            vla_step_text = "Put ""Widget"" into cell J2. [line 286]" ' vla:3841
+            vla_step_text = "Put ""Widget"" into cell J2. [line 286]" ' vla:3857
             Exit Function
         Case 152
-            vla_step_text = "Put 10 into cell K2. [line 287]" ' vla:3842
+            vla_step_text = "Put 10 into cell K2. [line 287]" ' vla:3858
             Exit Function
         Case 153
-            vla_step_text = "Put ""Gadget"" into cell J3. [line 288]" ' vla:3843
+            vla_step_text = "Put ""Gadget"" into cell J3. [line 288]" ' vla:3859
             Exit Function
         Case 154
-            vla_step_text = "Put 20 into cell K3. [line 289]" ' vla:3844
+            vla_step_text = "Put 20 into cell K3. [line 289]" ' vla:3860
             Exit Function
         Case 155
-            vla_step_text = "Turn J1:K3 into a table called SalesTable. [line 290]" ' vla:3845
+            vla_step_text = "Turn J1:K3 into a table called SalesTable. [line 290]" ' vla:3861
             Exit Function
         Case 156
-            vla_step_text = "Set style of table SalesTable to TableStyleMedium9. [line 291]" ' vla:3846
+            vla_step_text = "Set style of table SalesTable to TableStyleMedium9. [line 291]" ' vla:3862
             Exit Function
         Case 157
-            vla_step_text = "Show the total row of table SalesTable. [line 292]" ' vla:3847
+            vla_step_text = "Show the total row of table SalesTable. [line 292]" ' vla:3863
             Exit Function
         Case 158
-            vla_step_text = "Put ""X"" into cell J5. [line 296]" ' vla:3848
+            vla_step_text = "Put ""X"" into cell J5. [line 296]" ' vla:3864
             Exit Function
         Case 159
-            vla_step_text = "Put ""Y"" into cell J6. [line 297]" ' vla:3849
+            vla_step_text = "Put ""Y"" into cell J6. [line 297]" ' vla:3865
             Exit Function
         Case 160
-            vla_step_text = "Turn J5:J6 into a table called QuietTable. [line 298]" ' vla:3850
+            vla_step_text = "Turn J5:J6 into a table called QuietTable. [line 298]" ' vla:3866
             Exit Function
         Case 161
-            vla_step_text = "Show the total row of table QuietTable. [line 299]" ' vla:3851
+            vla_step_text = "Show the total row of table QuietTable. [line 299]" ' vla:3867
             Exit Function
         Case 162
-            vla_step_text = "Hide the total row of table QuietTable. [line 300]" ' vla:3852
+            vla_step_text = "Hide the total row of table QuietTable. [line 300]" ' vla:3868
             Exit Function
         Case 163
-            vla_step_text = "Put ""A"" into cell J8. [line 304]" ' vla:3853
+            vla_step_text = "Put ""A"" into cell J8. [line 304]" ' vla:3869
             Exit Function
         Case 164
-            vla_step_text = "Put ""B"" into cell J9. [line 305]" ' vla:3854
+            vla_step_text = "Put ""B"" into cell J9. [line 305]" ' vla:3870
             Exit Function
         Case 165
-            vla_step_text = "Turn J8:J9 into a table called TempTable. [line 306]" ' vla:3855
+            vla_step_text = "Turn J8:J9 into a table called TempTable. [line 306]" ' vla:3871
             Exit Function
         Case 166
-            vla_step_text = "Turn table TempTable back into a range. [line 307]" ' vla:3856
+            vla_step_text = "Turn table TempTable back into a range. [line 307]" ' vla:3872
             Exit Function
         Case 167
-            vla_step_text = "Put ""Item"" into cell J11. [line 312]" ' vla:3857
+            vla_step_text = "Put ""Item"" into cell J11. [line 312]" ' vla:3873
             Exit Function
         Case 168
-            vla_step_text = "Put ""Qty"" into cell K11. [line 313]" ' vla:3858
+            vla_step_text = "Put ""Qty"" into cell K11. [line 313]" ' vla:3874
             Exit Function
         Case 169
-            vla_step_text = "Put ""Bolt"" into cell J12. [line 314]" ' vla:3859
+            vla_step_text = "Put ""Bolt"" into cell J12. [line 314]" ' vla:3875
             Exit Function
         Case 170
-            vla_step_text = "Put 5 into cell K12. [line 315]" ' vla:3860
+            vla_step_text = "Put 5 into cell K12. [line 315]" ' vla:3876
             Exit Function
         Case 171
-            vla_step_text = "Put ""Nut"" into cell J13. [line 316]" ' vla:3861
+            vla_step_text = "Put ""Nut"" into cell J13. [line 316]" ' vla:3877
             Exit Function
         Case 172
-            vla_step_text = "Put 8 into cell K13. [line 317]" ' vla:3862
+            vla_step_text = "Put 8 into cell K13. [line 317]" ' vla:3878
             Exit Function
         Case 173
-            vla_step_text = "Turn J11:K13 into a table called EditTable. [line 318]" ' vla:3863
+            vla_step_text = "Turn J11:K13 into a table called EditTable. [line 318]" ' vla:3879
             Exit Function
         Case 174
-            vla_step_text = "Add a row to table EditTable. [line 319]" ' vla:3864
+            vla_step_text = "Add a row to table EditTable. [line 319]" ' vla:3880
             Exit Function
         Case 175
-            vla_step_text = "Delete row 1 of table EditTable. [line 320]" ' vla:3865
+            vla_step_text = "Delete row 1 of table EditTable. [line 320]" ' vla:3881
             Exit Function
         Case 176
-            vla_step_text = "Set qty-values to column Qty of table EditTable. [line 321]" ' vla:3866
+            vla_step_text = "Set qty-values to column Qty of table EditTable. [line 321]" ' vla:3882
             Exit Function
         Case 177
-            vla_step_text = "For each q in qty-values, log q. [line 322]" ' vla:3867
+            vla_step_text = "For each q in qty-values, log q. [line 322]" ' vla:3883
             Exit Function
         Case 178
-            vla_step_text = "Put ""Region"" into cell N1. [line 332]" ' vla:3868
+            vla_step_text = "Put ""Region"" into cell N1. [line 332]" ' vla:3884
             Exit Function
         Case 179
-            vla_step_text = "Put ""Product"" into cell O1. [line 333]" ' vla:3869
+            vla_step_text = "Put ""Product"" into cell O1. [line 333]" ' vla:3885
             Exit Function
         Case 180
-            vla_step_text = "Put ""Segment"" into cell P1. [line 334]" ' vla:3870
+            vla_step_text = "Put ""Segment"" into cell P1. [line 334]" ' vla:3886
             Exit Function
         Case 181
-            vla_step_text = "Put ""Channel"" into cell Q1. [line 335]" ' vla:3871
+            vla_step_text = "Put ""Channel"" into cell Q1. [line 335]" ' vla:3887
             Exit Function
         Case 182
-            vla_step_text = "Put ""Units"" into cell R1. [line 336]" ' vla:3872
+            vla_step_text = "Put ""Units"" into cell R1. [line 336]" ' vla:3888
             Exit Function
         Case 183
-            vla_step_text = "Put ""Revenue"" into cell S1. [line 337]" ' vla:3873
+            vla_step_text = "Put ""Revenue"" into cell S1. [line 337]" ' vla:3889
             Exit Function
         Case 184
-            vla_step_text = "Put ""North"" into cell N2. [line 338]" ' vla:3874
+            vla_step_text = "Put ""North"" into cell N2. [line 338]" ' vla:3890
             Exit Function
         Case 185
-            vla_step_text = "Put ""Widget"" into cell O2. [line 339]" ' vla:3875
+            vla_step_text = "Put ""Widget"" into cell O2. [line 339]" ' vla:3891
             Exit Function
         Case 186
-            vla_step_text = "Put ""Retail"" into cell P2. [line 340]" ' vla:3876
+            vla_step_text = "Put ""Retail"" into cell P2. [line 340]" ' vla:3892
             Exit Function
         Case 187
-            vla_step_text = "Put ""Online"" into cell Q2. [line 341]" ' vla:3877
+            vla_step_text = "Put ""Online"" into cell Q2. [line 341]" ' vla:3893
             Exit Function
         Case 188
-            vla_step_text = "Put 10 into cell R2. [line 342]" ' vla:3878
+            vla_step_text = "Put 10 into cell R2. [line 342]" ' vla:3894
             Exit Function
         Case 189
-            vla_step_text = "Put 500 into cell S2. [line 343]" ' vla:3879
+            vla_step_text = "Put 500 into cell S2. [line 343]" ' vla:3895
             Exit Function
         Case 190
-            vla_step_text = "Put ""North"" into cell N3. [line 344]" ' vla:3880
+            vla_step_text = "Put ""North"" into cell N3. [line 344]" ' vla:3896
             Exit Function
         Case 191
-            vla_step_text = "Put ""Gadget"" into cell O3. [line 345]" ' vla:3881
+            vla_step_text = "Put ""Gadget"" into cell O3. [line 345]" ' vla:3897
             Exit Function
         Case 192
-            vla_step_text = "Put ""Wholesale"" into cell P3. [line 346]" ' vla:3882
+            vla_step_text = "Put ""Wholesale"" into cell P3. [line 346]" ' vla:3898
             Exit Function
         Case 193
-            vla_step_text = "Put ""Store"" into cell Q3. [line 347]" ' vla:3883
+            vla_step_text = "Put ""Store"" into cell Q3. [line 347]" ' vla:3899
             Exit Function
         Case 194
-            vla_step_text = "Put 5 into cell R3. [line 348]" ' vla:3884
+            vla_step_text = "Put 5 into cell R3. [line 348]" ' vla:3900
             Exit Function
         Case 195
-            vla_step_text = "Put 200 into cell S3. [line 349]" ' vla:3885
+            vla_step_text = "Put 200 into cell S3. [line 349]" ' vla:3901
             Exit Function
         Case 196
-            vla_step_text = "Put ""South"" into cell N4. [line 350]" ' vla:3886
+            vla_step_text = "Put ""South"" into cell N4. [line 350]" ' vla:3902
             Exit Function
         Case 197
-            vla_step_text = "Put ""Widget"" into cell O4. [line 351]" ' vla:3887
+            vla_step_text = "Put ""Widget"" into cell O4. [line 351]" ' vla:3903
             Exit Function
         Case 198
-            vla_step_text = "Put ""Wholesale"" into cell P4. [line 352]" ' vla:3888
+            vla_step_text = "Put ""Wholesale"" into cell P4. [line 352]" ' vla:3904
             Exit Function
         Case 199
-            vla_step_text = "Put ""Online"" into cell Q4. [line 353]" ' vla:3889
+            vla_step_text = "Put ""Online"" into cell Q4. [line 353]" ' vla:3905
             Exit Function
         Case 200
-            vla_step_text = "Put 20 into cell R4. [line 354]" ' vla:3890
+            vla_step_text = "Put 20 into cell R4. [line 354]" ' vla:3906
             Exit Function
         Case 201
-            vla_step_text = "Put 900 into cell S4. [line 355]" ' vla:3891
+            vla_step_text = "Put 900 into cell S4. [line 355]" ' vla:3907
             Exit Function
         Case 202
-            vla_step_text = "Put ""South"" into cell N5. [line 356]" ' vla:3892
+            vla_step_text = "Put ""South"" into cell N5. [line 356]" ' vla:3908
             Exit Function
         Case 203
-            vla_step_text = "Put ""Gadget"" into cell O5. [line 357]" ' vla:3893
+            vla_step_text = "Put ""Gadget"" into cell O5. [line 357]" ' vla:3909
             Exit Function
         Case 204
-            vla_step_text = "Put ""Retail"" into cell P5. [line 358]" ' vla:3894
+            vla_step_text = "Put ""Retail"" into cell P5. [line 358]" ' vla:3910
             Exit Function
         Case 205
-            vla_step_text = "Put ""Store"" into cell Q5. [line 359]" ' vla:3895
+            vla_step_text = "Put ""Store"" into cell Q5. [line 359]" ' vla:3911
             Exit Function
         Case 206
-            vla_step_text = "Put 8 into cell R5. [line 360]" ' vla:3896
+            vla_step_text = "Put 8 into cell R5. [line 360]" ' vla:3912
             Exit Function
         Case 207
-            vla_step_text = "Put 300 into cell S5. [line 361]" ' vla:3897
+            vla_step_text = "Put 300 into cell S5. [line 361]" ' vla:3913
             Exit Function
         Case 208
-            vla_step_text = "Put ""East"" into cell N6. [line 362]" ' vla:3898
+            vla_step_text = "Put ""East"" into cell N6. [line 362]" ' vla:3914
             Exit Function
         Case 209
-            vla_step_text = "Put ""Widget"" into cell O6. [line 363]" ' vla:3899
+            vla_step_text = "Put ""Widget"" into cell O6. [line 363]" ' vla:3915
             Exit Function
         Case 210
-            vla_step_text = "Put ""Retail"" into cell P6. [line 364]" ' vla:3900
+            vla_step_text = "Put ""Retail"" into cell P6. [line 364]" ' vla:3916
             Exit Function
         Case 211
-            vla_step_text = "Put ""Online"" into cell Q6. [line 365]" ' vla:3901
+            vla_step_text = "Put ""Online"" into cell Q6. [line 365]" ' vla:3917
             Exit Function
         Case 212
-            vla_step_text = "Put 12 into cell R6. [line 366]" ' vla:3902
+            vla_step_text = "Put 12 into cell R6. [line 366]" ' vla:3918
             Exit Function
         Case 213
-            vla_step_text = "Put 600 into cell S6. [line 367]" ' vla:3903
+            vla_step_text = "Put 600 into cell S6. [line 367]" ' vla:3919
             Exit Function
         Case 214
-            vla_step_text = "Put ""East"" into cell N7. [line 368]" ' vla:3904
+            vla_step_text = "Put ""East"" into cell N7. [line 368]" ' vla:3920
             Exit Function
         Case 215
-            vla_step_text = "Put ""Gadget"" into cell O7. [line 369]" ' vla:3905
+            vla_step_text = "Put ""Gadget"" into cell O7. [line 369]" ' vla:3921
             Exit Function
         Case 216
-            vla_step_text = "Put ""Wholesale"" into cell P7. [line 370]" ' vla:3906
+            vla_step_text = "Put ""Wholesale"" into cell P7. [line 370]" ' vla:3922
             Exit Function
         Case 217
-            vla_step_text = "Put ""Store"" into cell Q7. [line 371]" ' vla:3907
+            vla_step_text = "Put ""Store"" into cell Q7. [line 371]" ' vla:3923
             Exit Function
         Case 218
-            vla_step_text = "Put 6 into cell R7. [line 372]" ' vla:3908
+            vla_step_text = "Put 6 into cell R7. [line 372]" ' vla:3924
             Exit Function
         Case 219
-            vla_step_text = "Put 250 into cell S7. [line 373]" ' vla:3909
+            vla_step_text = "Put 250 into cell S7. [line 373]" ' vla:3925
             Exit Function
         Case 220
-            vla_step_text = "Make a pivot table from N1:S7 at U1 called SalesPivot. [line 381]" ' vla:3910
+            vla_step_text = "Make a pivot table from N1:S7 at U1 called SalesPivot. [line 381]" ' vla:3926
             Exit Function
         Case 221
-            vla_step_text = "Add rows of Region, Product to pivot SalesPivot. [line 382]" ' vla:3911
+            vla_step_text = "Add rows of Region, Product to pivot SalesPivot. [line 382]" ' vla:3927
             Exit Function
         Case 222
-            vla_step_text = "Add columns of Segment to pivot SalesPivot. [line 383]" ' vla:3912
+            vla_step_text = "Add columns of Segment to pivot SalesPivot. [line 383]" ' vla:3928
             Exit Function
         Case 223
-            vla_step_text = "Add filters of Channel to pivot SalesPivot. [line 384]" ' vla:3913
+            vla_step_text = "Add filters of Channel to pivot SalesPivot. [line 384]" ' vla:3929
             Exit Function
         Case 224
-            vla_step_text = "Add Revenue to pivot SalesPivot as a sum. [line 392]" ' vla:3914
+            vla_step_text = "Add Revenue to pivot SalesPivot as a sum. [line 392]" ' vla:3930
             Exit Function
         Case 225
-            vla_step_text = "Add Revenue, Units to pivot SalesPivot as a count. [line 393]" ' vla:3915
+            vla_step_text = "Add Revenue, Units to pivot SalesPivot as a count. [line 393]" ' vla:3931
             Exit Function
         Case 226
-            vla_step_text = "Add Units to pivot SalesPivot as an average. [line 394]" ' vla:3916
+            vla_step_text = "Add Units to pivot SalesPivot as an average. [line 394]" ' vla:3932
             Exit Function
         Case 227
-            vla_step_text = "Make a pivot table from N1:S7 at N20 called FullPivot with rows of Region, Product, and Channel and columns of Segment and values of Revenue, Units. [line 406]" ' vla:3917
+            vla_step_text = "Make a pivot table from N1:S7 at N20 called FullPivot with rows of Region, Product, and Channel and columns of Segment and values of Revenue, Units. [line 406]" ' vla:3933
             Exit Function
         Case 228
-            vla_step_text = "Refresh pivot SalesPivot. [line 415]" ' vla:3918
+            vla_step_text = "Refresh pivot SalesPivot. [line 415]" ' vla:3934
             Exit Function
         Case 229
-            vla_step_text = "Refresh every pivot table. [line 416]" ' vla:3919
+            vla_step_text = "Refresh every pivot table. [line 416]" ' vla:3935
             Exit Function
         Case 230
-            vla_step_text = "Collapse Region in pivot SalesPivot. [line 417]" ' vla:3920
+            vla_step_text = "Collapse Region in pivot SalesPivot. [line 417]" ' vla:3936
             Exit Function
         Case 231
-            vla_step_text = "Collapse Product in pivot FullPivot. [line 427]" ' vla:3921
+            vla_step_text = "Collapse Product in pivot FullPivot. [line 427]" ' vla:3937
             Exit Function
         Case 232
-            vla_step_text = "Expand Product in pivot FullPivot. [line 428]" ' vla:3922
+            vla_step_text = "Expand Product in pivot FullPivot. [line 428]" ' vla:3938
             Exit Function
         Case 233
-            vla_step_text = "Show pivot SalesPivot in tabular form. [line 443]" ' vla:3923
+            vla_step_text = "Show pivot SalesPivot in tabular form. [line 443]" ' vla:3939
             Exit Function
         Case 234
-            vla_step_text = "Show pivot SalesPivot in compact form. [line 444]" ' vla:3924
+            vla_step_text = "Show pivot SalesPivot in compact form. [line 444]" ' vla:3940
             Exit Function
         Case 235
-            vla_step_text = "Show pivot FullPivot in outline form. [line 445]" ' vla:3925
+            vla_step_text = "Show pivot FullPivot in outline form. [line 445]" ' vla:3941
             Exit Function
         Case 236
-            vla_step_text = "Hide subtotals for Region in pivot SalesPivot. [line 453]" ' vla:3926
+            vla_step_text = "Hide subtotals for Region in pivot SalesPivot. [line 453]" ' vla:3942
             Exit Function
         Case 237
-            vla_step_text = "Hide subtotals for Product in pivot FullPivot. [line 454]" ' vla:3927
+            vla_step_text = "Hide subtotals for Product in pivot FullPivot. [line 454]" ' vla:3943
             Exit Function
         Case 238
-            vla_step_text = "Show subtotals for Product in pivot FullPivot. [line 455]" ' vla:3928
+            vla_step_text = "Show subtotals for Product in pivot FullPivot. [line 455]" ' vla:3944
             Exit Function
         Case 239
-            vla_step_text = "Add a blank row after Region in pivot SalesPivot. [line 457]" ' vla:3929
+            vla_step_text = "Add a blank row after Region in pivot SalesPivot. [line 457]" ' vla:3945
             Exit Function
         Case 240
-            vla_step_text = "Add a blank row after Product in pivot FullPivot. [line 458]" ' vla:3930
+            vla_step_text = "Add a blank row after Product in pivot FullPivot. [line 458]" ' vla:3946
             Exit Function
         Case 241
-            vla_step_text = "Remove a blank row after Product in pivot FullPivot. [line 459]" ' vla:3931
+            vla_step_text = "Remove a blank row after Product in pivot FullPivot. [line 459]" ' vla:3947
             Exit Function
         Case 242
-            vla_step_text = "Sort Region in pivot SalesPivot descending. [line 476]" ' vla:3932
+            vla_step_text = "Sort Region in pivot SalesPivot descending. [line 476]" ' vla:3948
             Exit Function
         Case 243
-            vla_step_text = "Sort Region in pivot SalesPivot ascending. [line 477]" ' vla:3933
+            vla_step_text = "Sort Region in pivot SalesPivot ascending. [line 477]" ' vla:3949
             Exit Function
         Case 244
-            vla_step_text = "Sort Product in pivot FullPivot descending by Revenue. [line 478]" ' vla:3934
+            vla_step_text = "Sort Product in pivot FullPivot descending by Revenue. [line 478]" ' vla:3950
             Exit Function
         Case 245
-            vla_step_text = "Sort Product in pivot FullPivot ascending by Revenue. [line 479]" ' vla:3935
+            vla_step_text = "Sort Product in pivot FullPivot ascending by Revenue. [line 479]" ' vla:3951
             Exit Function
         Case 246
-            vla_step_text = "Make a pivot table from N1:S7 at N200 called RenameMePivot. [line 490]" ' vla:3936
+            vla_step_text = "Make a pivot table from N1:S7 at N200 called RenameMePivot. [line 490]" ' vla:3952
             Exit Function
         Case 247
-            vla_step_text = "Rename pivot RenameMePivot to RenamedPivot. [line 491]" ' vla:3937
+            vla_step_text = "Rename pivot RenameMePivot to RenamedPivot. [line 491]" ' vla:3953
             Exit Function
         Case 248
-            vla_step_text = "Make a pivot table from N1:S7 at N220 called ClearMePivot. [line 493]" ' vla:3938
+            vla_step_text = "Make a pivot table from N1:S7 at N220 called ClearMePivot. [line 493]" ' vla:3954
             Exit Function
         Case 249
-            vla_step_text = "Add rows of Region to pivot ClearMePivot. [line 494]" ' vla:3939
+            vla_step_text = "Add rows of Region to pivot ClearMePivot. [line 494]" ' vla:3955
             Exit Function
         Case 250
-            vla_step_text = "Add Revenue to pivot ClearMePivot as a sum. [line 495]" ' vla:3940
+            vla_step_text = "Add Revenue to pivot ClearMePivot as a sum. [line 495]" ' vla:3956
             Exit Function
         Case 251
-            vla_step_text = "Clear pivot ClearMePivot. [line 496]" ' vla:3941
+            vla_step_text = "Clear pivot ClearMePivot. [line 496]" ' vla:3957
             Exit Function
         Case 252
-            vla_step_text = "Make a pivot table from N1:S7 at N240 called RemoveFieldMePivot. [line 498]" ' vla:3942
+            vla_step_text = "Make a pivot table from N1:S7 at N240 called RemoveFieldMePivot. [line 498]" ' vla:3958
             Exit Function
         Case 253
-            vla_step_text = "Add rows of Region, Product to pivot RemoveFieldMePivot. [line 499]" ' vla:3943
+            vla_step_text = "Add rows of Region, Product to pivot RemoveFieldMePivot. [line 499]" ' vla:3959
             Exit Function
         Case 254
-            vla_step_text = "Remove Product from pivot RemoveFieldMePivot. [line 500]" ' vla:3944
+            vla_step_text = "Remove Product from pivot RemoveFieldMePivot. [line 500]" ' vla:3960
             Exit Function
         Case 255
-            vla_step_text = "Put ""West"" into cell N8. [line 506]" ' vla:3945
+            vla_step_text = "Put ""West"" into cell N8. [line 506]" ' vla:3961
             Exit Function
         Case 256
-            vla_step_text = "Put ""Widget"" into cell O8. [line 507]" ' vla:3946
+            vla_step_text = "Put ""Widget"" into cell O8. [line 507]" ' vla:3962
             Exit Function
         Case 257
-            vla_step_text = "Put ""Retail"" into cell P8. [line 508]" ' vla:3947
+            vla_step_text = "Put ""Retail"" into cell P8. [line 508]" ' vla:3963
             Exit Function
         Case 258
-            vla_step_text = "Put ""Online"" into cell Q8. [line 509]" ' vla:3948
+            vla_step_text = "Put ""Online"" into cell Q8. [line 509]" ' vla:3964
             Exit Function
         Case 259
-            vla_step_text = "Put 15 into cell R8. [line 510]" ' vla:3949
+            vla_step_text = "Put 15 into cell R8. [line 510]" ' vla:3965
             Exit Function
         Case 260
-            vla_step_text = "Put 700 into cell S8. [line 511]" ' vla:3950
+            vla_step_text = "Put 700 into cell S8. [line 511]" ' vla:3966
             Exit Function
         Case 261
-            vla_step_text = "Make a pivot table from N1:S7 at N260 called SourceTestPivot. [line 513]" ' vla:3951
+            vla_step_text = "Make a pivot table from N1:S7 at N260 called SourceTestPivot. [line 513]" ' vla:3967
             Exit Function
         Case 262
-            vla_step_text = "Add rows of Region to pivot SourceTestPivot. [line 514]" ' vla:3952
+            vla_step_text = "Add rows of Region to pivot SourceTestPivot. [line 514]" ' vla:3968
             Exit Function
         Case 263
-            vla_step_text = "Change the source of pivot SourceTestPivot to N1:S8. [line 515]" ' vla:3953
+            vla_step_text = "Change the source of pivot SourceTestPivot to N1:S8. [line 515]" ' vla:3969
             Exit Function
         Case 264
-            vla_step_text = "Make a pivot table from N1:S7 at N40 called TempPivot. [line 520]" ' vla:3954
+            vla_step_text = "Make a pivot table from N1:S7 at N40 called TempPivot. [line 520]" ' vla:3970
             Exit Function
         Case 265
-            vla_step_text = "Delete pivot TempPivot. [line 521]" ' vla:3955
+            vla_step_text = "Delete pivot TempPivot. [line 521]" ' vla:3971
             Exit Function
         Case 266
-            vla_step_text = "Put grand into cell H1. [line 524]" ' vla:3956
+            vla_step_text = "Put grand into cell H1. [line 524]" ' vla:3972
             Exit Function
         Case 267
-            vla_step_text = "Put biggest into cell H2. [line 525]" ' vla:3957
+            vla_step_text = "Put biggest into cell H2. [line 525]" ' vla:3973
             Exit Function
         Case 268
-            vla_step_text = "Put round-check into cell H3. [line 526]" ' vla:3958
+            vla_step_text = "Put round-check into cell H3. [line 526]" ' vla:3974
             Exit Function
         Case 269
-            vla_step_text = "Put thousand-check into cell H4. [line 527]" ' vla:3959
+            vla_step_text = "Put thousand-check into cell H4. [line 527]" ' vla:3975
             Exit Function
         Case 270
-            vla_step_text = "Put search-row into cell H5. [line 528]" ' vla:3960
+            vla_step_text = "Put search-row into cell H5. [line 528]" ' vla:3976
             Exit Function
         Case 271
-            vla_step_text = "Put f-last into cell H6. [line 529]" ' vla:3961
+            vla_step_text = "Put f-last into cell H6. [line 529]" ' vla:3977
             Exit Function
         Case 272
-            vla_step_text = "Put list-count into cell H7. [line 530]" ' vla:3962
+            vla_step_text = "Put list-count into cell H7. [line 530]" ' vla:3978
             Exit Function
         Case 273
-            vla_step_text = "Put verdict into cell H8. [line 531]" ' vla:3963
+            vla_step_text = "Put verdict into cell H8. [line 531]" ' vla:3979
             Exit Function
         Case 274
-            vla_step_text = "Put region-label into cell H9. [line 532]" ' vla:3964
+            vla_step_text = "Put region-label into cell H9. [line 532]" ' vla:3980
             Exit Function
         Case 275
-            vla_step_text = "Put until-count into cell H10. [line 533]" ' vla:3965
+            vla_step_text = "Put until-count into cell H10. [line 533]" ' vla:3981
             Exit Function
         Case 276
-            vla_step_text = "Put rescue into cell H11. [line 534]" ' vla:3966
+            vla_step_text = "Put rescue into cell H11. [line 534]" ' vla:3982
             Exit Function
         Case 277
-            vla_step_text = "Put risk-free into cell H12. [line 535]" ' vla:3967
+            vla_step_text = "Put risk-free into cell H12. [line 535]" ' vla:3983
             Exit Function
         Case 278
-            vla_step_text = "Put fee into cell H13. [line 536]" ' vla:3968
+            vla_step_text = "Put fee into cell H13. [line 536]" ' vla:3984
             Exit Function
         Case 279
-            vla_step_text = "Put fee-size into cell H14. [line 537]" ' vla:3969
+            vla_step_text = "Put fee-size into cell H14. [line 537]" ' vla:3985
             Exit Function
         Case 280
-            vla_step_text = "Put num-col-check into cell H15. [line 538]" ' vla:3970
+            vla_step_text = "Put num-col-check into cell H15. [line 538]" ' vla:3986
             Exit Function
         Case 281
-            vla_step_text = "Put value-word-check into cell H17. [line 539]" ' vla:3971
+            vla_step_text = "Put value-word-check into cell H17. [line 539]" ' vla:3987
             Exit Function
         Case 282
-            vla_step_text = "Put spaced-check into cell H18. [line 540]" ' vla:3972
+            vla_step_text = "Put spaced-check into cell H18. [line 540]" ' vla:3988
             Exit Function
         Case 283
-            vla_step_text = "Put full-commission into cell H19. [line 541]" ' vla:3973
+            vla_step_text = "Put full-commission into cell H19. [line 541]" ' vla:3989
             Exit Function
         Case 284
-            vla_step_text = "Put default-commission into cell H20. [line 542]" ' vla:3974
+            vla_step_text = "Put default-commission into cell H20. [line 542]" ' vla:3990
             Exit Function
         Case 285
-            vla_step_text = "Put growth-check into cell H21. [line 543]" ' vla:3975
+            vla_step_text = "Put growth-check into cell H21. [line 543]" ' vla:3991
             Exit Function
         Case 286
-            vla_step_text = "Put pick-check into cell H22. [line 544]" ' vla:3976
+            vla_step_text = "Put pick-check into cell H22. [line 544]" ' vla:3992
             Exit Function
         Case 287
-            vla_step_text = "Put quote-check into cell H23. [line 545]" ' vla:3977
+            vla_step_text = "Put quote-check into cell H23. [line 545]" ' vla:3993
             Exit Function
         Case 288
-            vla_step_text = "Put vat-rate into cell H24. [line 546]" ' vla:3978
+            vla_step_text = "Put vat-rate into cell H24. [line 546]" ' vla:3994
             Exit Function
         Case 289
-            vla_step_text = "Put ax-price into cell H26. [line 547]" ' vla:3979
+            vla_step_text = "Put ax-price into cell H26. [line 547]" ' vla:3995
             Exit Function
         Case 290
-            vla_step_text = "Put key-count into cell H27. [line 548]" ' vla:3980
+            vla_step_text = "Put key-count into cell H27. [line 548]" ' vla:3996
             Exit Function
         Case 291
-            vla_step_text = "Put key-list into cell H28. [line 549]" ' vla:3981
+            vla_step_text = "Put key-list into cell H28. [line 549]" ' vla:3997
             Exit Function
         Case 292
-            vla_step_text = "Put price-sum into cell H29. [line 550]" ' vla:3982
+            vla_step_text = "Put price-sum into cell H29. [line 550]" ' vla:3998
             Exit Function
         Case 293
-            vla_step_text = "Put price-verdict into cell H30. [line 551]" ' vla:3983
+            vla_step_text = "Put price-verdict into cell H30. [line 551]" ' vla:3999
             Exit Function
         Case 294
-            vla_step_text = "Put pair-trace into cell H31. [line 552]" ' vla:3984
+            vla_step_text = "Put pair-trace into cell H31. [line 552]" ' vla:4000
             Exit Function
         Case 295
-            vla_step_text = "(set! (range ""h25"") ""vla-row"") [line 559]" ' vla:3985
+            vla_step_text = "(set! (range ""h25"") ""vla-row"") [line 559]" ' vla:4001
             Exit Function
         Case 296
-            vla_step_text = "Repeat 2 times: [line 560]" ' vla:3986
+            vla_step_text = "Repeat 2 times: [line 560]" ' vla:4002
             Exit Function
         Case 297
-            vla_step_text = "(debug-print counter) [line 561]" ' vla:3987
+            vla_step_text = "(debug-print counter) [line 561]" ' vla:4003
             Exit Function
         Case 298
-            vla_step_text = "Work on sheet Demo. [line 576]" ' vla:3988
+            vla_step_text = "Work on sheet Demo. [line 576]" ' vla:4004
             Exit Function
         Case 299
-            vla_step_text = "Make cell A1 italic. [line 579]" ' vla:3989
+            vla_step_text = "Make cell A1 italic. [line 579]" ' vla:4005
             Exit Function
         Case 300
-            vla_step_text = "Make cell A2 red. [line 580]" ' vla:3990
+            vla_step_text = "Make cell A2 red. [line 580]" ' vla:4006
             Exit Function
         Case 301
-            vla_step_text = "Make cell A3 yellow. [line 581]" ' vla:3991
+            vla_step_text = "Make cell A3 yellow. [line 581]" ' vla:4007
             Exit Function
         Case 302
-            vla_step_text = "Set font-color of cell A4 to hot-pink. [line 582]" ' vla:3992
+            vla_step_text = "Set font-color of cell A4 to hot-pink. [line 582]" ' vla:4008
             Exit Function
         Case 303
-            vla_step_text = "Set fill-color of cell A5 to ""#FF69B4"". [line 583]" ' vla:3993
+            vla_step_text = "Set fill-color of cell A5 to ""#FF69B4"". [line 583]" ' vla:4009
             Exit Function
         Case 304
-            vla_step_text = "Clear color of cell A5. [line 584]" ' vla:3994
+            vla_step_text = "Clear color of cell A5. [line 584]" ' vla:4010
             Exit Function
         Case 305
-            vla_step_text = "Add border to range A1:E10. [line 585]" ' vla:3995
+            vla_step_text = "Add border to range A1:E10. [line 585]" ' vla:4011
             Exit Function
         Case 306
-            vla_step_text = "Format cell B1 as currency. [line 586]" ' vla:3996
+            vla_step_text = "Format cell B1 as currency. [line 586]" ' vla:4012
             Exit Function
         Case 307
-            vla_step_text = "Format cell B2 as percent. [line 587]" ' vla:3997
+            vla_step_text = "Format cell B2 as percent. [line 587]" ' vla:4013
             Exit Function
         Case 308
-            vla_step_text = "Format cell B3 as date. [line 588]" ' vla:3998
+            vla_step_text = "Format cell B3 as date. [line 588]" ' vla:4014
             Exit Function
         Case 309
-            vla_step_text = "Center cell A1. [line 589]" ' vla:3999
+            vla_step_text = "Center cell A1. [line 589]" ' vla:4015
             Exit Function
         Case 310
-            vla_step_text = "Center range A1:E1. [line 590]" ' vla:4000
+            vla_step_text = "Center range A1:E1. [line 590]" ' vla:4016
             Exit Function
         Case 311
-            vla_step_text = "Align range A2:A5 left. [line 591]" ' vla:4001
+            vla_step_text = "Align range A2:A5 left. [line 591]" ' vla:4017
             Exit Function
         Case 312
-            vla_step_text = "Align cell A6 center. [line 592]" ' vla:4002
+            vla_step_text = "Align cell A6 center. [line 592]" ' vla:4018
             Exit Function
         Case 313
-            vla_step_text = "Wrap text in range C1:C5. [line 593]" ' vla:4003
+            vla_step_text = "Wrap text in range C1:C5. [line 593]" ' vla:4019
             Exit Function
         Case 314
-            vla_step_text = "Unwrap text in range C1:C5. [line 594]" ' vla:4004
+            vla_step_text = "Unwrap text in range C1:C5. [line 594]" ' vla:4020
             Exit Function
         Case 315
-            vla_step_text = "Merge range D1:D3. [line 595]" ' vla:4005
+            vla_step_text = "Merge range D1:D3. [line 595]" ' vla:4021
             Exit Function
         Case 316
-            vla_step_text = "Unmerge range D1:D3. [line 596]" ' vla:4006
+            vla_step_text = "Unmerge range D1:D3. [line 596]" ' vla:4022
             Exit Function
         Case 317
-            vla_step_text = "Set height of row 1 to 30. [line 601]" ' vla:4007
+            vla_step_text = "Set height of row 1 to 30. [line 601]" ' vla:4023
             Exit Function
         Case 318
-            vla_step_text = "Set width of column A to 20. [line 602]" ' vla:4008
+            vla_step_text = "Set width of column A to 20. [line 602]" ' vla:4024
             Exit Function
         Case 319
-            vla_step_text = "Insert column before B. [line 603]" ' vla:4009
+            vla_step_text = "Insert column before B. [line 603]" ' vla:4025
             Exit Function
         Case 320
-            vla_step_text = "Hide column C. [line 604]" ' vla:4010
+            vla_step_text = "Hide column C. [line 604]" ' vla:4026
             Exit Function
         Case 321
-            vla_step_text = "Unhide column C. [line 605]" ' vla:4011
+            vla_step_text = "Unhide column C. [line 605]" ' vla:4027
             Exit Function
         Case 322
-            vla_step_text = "Delete column B. [line 606]" ' vla:4012
+            vla_step_text = "Delete column B. [line 606]" ' vla:4028
             Exit Function
         Case 323
-            vla_step_text = "Insert row at 5. [line 607]" ' vla:4013
+            vla_step_text = "Insert row at 5. [line 607]" ' vla:4029
             Exit Function
         Case 324
-            vla_step_text = "Insert a row. [line 608]" ' vla:4014
+            vla_step_text = "Insert a row. [line 608]" ' vla:4030
             Exit Function
         Case 325
-            vla_step_text = "Delete row 2. [line 609]" ' vla:4015
+            vla_step_text = "Delete row 2. [line 609]" ' vla:4031
             Exit Function
         Case 326
-            vla_step_text = "Delete the third row. [line 610]" ' vla:4016
+            vla_step_text = "Delete the third row. [line 610]" ' vla:4032
             Exit Function
         Case 327
-            vla_step_text = "Hide row 10. [line 611]" ' vla:4017
+            vla_step_text = "Hide row 10. [line 611]" ' vla:4033
             Exit Function
         Case 328
-            vla_step_text = "Unhide row 10. [line 612]" ' vla:4018
+            vla_step_text = "Unhide row 10. [line 612]" ' vla:4034
             Exit Function
         Case 329
-            vla_step_text = "Freeze top row. [line 613]" ' vla:4019
+            vla_step_text = "Freeze top row. [line 613]" ' vla:4035
             Exit Function
         Case 330
-            vla_step_text = "Unfreeze panes. [line 614]" ' vla:4020
+            vla_step_text = "Unfreeze panes. [line 614]" ' vla:4036
             Exit Function
         Case 331
-            vla_step_text = "Fit column A. [line 615]" ' vla:4021
+            vla_step_text = "Fit column A. [line 615]" ' vla:4037
             Exit Function
         Case 332
-            vla_step_text = "Fit all columns. [line 616]" ' vla:4022
+            vla_step_text = "Fit all columns. [line 616]" ' vla:4038
             Exit Function
         Case 333
-            vla_step_text = "Put ""Region"" into cell G1. [line 620]" ' vla:4023
+            vla_step_text = "Put ""Region"" into cell G1. [line 620]" ' vla:4039
             Exit Function
         Case 334
-            vla_step_text = "Put ""Amount"" into cell H1. [line 621]" ' vla:4024
+            vla_step_text = "Put ""Amount"" into cell H1. [line 621]" ' vla:4040
             Exit Function
         Case 335
-            vla_step_text = "Put ""Notes"" into cell I1. [line 622]" ' vla:4025
+            vla_step_text = "Put ""Notes"" into cell I1. [line 622]" ' vla:4041
             Exit Function
         Case 336
-            vla_step_text = "Put ""West"" into cell G2. [line 623]" ' vla:4026
+            vla_step_text = "Put ""West"" into cell G2. [line 623]" ' vla:4042
             Exit Function
         Case 337
-            vla_step_text = "Put 100 into cell H2. [line 624]" ' vla:4027
+            vla_step_text = "Put 100 into cell H2. [line 624]" ' vla:4043
             Exit Function
         Case 338
-            vla_step_text = "Put ""ok"" into cell I2. [line 625]" ' vla:4028
+            vla_step_text = "Put ""ok"" into cell I2. [line 625]" ' vla:4044
             Exit Function
         Case 339
-            vla_step_text = "Put ""East"" into cell G3. [line 626]" ' vla:4029
+            vla_step_text = "Put ""East"" into cell G3. [line 626]" ' vla:4045
             Exit Function
         Case 340
-            vla_step_text = "Put 250 into cell H3. [line 627]" ' vla:4030
+            vla_step_text = "Put 250 into cell H3. [line 627]" ' vla:4046
             Exit Function
         Case 341
-            vla_step_text = "Put ""ok"" into cell I3. [line 628]" ' vla:4031
+            vla_step_text = "Put ""ok"" into cell I3. [line 628]" ' vla:4047
             Exit Function
         Case 342
-            vla_step_text = "Put ""West"" into cell G4. [line 629]" ' vla:4032
+            vla_step_text = "Put ""West"" into cell G4. [line 629]" ' vla:4048
             Exit Function
         Case 343
-            vla_step_text = "Put 100 into cell H4. [line 630]" ' vla:4033
+            vla_step_text = "Put 100 into cell H4. [line 630]" ' vla:4049
             Exit Function
         Case 344
-            vla_step_text = "Put ""dup"" into cell I4. [line 631]" ' vla:4034
+            vla_step_text = "Put ""dup"" into cell I4. [line 631]" ' vla:4050
             Exit Function
         Case 345
-            vla_step_text = "Sort range G1:I4 by column H1 descending. [line 632]" ' vla:4035
+            vla_step_text = "Sort range G1:I4 by column H1 descending. [line 632]" ' vla:4051
             Exit Function
         Case 346
-            vla_step_text = "Keep only rows of range G1:I4 where column 1 is ""West"". [line 633]" ' vla:4036
+            vla_step_text = "Keep only rows of range G1:I4 where column 1 is ""West"". [line 633]" ' vla:4052
             Exit Function
         Case 347
-            vla_step_text = "Show all rows. [line 634]" ' vla:4037
+            vla_step_text = "Show all rows. [line 634]" ' vla:4053
             Exit Function
         Case 348
-            vla_step_text = "Replace ""dup"" with ""ok"" in range G1:I4. [line 635]" ' vla:4038
+            vla_step_text = "Replace ""dup"" with ""ok"" in range G1:I4. [line 635]" ' vla:4054
             Exit Function
         Case 349
-            vla_step_text = "Remove duplicates from range G1:I4 by column 1. [line 636]" ' vla:4039
+            vla_step_text = "Remove duplicates from range G1:I4 by column 1. [line 636]" ' vla:4055
             Exit Function
         Case 350
-            vla_step_text = "Replace ""ok"" with ""fine"" in column I. [line 637]" ' vla:4040
+            vla_step_text = "Replace ""ok"" with ""fine"" in column I. [line 637]" ' vla:4056
             Exit Function
         Case 351
-            vla_step_text = "Convert range G1:I4 to values. [line 638]" ' vla:4041
+            vla_step_text = "Convert range G1:I4 to values. [line 638]" ' vla:4057
             Exit Function
         Case 352
-            vla_step_text = "Clear formatting of range G1:I4. [line 639]" ' vla:4042
+            vla_step_text = "Clear formatting of range G1:I4. [line 639]" ' vla:4058
             Exit Function
         Case 353
-            vla_step_text = "Name range G1:I4 as demo_table. [line 640]" ' vla:4043
+            vla_step_text = "Name range G1:I4 as demo_table. [line 640]" ' vla:4059
             Exit Function
         Case 354
-            vla_step_text = "Copy range G1:I4 to range K1:M4. [line 641]" ' vla:4044
+            vla_step_text = "Copy range G1:I4 to range K1:M4. [line 641]" ' vla:4060
             Exit Function
         Case 355
-            vla_step_text = "Set tab-color of sheet Demo to hot-pink. [line 645]" ' vla:4045
+            vla_step_text = "Set tab-color of sheet Demo to hot-pink. [line 645]" ' vla:4061
             Exit Function
         Case 356
-            vla_step_text = "Protect this sheet with password ""demo123"". [line 646]" ' vla:4046
+            vla_step_text = "Protect this sheet with password ""demo123"". [line 646]" ' vla:4062
             Exit Function
         Case 357
-            vla_step_text = "Unprotect this sheet with password ""demo123"". [line 647]" ' vla:4047
+            vla_step_text = "Unprotect this sheet with password ""demo123"". [line 647]" ' vla:4063
             Exit Function
         Case 358
-            vla_step_text = "Try: [line 675]" ' vla:4048
+            vla_step_text = "Try: [line 675]" ' vla:4064
             Exit Function
         Case 359
-            vla_step_text = "Delete sheet GStruct. [line 676]" ' vla:4049
+            vla_step_text = "Delete sheet GStruct. [line 676]" ' vla:4065
             Exit Function
         Case 360
-            vla_step_text = "Work on sheet GStruct. [line 678]" ' vla:4050
+            vla_step_text = "Work on sheet GStruct. [line 678]" ' vla:4066
             Exit Function
         Case 361
-            vla_step_text = "Hide row 3. [line 680]" ' vla:4051
+            vla_step_text = "Hide row 3. [line 680]" ' vla:4067
             Exit Function
         Case 362
-            vla_step_text = "Hide column B. [line 681]" ' vla:4052
+            vla_step_text = "Hide column B. [line 681]" ' vla:4068
             Exit Function
         Case 363
-            vla_step_text = "Unhide all rows and columns. [line 682]" ' vla:4053
+            vla_step_text = "Unhide all rows and columns. [line 682]" ' vla:4069
             Exit Function
         Case 364
-            vla_step_text = "Set font size of cell A6 to 36. [line 684]" ' vla:4054
+            vla_step_text = "Set font size of cell A6 to 36. [line 684]" ' vla:4070
             Exit Function
         Case 365
-            vla_step_text = "Fit row 6. [line 685]" ' vla:4055
+            vla_step_text = "Fit row 6. [line 685]" ' vla:4071
             Exit Function
         Case 366
-            vla_step_text = "Group rows 10 through 12. [line 687]" ' vla:4056
+            vla_step_text = "Group rows 10 through 12. [line 687]" ' vla:4072
             Exit Function
         Case 367
-            vla_step_text = "Group rows 14 through 16. [line 688]" ' vla:4057
+            vla_step_text = "Group rows 14 through 16. [line 688]" ' vla:4073
             Exit Function
         Case 368
-            vla_step_text = "Ungroup rows 14 through 16. [line 689]" ' vla:4058
+            vla_step_text = "Ungroup rows 14 through 16. [line 689]" ' vla:4074
             Exit Function
         Case 369
-            vla_step_text = "Put ""before-insert"" into cell A20. [line 691]" ' vla:4059
+            vla_step_text = "Put ""before-insert"" into cell A20. [line 691]" ' vla:4075
             Exit Function
         Case 370
-            vla_step_text = "Insert 3 rows at row 20. [line 692]" ' vla:4060
+            vla_step_text = "Insert 3 rows at row 20. [line 692]" ' vla:4076
             Exit Function
         Case 371
-            vla_step_text = "Put ""before-delete"" into cell A40. [line 694]" ' vla:4061
+            vla_step_text = "Put ""before-delete"" into cell A40. [line 694]" ' vla:4077
             Exit Function
         Case 372
-            vla_step_text = "Delete rows 38 through 39. [line 695]" ' vla:4062
+            vla_step_text = "Delete rows 38 through 39. [line 695]" ' vla:4078
             Exit Function
         Case 373
-            vla_step_text = "Put ""marker-b"" into cell B50. [line 697]" ' vla:4063
+            vla_step_text = "Put ""marker-b"" into cell B50. [line 697]" ' vla:4079
             Exit Function
         Case 374
-            vla_step_text = "Put ""marker-c"" into cell C50. [line 698]" ' vla:4064
+            vla_step_text = "Put ""marker-c"" into cell C50. [line 698]" ' vla:4080
             Exit Function
         Case 375
-            vla_step_text = "Put ""marker-d"" into cell D50. [line 699]" ' vla:4065
+            vla_step_text = "Put ""marker-d"" into cell D50. [line 699]" ' vla:4081
             Exit Function
         Case 376
-            vla_step_text = "Move column B before column D. [line 700]" ' vla:4066
+            vla_step_text = "Move column B before column D. [line 700]" ' vla:4082
             Exit Function
         Case 377
-            vla_step_text = "Freeze the first 2 rows. [line 702]" ' vla:4067
+            vla_step_text = "Freeze the first 2 rows. [line 702]" ' vla:4083
             Exit Function
         Case 378
-            vla_step_text = "Make cell A60 bold. [line 705]" ' vla:4068
+            vla_step_text = "Make cell A60 bold. [line 705]" ' vla:4084
             Exit Function
         Case 379
-            vla_step_text = "Make cell A60 red. [line 706]" ' vla:4069
+            vla_step_text = "Make cell A60 red. [line 706]" ' vla:4085
             Exit Function
         Case 380
-            vla_step_text = "Copy formatting of A60:A60 to C60:C60. [line 707]" ' vla:4070
+            vla_step_text = "Copy formatting of A60:A60 to C60:C60. [line 707]" ' vla:4086
             Exit Function
         Case 381
-            vla_step_text = "Make C62:C62 look like A60:A60. [line 708]" ' vla:4071
+            vla_step_text = "Make C62:C62 look like A60:A60. [line 708]" ' vla:4087
             Exit Function
         Case 382
-            vla_step_text = "Put formula ""=5*2"" into cell B64. [line 710]" ' vla:4072
+            vla_step_text = "Put formula ""=5*2"" into cell B64. [line 710]" ' vla:4088
             Exit Function
         Case 383
-            vla_step_text = "Copy formulas of B64 to D64. [line 711]" ' vla:4073
+            vla_step_text = "Copy formulas of B64 to D64. [line 711]" ' vla:4089
             Exit Function
         Case 384
-            vla_step_text = "Set width of column F to 33. [line 713]" ' vla:4074
+            vla_step_text = "Set width of column F to 33. [line 713]" ' vla:4090
             Exit Function
         Case 385
-            vla_step_text = "Copy column widths of F1:F1 to H1:H1. [line 714]" ' vla:4075
+            vla_step_text = "Copy column widths of F1:F1 to H1:H1. [line 714]" ' vla:4091
             Exit Function
         Case 386
-            vla_step_text = "Put 1 into cell A68. [line 716]" ' vla:4076
+            vla_step_text = "Put 1 into cell A68. [line 716]" ' vla:4092
             Exit Function
         Case 387
-            vla_step_text = "Put 2 into cell A69. [line 717]" ' vla:4077
+            vla_step_text = "Put 2 into cell A69. [line 717]" ' vla:4093
             Exit Function
         Case 388
-            vla_step_text = "Put 3 into cell A70. [line 718]" ' vla:4078
+            vla_step_text = "Put 3 into cell A70. [line 718]" ' vla:4094
             Exit Function
         Case 389
-            vla_step_text = "Copy range A68:A70 to C68 transposed. [line 719]" ' vla:4079
+            vla_step_text = "Copy range A68:A70 to C68 transposed. [line 719]" ' vla:4095
             Exit Function
         Case 390
-            vla_step_text = "Put ""cutme"" into cell A72. [line 721]" ' vla:4080
+            vla_step_text = "Put ""cutme"" into cell A72. [line 721]" ' vla:4096
             Exit Function
         Case 391
-            vla_step_text = "Move range A72:A72 to C72. [line 722]" ' vla:4081
+            vla_step_text = "Move range A72:A72 to C72. [line 722]" ' vla:4097
             Exit Function
         Case 392
-            vla_step_text = "Put ""rowdata"" into cell A74. [line 724]" ' vla:4082
+            vla_step_text = "Put ""rowdata"" into cell A74. [line 724]" ' vla:4098
             Exit Function
         Case 393
-            vla_step_text = "Copy row 74 to row 76. [line 725]" ' vla:4083
+            vla_step_text = "Copy row 74 to row 76. [line 725]" ' vla:4099
             Exit Function
         Case 394
-            vla_step_text = "Put ""clearme"" into cell A80. [line 728]" ' vla:4084
+            vla_step_text = "Put ""clearme"" into cell A80. [line 728]" ' vla:4100
             Exit Function
         Case 395
-            vla_step_text = "Make cell A80 bold. [line 729]" ' vla:4085
+            vla_step_text = "Make cell A80 bold. [line 729]" ' vla:4101
             Exit Function
         Case 396
-            vla_step_text = "Make cell A80 red. [line 730]" ' vla:4086
+            vla_step_text = "Make cell A80 red. [line 730]" ' vla:4102
             Exit Function
         Case 397
-            vla_step_text = "Clear everything from A80:B80. [line 731]" ' vla:4087
+            vla_step_text = "Clear everything from A80:B80. [line 731]" ' vla:4103
             Exit Function
         Case 398
-            vla_step_text = "Put ""m1"" into cell A84. [line 733]" ' vla:4088
+            vla_step_text = "Put ""m1"" into cell A84. [line 733]" ' vla:4104
             Exit Function
         Case 399
-            vla_step_text = "Put ""m2"" into cell A85. [line 734]" ' vla:4089
+            vla_step_text = "Put ""m2"" into cell A85. [line 734]" ' vla:4105
             Exit Function
         Case 400
-            vla_step_text = "Put ""m3"" into cell A86. [line 735]" ' vla:4090
+            vla_step_text = "Put ""m3"" into cell A86. [line 735]" ' vla:4106
             Exit Function
         Case 401
-            vla_step_text = "Put ""m4"" into cell A87. [line 736]" ' vla:4091
+            vla_step_text = "Put ""m4"" into cell A87. [line 736]" ' vla:4107
             Exit Function
         Case 402
-            vla_step_text = "Put ""m5"" into cell A88. [line 737]" ' vla:4092
+            vla_step_text = "Put ""m5"" into cell A88. [line 737]" ' vla:4108
             Exit Function
         Case 403
-            vla_step_text = "Delete A84:A86 and shift cells up. [line 738]" ' vla:4093
+            vla_step_text = "Delete A84:A86 and shift cells up. [line 738]" ' vla:4109
             Exit Function
         Case 404
-            vla_step_text = "Put ""x1"" into cell B90. [line 740]" ' vla:4094
+            vla_step_text = "Put ""x1"" into cell B90. [line 740]" ' vla:4110
             Exit Function
         Case 405
-            vla_step_text = "Put ""x2"" into cell C90. [line 741]" ' vla:4095
+            vla_step_text = "Put ""x2"" into cell C90. [line 741]" ' vla:4111
             Exit Function
         Case 406
-            vla_step_text = "Put ""x3"" into cell D90. [line 742]" ' vla:4096
+            vla_step_text = "Put ""x3"" into cell D90. [line 742]" ' vla:4112
             Exit Function
         Case 407
-            vla_step_text = "Put ""rightdata"" into cell E90. [line 743]" ' vla:4097
+            vla_step_text = "Put ""rightdata"" into cell E90. [line 743]" ' vla:4113
             Exit Function
         Case 408
-            vla_step_text = "Delete B90:D90 and shift cells left. [line 744]" ' vla:4098
+            vla_step_text = "Delete B90:D90 and shift cells left. [line 744]" ' vla:4114
             Exit Function
         Case 409
-            vla_step_text = "Put 1 into cell A94. [line 746]" ' vla:4099
+            vla_step_text = "Put 1 into cell A94. [line 746]" ' vla:4115
             Exit Function
         Case 410
-            vla_step_text = "Put 2 into cell B94. [line 747]" ' vla:4100
+            vla_step_text = "Put 2 into cell B94. [line 747]" ' vla:4116
             Exit Function
         Case 411
-            vla_step_text = "Put 3 into cell A95. [line 748]" ' vla:4101
+            vla_step_text = "Put 3 into cell A95. [line 748]" ' vla:4117
             Exit Function
         Case 412
-            vla_step_text = "Put 5 into cell A96. [line 749]" ' vla:4102
+            vla_step_text = "Put 5 into cell A96. [line 749]" ' vla:4118
             Exit Function
         Case 413
-            vla_step_text = "Put 6 into cell B96. [line 750]" ' vla:4103
+            vla_step_text = "Put 6 into cell B96. [line 750]" ' vla:4119
             Exit Function
         Case 414
-            vla_step_text = "Delete blank rows in A94:B96. [line 751]" ' vla:4104
+            vla_step_text = "Delete blank rows in A94:B96. [line 751]" ' vla:4120
             Exit Function
         Case 415
-            vla_step_text = "Put 1 into cell A150. [line 754]" ' vla:4105
+            vla_step_text = "Put 1 into cell A150. [line 754]" ' vla:4121
             Exit Function
         Case 416
-            vla_step_text = "Put 2 into cell A151. [line 755]" ' vla:4106
+            vla_step_text = "Put 2 into cell A151. [line 755]" ' vla:4122
             Exit Function
         Case 417
-            vla_step_text = "Put 3 into cell A152. [line 756]" ' vla:4107
+            vla_step_text = "Put 3 into cell A152. [line 756]" ' vla:4123
             Exit Function
         Case 418
-            vla_step_text = "Put 4 into cell A153. [line 757]" ' vla:4108
+            vla_step_text = "Put 4 into cell A153. [line 757]" ' vla:4124
             Exit Function
         Case 419
-            vla_step_text = "Band every other row of A150:D153 ""#D9D9D9"". [line 758]" ' vla:4109
+            vla_step_text = "Band every other row of A150:D153 ""#D9D9D9"". [line 758]" ' vla:4125
             Exit Function
         Case 420
-            vla_step_text = "Make row 165 a header row. [line 759]" ' vla:4110
+            vla_step_text = "Make row 165 a header row. [line 759]" ' vla:4126
             Exit Function
         Case 421
-            vla_step_text = "Fill A170:A179 with a series starting at 1. [line 762]" ' vla:4111
+            vla_step_text = "Fill A170:A179 with a series starting at 1. [line 762]" ' vla:4127
             Exit Function
         Case 422
-            vla_step_text = "Fill A180:A184 with a series starting at 1 with step 2. [line 763]" ' vla:4112
+            vla_step_text = "Fill A180:A184 with a series starting at 1 with step 2. [line 763]" ' vla:4128
             Exit Function
         Case 423
-            vla_step_text = "Fill A190:A194 with a growth series starting at 2. [line 764]" ' vla:4113
+            vla_step_text = "Fill A190:A194 with a growth series starting at 2. [line 764]" ' vla:4129
             Exit Function
         Case 424
-            vla_step_text = "Fill A200:A203 with a growth series starting at 2 with step 3. [line 765]" ' vla:4114
+            vla_step_text = "Fill A200:A203 with a growth series starting at 2 with step 3. [line 765]" ' vla:4130
             Exit Function
         Case 425
-            vla_step_text = "Make cell Z500 bold. [line 777]" ' vla:4115
+            vla_step_text = "Make cell Z500 bold. [line 777]" ' vla:4131
             Exit Function
         Case 426
-            vla_step_text = "Clear everything from Z500. [line 778]" ' vla:4116
+            vla_step_text = "Clear everything from Z500. [line 778]" ' vla:4132
             Exit Function
         Case 427
-            vla_step_text = "Remove trailing empty rows and columns. [line 779]" ' vla:4117
+            vla_step_text = "Remove trailing empty rows and columns. [line 779]" ' vla:4133
             Exit Function
         Case 428
-            vla_step_text = "Try: [line 792]" ' vla:4118
+            vla_step_text = "Try: [line 792]" ' vla:4134
             Exit Function
         Case 429
-            vla_step_text = "Delete sheet GFormat. [line 793]" ' vla:4119
+            vla_step_text = "Delete sheet GFormat. [line 793]" ' vla:4135
             Exit Function
         Case 430
-            vla_step_text = "Work on sheet GFormat. [line 795]" ' vla:4120
+            vla_step_text = "Work on sheet GFormat. [line 795]" ' vla:4136
             Exit Function
         Case 431
-            vla_step_text = "Make range A1:C1 bold. [line 799]" ' vla:4121
+            vla_step_text = "Make range A1:C1 bold. [line 799]" ' vla:4137
             Exit Function
         Case 432
-            vla_step_text = "Make range A2:C2 italic. [line 800]" ' vla:4122
+            vla_step_text = "Make range A2:C2 italic. [line 800]" ' vla:4138
             Exit Function
         Case 433
-            vla_step_text = "Make range A3:C3 blue. [line 801]" ' vla:4123
+            vla_step_text = "Make range A3:C3 blue. [line 801]" ' vla:4139
             Exit Function
         Case 434
-            vla_step_text = "Set font-color of range A4:C4 to ""#FF0000"". [line 802]" ' vla:4124
+            vla_step_text = "Set font-color of range A4:C4 to ""#FF0000"". [line 802]" ' vla:4140
             Exit Function
         Case 435
-            vla_step_text = "Set fill-color of range A5:C5 to ""#00FF00"". [line 803]" ' vla:4125
+            vla_step_text = "Set fill-color of range A5:C5 to ""#00FF00"". [line 803]" ' vla:4141
             Exit Function
         Case 436
-            vla_step_text = "Make range A6:C6 yellow. [line 804]" ' vla:4126
+            vla_step_text = "Make range A6:C6 yellow. [line 804]" ' vla:4142
             Exit Function
         Case 437
-            vla_step_text = "Clear fill-color of range B6:C6. [line 805]" ' vla:4127
+            vla_step_text = "Clear fill-color of range B6:C6. [line 805]" ' vla:4143
             Exit Function
         Case 438
-            vla_step_text = "Set font size of range A7:C7 to 16. [line 806]" ' vla:4128
+            vla_step_text = "Set font size of range A7:C7 to 16. [line 806]" ' vla:4144
             Exit Function
         Case 439
-            vla_step_text = "Make range A8:C8 bold. [line 809]" ' vla:4129
+            vla_step_text = "Make range A8:C8 bold. [line 809]" ' vla:4145
             Exit Function
         Case 440
-            vla_step_text = "Make range B8:C8 not bold. [line 810]" ' vla:4130
+            vla_step_text = "Make range B8:C8 not bold. [line 810]" ' vla:4146
             Exit Function
         Case 441
-            vla_step_text = "Make range A9:C9 italic. [line 811]" ' vla:4131
+            vla_step_text = "Make range A9:C9 italic. [line 811]" ' vla:4147
             Exit Function
         Case 442
-            vla_step_text = "Make cell C9 not italic. [line 812]" ' vla:4132
+            vla_step_text = "Make cell C9 not italic. [line 812]" ' vla:4148
             Exit Function
         Case 443
-            vla_step_text = "Underline range A10:C10. [line 813]" ' vla:4133
+            vla_step_text = "Underline range A10:C10. [line 813]" ' vla:4149
             Exit Function
         Case 444
-            vla_step_text = "Strike through range A11:C11. [line 814]" ' vla:4134
+            vla_step_text = "Strike through range A11:C11. [line 814]" ' vla:4150
             Exit Function
         Case 445
-            vla_step_text = "Underline range A12:C12. [line 815]" ' vla:4135
+            vla_step_text = "Underline range A12:C12. [line 815]" ' vla:4151
             Exit Function
         Case 446
-            vla_step_text = "Remove underline from range B12:C12. [line 816]" ' vla:4136
+            vla_step_text = "Remove underline from range B12:C12. [line 816]" ' vla:4152
             Exit Function
         Case 447
-            vla_step_text = "Strike through range A13:C13. [line 817]" ' vla:4137
+            vla_step_text = "Strike through range A13:C13. [line 817]" ' vla:4153
             Exit Function
         Case 448
-            vla_step_text = "Remove the strikethrough from cell C13. [line 818]" ' vla:4138
+            vla_step_text = "Remove the strikethrough from cell C13. [line 818]" ' vla:4154
             Exit Function
         Case 449
-            vla_step_text = "Set font of range A14:C14 to ""Courier New"". [line 819]" ' vla:4139
+            vla_step_text = "Set font of range A14:C14 to ""Courier New"". [line 819]" ' vla:4155
             Exit Function
         Case 450
-            vla_step_text = "Align range A15:C15 to the top. [line 823]" ' vla:4140
+            vla_step_text = "Align range A15:C15 to the top. [line 823]" ' vla:4156
             Exit Function
         Case 451
-            vla_step_text = "Align range A16:C16 to the middle. [line 824]" ' vla:4141
+            vla_step_text = "Align range A16:C16 to the middle. [line 824]" ' vla:4157
             Exit Function
         Case 452
-            vla_step_text = "Align range A17:C17 to the top. [line 825]" ' vla:4142
+            vla_step_text = "Align range A17:C17 to the top. [line 825]" ' vla:4158
             Exit Function
         Case 453
-            vla_step_text = "Align range B17:C17 to the bottom. [line 826]" ' vla:4143
+            vla_step_text = "Align range B17:C17 to the bottom. [line 826]" ' vla:4159
             Exit Function
         Case 454
-            vla_step_text = "Indent range A18:C18 by 2. [line 827]" ' vla:4144
+            vla_step_text = "Indent range A18:C18 by 2. [line 827]" ' vla:4160
             Exit Function
         Case 455
-            vla_step_text = "Rotate text in range A19:C19 by 45 degrees. [line 828]" ' vla:4145
+            vla_step_text = "Rotate text in range A19:C19 by 45 degrees. [line 828]" ' vla:4161
             Exit Function
         Case 456
-            vla_step_text = "Add a border around range B21:D23. [line 834]" ' vla:4146
+            vla_step_text = "Add a border around range B21:D23. [line 834]" ' vla:4162
             Exit Function
         Case 457
-            vla_step_text = "Add a bottom border to range B25:D25. [line 835]" ' vla:4147
+            vla_step_text = "Add a bottom border to range B25:D25. [line 835]" ' vla:4163
             Exit Function
         Case 458
-            vla_step_text = "Add borders to every cell in range B27:D29. [line 836]" ' vla:4148
+            vla_step_text = "Add borders to every cell in range B27:D29. [line 836]" ' vla:4164
             Exit Function
         Case 459
-            vla_step_text = "Add borders to every cell in range B31:D33. [line 837]" ' vla:4149
+            vla_step_text = "Add borders to every cell in range B31:D33. [line 837]" ' vla:4165
             Exit Function
         Case 460
-            vla_step_text = "Remove borders from range C31:D33. [line 838]" ' vla:4150
+            vla_step_text = "Remove borders from range C31:D33. [line 838]" ' vla:4166
             Exit Function
         Case 461
-            vla_step_text = "Set width of column F to 40. [line 846]" ' vla:4151
+            vla_step_text = "Set width of column F to 40. [line 846]" ' vla:4167
             Exit Function
         Case 462
-            vla_step_text = "Put 1234.56 into cell F40. [line 847]" ' vla:4152
+            vla_step_text = "Put 1234.56 into cell F40. [line 847]" ' vla:4168
             Exit Function
         Case 463
-            vla_step_text = "Format cell F40 as a number. [line 848]" ' vla:4153
+            vla_step_text = "Format cell F40 as a number. [line 848]" ' vla:4169
             Exit Function
         Case 464
-            vla_step_text = "Put 1234.56 into cell F41. [line 849]" ' vla:4154
+            vla_step_text = "Put 1234.56 into cell F41. [line 849]" ' vla:4170
             Exit Function
         Case 465
-            vla_step_text = "Format cell F41 as a number with 3 decimals. [line 850]" ' vla:4155
+            vla_step_text = "Format cell F41 as a number with 3 decimals. [line 850]" ' vla:4171
             Exit Function
         Case 466
-            vla_step_text = "Put 1234.56 into cell F42. [line 851]" ' vla:4156
+            vla_step_text = "Put 1234.56 into cell F42. [line 851]" ' vla:4172
             Exit Function
         Case 467
-            vla_step_text = "Format cell F42 as a number with thousands separators. [line 852]" ' vla:4157
+            vla_step_text = "Format cell F42 as a number with thousands separators. [line 852]" ' vla:4173
             Exit Function
         Case 468
-            vla_step_text = "Put 1234.56 into cell F43. [line 853]" ' vla:4158
+            vla_step_text = "Put 1234.56 into cell F43. [line 853]" ' vla:4174
             Exit Function
         Case 469
-            vla_step_text = "Format cell F43 as a number with 0 decimals and thousands separators. [line 854]" ' vla:4159
+            vla_step_text = "Format cell F43 as a number with 0 decimals and thousands separators. [line 854]" ' vla:4175
             Exit Function
         Case 470
-            vla_step_text = "Put 1234.56 into cell F44. [line 855]" ' vla:4160
+            vla_step_text = "Put 1234.56 into cell F44. [line 855]" ' vla:4176
             Exit Function
         Case 471
-            vla_step_text = "Format cell F44 as dollars. [line 856]" ' vla:4161
+            vla_step_text = "Format cell F44 as dollars. [line 856]" ' vla:4177
             Exit Function
         Case 472
-            vla_step_text = "Put 1234.56 into cell F45. [line 857]" ' vla:4162
+            vla_step_text = "Put 1234.56 into cell F45. [line 857]" ' vla:4178
             Exit Function
         Case 473
-            vla_step_text = "Format cell F45 as euros with 0 decimals. [line 858]" ' vla:4163
+            vla_step_text = "Format cell F45 as euros with 0 decimals. [line 858]" ' vla:4179
             Exit Function
         Case 474
-            vla_step_text = "Put 1234.56 into cell F46. [line 859]" ' vla:4164
+            vla_step_text = "Put 1234.56 into cell F46. [line 859]" ' vla:4180
             Exit Function
         Case 475
-            vla_step_text = "Format cell F46 as pounds. [line 860]" ' vla:4165
+            vla_step_text = "Format cell F46 as pounds. [line 860]" ' vla:4181
             Exit Function
         Case 476
-            vla_step_text = "Put 1234.56 into cell F47. [line 861]" ' vla:4166
+            vla_step_text = "Put 1234.56 into cell F47. [line 861]" ' vla:4182
             Exit Function
         Case 477
-            vla_step_text = "Format cell F47 as accounting in dollars. [line 862]" ' vla:4167
+            vla_step_text = "Format cell F47 as accounting in dollars. [line 862]" ' vla:4183
             Exit Function
         Case 478
-            vla_step_text = "Put -1234.56 into cell F48. [line 863]" ' vla:4168
+            vla_step_text = "Put -1234.56 into cell F48. [line 863]" ' vla:4184
             Exit Function
         Case 479
-            vla_step_text = "Format cell F48 as accounting in euros with 0 decimals. [line 864]" ' vla:4169
+            vla_step_text = "Format cell F48 as accounting in euros with 0 decimals. [line 864]" ' vla:4185
             Exit Function
         Case 480
-            vla_step_text = "Put 0.125 into cell F49. [line 865]" ' vla:4170
+            vla_step_text = "Put 0.125 into cell F49. [line 865]" ' vla:4186
             Exit Function
         Case 481
-            vla_step_text = "Format range F49 as percent. [line 866]" ' vla:4171
+            vla_step_text = "Format range F49 as percent. [line 866]" ' vla:4187
             Exit Function
         Case 482
-            vla_step_text = "Put 0.125 into cell F50. [line 867]" ' vla:4172
+            vla_step_text = "Put 0.125 into cell F50. [line 867]" ' vla:4188
             Exit Function
         Case 483
-            vla_step_text = "Format cell F50 as percent with 2 decimals. [line 868]" ' vla:4173
+            vla_step_text = "Format cell F50 as percent with 2 decimals. [line 868]" ' vla:4189
             Exit Function
         Case 484
-            vla_step_text = "Put 46000 into cell F51. [line 869]" ' vla:4174
+            vla_step_text = "Put 46000 into cell F51. [line 869]" ' vla:4190
             Exit Function
         Case 485
-            vla_step_text = "Format cell F51 as a short date. [line 870]" ' vla:4175
+            vla_step_text = "Format cell F51 as a short date. [line 870]" ' vla:4191
             Exit Function
         Case 486
-            vla_step_text = "Put 46000 into cell F52. [line 871]" ' vla:4176
+            vla_step_text = "Put 46000 into cell F52. [line 871]" ' vla:4192
             Exit Function
         Case 487
-            vla_step_text = "Format cell F52 as a long date. [line 872]" ' vla:4177
+            vla_step_text = "Format cell F52 as a long date. [line 872]" ' vla:4193
             Exit Function
         Case 488
-            vla_step_text = "Put 46000 into cell F53. [line 873]" ' vla:4178
+            vla_step_text = "Put 46000 into cell F53. [line 873]" ' vla:4194
             Exit Function
         Case 489
-            vla_step_text = "Format cell F53 as an ISO date. [line 874]" ' vla:4179
+            vla_step_text = "Format cell F53 as an ISO date. [line 874]" ' vla:4195
             Exit Function
         Case 490
-            vla_step_text = "Put 0.5625 into cell F54. [line 875]" ' vla:4180
+            vla_step_text = "Put 0.5625 into cell F54. [line 875]" ' vla:4196
             Exit Function
         Case 491
-            vla_step_text = "Format cell F54 as a time. [line 876]" ' vla:4181
+            vla_step_text = "Format cell F54 as a time. [line 876]" ' vla:4197
             Exit Function
         Case 492
-            vla_step_text = "Put 42 into cell F55. [line 877]" ' vla:4182
+            vla_step_text = "Put 42 into cell F55. [line 877]" ' vla:4198
             Exit Function
         Case 493
-            vla_step_text = "Format cell F55 as text for new entries. [line 878]" ' vla:4183
+            vla_step_text = "Format cell F55 as text for new entries. [line 878]" ' vla:4199
             Exit Function
         Case 494
-            vla_step_text = "Put 1234.56 into cell F56. [line 879]" ' vla:4184
+            vla_step_text = "Put 1234.56 into cell F56. [line 879]" ' vla:4200
             Exit Function
         Case 495
-            vla_step_text = "Format cell F56 as dollars. [line 880]" ' vla:4185
+            vla_step_text = "Format cell F56 as dollars. [line 880]" ' vla:4201
             Exit Function
         Case 496
-            vla_step_text = "Format cell F56 as general. [line 881]" ' vla:4186
+            vla_step_text = "Format cell F56 as general. [line 881]" ' vla:4202
             Exit Function
         Case 497
-            vla_step_text = "Put 42 into cell F57. [line 882]" ' vla:4187
+            vla_step_text = "Put 42 into cell F57. [line 882]" ' vla:4203
             Exit Function
         Case 498
-            vla_step_text = "Format cell F57 using ""00000"". [line 883]" ' vla:4188
+            vla_step_text = "Format cell F57 using ""00000"". [line 883]" ' vla:4204
             Exit Function
         Case 499
-            vla_step_text = "Add a border colored ""#FF0000"" around range H40:J42. [line 889]" ' vla:4189
+            vla_step_text = "Add a border colored ""#FF0000"" around range H40:J42. [line 889]" ' vla:4205
             Exit Function
         Case 500
-            vla_step_text = "Add a bottom border colored green to range H44:J44. [line 890]" ' vla:4190
+            vla_step_text = "Add a bottom border colored green to range H44:J44. [line 890]" ' vla:4206
             Exit Function
         Case 501
-            vla_step_text = "Add borders colored blue to every cell in range H46:J48. [line 891]" ' vla:4191
+            vla_step_text = "Add borders colored blue to every cell in range H46:J48. [line 891]" ' vla:4207
             Exit Function
         Case 502
-            vla_step_text = "Try: [line 899]" ' vla:4192
+            vla_step_text = "Try: [line 899]" ' vla:4208
             Exit Function
         Case 503
-            vla_step_text = "Delete sheet GSortFilter. [line 900]" ' vla:4193
+            vla_step_text = "Delete sheet GSortFilter. [line 900]" ' vla:4209
             Exit Function
         Case 504
-            vla_step_text = "Work on sheet GSortFilter. [line 902]" ' vla:4194
+            vla_step_text = "Work on sheet GSortFilter. [line 902]" ' vla:4210
             Exit Function
         Case 505
-            vla_step_text = "Put ""Item"" into cell A1. [line 906]" ' vla:4195
+            vla_step_text = "Put ""Item"" into cell A1. [line 906]" ' vla:4211
             Exit Function
         Case 506
-            vla_step_text = "Put ""Qty"" into cell B1. [line 907]" ' vla:4196
+            vla_step_text = "Put ""Qty"" into cell B1. [line 907]" ' vla:4212
             Exit Function
         Case 507
-            vla_step_text = "Put ""a"" into cell A2. [line 908]" ' vla:4197
+            vla_step_text = "Put ""a"" into cell A2. [line 908]" ' vla:4213
             Exit Function
         Case 508
-            vla_step_text = "Put 2 into cell B2. [line 909]" ' vla:4198
+            vla_step_text = "Put 2 into cell B2. [line 909]" ' vla:4214
             Exit Function
         Case 509
-            vla_step_text = "Put ""b"" into cell A3. [line 910]" ' vla:4199
+            vla_step_text = "Put ""b"" into cell A3. [line 910]" ' vla:4215
             Exit Function
         Case 510
-            vla_step_text = "Put 9 into cell B3. [line 911]" ' vla:4200
+            vla_step_text = "Put 9 into cell B3. [line 911]" ' vla:4216
             Exit Function
         Case 511
-            vla_step_text = "Put ""c"" into cell A4. [line 912]" ' vla:4201
+            vla_step_text = "Put ""c"" into cell A4. [line 912]" ' vla:4217
             Exit Function
         Case 512
-            vla_step_text = "Put 5 into cell B4. [line 913]" ' vla:4202
+            vla_step_text = "Put 5 into cell B4. [line 913]" ' vla:4218
             Exit Function
         Case 513
-            vla_step_text = "Sort this sheet by column B descending with a header row. [line 914]" ' vla:4203
+            vla_step_text = "Sort this sheet by column B descending with a header row. [line 914]" ' vla:4219
             Exit Function
         Case 514
-            vla_step_text = "Put ""Name"" into cell D1. [line 918]" ' vla:4204
+            vla_step_text = "Put ""Name"" into cell D1. [line 918]" ' vla:4220
             Exit Function
         Case 515
-            vla_step_text = "Put ""Score"" into cell E1. [line 919]" ' vla:4205
+            vla_step_text = "Put ""Score"" into cell E1. [line 919]" ' vla:4221
             Exit Function
         Case 516
-            vla_step_text = "Put ""p"" into cell D2. [line 920]" ' vla:4206
+            vla_step_text = "Put ""p"" into cell D2. [line 920]" ' vla:4222
             Exit Function
         Case 517
-            vla_step_text = "Put 3 into cell E2. [line 921]" ' vla:4207
+            vla_step_text = "Put 3 into cell E2. [line 921]" ' vla:4223
             Exit Function
         Case 518
-            vla_step_text = "Put ""q"" into cell D3. [line 922]" ' vla:4208
+            vla_step_text = "Put ""q"" into cell D3. [line 922]" ' vla:4224
             Exit Function
         Case 519
-            vla_step_text = "Put 1 into cell E3. [line 923]" ' vla:4209
+            vla_step_text = "Put 1 into cell E3. [line 923]" ' vla:4225
             Exit Function
         Case 520
-            vla_step_text = "Put ""r"" into cell D4. [line 924]" ' vla:4210
+            vla_step_text = "Put ""r"" into cell D4. [line 924]" ' vla:4226
             Exit Function
         Case 521
-            vla_step_text = "Put 2 into cell E4. [line 925]" ' vla:4211
+            vla_step_text = "Put 2 into cell E4. [line 925]" ' vla:4227
             Exit Function
         Case 522
-            vla_step_text = "Sort range D1:E4 by column E with a header row. [line 926]" ' vla:4212
+            vla_step_text = "Sort range D1:E4 by column E with a header row. [line 926]" ' vla:4228
             Exit Function
         Case 523
-            vla_step_text = "Put ""x"" into cell G2. [line 929]" ' vla:4213
+            vla_step_text = "Put ""x"" into cell G2. [line 929]" ' vla:4229
             Exit Function
         Case 524
-            vla_step_text = "Put 5 into cell H2. [line 930]" ' vla:4214
+            vla_step_text = "Put 5 into cell H2. [line 930]" ' vla:4230
             Exit Function
         Case 525
-            vla_step_text = "Put ""y"" into cell G3. [line 931]" ' vla:4215
+            vla_step_text = "Put ""y"" into cell G3. [line 931]" ' vla:4231
             Exit Function
         Case 526
-            vla_step_text = "Put 9 into cell H3. [line 932]" ' vla:4216
+            vla_step_text = "Put 9 into cell H3. [line 932]" ' vla:4232
             Exit Function
         Case 527
-            vla_step_text = "Put ""z"" into cell G4. [line 933]" ' vla:4217
+            vla_step_text = "Put ""z"" into cell G4. [line 933]" ' vla:4233
             Exit Function
         Case 528
-            vla_step_text = "Put 7 into cell H4. [line 934]" ' vla:4218
+            vla_step_text = "Put 7 into cell H4. [line 934]" ' vla:4234
             Exit Function
         Case 529
-            vla_step_text = "Sort range G2:H4 by column H descending without a header row. [line 935]" ' vla:4219
+            vla_step_text = "Sort range G2:H4 by column H descending without a header row. [line 935]" ' vla:4235
             Exit Function
         Case 530
-            vla_step_text = "Put ""Region"" into cell J1. [line 939]" ' vla:4220
+            vla_step_text = "Put ""Region"" into cell J1. [line 939]" ' vla:4236
             Exit Function
         Case 531
-            vla_step_text = "Put ""Amount"" into cell K1. [line 940]" ' vla:4221
+            vla_step_text = "Put ""Amount"" into cell K1. [line 940]" ' vla:4237
             Exit Function
         Case 532
-            vla_step_text = "Put ""Tag"" into cell L1. [line 941]" ' vla:4222
+            vla_step_text = "Put ""Tag"" into cell L1. [line 941]" ' vla:4238
             Exit Function
         Case 533
-            vla_step_text = "Put ""West"" into cell J2. [line 942]" ' vla:4223
+            vla_step_text = "Put ""West"" into cell J2. [line 942]" ' vla:4239
             Exit Function
         Case 534
-            vla_step_text = "Put 100 into cell K2. [line 943]" ' vla:4224
+            vla_step_text = "Put 100 into cell K2. [line 943]" ' vla:4240
             Exit Function
         Case 535
-            vla_step_text = "Put ""a"" into cell L2. [line 944]" ' vla:4225
+            vla_step_text = "Put ""a"" into cell L2. [line 944]" ' vla:4241
             Exit Function
         Case 536
-            vla_step_text = "Put ""East"" into cell J3. [line 945]" ' vla:4226
+            vla_step_text = "Put ""East"" into cell J3. [line 945]" ' vla:4242
             Exit Function
         Case 537
-            vla_step_text = "Put 50 into cell K3. [line 946]" ' vla:4227
+            vla_step_text = "Put 50 into cell K3. [line 946]" ' vla:4243
             Exit Function
         Case 538
-            vla_step_text = "Put ""b"" into cell L3. [line 947]" ' vla:4228
+            vla_step_text = "Put ""b"" into cell L3. [line 947]" ' vla:4244
             Exit Function
         Case 539
-            vla_step_text = "Put ""West"" into cell J4. [line 948]" ' vla:4229
+            vla_step_text = "Put ""West"" into cell J4. [line 948]" ' vla:4245
             Exit Function
         Case 540
-            vla_step_text = "Put 300 into cell K4. [line 949]" ' vla:4230
+            vla_step_text = "Put 300 into cell K4. [line 949]" ' vla:4246
             Exit Function
         Case 541
-            vla_step_text = "Put ""c"" into cell L4. [line 950]" ' vla:4231
+            vla_step_text = "Put ""c"" into cell L4. [line 950]" ' vla:4247
             Exit Function
         Case 542
-            vla_step_text = "Put ""East"" into cell J5. [line 951]" ' vla:4232
+            vla_step_text = "Put ""East"" into cell J5. [line 951]" ' vla:4248
             Exit Function
         Case 543
-            vla_step_text = "Put 250 into cell K5. [line 952]" ' vla:4233
+            vla_step_text = "Put 250 into cell K5. [line 952]" ' vla:4249
             Exit Function
         Case 544
-            vla_step_text = "Put ""d"" into cell L5. [line 953]" ' vla:4234
+            vla_step_text = "Put ""d"" into cell L5. [line 953]" ' vla:4250
             Exit Function
         Case 545
-            vla_step_text = "Sort range J1:L5 by column J ascending then by column K descending with a header row. [line 954]" ' vla:4235
+            vla_step_text = "Sort range J1:L5 by column J ascending then by column K descending with a header row. [line 954]" ' vla:4251
             Exit Function
         Case 546
-            vla_step_text = "Put 2 into cell N2. [line 957]" ' vla:4236
+            vla_step_text = "Put 2 into cell N2. [line 957]" ' vla:4252
             Exit Function
         Case 547
-            vla_step_text = "Put 9 into cell O2. [line 958]" ' vla:4237
+            vla_step_text = "Put 9 into cell O2. [line 958]" ' vla:4253
             Exit Function
         Case 548
-            vla_step_text = "Put 1 into cell N3. [line 959]" ' vla:4238
+            vla_step_text = "Put 1 into cell N3. [line 959]" ' vla:4254
             Exit Function
         Case 549
-            vla_step_text = "Put 8 into cell O3. [line 960]" ' vla:4239
+            vla_step_text = "Put 8 into cell O3. [line 960]" ' vla:4255
             Exit Function
         Case 550
-            vla_step_text = "Put 2 into cell N4. [line 961]" ' vla:4240
+            vla_step_text = "Put 2 into cell N4. [line 961]" ' vla:4256
             Exit Function
         Case 551
-            vla_step_text = "Put 7 into cell O4. [line 962]" ' vla:4241
+            vla_step_text = "Put 7 into cell O4. [line 962]" ' vla:4257
             Exit Function
         Case 552
-            vla_step_text = "Sort range N2:O4 by column N then by column O without a header row. [line 963]" ' vla:4242
+            vla_step_text = "Sort range N2:O4 by column N then by column O without a header row. [line 963]" ' vla:4258
             Exit Function
         Case 553
-            vla_step_text = "Put ""Region"" into cell A40. [line 972]" ' vla:4243
+            vla_step_text = "Put ""Region"" into cell A40. [line 972]" ' vla:4259
             Exit Function
         Case 554
-            vla_step_text = "Put ""Amount"" into cell B40. [line 973]" ' vla:4244
+            vla_step_text = "Put ""Amount"" into cell B40. [line 973]" ' vla:4260
             Exit Function
         Case 555
-            vla_step_text = "Put ""West"" into cell A41. [line 974]" ' vla:4245
+            vla_step_text = "Put ""West"" into cell A41. [line 974]" ' vla:4261
             Exit Function
         Case 556
-            vla_step_text = "Put 1 into cell B41. [line 975]" ' vla:4246
+            vla_step_text = "Put 1 into cell B41. [line 975]" ' vla:4262
             Exit Function
         Case 557
-            vla_step_text = "Put ""East"" into cell A42. [line 976]" ' vla:4247
+            vla_step_text = "Put ""East"" into cell A42. [line 976]" ' vla:4263
             Exit Function
         Case 558
-            vla_step_text = "Put 2 into cell B42. [line 977]" ' vla:4248
+            vla_step_text = "Put 2 into cell B42. [line 977]" ' vla:4264
             Exit Function
         Case 559
-            vla_step_text = "Put ""West"" into cell A43. [line 978]" ' vla:4249
+            vla_step_text = "Put ""West"" into cell A43. [line 978]" ' vla:4265
             Exit Function
         Case 560
-            vla_step_text = "Put 3 into cell B43. [line 979]" ' vla:4250
+            vla_step_text = "Put 3 into cell B43. [line 979]" ' vla:4266
             Exit Function
         Case 561
-            vla_step_text = "Filter range A40:B43 to show rows where column A is ""West"". [line 980]" ' vla:4251
+            vla_step_text = "Filter range A40:B43 to show rows where column A is ""West"". [line 980]" ' vla:4267
             Exit Function
         Case 562
-            vla_step_text = "Copy only the visible cells of range A40:B43 to D46. [line 981]" ' vla:4252
+            vla_step_text = "Copy only the visible cells of range A40:B43 to D46. [line 981]" ' vla:4268
             Exit Function
         Case 563
-            vla_step_text = "Remove the filters. [line 982]" ' vla:4253
+            vla_step_text = "Remove the filters. [line 982]" ' vla:4269
             Exit Function
         Case 564
-            vla_step_text = "Try: [line 988]" ' vla:4254
+            vla_step_text = "Try: [line 988]" ' vla:4270
             Exit Function
         Case 565
-            vla_step_text = "Filter range A40:B43 to show rows where column B is greater than ""abc"". [line 989]" ' vla:4255
+            vla_step_text = "Filter range A40:B43 to show rows where column B is greater than ""abc"". [line 989]" ' vla:4271
             Exit Function
         Case 566
-            vla_step_text = "Put ""Region"" into cell A20. [line 994]" ' vla:4256
+            vla_step_text = "Put ""Region"" into cell A20. [line 994]" ' vla:4272
             Exit Function
         Case 567
-            vla_step_text = "Put ""Amount"" into cell B20. [line 995]" ' vla:4257
+            vla_step_text = "Put ""Amount"" into cell B20. [line 995]" ' vla:4273
             Exit Function
         Case 568
-            vla_step_text = "Put ""Code"" into cell C20. [line 996]" ' vla:4258
+            vla_step_text = "Put ""Code"" into cell C20. [line 996]" ' vla:4274
             Exit Function
         Case 569
-            vla_step_text = "Put ""West"" into cell A21. [line 997]" ' vla:4259
+            vla_step_text = "Put ""West"" into cell A21. [line 997]" ' vla:4275
             Exit Function
         Case 570
-            vla_step_text = "Put 100 into cell B21. [line 998]" ' vla:4260
+            vla_step_text = "Put 100 into cell B21. [line 998]" ' vla:4276
             Exit Function
         Case 571
-            vla_step_text = "Put ""5*3"" into cell C21. [line 999]" ' vla:4261
+            vla_step_text = "Put ""5*3"" into cell C21. [line 999]" ' vla:4277
             Exit Function
         Case 572
-            vla_step_text = "Put ""East"" into cell A22. [line 1000]" ' vla:4262
+            vla_step_text = "Put ""East"" into cell A22. [line 1000]" ' vla:4278
             Exit Function
         Case 573
-            vla_step_text = "Put 250 into cell B22. [line 1001]" ' vla:4263
+            vla_step_text = "Put 250 into cell B22. [line 1001]" ' vla:4279
             Exit Function
         Case 574
-            vla_step_text = "Put ""53"" into cell C22. [line 1002]" ' vla:4264
+            vla_step_text = "Put ""53"" into cell C22. [line 1002]" ' vla:4280
             Exit Function
         Case 575
-            vla_step_text = "Put ""Western"" into cell A23. [line 1003]" ' vla:4265
+            vla_step_text = "Put ""Western"" into cell A23. [line 1003]" ' vla:4281
             Exit Function
         Case 576
-            vla_step_text = "Put 100 into cell B23. [line 1004]" ' vla:4266
+            vla_step_text = "Put 100 into cell B23. [line 1004]" ' vla:4282
             Exit Function
         Case 577
-            vla_step_text = "Put ""x"" into cell C23. [line 1005]" ' vla:4267
+            vla_step_text = "Put ""x"" into cell C23. [line 1005]" ' vla:4283
             Exit Function
         Case 578
-            vla_step_text = "Put ""West"" into cell A24. [line 1006]" ' vla:4268
+            vla_step_text = "Put ""West"" into cell A24. [line 1006]" ' vla:4284
             Exit Function
         Case 579
-            vla_step_text = "Put 50 into cell B24. [line 1007]" ' vla:4269
+            vla_step_text = "Put 50 into cell B24. [line 1007]" ' vla:4285
             Exit Function
         Case 580
-            vla_step_text = "Put ""y"" into cell C24. [line 1008]" ' vla:4270
+            vla_step_text = "Put ""y"" into cell C24. [line 1008]" ' vla:4286
             Exit Function
         Case 581
-            vla_step_text = "Put ""east"" into cell A25. [line 1009]" ' vla:4271
+            vla_step_text = "Put ""east"" into cell A25. [line 1009]" ' vla:4287
             Exit Function
         Case 582
-            vla_step_text = "Put 300 into cell B25. [line 1010]" ' vla:4272
+            vla_step_text = "Put 300 into cell B25. [line 1010]" ' vla:4288
             Exit Function
         Case 583
-            vla_step_text = "Put ""z"" into cell C25. [line 1011]" ' vla:4273
+            vla_step_text = "Put ""z"" into cell C25. [line 1011]" ' vla:4289
             Exit Function
         Case 584
-            vla_step_text = "Put ""North"" into cell A26. [line 1012]" ' vla:4274
+            vla_step_text = "Put ""North"" into cell A26. [line 1012]" ' vla:4290
             Exit Function
         Case 585
-            vla_step_text = "Put 175 into cell B26. [line 1013]" ' vla:4275
+            vla_step_text = "Put 175 into cell B26. [line 1013]" ' vla:4291
             Exit Function
         Case 586
-            vla_step_text = "Put ""w"" into cell C26. [line 1014]" ' vla:4276
+            vla_step_text = "Put ""w"" into cell C26. [line 1014]" ' vla:4292
             Exit Function
         Case 587
-            vla_step_text = "Put ""East"" into cell A27. [line 1015]" ' vla:4277
+            vla_step_text = "Put ""East"" into cell A27. [line 1015]" ' vla:4293
             Exit Function
         Case 588
-            vla_step_text = "Put 75 into cell B27. [line 1016]" ' vla:4278
+            vla_step_text = "Put 75 into cell B27. [line 1016]" ' vla:4294
             Exit Function
         Case 589
-            vla_step_text = "Put ""v"" into cell C27. [line 1017]" ' vla:4279
+            vla_step_text = "Put ""v"" into cell C27. [line 1017]" ' vla:4295
             Exit Function
         Case 590
-            vla_step_text = "Format range B21:B27 as dollars. [line 1018]" ' vla:4280
+            vla_step_text = "Format range B21:B27 as dollars. [line 1018]" ' vla:4296
             Exit Function
         Case 591
-            vla_step_text = "Filter range A20:C27 to show rows where column A is ""West"". [line 1020]" ' vla:4281
+            vla_step_text = "Filter range A20:C27 to show rows where column A is ""West"". [line 1020]" ' vla:4297
             Exit Function
         Case 592
-            vla_step_text = "Copy only the visible cells of range A20:C27 to E30. [line 1021]" ' vla:4282
+            vla_step_text = "Copy only the visible cells of range A20:C27 to E30. [line 1021]" ' vla:4298
             Exit Function
         Case 593
-            vla_step_text = "Clear the filter conditions. [line 1022]" ' vla:4283
+            vla_step_text = "Clear the filter conditions. [line 1022]" ' vla:4299
             Exit Function
         Case 594
-            vla_step_text = "Filter range A20:C27 to show rows where column B is 100. [line 1024]" ' vla:4284
+            vla_step_text = "Filter range A20:C27 to show rows where column B is 100. [line 1024]" ' vla:4300
             Exit Function
         Case 595
-            vla_step_text = "Copy only the visible cells of range A20:C27 to I30. [line 1025]" ' vla:4285
+            vla_step_text = "Copy only the visible cells of range A20:C27 to I30. [line 1025]" ' vla:4301
             Exit Function
         Case 596
-            vla_step_text = "Clear the filter conditions. [line 1026]" ' vla:4286
+            vla_step_text = "Clear the filter conditions. [line 1026]" ' vla:4302
             Exit Function
         Case 597
-            vla_step_text = "Filter range A20:C27 to show rows where column C contains ""*"". [line 1028]" ' vla:4287
+            vla_step_text = "Filter range A20:C27 to show rows where column C contains ""*"". [line 1028]" ' vla:4303
             Exit Function
         Case 598
-            vla_step_text = "Copy only the visible cells of range A20:C27 to M30. [line 1029]" ' vla:4288
+            vla_step_text = "Copy only the visible cells of range A20:C27 to M30. [line 1029]" ' vla:4304
             Exit Function
         Case 599
-            vla_step_text = "Clear the filter conditions. [line 1030]" ' vla:4289
+            vla_step_text = "Clear the filter conditions. [line 1030]" ' vla:4305
             Exit Function
         Case 600
-            vla_step_text = "Filter range A20:C27 to show rows where column B is greater than 150. [line 1033]" ' vla:4290
+            vla_step_text = "Filter range A20:C27 to show rows where column B is greater than 150. [line 1033]" ' vla:4306
             Exit Function
         Case 601
-            vla_step_text = "Filter range A20:C27 to show rows where column A is ""East"". [line 1034]" ' vla:4291
+            vla_step_text = "Filter range A20:C27 to show rows where column A is ""East"". [line 1034]" ' vla:4307
             Exit Function
         Case 602
-            vla_step_text = "Copy only the visible cells of range A20:C27 to Q30. [line 1035]" ' vla:4292
+            vla_step_text = "Copy only the visible cells of range A20:C27 to Q30. [line 1035]" ' vla:4308
             Exit Function
         Case 603
-            vla_step_text = "Clear the filter conditions. [line 1036]" ' vla:4293
+            vla_step_text = "Clear the filter conditions. [line 1036]" ' vla:4309
             Exit Function
         Case 604
-            vla_step_text = "Filter range A20:C27 to show rows where column B is less than 99.5. [line 1041]" ' vla:4294
+            vla_step_text = "Filter range A20:C27 to show rows where column B is less than 99.5. [line 1041]" ' vla:4310
             Exit Function
         Case 605
-            vla_step_text = "Copy only the visible cells of range A20:C27 to U30. [line 1042]" ' vla:4295
+            vla_step_text = "Copy only the visible cells of range A20:C27 to U30. [line 1042]" ' vla:4311
             Exit Function
         Case 606
-            vla_step_text = "Add filters to range A20:C27. [line 1049]" ' vla:4296
+            vla_step_text = "Add filters to range A20:C27. [line 1049]" ' vla:4312
             Exit Function
         Case 607
-            vla_step_text = "Clear the filter conditions. [line 1050]" ' vla:4297
+            vla_step_text = "Clear the filter conditions. [line 1050]" ' vla:4313
             Exit Function
         Case 608
-            vla_step_text = "Try: [line 1051]" ' vla:4298
+            vla_step_text = "Try: [line 1051]" ' vla:4314
             Exit Function
         Case 609
-            vla_step_text = "Add filters to range A40:B43. [line 1052]" ' vla:4299
+            vla_step_text = "Add filters to range A40:B43. [line 1052]" ' vla:4315
             Exit Function
         Case 610
-            vla_step_text = "Try: [line 1060]" ' vla:4300
+            vla_step_text = "Try: [line 1060]" ' vla:4316
             Exit Function
         Case 611
-            vla_step_text = "Delete sheet GText. [line 1061]" ' vla:4301
+            vla_step_text = "Delete sheet GText. [line 1061]" ' vla:4317
             Exit Function
         Case 612
-            vla_step_text = "Work on sheet GText. [line 1063]" ' vla:4302
+            vla_step_text = "Work on sheet GText. [line 1063]" ' vla:4318
             Exit Function
         Case 613
-            vla_step_text = "Put ""widget"" into cell A1. [line 1067]" ' vla:4303
+            vla_step_text = "Put ""widget"" into cell A1. [line 1067]" ' vla:4319
             Exit Function
         Case 614
-            vla_step_text = "Put 42 into cell A2. [line 1068]" ' vla:4304
+            vla_step_text = "Put 42 into cell A2. [line 1068]" ' vla:4320
             Exit Function
         Case 615
-            vla_step_text = "Put formula ""=CHAR(97)&CHAR(98)"" into cell A3. [line 1069]" ' vla:4305
+            vla_step_text = "Put formula ""=CHAR(97)&CHAR(98)"" into cell A3. [line 1069]" ' vla:4321
             Exit Function
         Case 616
-            vla_step_text = "Put ""'true"" into cell A4. [line 1070]" ' vla:4306
+            vla_step_text = "Put ""'true"" into cell A4. [line 1070]" ' vla:4322
             Exit Function
         Case 617
-            vla_step_text = "Put ""'=abc"" into cell A5. [line 1071]" ' vla:4307
+            vla_step_text = "Put ""'=abc"" into cell A5. [line 1071]" ' vla:4323
             Exit Function
         Case 618
-            vla_step_text = "Make range A1:A5 upper case. [line 1072]" ' vla:4308
+            vla_step_text = "Make range A1:A5 upper case. [line 1072]" ' vla:4324
             Exit Function
         Case 619
-            vla_step_text = "Put ""HELLO World"" into cell B1. [line 1075]" ' vla:4309
+            vla_step_text = "Put ""HELLO World"" into cell B1. [line 1075]" ' vla:4325
             Exit Function
         Case 620
-            vla_step_text = "Put ""MiXeD"" into cell B2. [line 1076]" ' vla:4310
+            vla_step_text = "Put ""MiXeD"" into cell B2. [line 1076]" ' vla:4326
             Exit Function
         Case 621
-            vla_step_text = "Make column B lowercase. [line 1077]" ' vla:4311
+            vla_step_text = "Make column B lowercase. [line 1077]" ' vla:4327
             Exit Function
         Case 622
-            vla_step_text = "Put ""don't stop"" into cell C1. [line 1080]" ' vla:4312
+            vla_step_text = "Put ""don't stop"" into cell C1. [line 1080]" ' vla:4328
             Exit Function
         Case 623
-            vla_step_text = "Put ""3rd quarter"" into cell C2. [line 1081]" ' vla:4313
+            vla_step_text = "Put ""3rd quarter"" into cell C2. [line 1081]" ' vla:4329
             Exit Function
         Case 624
-            vla_step_text = "Put ""o'neil"" into cell C3. [line 1082]" ' vla:4314
+            vla_step_text = "Put ""o'neil"" into cell C3. [line 1082]" ' vla:4330
             Exit Function
         Case 625
-            vla_step_text = "Capitalize each word in range C1:C3 after any space. [line 1083]" ' vla:4315
+            vla_step_text = "Capitalize each word in range C1:C3 after any space. [line 1083]" ' vla:4331
             Exit Function
         Case 626
-            vla_step_text = "Put ""don't stop"" into cell D1. [line 1084]" ' vla:4316
+            vla_step_text = "Put ""don't stop"" into cell D1. [line 1084]" ' vla:4332
             Exit Function
         Case 627
-            vla_step_text = "Put ""3rd quarter"" into cell D2. [line 1085]" ' vla:4317
+            vla_step_text = "Put ""3rd quarter"" into cell D2. [line 1085]" ' vla:4333
             Exit Function
         Case 628
-            vla_step_text = "Put ""o'neil"" into cell D3. [line 1086]" ' vla:4318
+            vla_step_text = "Put ""o'neil"" into cell D3. [line 1086]" ' vla:4334
             Exit Function
         Case 629
-            vla_step_text = "Capitalize each word in column D after any non-letter. [line 1087]" ' vla:4319
+            vla_step_text = "Capitalize each word in column D after any non-letter. [line 1087]" ' vla:4335
             Exit Function
         Case 630
-            vla_step_text = "Put ""  a   b  "" into cell E1. [line 1092]" ' vla:4320
+            vla_step_text = "Put ""  a   b  "" into cell E1. [line 1092]" ' vla:4336
             Exit Function
         Case 631
-            vla_step_text = "Put ""'  00123 "" into cell E2. [line 1093]" ' vla:4321
+            vla_step_text = "Put ""'  00123 "" into cell E2. [line 1093]" ' vla:4337
             Exit Function
         Case 632
-            vla_step_text = "Put ""   "" into cell E3. [line 1094]" ' vla:4322
+            vla_step_text = "Put ""   "" into cell E3. [line 1094]" ' vla:4338
             Exit Function
         Case 633
-            vla_step_text = "Put formula ""=UNICHAR(160)&CHAR(120)&UNICHAR(160)&UNICHAR(160)&CHAR(121)"" into cell E4. [line 1095]" ' vla:4323
+            vla_step_text = "Put formula ""=UNICHAR(160)&CHAR(120)&UNICHAR(160)&UNICHAR(160)&CHAR(121)"" into cell E4. [line 1095]" ' vla:4339
             Exit Function
         Case 634
-            vla_step_text = "Convert range E4:E4 to values. [line 1096]" ' vla:4324
+            vla_step_text = "Convert range E4:E4 to values. [line 1096]" ' vla:4340
             Exit Function
         Case 635
-            vla_step_text = "Remove extra spaces from range E1:E4. [line 1097]" ' vla:4325
+            vla_step_text = "Remove extra spaces from range E1:E4. [line 1097]" ' vla:4341
             Exit Function
         Case 636
-            vla_step_text = "Put formula ""=CHAR(97)&CHAR(10)&CHAR(98)"" into cell F1. [line 1100]" ' vla:4326
+            vla_step_text = "Put formula ""=CHAR(97)&CHAR(10)&CHAR(98)"" into cell F1. [line 1100]" ' vla:4342
             Exit Function
         Case 637
-            vla_step_text = "Put formula ""=CHAR(99)&CHAR(9)&CHAR(100)"" into cell F2. [line 1101]" ' vla:4327
+            vla_step_text = "Put formula ""=CHAR(99)&CHAR(9)&CHAR(100)"" into cell F2. [line 1101]" ' vla:4343
             Exit Function
         Case 638
-            vla_step_text = "Convert range F1:F2 to values. [line 1102]" ' vla:4328
+            vla_step_text = "Convert range F1:F2 to values. [line 1102]" ' vla:4344
             Exit Function
         Case 639
-            vla_step_text = "Remove non-printing characters from range F1:F2. [line 1103]" ' vla:4329
+            vla_step_text = "Remove non-printing characters from range F1:F2. [line 1103]" ' vla:4345
             Exit Function
         Case 640
-            vla_step_text = "Put ""Widget"" into cell G1. [line 1108]" ' vla:4330
+            vla_step_text = "Put ""Widget"" into cell G1. [line 1108]" ' vla:4346
             Exit Function
         Case 641
-            vla_step_text = "Put ""banana"" into cell G2. [line 1109]" ' vla:4331
+            vla_step_text = "Put ""banana"" into cell G2. [line 1109]" ' vla:4347
             Exit Function
         Case 642
-            vla_step_text = "Set gtext-row to row of ""Widget"" in column G. [line 1110]" ' vla:4332
+            vla_step_text = "Set gtext-row to row of ""Widget"" in column G. [line 1110]" ' vla:4348
             Exit Function
         Case 643
-            vla_step_text = "Replace ""AN"" with ""xy"" in range G2:G2. [line 1111]" ' vla:4333
+            vla_step_text = "Replace ""AN"" with ""xy"" in range G2:G2. [line 1111]" ' vla:4349
             Exit Function
         Case 644
-            vla_step_text = "Format range I1:I20 as text for new entries. [line 1115]" ' vla:4334
+            vla_step_text = "Format range I1:I20 as text for new entries. [line 1115]" ' vla:4350
             Exit Function
         Case 645
-            vla_step_text = "Set gtext-code to ""INV-ab-Cd"". [line 1116]" ' vla:4335
+            vla_step_text = "Set gtext-code to ""INV-ab-Cd"". [line 1116]" ' vla:4351
             Exit Function
         Case 646
-            vla_step_text = "Set gtext-part to the text before ""-"" in gtext-code. [line 1117]" ' vla:4336
+            vla_step_text = "Set gtext-part to the text before ""-"" in gtext-code. [line 1117]" ' vla:4352
             Exit Function
         Case 647
-            vla_step_text = "Put gtext-part into cell I1. [line 1118]" ' vla:4337
+            vla_step_text = "Put gtext-part into cell I1. [line 1118]" ' vla:4353
             Exit Function
         Case 648
-            vla_step_text = "Set gtext-part to the text after ""-"" in gtext-code. [line 1119]" ' vla:4338
+            vla_step_text = "Set gtext-part to the text after ""-"" in gtext-code. [line 1119]" ' vla:4354
             Exit Function
         Case 649
-            vla_step_text = "Put gtext-part into cell I2. [line 1120]" ' vla:4339
+            vla_step_text = "Put gtext-part into cell I2. [line 1120]" ' vla:4355
             Exit Function
         Case 650
-            vla_step_text = "Set gtext-part to the text after the last ""-"" in gtext-code. [line 1121]" ' vla:4340
+            vla_step_text = "Set gtext-part to the text after the last ""-"" in gtext-code. [line 1121]" ' vla:4356
             Exit Function
         Case 651
-            vla_step_text = "Put gtext-part into cell I3. [line 1122]" ' vla:4341
+            vla_step_text = "Put gtext-part into cell I3. [line 1122]" ' vla:4357
             Exit Function
         Case 652
-            vla_step_text = "Set gtext-part to the text before ""c"" in gtext-code. [line 1125]" ' vla:4342
+            vla_step_text = "Set gtext-part to the text before ""c"" in gtext-code. [line 1125]" ' vla:4358
             Exit Function
         Case 653
-            vla_step_text = "Put gtext-part into cell I4. [line 1126]" ' vla:4343
+            vla_step_text = "Put gtext-part into cell I4. [line 1126]" ' vla:4359
             Exit Function
         Case 654
-            vla_step_text = "Set gtext-part to the first 3 characters of gtext-code. [line 1127]" ' vla:4344
+            vla_step_text = "Set gtext-part to the first 3 characters of gtext-code. [line 1127]" ' vla:4360
             Exit Function
         Case 655
-            vla_step_text = "Put gtext-part into cell I5. [line 1128]" ' vla:4345
+            vla_step_text = "Put gtext-part into cell I5. [line 1128]" ' vla:4361
             Exit Function
         Case 656
-            vla_step_text = "Set gtext-part to the last 2 characters of gtext-code. [line 1129]" ' vla:4346
+            vla_step_text = "Set gtext-part to the last 2 characters of gtext-code. [line 1129]" ' vla:4362
             Exit Function
         Case 657
-            vla_step_text = "Put gtext-part into cell I6. [line 1130]" ' vla:4347
+            vla_step_text = "Put gtext-part into cell I6. [line 1130]" ' vla:4363
             Exit Function
         Case 658
-            vla_step_text = "Set gtext-part to 42 padded on the left with ""0"" to 5 characters. [line 1132]" ' vla:4348
+            vla_step_text = "Set gtext-part to 42 padded on the left with ""0"" to 5 characters. [line 1132]" ' vla:4364
             Exit Function
         Case 659
-            vla_step_text = "Put gtext-part into cell I7. [line 1133]" ' vla:4349
+            vla_step_text = "Put gtext-part into cell I7. [line 1133]" ' vla:4365
             Exit Function
         Case 660
-            vla_step_text = "Set gtext-part to ""ab"" padded on the right with ""."" to 4 characters. [line 1134]" ' vla:4350
+            vla_step_text = "Set gtext-part to ""ab"" padded on the right with ""."" to 4 characters. [line 1134]" ' vla:4366
             Exit Function
         Case 661
-            vla_step_text = "Put gtext-part into cell I8. [line 1135]" ' vla:4351
+            vla_step_text = "Put gtext-part into cell I8. [line 1135]" ' vla:4367
             Exit Function
         Case 662
-            vla_step_text = "Put ""x"" into cell J1. [line 1138]" ' vla:4352
+            vla_step_text = "Put ""x"" into cell J1. [line 1138]" ' vla:4368
             Exit Function
         Case 663
-            vla_step_text = "Put 7 into cell J3. [line 1139]" ' vla:4353
+            vla_step_text = "Put 7 into cell J3. [line 1139]" ' vla:4369
             Exit Function
         Case 664
-            vla_step_text = "Put ""y"" into cell J4. [line 1140]" ' vla:4354
+            vla_step_text = "Put ""y"" into cell J4. [line 1140]" ' vla:4370
             Exit Function
         Case 665
-            vla_step_text = "Set gtext-list to range J1:J4 as one list. [line 1141]" ' vla:4355
+            vla_step_text = "Set gtext-list to range J1:J4 as one list. [line 1141]" ' vla:4371
             Exit Function
         Case 666
-            vla_step_text = "Put gtext-list into cell I9. [line 1142]" ' vla:4356
+            vla_step_text = "Put gtext-list into cell I9. [line 1142]" ' vla:4372
             Exit Function
         Case 667
-            vla_step_text = "Set gtext-list to range J1:J4 as one list separated by ""; "". [line 1143]" ' vla:4357
+            vla_step_text = "Set gtext-list to range J1:J4 as one list separated by ""; "". [line 1143]" ' vla:4373
             Exit Function
         Case 668
-            vla_step_text = "Put gtext-list into cell I10. [line 1144]" ' vla:4358
+            vla_step_text = "Put gtext-list into cell I10. [line 1144]" ' vla:4374
             Exit Function
         Case 669
-            vla_step_text = "Set gtext-list to column J as one list. [line 1145]" ' vla:4359
+            vla_step_text = "Set gtext-list to column J as one list. [line 1145]" ' vla:4375
             Exit Function
         Case 670
-            vla_step_text = "Put gtext-list into cell I11. [line 1146]" ' vla:4360
+            vla_step_text = "Put gtext-list into cell I11. [line 1146]" ' vla:4376
             Exit Function
         Case 671
-            vla_step_text = "Set gtext-part to ""  a   b "" with extra spaces removed. [line 1150]" ' vla:4361
+            vla_step_text = "Set gtext-part to ""  a   b "" with extra spaces removed. [line 1150]" ' vla:4377
             Exit Function
         Case 672
-            vla_step_text = "Put gtext-part into cell I12. [line 1151]" ' vla:4362
+            vla_step_text = "Put gtext-part into cell I12. [line 1151]" ' vla:4378
             Exit Function
         Case 673
-            vla_step_text = "Set gtext-part to ""o'neil"" with each word capitalized after any non-letter. [line 1152]" ' vla:4363
+            vla_step_text = "Set gtext-part to ""o'neil"" with each word capitalized after any non-letter. [line 1152]" ' vla:4379
             Exit Function
         Case 674
-            vla_step_text = "Put gtext-part into cell I13. [line 1153]" ' vla:4364
+            vla_step_text = "Put gtext-part into cell I13. [line 1153]" ' vla:4380
             Exit Function
         Case 675
-            vla_step_text = "Set gtext-part to ""don't stop"" with each word capitalized after any space. [line 1154]" ' vla:4365
+            vla_step_text = "Set gtext-part to ""don't stop"" with each word capitalized after any space. [line 1154]" ' vla:4381
             Exit Function
         Case 676
-            vla_step_text = "Put gtext-part into cell I14. [line 1155]" ' vla:4366
+            vla_step_text = "Put gtext-part into cell I14. [line 1155]" ' vla:4382
             Exit Function
         Case 677
-            vla_step_text = "Put formula ""=CHAR(112)&CHAR(10)&CHAR(113)"" into cell K1. [line 1156]" ' vla:4367
+            vla_step_text = "Put formula ""=CHAR(112)&CHAR(10)&CHAR(113)"" into cell K1. [line 1156]" ' vla:4383
             Exit Function
         Case 678
-            vla_step_text = "Convert range K1:K1 to values. [line 1157]" ' vla:4368
+            vla_step_text = "Convert range K1:K1 to values. [line 1157]" ' vla:4384
             Exit Function
         Case 679
-            vla_step_text = "Set gtext-part to cell K1 with non-printing characters removed. [line 1158]" ' vla:4369
+            vla_step_text = "Set gtext-part to cell K1 with non-printing characters removed. [line 1158]" ' vla:4385
             Exit Function
         Case 680
-            vla_step_text = "Put gtext-part into cell I15. [line 1159]" ' vla:4370
+            vla_step_text = "Put gtext-part into cell I15. [line 1159]" ' vla:4386
             Exit Function
         Case 681
-            vla_step_text = "Try: [line 1164]" ' vla:4371
+            vla_step_text = "Try: [line 1164]" ' vla:4387
             Exit Function
         Case 682
-            vla_step_text = "Set gtext-part to the text before ""#"" in gtext-code. [line 1165]" ' vla:4372
+            vla_step_text = "Set gtext-part to the text before ""#"" in gtext-code. [line 1165]" ' vla:4388
             Exit Function
         Case 683
-            vla_step_text = "Put gtext-part into cell I16. [line 1167]" ' vla:4373
+            vla_step_text = "Put gtext-part into cell I16. [line 1167]" ' vla:4389
             Exit Function
         Case 684
-            vla_step_text = "Put ""Nan"" into cell L1. [line 1173]" ' vla:4374
+            vla_step_text = "Put ""Nan"" into cell L1. [line 1173]" ' vla:4390
             Exit Function
         Case 685
-            vla_step_text = "Put formula ""=TAN(0)"" into cell L2. [line 1174]" ' vla:4375
+            vla_step_text = "Put formula ""=TAN(0)"" into cell L2. [line 1174]" ' vla:4391
             Exit Function
         Case 686
-            vla_step_text = "Replace ""an"" with ""xy"" in range L1:L2. [line 1175]" ' vla:4376
+            vla_step_text = "Replace ""an"" with ""xy"" in range L1:L2. [line 1175]" ' vla:4392
             Exit Function
         Case 687
-            vla_step_text = "Put ""Q"" into cell L3. [line 1176]" ' vla:4377
+            vla_step_text = "Put ""Q"" into cell L3. [line 1176]" ' vla:4393
             Exit Function
         Case 688
-            vla_step_text = "Replace ""Q"" with ""=1+1"" in range L3:L3. [line 1177]" ' vla:4378
+            vla_step_text = "Replace ""Q"" with ""=1+1"" in range L3:L3. [line 1177]" ' vla:4394
             Exit Function
         Case 689
-            vla_step_text = "Put ""N/A"" into cell L4. [line 1178]" ' vla:4379
+            vla_step_text = "Put ""N/A"" into cell L4. [line 1178]" ' vla:4395
             Exit Function
         Case 690
-            vla_step_text = "Replace ""N/A"" with 0 in range L4:L4. [line 1179]" ' vla:4380
+            vla_step_text = "Replace ""N/A"" with 0 in range L4:L4. [line 1179]" ' vla:4396
             Exit Function
         Case 691
-            vla_step_text = "Put formula ""=ABS(-2)"" into cell L5. [line 1182]" ' vla:4381
+            vla_step_text = "Put formula ""=ABS(-2)"" into cell L5. [line 1182]" ' vla:4397
             Exit Function
         Case 692
-            vla_step_text = "Put ""ABS"" into cell L6. [line 1183]" ' vla:4382
+            vla_step_text = "Put ""ABS"" into cell L6. [line 1183]" ' vla:4398
             Exit Function
         Case 693
-            vla_step_text = "Replace ""ABS"" with ""SIGN"" in the formulas of range L5:L6. [line 1184]" ' vla:4383
+            vla_step_text = "Replace ""ABS"" with ""SIGN"" in the formulas of range L5:L6. [line 1184]" ' vla:4399
             Exit Function
         Case 694
-            vla_step_text = "Put ""zqz"" into cell L7. [line 1187]" ' vla:4384
+            vla_step_text = "Put ""zqz"" into cell L7. [line 1187]" ' vla:4400
             Exit Function
         Case 695
-            vla_step_text = "Replace ""zqz"" with ""done"" on this sheet. [line 1188]" ' vla:4385
+            vla_step_text = "Replace ""zqz"" with ""done"" on this sheet. [line 1188]" ' vla:4401
             Exit Function
         Case 696
-            vla_step_text = "Put formula ""=ABS(-3)"" into cell L8. [line 1189]" ' vla:4386
+            vla_step_text = "Put formula ""=ABS(-3)"" into cell L8. [line 1189]" ' vla:4402
             Exit Function
         Case 697
-            vla_step_text = "Replace ""-3"" with ""-4"" in the formulas on this sheet. [line 1190]" ' vla:4387
+            vla_step_text = "Replace ""-3"" with ""-4"" in the formulas on this sheet. [line 1190]" ' vla:4403
             Exit Function
         Case 698
-            vla_step_text = "Put ""x,0042,7"" into cell N1. [line 1195]" ' vla:4388
+            vla_step_text = "Put ""x,0042,7"" into cell N1. [line 1195]" ' vla:4404
             Exit Function
         Case 699
-            vla_step_text = "Split column N by "","" as text. [line 1196]" ' vla:4389
+            vla_step_text = "Split column N by "","" as text. [line 1196]" ' vla:4405
             Exit Function
         Case 700
-            vla_step_text = "Put ""y,0042,7,-3.5"" into cell R1. [line 1197]" ' vla:4390
+            vla_step_text = "Put ""y,0042,7,-3.5"" into cell R1. [line 1197]" ' vla:4406
             Exit Function
         Case 701
-            vla_step_text = "Split column R by "","" reading numbers. [line 1198]" ' vla:4391
+            vla_step_text = "Split column R by "","" reading numbers. [line 1198]" ' vla:4407
             Exit Function
         Case 702
-            vla_step_text = "Put ""p,q"" into cell W1. [line 1199]" ' vla:4392
+            vla_step_text = "Put ""p,q"" into cell W1. [line 1199]" ' vla:4408
             Exit Function
         Case 703
-            vla_step_text = "Put ""keep"" into cell X1. [line 1200]" ' vla:4393
+            vla_step_text = "Put ""keep"" into cell X1. [line 1200]" ' vla:4409
             Exit Function
         Case 704
-            vla_step_text = "Try: [line 1201]" ' vla:4394
+            vla_step_text = "Try: [line 1201]" ' vla:4410
             Exit Function
         Case 705
-            vla_step_text = "Split column W by "","" as text. [line 1202]" ' vla:4395
+            vla_step_text = "Split column W by "","" as text. [line 1202]" ' vla:4411
             Exit Function
         Case 706
-            vla_step_text = "Put ""apple"" into cell Z1. [line 1205]" ' vla:4396
+            vla_step_text = "Put ""apple"" into cell Z1. [line 1205]" ' vla:4412
             Exit Function
         Case 707
-            vla_step_text = "Put ""Banana"" into cell AA1. [line 1206]" ' vla:4397
+            vla_step_text = "Put ""Banana"" into cell AA1. [line 1206]" ' vla:4413
             Exit Function
         Case 708
-            vla_step_text = "Put ""cherry"" into cell Z2. [line 1207]" ' vla:4398
+            vla_step_text = "Put ""cherry"" into cell Z2. [line 1207]" ' vla:4414
             Exit Function
         Case 709
-            vla_step_text = "Put ""banana split"" into cell AA2. [line 1208]" ' vla:4399
+            vla_step_text = "Put ""banana split"" into cell AA2. [line 1208]" ' vla:4415
             Exit Function
         Case 710
-            vla_step_text = "Put 7 into cell Z3. [line 1209]" ' vla:4400
+            vla_step_text = "Put 7 into cell Z3. [line 1209]" ' vla:4416
             Exit Function
         Case 711
-            vla_step_text = "Put ""BANANA"" into cell AA3. [line 1210]" ' vla:4401
+            vla_step_text = "Put ""BANANA"" into cell AA3. [line 1210]" ' vla:4417
             Exit Function
         Case 712
-            vla_step_text = "Set gtext-found to the row of the first cell in range Z1:AA3 containing ""nan"". [line 1211]" ' vla:4402
+            vla_step_text = "Set gtext-found to the row of the first cell in range Z1:AA3 containing ""nan"". [line 1211]" ' vla:4418
             Exit Function
         Case 713
-            vla_step_text = "Put gtext-found into cell L9. [line 1212]" ' vla:4403
+            vla_step_text = "Put gtext-found into cell L9. [line 1212]" ' vla:4419
             Exit Function
         Case 714
-            vla_step_text = "Set gtext-found to the column of the first cell in range Z1:AA3 containing ""nan"". [line 1213]" ' vla:4404
+            vla_step_text = "Set gtext-found to the column of the first cell in range Z1:AA3 containing ""nan"". [line 1213]" ' vla:4420
             Exit Function
         Case 715
-            vla_step_text = "Put gtext-found into cell L10. [line 1214]" ' vla:4405
+            vla_step_text = "Put gtext-found into cell L10. [line 1214]" ' vla:4421
             Exit Function
         Case 716
-            vla_step_text = "Set gtext-found to the row of the first cell in column Z containing ""err"". [line 1215]" ' vla:4406
+            vla_step_text = "Set gtext-found to the row of the first cell in column Z containing ""err"". [line 1215]" ' vla:4422
             Exit Function
         Case 717
-            vla_step_text = "Put gtext-found into cell L11. [line 1216]" ' vla:4407
+            vla_step_text = "Put gtext-found into cell L11. [line 1216]" ' vla:4423
             Exit Function
         Case 718
-            vla_step_text = "Set gtext-found to how many cells in range Z1:AA3 contain ""banana"". [line 1217]" ' vla:4408
+            vla_step_text = "Set gtext-found to how many cells in range Z1:AA3 contain ""banana"". [line 1217]" ' vla:4424
             Exit Function
         Case 719
-            vla_step_text = "Put gtext-found into cell L12. [line 1218]" ' vla:4409
+            vla_step_text = "Put gtext-found into cell L12. [line 1218]" ' vla:4425
             Exit Function
         Case 720
-            vla_step_text = "Set gtext-found to how many cells in column Z contain ""zzz"". [line 1219]" ' vla:4410
+            vla_step_text = "Set gtext-found to how many cells in column Z contain ""zzz"". [line 1219]" ' vla:4426
             Exit Function
         Case 721
-            vla_step_text = "Put gtext-found into cell L13. [line 1220]" ' vla:4411
+            vla_step_text = "Put gtext-found into cell L13. [line 1220]" ' vla:4427
             Exit Function
         Case 722
-            vla_step_text = "Set gtext-found to the row of the first cell in range Z1:AA3 containing ""kiwi"". [line 1221]" ' vla:4412
+            vla_step_text = "Set gtext-found to the row of the first cell in range Z1:AA3 containing ""kiwi"". [line 1221]" ' vla:4428
             Exit Function
         Case 723
-            vla_step_text = "Put gtext-found into cell L14. [line 1222]" ' vla:4413
+            vla_step_text = "Put gtext-found into cell L14. [line 1222]" ' vla:4429
             Exit Function
         Case 724
-            vla_step_text = "If range Z1:AA3 contains ""split"", put ""yes"" into cell L15. [line 1223]" ' vla:4414
+            vla_step_text = "If range Z1:AA3 contains ""split"", put ""yes"" into cell L15. [line 1223]" ' vla:4430
             Exit Function
         Case 725
-            vla_step_text = "If column Z does not contain ""kiwi"", put ""no kiwi"" into cell L16. [line 1224]" ' vla:4415
+            vla_step_text = "If column Z does not contain ""kiwi"", put ""no kiwi"" into cell L16. [line 1224]" ' vla:4431
             Exit Function
         Case 726
-            vla_step_text = "If cell AA1 contains ""NAN"", put ""contains"" into cell L17. [line 1238]" ' vla:4416
+            vla_step_text = "If cell AA1 contains ""NAN"", put ""contains"" into cell L17. [line 1238]" ' vla:4432
             Exit Function
         Case 727
-            vla_step_text = "If cell AA1 starts with ""ban"", put ""starts"" into cell L18. [line 1239]" ' vla:4417
+            vla_step_text = "If cell AA1 starts with ""ban"", put ""starts"" into cell L18. [line 1239]" ' vla:4433
             Exit Function
         Case 728
-            vla_step_text = "Put ""kept"" into cell L19. [line 1240]" ' vla:4418
+            vla_step_text = "Put ""kept"" into cell L19. [line 1240]" ' vla:4434
             Exit Function
         Case 729
-            vla_step_text = "If cell AA1 does not contain ""nan"", put ""wrong"" into cell L19. [line 1241]" ' vla:4419
+            vla_step_text = "If cell AA1 does not contain ""nan"", put ""wrong"" into cell L19. [line 1241]" ' vla:4435
             Exit Function
         Case 730
-            vla_step_text = "If cell AA1 does not contain ""kiwi"", put ""lacks"" into cell L20. [line 1242]" ' vla:4420
+            vla_step_text = "If cell AA1 does not contain ""kiwi"", put ""lacks"" into cell L20. [line 1242]" ' vla:4436
             Exit Function
         Case 731
-            vla_step_text = "Put ""kept"" into cell L21. [line 1243]" ' vla:4421
+            vla_step_text = "Put ""kept"" into cell L21. [line 1243]" ' vla:4437
             Exit Function
         Case 732
-            vla_step_text = "If cell AA1 contains ""kiwi"", put ""wrong"" into cell L21. [line 1244]" ' vla:4422
+            vla_step_text = "If cell AA1 contains ""kiwi"", put ""wrong"" into cell L21. [line 1244]" ' vla:4438
             Exit Function
         Case 733
-            vla_step_text = "Put ""kept"" into cell L22. [line 1245]" ' vla:4423
+            vla_step_text = "Put ""kept"" into cell L22. [line 1245]" ' vla:4439
             Exit Function
         Case 734
-            vla_step_text = "If cell AA1 starts with ""nan"", put ""wrong"" into cell L22. [line 1246]" ' vla:4424
+            vla_step_text = "If cell AA1 starts with ""nan"", put ""wrong"" into cell L22. [line 1246]" ' vla:4440
             Exit Function
         Case 735
-            vla_step_text = "Check-text-conditions. [line 1248]" ' vla:4425
+            vla_step_text = "Check-text-conditions. [line 1248]" ' vla:4441
             Exit Function
         Case 736
-            vla_step_text = "Work on sheet GFormula. [line 1259]" ' vla:4426
+            vla_step_text = "Work on sheet GFormula. [line 1259]" ' vla:4442
             Exit Function
         Case 737
-            vla_step_text = "Clear everything from A1:H10. [line 1260]" ' vla:4427
+            vla_step_text = "Clear everything from A1:H10. [line 1260]" ' vla:4443
             Exit Function
         Case 738
-            vla_step_text = "Put 2 into cell B2. [line 1261]" ' vla:4428
+            vla_step_text = "Put 2 into cell B2. [line 1261]" ' vla:4444
             Exit Function
         Case 739
-            vla_step_text = "Put 3 into cell B3. [line 1262]" ' vla:4429
+            vla_step_text = "Put 3 into cell B3. [line 1262]" ' vla:4445
             Exit Function
         Case 740
-            vla_step_text = "Put 4 into cell B4. [line 1263]" ' vla:4430
+            vla_step_text = "Put 4 into cell B4. [line 1263]" ' vla:4446
             Exit Function
         Case 741
-            vla_step_text = "Put 10 into cell C2. [line 1264]" ' vla:4431
+            vla_step_text = "Put 10 into cell C2. [line 1264]" ' vla:4447
             Exit Function
         Case 742
-            vla_step_text = "Put 20 into cell C3. [line 1265]" ' vla:4432
+            vla_step_text = "Put 20 into cell C3. [line 1265]" ' vla:4448
             Exit Function
         Case 743
-            vla_step_text = "Put 30 into cell C4. [line 1266]" ' vla:4433
+            vla_step_text = "Put 30 into cell C4. [line 1266]" ' vla:4449
             Exit Function
         Case 744
-            vla_step_text = "Put formula ""=B2*C2"" into range D2:D4. [line 1267]" ' vla:4434
+            vla_step_text = "Put formula ""=B2*C2"" into range D2:D4. [line 1267]" ' vla:4450
             Exit Function
         Case 745
-            vla_step_text = "Set gf-last to last filled row of column B. [line 1268]" ' vla:4435
+            vla_step_text = "Set gf-last to last filled row of column B. [line 1268]" ' vla:4451
             Exit Function
         Case 746
-            vla_step_text = "Put formula ""=B2+C2"" into rows 2 to gf-last of column E. [line 1269]" ' vla:4436
+            vla_step_text = "Put formula ""=B2+C2"" into rows 2 to gf-last of column E. [line 1269]" ' vla:4452
             Exit Function
         Case 747
-            vla_step_text = "Put ""head"" into cell F1. [line 1270]" ' vla:4437
+            vla_step_text = "Put ""head"" into cell F1. [line 1270]" ' vla:4453
             Exit Function
         Case 748
-            vla_step_text = "Put formula ""=B2-C2"" into rows 2 through 1 of column F. [line 1271]" ' vla:4438
+            vla_step_text = "Put formula ""=B2-C2"" into rows 2 through 1 of column F. [line 1271]" ' vla:4454
             Exit Function
         Case 749
-            vla_step_text = "Set gf-top to largest of range D2:D4. [line 1272]" ' vla:4439
+            vla_step_text = "Set gf-top to largest of range D2:D4. [line 1272]" ' vla:4455
             Exit Function
         Case 750
-            vla_step_text = "Put gf-top into cell H1. [line 1273]" ' vla:4440
+            vla_step_text = "Put gf-top into cell H1. [line 1273]" ' vla:4456
             Exit Function
         Case 751
-            vla_step_text = "Set gf-bottom to smallest of range D2:D4. [line 1274]" ' vla:4441
+            vla_step_text = "Set gf-bottom to smallest of range D2:D4. [line 1274]" ' vla:4457
             Exit Function
         Case 752
-            vla_step_text = "Put gf-bottom into cell H2. [line 1275]" ' vla:4442
+            vla_step_text = "Put gf-bottom into cell H2. [line 1275]" ' vla:4458
             Exit Function
         Case 753
-            vla_step_text = "Put average of range B2:B4 into cell H3. [line 1276]" ' vla:4443
+            vla_step_text = "Put average of range B2:B4 into cell H3. [line 1276]" ' vla:4459
             Exit Function
         Case 754
-            vla_step_text = "Put largest of range C2:C4 into cell H4. [line 1277]" ' vla:4444
+            vla_step_text = "Put largest of range C2:C4 into cell H4. [line 1277]" ' vla:4460
             Exit Function
         Case 755
-            vla_step_text = "Put smallest of range C2:C4 in cell H5. [line 1278]" ' vla:4445
+            vla_step_text = "Put smallest of range C2:C4 in cell H5. [line 1278]" ' vla:4461
             Exit Function
         Case 756
-            vla_step_text = "Put formula ""="""""""""" into cell B6. [line 1279]" ' vla:4446
+            vla_step_text = "Put formula ""="""""""""" into cell B6. [line 1279]" ' vla:4462
             Exit Function
         Case 757
-            vla_step_text = "Set gf-empty to count of empty cells in range B2:B7. [line 1280]" ' vla:4447
+            vla_step_text = "Set gf-empty to count of empty cells in range B2:B7. [line 1280]" ' vla:4463
             Exit Function
         Case 758
-            vla_step_text = "Put gf-empty into cell H6. [line 1281]" ' vla:4448
+            vla_step_text = "Put gf-empty into cell H6. [line 1281]" ' vla:4464
             Exit Function
         Case 759
-            vla_step_text = "Set gf-filled to count of filled cells in range B2:B7. [line 1282]" ' vla:4449
+            vla_step_text = "Set gf-filled to count of filled cells in range B2:B7. [line 1282]" ' vla:4465
             Exit Function
         Case 760
-            vla_step_text = "Put gf-filled into cell H7. [line 1283]" ' vla:4450
+            vla_step_text = "Put gf-filled into cell H7. [line 1283]" ' vla:4466
             Exit Function
         Case 761
-            vla_step_text = "Check-formulas. [line 1285]" ' vla:4451
+            vla_step_text = "Check-formulas. [line 1285]" ' vla:4467
             Exit Function
         Case 762
-            vla_step_text = "Work on sheet GStats. [line 1300]" ' vla:4452
+            vla_step_text = "Work on sheet GStats. [line 1300]" ' vla:4468
             Exit Function
         Case 763
-            vla_step_text = "Clear everything from A1:H10. [line 1301]" ' vla:4453
+            vla_step_text = "Clear everything from A1:H10. [line 1301]" ' vla:4469
             Exit Function
         Case 764
-            vla_step_text = "Put 2 into cell B2. [line 1302]" ' vla:4454
+            vla_step_text = "Put 2 into cell B2. [line 1302]" ' vla:4470
             Exit Function
         Case 765
-            vla_step_text = "Put 4 into cell B3. [line 1303]" ' vla:4455
+            vla_step_text = "Put 4 into cell B3. [line 1303]" ' vla:4471
             Exit Function
         Case 766
-            vla_step_text = "Put 6 into cell B4. [line 1304]" ' vla:4456
+            vla_step_text = "Put 6 into cell B4. [line 1304]" ' vla:4472
             Exit Function
         Case 767
-            vla_step_text = "Put 6 into cell B5. [line 1305]" ' vla:4457
+            vla_step_text = "Put 6 into cell B5. [line 1305]" ' vla:4473
             Exit Function
         Case 768
-            vla_step_text = "Put 7 into cell B6. [line 1306]" ' vla:4458
+            vla_step_text = "Put 7 into cell B6. [line 1306]" ' vla:4474
             Exit Function
         Case 769
-            vla_step_text = "Set gs-middle to median of range B2:B6. [line 1307]" ' vla:4459
+            vla_step_text = "Set gs-middle to median of range B2:B6. [line 1307]" ' vla:4475
             Exit Function
         Case 770
-            vla_step_text = "Put gs-middle into cell H1. [line 1308]" ' vla:4460
+            vla_step_text = "Put gs-middle into cell H1. [line 1308]" ' vla:4476
             Exit Function
         Case 771
-            vla_step_text = "Set gs-spread to standard deviation of range B2:B6 as a sample. [line 1309]" ' vla:4461
+            vla_step_text = "Set gs-spread to standard deviation of range B2:B6 as a sample. [line 1309]" ' vla:4477
             Exit Function
         Case 772
-            vla_step_text = "Put gs-spread into cell H2. [line 1310]" ' vla:4462
+            vla_step_text = "Put gs-spread into cell H2. [line 1310]" ' vla:4478
             Exit Function
         Case 773
-            vla_step_text = "Put median of range B2:B5 into cell H3. [line 1311]" ' vla:4463
+            vla_step_text = "Put median of range B2:B5 into cell H3. [line 1311]" ' vla:4479
             Exit Function
         Case 774
-            vla_step_text = "Put standard deviation of range B2:B6 as the population into cell H4. [line 1312]" ' vla:4464
+            vla_step_text = "Put standard deviation of range B2:B6 as the population into cell H4. [line 1312]" ' vla:4480
             Exit Function
         Case 775
-            vla_step_text = "Put ""West"" into cell D2. [line 1313]" ' vla:4465
+            vla_step_text = "Put ""West"" into cell D2. [line 1313]" ' vla:4481
             Exit Function
         Case 776
-            vla_step_text = "Put ""East"" into cell D3. [line 1314]" ' vla:4466
+            vla_step_text = "Put ""East"" into cell D3. [line 1314]" ' vla:4482
             Exit Function
         Case 777
-            vla_step_text = "Put ""West"" into cell D4. [line 1315]" ' vla:4467
+            vla_step_text = "Put ""West"" into cell D4. [line 1315]" ' vla:4483
             Exit Function
         Case 778
-            vla_step_text = "Put ""West"" into cell D5. [line 1316]" ' vla:4468
+            vla_step_text = "Put ""West"" into cell D5. [line 1316]" ' vla:4484
             Exit Function
         Case 779
-            vla_step_text = "Put 10 into cell E2. [line 1317]" ' vla:4469
+            vla_step_text = "Put 10 into cell E2. [line 1317]" ' vla:4485
             Exit Function
         Case 780
-            vla_step_text = "Put 20 into cell E3. [line 1318]" ' vla:4470
+            vla_step_text = "Put 20 into cell E3. [line 1318]" ' vla:4486
             Exit Function
         Case 781
-            vla_step_text = "Put 30 into cell E5. [line 1319]" ' vla:4471
+            vla_step_text = "Put 30 into cell E5. [line 1319]" ' vla:4487
             Exit Function
         Case 782
-            vla_step_text = "Set gs-west to average of range E2:E5 where range D2:D5 matches ""West"". [line 1320]" ' vla:4472
+            vla_step_text = "Set gs-west to average of range E2:E5 where range D2:D5 matches ""West"". [line 1320]" ' vla:4488
             Exit Function
         Case 783
-            vla_step_text = "Put gs-west into cell H5. [line 1321]" ' vla:4473
+            vla_step_text = "Put gs-west into cell H5. [line 1321]" ' vla:4489
             Exit Function
         Case 784
-            vla_step_text = "Put ""kept"" into cell H6. [line 1322]" ' vla:4474
+            vla_step_text = "Put ""kept"" into cell H6. [line 1322]" ' vla:4490
             Exit Function
         Case 785
-            vla_step_text = "Try: [line 1323]" ' vla:4475
+            vla_step_text = "Try: [line 1323]" ' vla:4491
             Exit Function
         Case 786
-            vla_step_text = "Set gs-none to median of range G1:G3. [line 1324]" ' vla:4476
+            vla_step_text = "Set gs-none to median of range G1:G3. [line 1324]" ' vla:4492
             Exit Function
         Case 787
-            vla_step_text = "Put ""no stop"" into cell H6. [line 1325]" ' vla:4477
+            vla_step_text = "Put ""no stop"" into cell H6. [line 1325]" ' vla:4493
             Exit Function
         Case 788
-            vla_step_text = "Put the problem into cell H7. [line 1328]" ' vla:4478
+            vla_step_text = "Put the problem into cell H7. [line 1328]" ' vla:4494
             Exit Function
         Case 789
-            vla_step_text = "Check-statistics. [line 1330]" ' vla:4479
+            vla_step_text = "Check-statistics. [line 1330]" ' vla:4495
             Exit Function
         Case 790
-            vla_step_text = "Work on sheet GCalc. [line 1343]" ' vla:4480
+            vla_step_text = "Work on sheet GCalc. [line 1343]" ' vla:4496
             Exit Function
         Case 791
-            vla_step_text = "Clear everything from A1:D10. [line 1344]" ' vla:4481
+            vla_step_text = "Clear everything from A1:D10. [line 1344]" ' vla:4497
             Exit Function
         Case 792
-            vla_step_text = "Put 2 into cell A1. [line 1345]" ' vla:4482
+            vla_step_text = "Put 2 into cell A1. [line 1345]" ' vla:4498
             Exit Function
         Case 793
-            vla_step_text = "Put formula ""=A1*10"" into cell B1. [line 1346]" ' vla:4483
+            vla_step_text = "Put formula ""=A1*10"" into cell B1. [line 1346]" ' vla:4499
             Exit Function
         Case 794
-            vla_step_text = "Turn off automatic calculation. [line 1347]" ' vla:4484
+            vla_step_text = "Turn off automatic calculation. [line 1347]" ' vla:4500
             Exit Function
         Case 795
-            vla_step_text = "Put 3 into cell A1. [line 1348]" ' vla:4485
+            vla_step_text = "Put 3 into cell A1. [line 1348]" ' vla:4501
             Exit Function
         Case 796
-            vla_step_text = "Set gc-stale to cell B1. [line 1349]" ' vla:4486
+            vla_step_text = "Set gc-stale to cell B1. [line 1349]" ' vla:4502
             Exit Function
         Case 797
-            vla_step_text = "Put gc-stale into cell C1. [line 1350]" ' vla:4487
+            vla_step_text = "Put gc-stale into cell C1. [line 1350]" ' vla:4503
             Exit Function
         Case 798
-            vla_step_text = "Recalculate this sheet. [line 1351]" ' vla:4488
+            vla_step_text = "Recalculate this sheet. [line 1351]" ' vla:4504
             Exit Function
         Case 799
-            vla_step_text = "Set gc-sheet to cell B1. [line 1352]" ' vla:4489
+            vla_step_text = "Set gc-sheet to cell B1. [line 1352]" ' vla:4505
             Exit Function
         Case 800
-            vla_step_text = "Put gc-sheet into cell C2. [line 1353]" ' vla:4490
+            vla_step_text = "Put gc-sheet into cell C2. [line 1353]" ' vla:4506
             Exit Function
         Case 801
-            vla_step_text = "Put 4 into cell A1. [line 1354]" ' vla:4491
+            vla_step_text = "Put 4 into cell A1. [line 1354]" ' vla:4507
             Exit Function
         Case 802
-            vla_step_text = "Recalculate all open workbooks. [line 1355]" ' vla:4492
+            vla_step_text = "Recalculate all open workbooks. [line 1355]" ' vla:4508
             Exit Function
         Case 803
-            vla_step_text = "Set gc-all to cell B1. [line 1356]" ' vla:4493
+            vla_step_text = "Set gc-all to cell B1. [line 1356]" ' vla:4509
             Exit Function
         Case 804
-            vla_step_text = "Put gc-all into cell C3. [line 1357]" ' vla:4494
+            vla_step_text = "Put gc-all into cell C3. [line 1357]" ' vla:4510
             Exit Function
         Case 805
-            vla_step_text = "Put 5 into cell A1. [line 1358]" ' vla:4495
+            vla_step_text = "Put 5 into cell A1. [line 1358]" ' vla:4511
             Exit Function
         Case 806
-            vla_step_text = "Turn on automatic calculation. [line 1359]" ' vla:4496
+            vla_step_text = "Turn on automatic calculation. [line 1359]" ' vla:4512
             Exit Function
         Case 807
-            vla_step_text = "Set gc-on to cell B1. [line 1360]" ' vla:4497
+            vla_step_text = "Set gc-on to cell B1. [line 1360]" ' vla:4513
             Exit Function
         Case 808
-            vla_step_text = "Put gc-on into cell C4. [line 1361]" ' vla:4498
+            vla_step_text = "Put gc-on into cell C4. [line 1361]" ' vla:4514
             Exit Function
         Case 809
-            vla_step_text = "Put 6 into cell A1. [line 1362]" ' vla:4499
+            vla_step_text = "Put 6 into cell A1. [line 1362]" ' vla:4515
             Exit Function
         Case 810
-            vla_step_text = "Set gc-auto to cell B1. [line 1363]" ' vla:4500
+            vla_step_text = "Set gc-auto to cell B1. [line 1363]" ' vla:4516
             Exit Function
         Case 811
-            vla_step_text = "Put gc-auto into cell C5. [line 1364]" ' vla:4501
+            vla_step_text = "Put gc-auto into cell C5. [line 1364]" ' vla:4517
             Exit Function
         Case 812
-            vla_step_text = "Check-calculation. [line 1366]" ' vla:4502
+            vla_step_text = "Check-calculation. [line 1366]" ' vla:4518
             Exit Function
         Case 813
-            vla_step_text = "Work on sheet GFigures. [line 1380]" ' vla:4503
+            vla_step_text = "Work on sheet GFigures. [line 1380]" ' vla:4519
             Exit Function
         Case 814
-            vla_step_text = "Clear everything from A1:J10. [line 1381]" ' vla:4504
+            vla_step_text = "Clear everything from A1:J10. [line 1381]" ' vla:4520
             Exit Function
         Case 815
-            vla_step_text = "Put 2 into cell B2. [line 1382]" ' vla:4505
+            vla_step_text = "Put 2 into cell B2. [line 1382]" ' vla:4521
             Exit Function
         Case 816
-            vla_step_text = "Put 4 into cell B3. [line 1383]" ' vla:4506
+            vla_step_text = "Put 4 into cell B3. [line 1383]" ' vla:4522
             Exit Function
         Case 817
-            vla_step_text = "Put 6 into cell B4. [line 1384]" ' vla:4507
+            vla_step_text = "Put 6 into cell B4. [line 1384]" ' vla:4523
             Exit Function
         Case 818
-            vla_step_text = "Put 6 into cell B5. [line 1385]" ' vla:4508
+            vla_step_text = "Put 6 into cell B5. [line 1385]" ' vla:4524
             Exit Function
         Case 819
-            vla_step_text = "Put 7 into cell B6. [line 1386]" ' vla:4509
+            vla_step_text = "Put 7 into cell B6. [line 1386]" ' vla:4525
             Exit Function
         Case 820
-            vla_step_text = "Remember range B2:B6 as gfig-values. [line 1387]" ' vla:4510
+            vla_step_text = "Remember range B2:B6 as gfig-values. [line 1387]" ' vla:4526
             Exit Function
         Case 821
-            vla_step_text = "Set gfig-middle to median of gfig-values. [line 1388]" ' vla:4511
+            vla_step_text = "Set gfig-middle to median of gfig-values. [line 1388]" ' vla:4527
             Exit Function
         Case 822
-            vla_step_text = "Put gfig-middle into cell H1. [line 1389]" ' vla:4512
+            vla_step_text = "Put gfig-middle into cell H1. [line 1389]" ' vla:4528
             Exit Function
         Case 823
-            vla_step_text = "Put median of gfig-values into cell H2. [line 1390]" ' vla:4513
+            vla_step_text = "Put median of gfig-values into cell H2. [line 1390]" ' vla:4529
             Exit Function
         Case 824
-            vla_step_text = "Set gfig-spread to standard deviation of gfig-values as a sample. [line 1391]" ' vla:4514
+            vla_step_text = "Set gfig-spread to standard deviation of gfig-values as a sample. [line 1391]" ' vla:4530
             Exit Function
         Case 825
-            vla_step_text = "Put gfig-spread into cell H3. [line 1392]" ' vla:4515
+            vla_step_text = "Put gfig-spread into cell H3. [line 1392]" ' vla:4531
             Exit Function
         Case 826
-            vla_step_text = "Put standard deviation of gfig-values as the population into cell H4. [line 1393]" ' vla:4516
+            vla_step_text = "Put standard deviation of gfig-values as the population into cell H4. [line 1393]" ' vla:4532
             Exit Function
         Case 827
-            vla_step_text = "Put ""West"" into cell D2. [line 1394]" ' vla:4517
+            vla_step_text = "Put ""West"" into cell D2. [line 1394]" ' vla:4533
             Exit Function
         Case 828
-            vla_step_text = "Put ""East"" into cell D3. [line 1395]" ' vla:4518
+            vla_step_text = "Put ""East"" into cell D3. [line 1395]" ' vla:4534
             Exit Function
         Case 829
-            vla_step_text = "Put ""West"" into cell D4. [line 1396]" ' vla:4519
+            vla_step_text = "Put ""West"" into cell D4. [line 1396]" ' vla:4535
             Exit Function
         Case 830
-            vla_step_text = "Put ""West"" into cell D5. [line 1397]" ' vla:4520
+            vla_step_text = "Put ""West"" into cell D5. [line 1397]" ' vla:4536
             Exit Function
         Case 831
-            vla_step_text = "Put 10 into cell E2. [line 1398]" ' vla:4521
+            vla_step_text = "Put 10 into cell E2. [line 1398]" ' vla:4537
             Exit Function
         Case 832
-            vla_step_text = "Put 20 into cell E3. [line 1399]" ' vla:4522
+            vla_step_text = "Put 20 into cell E3. [line 1399]" ' vla:4538
             Exit Function
         Case 833
-            vla_step_text = "Put 30 into cell E5. [line 1400]" ' vla:4523
+            vla_step_text = "Put 30 into cell E5. [line 1400]" ' vla:4539
             Exit Function
         Case 834
-            vla_step_text = "Put sum of range E2:E5 where range D2:D5 matches ""West"" into cell H5. [line 1401]" ' vla:4524
+            vla_step_text = "Put sum of range E2:E5 where range D2:D5 matches ""West"" into cell H5. [line 1401]" ' vla:4540
             Exit Function
         Case 835
-            vla_step_text = "Put average of range E2:E5 where range D2:D5 matches ""West"" in cell H6. [line 1402]" ' vla:4525
+            vla_step_text = "Put average of range E2:E5 where range D2:D5 matches ""West"" in cell H6. [line 1402]" ' vla:4541
             Exit Function
         Case 836
-            vla_step_text = "Format cell C2 as dollars. [line 1403]" ' vla:4526
+            vla_step_text = "Format cell C2 as dollars. [line 1403]" ' vla:4542
             Exit Function
         Case 837
-            vla_step_text = "Put formula ""=B2*10"" into cell C2 and fill down to the last filled row of column B. [line 1404]" ' vla:4527
+            vla_step_text = "Put formula ""=B2*10"" into cell C2 and fill down to the last filled row of column B. [line 1404]" ' vla:4543
             Exit Function
         Case 838
-            vla_step_text = "Put ""head"" into cell F1. [line 1405]" ' vla:4528
+            vla_step_text = "Put ""head"" into cell F1. [line 1405]" ' vla:4544
             Exit Function
         Case 839
-            vla_step_text = "Put 1 into cell G2. [line 1406]" ' vla:4529
+            vla_step_text = "Put 1 into cell G2. [line 1406]" ' vla:4545
             Exit Function
         Case 840
-            vla_step_text = "Put formula ""=B2*10"" into cell F2 and fill down to the last filled row of column G. [line 1407]" ' vla:4530
+            vla_step_text = "Put formula ""=B2*10"" into cell F2 and fill down to the last filled row of column G. [line 1407]" ' vla:4546
             Exit Function
         Case 841
-            vla_step_text = "Put formula ""=B2*10"" in cell J2 and fill down to the last filled row of column I. [line 1408]" ' vla:4531
+            vla_step_text = "Put formula ""=B2*10"" in cell J2 and fill down to the last filled row of column I. [line 1408]" ' vla:4547
             Exit Function
         Case 842
-            vla_step_text = "Check-figures. [line 1410]" ' vla:4532
+            vla_step_text = "Check-figures. [line 1410]" ' vla:4548
             Exit Function
         Case 843
-            vla_step_text = "Work on sheet LPhrases. [line 1422]" ' vla:4533
+            vla_step_text = "Work on sheet LPhrases. [line 1422]" ' vla:4549
             Exit Function
         Case 844
-            vla_step_text = "Clear everything from A1:H10. [line 1423]" ' vla:4534
+            vla_step_text = "Clear everything from A1:H10. [line 1423]" ' vla:4550
             Exit Function
         Case 845
-            vla_step_text = "Put 2 into cell B2. [line 1424]" ' vla:4535
+            vla_step_text = "Put 2 into cell B2. [line 1424]" ' vla:4551
             Exit Function
         Case 846
-            vla_step_text = "Put 4 into cell B3. [line 1425]" ' vla:4536
+            vla_step_text = "Put 4 into cell B3. [line 1425]" ' vla:4552
             Exit Function
         Case 847
-            vla_step_text = "Put 6 into cell B4. [line 1426]" ' vla:4537
+            vla_step_text = "Put 6 into cell B4. [line 1426]" ' vla:4553
             Exit Function
         Case 848
-            vla_step_text = "Put 6 into cell B5. [line 1427]" ' vla:4538
+            vla_step_text = "Put 6 into cell B5. [line 1427]" ' vla:4554
             Exit Function
         Case 849
-            vla_step_text = "Put 7 into cell B6. [line 1428]" ' vla:4539
+            vla_step_text = "Put 7 into cell B6. [line 1428]" ' vla:4555
             Exit Function
         Case 850
-            vla_step_text = "Remember range B2:B6 as lph-values. [line 1429]" ' vla:4540
+            vla_step_text = "Remember range B2:B6 as lph-values. [line 1429]" ' vla:4556
             Exit Function
         Case 851
-            vla_step_text = "If median of lph-values is more than 5, put ""above"" into cell H1. [line 1430]" ' vla:4541
+            vla_step_text = "If median of lph-values is more than 5, put ""above"" into cell H1. [line 1430]" ' vla:4557
             Exit Function
         Case 852
-            vla_step_text = "Put median of lph-values plus 1 into cell H2. [line 1431]" ' vla:4542
+            vla_step_text = "Put median of lph-values plus 1 into cell H2. [line 1431]" ' vla:4558
             Exit Function
         Case 853
-            vla_step_text = "Put standard deviation of range B2:B6 as a sample into cell H3. [line 1432]" ' vla:4543
+            vla_step_text = "Put standard deviation of range B2:B6 as a sample into cell H3. [line 1432]" ' vla:4559
             Exit Function
         Case 854
-            vla_step_text = "Set lph-gap to largest of range B2:B6 minus smallest of range B2:B6. [line 1433]" ' vla:4544
+            vla_step_text = "Set lph-gap to largest of range B2:B6 minus smallest of range B2:B6. [line 1433]" ' vla:4560
             Exit Function
         Case 855
-            vla_step_text = "Put lph-gap into cell H4. [line 1434]" ' vla:4545
+            vla_step_text = "Put lph-gap into cell H4. [line 1434]" ' vla:4561
             Exit Function
         Case 856
-            vla_step_text = "Put last filled row of column B plus 1 into cell H5. [line 1435]" ' vla:4546
+            vla_step_text = "Put last filled row of column B plus 1 into cell H5. [line 1435]" ' vla:4562
             Exit Function
         Case 857
-            vla_step_text = "If standard deviation of lph-values as the population is less than 2, put ""narrow"" into cell H6. [line 1436]" ' vla:4547
+            vla_step_text = "If standard deviation of lph-values as the population is less than 2, put ""narrow"" into cell H6. [line 1436]" ' vla:4563
             Exit Function
         Case 858
-            vla_step_text = "Check-phrases. [line 1438]" ' vla:4548
+            vla_step_text = "Check-phrases. [line 1438]" ' vla:4564
             Exit Function
         Case 859
-            vla_step_text = "Go to sheet Output. [line 1440]" ' vla:4549
+            vla_step_text = "Go to sheet Output. [line 1440]" ' vla:4565
             Exit Function
         Case 860
-            vla_step_text = "Tidy-up. [line 1442]" ' vla:4550
+            vla_step_text = "Work on sheet Elsewhere. [line 1448]" ' vla:4566
             Exit Function
         Case 861
-            vla_step_text = "Turn on screen updating. [line 1443]" ' vla:4551
+            vla_step_text = "Clear everything from A1:C5. [line 1449]" ' vla:4567
             Exit Function
         Case 862
-            vla_step_text = "Log ""report finished"". [line 1444]" ' vla:4552
+            vla_step_text = "Go to sheet Output. [line 1450]" ' vla:4568
+            Exit Function
+        Case 863
+            vla_step_text = "Put 16 into cell B2 of sheet Elsewhere. [line 1451]" ' vla:4569
+            Exit Function
+        Case 864
+            vla_step_text = "Tidy-up. [line 1453]" ' vla:4570
+            Exit Function
+        Case 865
+            vla_step_text = "Turn on screen updating. [line 1454]" ' vla:4571
+            Exit Function
+        Case 866
+            vla_step_text = "Log ""report finished"". [line 1455]" ' vla:4572
             Exit Function
         Case Else
-            vla_step_text = "an unknown step" ' vla:4553
+            vla_step_text = "an unknown step" ' vla:4573
             Exit Function
     End Select
 End Function

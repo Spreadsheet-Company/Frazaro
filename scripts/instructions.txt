@@ -1439,6 +1439,17 @@ Check-phrases.
 
 Go to sheet Output.
 
+# IN.16: a cell of a sheet the sentence names, written while another sheet
+# is the one worked on. Elsewhere is made if it is missing and its cells
+# are cleared, so the 16 that VerifyReportChecks reads in its B2 was
+# written by this run. The work then goes back to Output, whose own B2
+# holds the 15 put there at the top of this file, and the sentence must
+# leave it there.
+Work on sheet Elsewhere.
+Clear everything from A1:C5.
+Go to sheet Output.
+Put 16 into cell B2 of sheet Elsewhere.
+
 Tidy-up.
 Turn on screen updating.
 Log "report finished".

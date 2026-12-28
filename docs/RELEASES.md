@@ -121,7 +121,8 @@
   value is under *Interpret and Run*: a text that begins with `=` stays
   the text it is. And where a step asks Excel for something outside the
   fixed list of Excel's features that the Interpreter runs, the stop now
-  says so in plain words and names what the step asked for. (`IN.16`.)
+  says so in plain words, names what the step asked for, and names
+  *Compile and Run*, which is not held to that list. (`IN.16`.)
 - **A cell on another sheet can be read without the word `cell`.** `Put
   Summary!B9 into cell A1.` and `If Summary!B9 equals GL!C4, show
   "tied".` read the cell on that sheet, as `cell Summary!B9` always

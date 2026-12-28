@@ -3670,15 +3670,31 @@
   (activate-sheet "output"))
   (set! vla-step 860)
   (if (vlatraceon) (then (vlatracestep 860 (vla-step-text 860))))
-  (at-line 1442
-  (tidy-up))
+  (at-line 1448
+  (begin (vlaensuresheet "elsewhere") (activate-sheet "elsewhere")))
   (set! vla-step 861)
   (if (vlatraceon) (then (vlatracestep 861 (vla-step-text 861))))
-  (at-line 1443
-  (set-screen-updating true))
+  (at-line 1449
+  (clear-everything-from (range "a1:c5")))
   (set! vla-step 862)
   (if (vlatraceon) (then (vlatracestep 862 (vla-step-text 862))))
-  (at-line 1444
+  (at-line 1450
+  (activate-sheet "output"))
+  (set! vla-step 863)
+  (if (vlatraceon) (then (vlatracestep 863 (vla-step-text 863))))
+  (at-line 1451
+  (put-into-cell-of-sheet 16 "b2" "elsewhere"))
+  (set! vla-step 864)
+  (if (vlatraceon) (then (vlatracestep 864 (vla-step-text 864))))
+  (at-line 1453
+  (tidy-up))
+  (set! vla-step 865)
+  (if (vlatraceon) (then (vlatracestep 865 (vla-step-text 865))))
+  (at-line 1454
+  (set-screen-updating true))
+  (set! vla-step 866)
+  (if (vlatraceon) (then (vlatracestep 866 (vla-step-text 866))))
+  (at-line 1455
   (debug-print "report finished"))
   (exit-sub)
   (label vla-fail)
@@ -4548,9 +4564,13 @@
     (case (857) (return "If standard deviation of lph-values as the population is less than 2, put \"narrow\" into cell H6. [line 1436]"))
     (case (858) (return "Check-phrases. [line 1438]"))
     (case (859) (return "Go to sheet Output. [line 1440]"))
-    (case (860) (return "Tidy-up. [line 1442]"))
-    (case (861) (return "Turn on screen updating. [line 1443]"))
-    (case (862) (return "Log \"report finished\". [line 1444]"))
+    (case (860) (return "Work on sheet Elsewhere. [line 1448]"))
+    (case (861) (return "Clear everything from A1:C5. [line 1449]"))
+    (case (862) (return "Go to sheet Output. [line 1450]"))
+    (case (863) (return "Put 16 into cell B2 of sheet Elsewhere. [line 1451]"))
+    (case (864) (return "Tidy-up. [line 1453]"))
+    (case (865) (return "Turn on screen updating. [line 1454]"))
+    (case (866) (return "Log \"report finished\". [line 1455]"))
     (case-else (return "an unknown step"))))
 
 ; ---- carried by phrasebooks (L4) ----

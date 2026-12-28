@@ -57,7 +57,10 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 # the corpus's four "Delete sheet" sentences compile to one call of the
 # runtime's VlaDeleteSheet each where they were three lines (DisplayAlerts
 # off, the delete, DisplayAlerts on); the whole of the regenerated .vba.
-$floor = 291184
+# 2026-12-28, IN.16: 293190 - the corpus's four sentences of a cell of a
+# sheet named, compiled, and with them what the golden grew by since
+# October; the whole of the regenerated .vba.
+$floor = 293190
 
 $goldenVla = Join-Path $repoRoot 'scripts/instructions_golden.vla'
 $goldenVba = Join-Path $repoRoot 'scripts/instructions_golden.vba'
