@@ -1,6 +1,32 @@
 Attribute VB_Name = "VLA_SentenceEngine"
 Option Explicit
-Public Const VLA_SENTENCEENGINE_VERSION As String = "G-PARAPHRASE"
+Public Const VLA_SENTENCEENGINE_VERSION As String = "AXM.2"
+' AXM.2 (slice 1): the act seam, and the control, its first arm
+' (docs/SINGULARITY.md, Stage 1.1). A sentence is one of four acts, and
+' which one is read from its tokens before a word of it is parsed
+' (RowAct): a question ends with a question mark, which EnTokenize gives a
+' token of its own where it gave a period; a control says must or should
+' as a bare word, anywhere; a topic line ends its row with a colon and
+' opens no block; every other sentence is a directive, the whole grammar
+' before this item, read by the code that read it. ParseStmt asks the seam
+' once and dispatches on its answer alone, and EnglishToVla's loop asks it
+' before a first word is looked at, so "To must:" is refused as the
+' control it would be. A control (ParseControl) is a value, must or
+' should, one of the comparisons a condition makes, and its value, "Cell
+' B9 must equal cell C4.", or a range or a column searched for a text,
+' "Column G should not contain "Unpaid"."; it stands on a row of its own
+' at the top of a program (mTopSentence) and is translated to forms the
+' language has: each side read once into a name of the engine's own, the
+' condition over the two names, and one call of the runtime's vlacontrol,
+' which the item's second slice writes. The comparisons are one table
+' (CondRow), read by ParseCondSimple and by the control, so that a
+' comparison granted to one is granted to the other; CondAfterModal says
+' a condition's phrase as it stands after must or should. A question and
+' a topic line are refused by name until their arms are built, as is
+' every shape of a control this slice withholds. And a cell said with its
+' sheet as Excel says it, Summary!B9, is that cell where a value is read
+' (ParsePrimCore's last arm, IsCellSaidBare), as it was where a place is
+' named.
 ' G-PARAPHRASE: the engine's half of saying a thing more than one way. A
 ' word shaped like a cell is the cell where a value is read, "Set total to
 ' B2 plus 1." (ParsePrimCore's last arm), and the word range that ends a
@@ -809,6 +835,22 @@ Private mPhraseBuckets As Collection
 Private mPhraseFirsts As String        ' " w1 w2 ... " - every bucket's word, a cheap test before the lookup
 Private mSentenceStart As Long
 
+' AXM.2: the act seam. What a sentence is (RowAct's answers), and whether
+' the sentence handed to ParseStmt stands at a program's top level: raised
+' where such a sentence is handed over and taken by ParseStmt at once, so
+' a sentence inside a block, an action or a comma's body finds it down.
+' The two names are the ones a control reads its sides into, under the
+' engine's own prefix, which no name a person writes may begin with.
+' COND_COUNT is the number of CondRow's rows.
+Private Const ACT_DIRECTIVE As Long = 0
+Private Const ACT_CONTROL As Long = 1
+Private Const ACT_QUESTION As Long = 2
+Private Const ACT_TOPIC As Long = 3
+Private Const CONTROL_LEFT As String = "vla-control-left"
+Private Const CONTROL_RIGHT As String = "vla-control-right"
+Private Const COND_COUNT As Long = 20
+Private mTopSentence As Boolean
+
 ' A1: tokens carry their source line. mTokLines parallels the token
 ' Collection of the most recent EnTokenize; mErrLine is the line of
 ' the most recent translation error (0 = unknown), exposed via
@@ -1020,6 +1062,7 @@ Public Function EnglishToVla(ByVal text As String) As String
     Set mFnUsingReq = New Collection
     Set mAssignedLines = New Collection
     mCurLine = 0
+    mTopSentence = False             ' AXM.2: no sentence has been handed over yet
     Set mDictNames = New Collection
     mIncludeLines = ""               ' G12
     Set mIncludeSeen = New Collection
@@ -1050,6 +1093,12 @@ Public Function EnglishToVla(ByVal text As String) As String
         mCurLine = TokLine(pos)
         If TokAt(toks, pos) = PARA_TOK Then
             pos = pos + 1                ' blank lines at top level are decoration
+        ElseIf RowAct(toks, pos) <> ACT_DIRECTIVE Then
+            ' AXM.2, the act seam: a sentence that is no directive goes to
+            ' ParseStmt's arms whatever its first word, so "To must:" and
+            ' "Define must as 5." are refused as the controls they would be.
+            mTopSentence = True
+            mainStmts.Add ParseTracked(toks, pos, 1)
         ElseIf PeekWord(toks, pos) = "define" Then
             ParseDefine toks, pos
         ElseIf (PeekWord(toks, pos) = "use" Or PeekWord(toks, pos) = "import") And _
@@ -1316,6 +1365,7 @@ Public Function EnglishToVla(ByVal text As String) As String
             Set mAssigned = mainAsgn
             End If
         Else
+            mTopSentence = True          ' AXM.2: a row of the program's top level
             mainStmts.Add ParseTracked(toks, pos, 1)
         End If
     Loop
@@ -1485,9 +1535,9 @@ Private Function RenderSentenceAt(toks() As String, ByVal start As Long) As Stri
         If Len(t) = 0 Then Exit For
         If t = PARA_TOK Then Exit For
         If IsStrTok(t) Then t = """" & Mid$(t, 2) & """"
-        If Len(r) > 0 And t <> "." And t <> "," And t <> ":" Then r = r & " "
+        If Len(r) > 0 And t <> "." And t <> "," And t <> ":" And t <> "?" Then r = r & " "
         r = r & t
-        If t = "." Or t = ":" Then Exit For
+        If t = "." Or t = ":" Or t = "?" Then Exit For
     Next
     RenderSentenceAt = r
 End Function
@@ -2449,6 +2499,7 @@ Private Function ReparseSentenceToForm(ByVal sentence As String, ByRef outForm A
     On Error GoTo fail
     toks = CanonicalizeStructuralWords(EnTokenize(sentence))   ' LX5.1
     pos = 1
+    mTopSentence = True            ' AXM.2: a rendered sentence stands as a program's row does
     got = ParseStmt(toks, pos, 0)
     On Error GoTo 0
 
@@ -3280,6 +3331,7 @@ Private Sub AuditCrossRuleShadow()
                         On Error Resume Next
                         toks = CanonicalizeStructuralWords(EnTokenize(sentence))   ' LX5.1
                         pos = 1
+                        mTopSentence = False   ' AXM.2: the audit asks which rule takes it, and no more
                         ParseStmt toks, pos, 0
                         On Error GoTo 0
                         If mLastRuleIdx > 0 And mLastRuleIdx <> idx Then
@@ -3295,6 +3347,7 @@ Private Sub AuditCrossRuleShadow()
                                 On Error Resume Next
                                 toks = CanonicalizeStructuralWords(EnTokenize(bareSentence))   ' LX5.1
                                 pos = 1
+                                mTopSentence = False
                                 ParseStmt toks, pos, 0
                                 On Error GoTo 0
                                 reached = (mLastRuleIdx = idx)
@@ -3405,9 +3458,16 @@ Private Function EnTokenize(ByVal text As String) As String()
             Loop
             outc.Add Chr$(34) & w
             outLn.Add lineNo
-        ElseIf c = "." Or c = "!" Or c = "?" Then
+        ElseIf c = "." Or c = "!" Then
             nlRun = 0
             outc.Add "."
+            outLn.Add lineNo
+            i = i + 1
+        ElseIf c = "?" Then
+            ' AXM.2: a question mark ends a question and is a token of its
+            ' own, where it was a period; the act seam reads it.
+            nlRun = 0
+            outc.Add "?"
             outLn.Add lineNo
             i = i + 1
         ElseIf c = "," Then
@@ -3817,9 +3877,9 @@ Private Function SentenceContext(toks() As String, ByVal pos As Long) As String
         If t = PARA_TOK Then Exit For
         If IsStrTok(t) Then t = """" & Mid$(t, 2) & """"
         ' Punctuation attaches to the preceding word, as written.
-        If Len(r) > 0 And t <> "." And t <> "," And t <> ":" Then r = r & " "
+        If Len(r) > 0 And t <> "." And t <> "," And t <> ":" And t <> "?" Then r = r & " "
         r = r & t
-        If t = "." Then Exit For
+        If t = "." Or t = "?" Then Exit For
     Next
     SentenceContext = r
 End Function
@@ -4124,11 +4184,16 @@ End Sub
 Private Function ParseStmt(toks() As String, ByRef pos As Long, ByVal ind As Long) As String
     Dim pad As String
     pad = String$(ind * 2, " ")
+    ' AXM.2: whether this sentence stands at a program's top level, said by
+    ' the caller and taken here, so a sentence under it finds it down.
+    Dim atTop As Boolean
+    atTop = mTopSentence
+    mTopSentence = False
     ' LX.14: where this sentence began, for a function phrase that stops
     ' partway. A comma body ("If x, show ...") keeps its sentence's start,
     ' so the refusal quotes the whole sentence.
     Select Case TokAt(toks, pos - 1)
-        Case "", ".", ":", PARA_TOK
+        Case "", ".", ":", "?", PARA_TOK
             mSentenceStart = pos
     End Select
     If TokAt(toks, pos) = PARA_TOK Then
@@ -4151,6 +4216,19 @@ Private Function ParseStmt(toks() As String, ByRef pos As Long, ByVal ind As Lon
         ParseStmt = pad & rawF
         Exit Function
     End If
+
+    ' AXM.2, the act seam: what the sentence is, read from its tokens before
+    ' a word of it is parsed. A directive goes on as it always did; every
+    ' other act is an arm here.
+    Select Case RowAct(toks, pos)
+        Case ACT_CONTROL
+            ParseStmt = ParseControl(toks, pos, pad, atTop)
+            Exit Function
+        Case ACT_QUESTION
+            RefuseQuestion toks, pos
+        Case ACT_TOPIC
+            RefuseTopic toks, pos
+    End Select
 
     Dim w As String
     w = PeekWord(toks, pos)
@@ -5722,7 +5800,9 @@ Private Function ParsePrimCore(toks() As String, ByRef pos As Long, ByRef ok As 
             ' "cell B2" is read. No name has that shape (CheckName refuses
             ' each one where it is made), so no word a program names is
             ' read differently.
-            If IsCellPart(VLA_Identity.Fold(t)) Then
+            ' AXM.2: and so is a cell said with its sheet as Excel says
+            ' it, Summary!B9, which is a cell where a place is named.
+            If IsCellSaidBare(t) Then
                 ParsePrimCore = "(range " & VlaStringLit(t) & ")"
             Else
                 ParsePrimCore = t
@@ -7591,9 +7671,7 @@ End Function
 
 Private Function ParseCondSimple(toks() As String, ByRef pos As Long, ByRef ok As Boolean) As String
     Dim l As String, r As String
-    Dim op As String
-    Dim divisible As Boolean
-    Dim kind As String
+    Dim i As Long, hit As Long
     Dim rangeCond As String
     If TryRangeContains(toks, pos, rangeCond) Then
         ParseCondSimple = rangeCond
@@ -7603,8 +7681,6 @@ Private Function ParseCondSimple(toks() As String, ByRef pos As Long, ByRef ok A
     l = ParseExpr(toks, pos, ok)
     If Not ok Then Exit Function
     ok = False
-    divisible = False
-    kind = ""
 
     ' DF1 (dogfood pass): the five idiomatic conditions read through
     ' the P-layer's predicates instead of hand-assembled comparisons -
@@ -7615,74 +7691,24 @@ Private Function ParseCondSimple(toks() As String, ByRef pos As Long, ByRef ok A
     ' len-trim test (blank?'s own spelling), the one deliberate VBA
     ' change of the pass - predicted in the goldens, proven by the
     ' vocabulary's rewritten-in-lockstep test: lines.
-    ' Nullary comparators first: no right-hand value follows.
-    If MatchWords(toks, pos, "is not empty") Then
-        ParseCondSimple = "(not (blank? " & l & "))"
+    ' AXM.2: the comparisons in their table's order (CondRow), which tries
+    ' the two that take no value first and then the longest phrases first,
+    ' the order the chain of tests here had. A control reads the same table.
+    For i = 1 To COND_COUNT
+        If MatchWords(toks, pos, CondSaid(i)) Then
+            hit = i
+            Exit For
+        End If
+    Next
+    If hit = 0 Then Exit Function
+    If CondAlone(hit) Then
+        ParseCondSimple = CondForm(hit, l, "")
         ok = True
         Exit Function
     End If
-    If MatchWords(toks, pos, "is empty") Then
-        ParseCondSimple = "(blank? " & l & ")"
-        ok = True
-        Exit Function
-    End If
-
-    ' Longest comparator phrases first.
-    If MatchWords(toks, pos, "is greater than or equal to") Then
-        op = ">="
-    ElseIf MatchWords(toks, pos, "is less than or equal to") Then
-        op = "<="
-    ElseIf MatchWords(toks, pos, "is at least") Then
-        op = ">="
-    ElseIf MatchWords(toks, pos, "is at most") Then
-        op = "<="
-    ElseIf MatchWords(toks, pos, "is greater than") Then
-        op = ">"
-    ElseIf MatchWords(toks, pos, "is more than") Then
-        op = ">"
-    ElseIf MatchWords(toks, pos, "is less than") Then
-        op = "<"
-    ElseIf MatchWords(toks, pos, "does not contain") Then
-        kind = "ncontains"
-    ElseIf MatchWords(toks, pos, "contains") Then
-        kind = "contains"
-    ElseIf MatchWords(toks, pos, "starts with") Then
-        kind = "starts"
-    ElseIf MatchWords(toks, pos, "ends with") Then
-        kind = "ends"
-    ElseIf MatchWords(toks, pos, "is divisible by") Then
-        divisible = True
-    ElseIf MatchWords(toks, pos, "is not equal to") Then
-        op = "<>"
-    ElseIf MatchWords(toks, pos, "does not equal") Then
-        op = "<>"
-    ElseIf MatchWords(toks, pos, "is not") Then
-        op = "<>"
-    ElseIf MatchWords(toks, pos, "is equal to") Then
-        op = "="
-    ElseIf MatchWords(toks, pos, "equals") Then
-        op = "="
-    ElseIf MatchWords(toks, pos, "is") Then
-        op = "="
-    Else
-        Exit Function
-    End If
-
     r = ParseExpr(toks, pos, ok)
     If Not ok Then Exit Function
-    If divisible Then
-        ParseCondSimple = "(zero? (mod " & l & " " & r & "))"
-    ElseIf kind = "contains" Then
-        ParseCondSimple = "(positive? (instr 1 " & l & " " & r & " vbtextcompare))"
-    ElseIf kind = "ncontains" Then
-        ParseCondSimple = "(zero? (instr 1 " & l & " " & r & " vbtextcompare))"
-    ElseIf kind = "starts" Then
-        ParseCondSimple = "(= (instr 1 " & l & " " & r & " vbtextcompare) 1)"
-    ElseIf kind = "ends" Then
-        ParseCondSimple = "(= (lcase (right " & l & " (len " & r & "))) (lcase " & r & "))"
-    Else
-        ParseCondSimple = "(" & op & " " & l & " " & r & ")"
-    End If
+    ParseCondSimple = CondForm(hit, l, r)
     ok = True
 End Function
 
@@ -7714,17 +7740,7 @@ Private Function TryRangeContains(toks() As String, ByRef pos As Long, ByRef con
     Dim r As String
     r = ParseExpr(toks, p, ok)
     If Not ok Then Exit Function
-    Dim place As String
-    If kind = "range" Then
-        place = "(range " & ref & ")"
-    Else
-        place = "(columns " & ref & ")"
-    End If
-    If negated Then
-        cond = "(zero? (vlafindtext " & place & " " & r & " ""row""))"
-    Else
-        cond = "(positive? (vlafindtext " & place & " " & r & " ""row""))"
-    End If
+    cond = CondFound(negated, CondFindInPlace(kind, ref, r))
     pos = p
     TryRangeContains = True
 End Function
@@ -7734,6 +7750,489 @@ Private Function ParseCondReq(toks() As String, ByRef pos As Long) As String
     ParseCondReq = ParseCond(toks, pos, ok)
     If Not ok Then VLA_Messages.RaiseMsg "english-expected-condition", "context", SentenceContext(toks, pos)
 End Function
+
+' =====================================================================
+'  The comparisons (AXM.2)
+'
+'  A comparison a condition makes between a value and the value after
+'  it. One table, read by If and its kin (ParseCondSimple) and by a
+'  control (ParseControl), so that a comparison granted to one is granted
+'  to the other. A row is the phrase as a condition says it, its
+'  operator, and its idiom where it is no operator (blank, nblank,
+'  contains, ncontains, starts, ends or divisible), a bar between them.
+'  The rows stand in the order they are tried: the two that take no
+'  value, then the longest phrases first. The port's twin is
+'  core/src/english/expr.rs, COMPARISONS.
+' =====================================================================
+Private Function CondRow(ByVal i As Long) As String
+    Select Case i
+        Case 1: CondRow = "is not empty||nblank"
+        Case 2: CondRow = "is empty||blank"
+        Case 3: CondRow = "is greater than or equal to|>=|"
+        Case 4: CondRow = "is less than or equal to|<=|"
+        Case 5: CondRow = "is at least|>=|"
+        Case 6: CondRow = "is at most|<=|"
+        Case 7: CondRow = "is greater than|>|"
+        Case 8: CondRow = "is more than|>|"
+        Case 9: CondRow = "is less than|<|"
+        Case 10: CondRow = "does not contain||ncontains"
+        Case 11: CondRow = "contains||contains"
+        Case 12: CondRow = "starts with||starts"
+        Case 13: CondRow = "ends with||ends"
+        Case 14: CondRow = "is divisible by||divisible"
+        Case 15: CondRow = "is not equal to|<>|"
+        Case 16: CondRow = "does not equal|<>|"
+        Case 17: CondRow = "is not|<>|"
+        Case 18: CondRow = "is equal to|=|"
+        Case 19: CondRow = "equals|=|"
+        Case 20: CondRow = "is|=|"
+    End Select
+End Function
+
+' The phrase as a condition says it: "is at least".
+Private Function CondSaid(ByVal i As Long) As String
+    CondSaid = Split(CondRow(i), "|")(0)
+End Function
+
+' Its operator, or "" where it is an idiom.
+Private Function CondOp(ByVal i As Long) As String
+    CondOp = Split(CondRow(i), "|")(1)
+End Function
+
+' Its idiom, or "" for an operator.
+Private Function CondIdiom(ByVal i As Long) As String
+    CondIdiom = Split(CondRow(i), "|")(2)
+End Function
+
+' Whether the comparison stands alone, with no value after it.
+Private Function CondAlone(ByVal i As Long) As Boolean
+    Select Case CondIdiom(i)
+        Case "blank", "nblank"
+            CondAlone = True
+    End Select
+End Function
+
+' The condition over a left value and a right one. DF1 (dogfood pass):
+' the idiomatic conditions read through the P-layer's predicates, so the
+' generated VLA says (blank? x), (zero? (mod x n)), (positive? (instr ...)).
+Private Function CondForm(ByVal i As Long, ByVal l As String, ByVal r As String) As String
+    Select Case CondIdiom(i)
+        Case "nblank": CondForm = "(not (blank? " & l & "))"
+        Case "blank": CondForm = "(blank? " & l & ")"
+        Case "contains": CondForm = "(positive? (instr 1 " & l & " " & r & " vbtextcompare))"
+        Case "ncontains": CondForm = "(zero? (instr 1 " & l & " " & r & " vbtextcompare))"
+        Case "starts": CondForm = "(= (instr 1 " & l & " " & r & " vbtextcompare) 1)"
+        Case "ends": CondForm = "(= (lcase (right " & l & " (len " & r & "))) (lcase " & r & "))"
+        Case "divisible": CondForm = "(zero? (mod " & l & " " & r & "))"
+        Case Else: CondForm = "(" & CondOp(i) & " " & l & " " & r & ")"
+    End Select
+End Function
+
+' A condition's phrase as it is said after must or should, by one rule:
+' "is" is "be", "is not" is "not be", "does not" is "not", and a verb
+' loses its third person's s ("equals" is "equal", "starts with" is
+' "start with").
+Private Function CondAfterModal(ByVal said As String) As String
+    Dim sp As Long
+    Dim verb As String, rest As String
+    If said = "is" Then
+        CondAfterModal = "be"
+    ElseIf Left$(said, 6) = "is not" Then
+        CondAfterModal = "not be" & Mid$(said, 7)
+    ElseIf Left$(said, 3) = "is " Then
+        CondAfterModal = "be " & Mid$(said, 4)
+    ElseIf Left$(said, 9) = "does not " Then
+        CondAfterModal = "not " & Mid$(said, 10)
+    Else
+        sp = InStr(said, " ")
+        If sp > 0 Then
+            verb = Left$(said, sp - 1)
+            rest = Mid$(said, sp)
+        Else
+            verb = said
+        End If
+        If Right$(verb, 1) = "s" Then verb = Left$(verb, Len(verb) - 1)
+        CondAfterModal = verb & rest
+    End If
+End Function
+
+' Where a text is found in a range or a column, its row, or 0
+' (VlaFindText).
+Private Function CondFindInPlace(ByVal kind As String, ByVal ref As String, ByVal sought As String) As String
+    If kind = "range" Then
+        CondFindInPlace = "(vlafindtext (range " & ref & ") " & sought & " ""row"")"
+    Else
+        CondFindInPlace = "(vlafindtext (columns " & ref & ") " & sought & " ""row"")"
+    End If
+End Function
+
+' The condition that a search found its text, or found none.
+Private Function CondFound(ByVal negated As Boolean, ByVal found As String) As String
+    If negated Then
+        CondFound = "(zero? " & found & ")"
+    Else
+        CondFound = "(positive? " & found & ")"
+    End If
+End Function
+
+' =====================================================================
+'  The act seam, and the control, its first arm (AXM.2)
+'
+'  A sentence is one of four acts, and which one is read from its tokens
+'  before a word of it is parsed (RowAct): a question ends with a
+'  question mark; a control says must or should as a bare word,
+'  anywhere; a topic line ends its row with a colon and opens no block;
+'  every other sentence is a directive, the whole grammar before this
+'  item. ParseStmt asks the seam once and dispatches on its answer alone,
+'  so each later act is one arm there and never a second way in.
+'
+'  The control is the first arm. "Cell B9 must equal cell C4." is a
+'  value, must or should, one of the comparisons a condition makes
+'  (CondRow, said after the modal by CondAfterModal) and its value;
+'  "Column G should not contain "Unpaid"." is a range or a column
+'  searched for a text. A control stands on a row of its own at the top
+'  of a program. It is translated to forms the language has: each side
+'  read once into a name of the engine's own, the condition over the two
+'  names, and one call of the runtime's vlacontrol, handed the row's
+'  line, the modal, the comparison as a condition says it, whether it
+'  holds, and the two sides. A control reports and never steers: nothing
+'  in its translation stops or branches. The port's twin is
+'  core/src/english/act.rs.
+' =====================================================================
+
+' The two words that make a sentence a control. Neither is a name.
+Private Function IsModalWord(ByVal t As String) As Boolean
+    Select Case t
+        Case "must", "should"
+            IsModalWord = True
+    End Select
+End Function
+
+' The words a row that ends with a colon begins with, the engine's own
+' and no phrasebook's.
+Private Function OpensBlock(ByVal t As String) As Boolean
+    Select Case t
+        Case "if", "otherwise", "repeat", "count", "while", "for", "try", "when", "to"
+            OpensBlock = True
+    End Select
+End Function
+
+' The three words a sheet is said with.
+Private Function IsSheetWord(ByVal t As String) As Boolean
+    Select Case t
+        Case "sheet", "tab", "worksheet"
+            IsSheetWord = True
+    End Select
+End Function
+
+' The token of a reference on a sheet named in quotes, 'Q1 Data'!B9,
+' which the tokenizer tags as a text.
+Private Function IsQuotedSheetCell(ByVal t As String) As Boolean
+    If Left$(t, 2) <> Chr$(34) & "'" Then Exit Function
+    IsQuotedSheetCell = (InStr(3, t, "'!") > 0)
+End Function
+
+' A word that is a cell where a value is read: shaped like one, B2
+' (G-PARAPHRASE), or said with its sheet as Excel says it, Summary!B9.
+Private Function IsCellSaidBare(ByVal t As String) As Boolean
+    If IsCellPart(VLA_Identity.Fold(t)) Then
+        IsCellSaidBare = True
+    ElseIf InStr(t, "!") > 0 Then
+        IsCellSaidBare = RefShapeOk("cell", t)
+    End If
+End Function
+
+' What the sentence at pos is, from its tokens alone. A raw VLA form is a
+' statement of the first gear.
+Private Function RowAct(toks() As String, ByVal pos As Long) As Long
+    Dim i As Long
+    Dim t As String
+    Dim sawModal As Boolean, colonEnds As Boolean
+    RowAct = ACT_DIRECTIVE
+    If Left$(TokAt(toks, pos), 1) = "(" Then Exit Function
+    i = pos
+    Do
+        t = TokAt(toks, i)
+        If Len(t) = 0 Then Exit Do
+        If t = PARA_TOK Or t = "." Then Exit Do
+        If t = "?" Then
+            RowAct = ACT_QUESTION
+            Exit Function
+        End If
+        If t = ":" Then
+            If ColonEndsRow(toks, i) Then
+                colonEnds = True
+                Exit Do
+            End If
+        End If
+        If IsModalWord(t) Then sawModal = True
+        i = i + 1
+    Loop
+    If sawModal Then
+        RowAct = ACT_CONTROL
+    ElseIf colonEnds Then
+        If Not OpensBlock(TokAt(toks, pos)) Then RowAct = ACT_TOPIC
+    End If
+End Function
+
+' A colon with nothing after it on its line. A colon inside a row ("Open
+' the file c: reports.") ends nothing.
+Private Function ColonEndsRow(toks() As String, ByVal i As Long) As Boolean
+    Dim nxt As String
+    nxt = TokAt(toks, i + 1)
+    If Len(nxt) = 0 Then
+        ColonEndsRow = True
+    ElseIf nxt = PARA_TOK Then
+        ColonEndsRow = True
+    Else
+        ColonEndsRow = (TokLine(i + 1) > TokLine(i))
+    End If
+End Function
+
+' A question's arm has not shipped.
+Private Sub RefuseQuestion(toks() As String, ByVal pos As Long)
+    Claim "a question"
+    VLA_Messages.RaiseMsg "english-act-question", "sentence", RenderSentenceAt(toks, pos), "loc", LineTag(pos)
+End Sub
+
+' A topic line's arm has not shipped.
+Private Sub RefuseTopic(toks() As String, ByVal pos As Long)
+    Claim "a topic line"
+    VLA_Messages.RaiseMsg "english-act-topic", "sentence", RenderSentenceAt(toks, pos), "loc", LineTag(pos)
+End Sub
+
+' One control from pos, as VLA text. atTop says the sentence stands at the
+' top of a program, where alone a control may.
+Private Function ParseControl(toks() As String, ByRef pos As Long, ByVal pad As String, ByVal atTop As Boolean) As String
+    Dim start As Long, m As Long, i As Long, p As Long
+    Dim modalWord As String, sentence As String, t As String
+    Dim reads As String, said As String, cond As String
+    Dim afterOpener As Boolean
+    Claim "a control"
+    start = pos
+    m = start
+    Do While m <= UBound(toks)
+        If IsModalWord(TokAt(toks, m)) Then Exit Do
+        m = m + 1
+    Loop
+    modalWord = TokAt(toks, m)
+    sentence = RenderSentenceAt(toks, start)
+    ' A control stands alone: not in a block or an action's body, and not
+    ' after an opener's comma or colon on its own row.
+    If OpensBlock(TokAt(toks, start)) Then
+        For i = start To m - 1
+            t = TokAt(toks, i)
+            If t = "," Or t = ":" Then afterOpener = True
+        Next
+    End If
+    If (Not atTop) Or afterOpener Then
+        VLA_Messages.RaiseMsg "english-control-not-alone", "sentence", sentence, "modal", modalWord, "loc", LineTag(m)
+    End If
+    ' A cell on a sheet named in quotes, 'Q1 Data'!B9, is a text where a
+    ' value is read (the tokenizer's B5.3), so a control over one would
+    ' compare its words: refused, never read.
+    i = start
+    Do
+        t = TokAt(toks, i)
+        If Len(t) = 0 Then Exit Do
+        If t = "." Or t = PARA_TOK Then Exit Do
+        If IsQuotedSheetCell(t) Then
+            VLA_Messages.RaiseMsg "english-control-quoted-sheet", "sentence", sentence, "ref", Mid$(t, 2), "loc", LineTag(i)
+        End If
+        i = i + 1
+    Loop
+    If Not ControlOfAPlace(toks, start, m, modalWord, sentence, reads, said, cond, p) Then
+        ControlOfAValue toks, start, m, modalWord, sentence, reads, said, cond, p
+    End If
+    If TokAt(toks, p) <> "." Then RefuseControlEnd toks, p, modalWord, sentence
+    pos = p + 1
+    ' The two names are the program's, declared once with its others.
+    AddKeyed mAssigned, CONTROL_LEFT
+    AddKeyed mAssigned, CONTROL_RIGHT
+    ParseControl = pad & "(begin " & reads & " (vlacontrol " & mCurLine & " """ & modalWord & """ """ & said & """ " & _
+                   cond & " " & CONTROL_LEFT & " " & CONTROL_RIGHT & "))"
+End Function
+
+' "Range A1:D50 must contain x", "column G should not contain x": the
+' place searched once, the row found on the left and the text sought on
+' the right. False where the sentence does not begin with a range or a
+' column and its reference; then nothing is read.
+Private Function ControlOfAPlace(toks() As String, ByVal start As Long, ByVal m As Long, ByVal modalWord As String, _
+                                 ByVal sentence As String, ByRef reads As String, ByRef said As String, _
+                                 ByRef cond As String, ByRef endPos As Long) As Boolean
+    Dim kind As String, ref As String, r As String
+    Dim p As Long
+    Dim negated As Boolean, ok As Boolean
+    kind = TokAt(toks, start)
+    If kind <> "range" And kind <> "column" Then Exit Function
+    p = start + 1
+    If Not MatchRefToken(kind, toks, p, ref) Then Exit Function
+    If p <> m Then Exit Function
+    p = m + 1
+    If MatchWords(toks, p, CondAfterModal("does not contain")) Then
+        negated = True
+    ElseIf Not MatchWords(toks, p, CondAfterModal("contains")) Then
+        RefuseControlShape toks, p, modalWord, sentence, "'contain' or 'not contain' after '" & modalWord & "'"
+    End If
+    r = ParseExpr(toks, p, ok)
+    If Not ok Then RefuseControlShape toks, p, modalWord, sentence, "a value to look for"
+    reads = "(set! " & CONTROL_RIGHT & " " & r & ") (set! " & CONTROL_LEFT & " " & _
+            CondFindInPlace(kind, ref, CONTROL_RIGHT) & ")"
+    If negated Then
+        said = kind & " does not contain"
+    Else
+        said = kind & " contains"
+    End If
+    cond = CondFound(negated, CONTROL_LEFT)
+    endPos = p
+    ControlOfAPlace = True
+End Function
+
+' A value, the modal, a comparison and its value.
+Private Sub ControlOfAValue(toks() As String, ByVal start As Long, ByVal m As Long, ByVal modalWord As String, _
+                            ByVal sentence As String, ByRef reads As String, ByRef said As String, _
+                            ByRef cond As String, ByRef endPos As Long)
+    Dim p As Long, i As Long, hit As Long, positive As Long
+    Dim l As String, r As String, phrase As String
+    Dim ok As Boolean, negated As Boolean
+    p = start
+    l = ParseExpr(toks, p, ok)
+    If (Not ok) Or p <> m Then RefuseControlSubject toks, start, m, modalWord, sentence
+    p = m + 1
+    negated = (TokAt(toks, p) = "not")
+    If negated Then p = p + 1
+    If TokAt(toks, p) = "within" Then RefuseControlTolerance p, sentence
+    If TokAt(toks, p) = "be" And TokAt(toks, p + 1) = "within" Then RefuseControlTolerance p, sentence
+    ' The comparison as it stands after the modal, the ones that say no
+    ' "not" of their own, in the table's order.
+    For i = 1 To COND_COUNT
+        phrase = CondAfterModal(CondSaid(i))
+        If Left$(phrase, 4) <> "not " Then
+            If MatchWords(toks, p, phrase) Then
+                positive = i
+                Exit For
+            End If
+        End If
+    Next
+    If positive = 0 Then
+        If negated Then
+            RefuseControlShape toks, p, modalWord, sentence, "a comparison after '" & modalWord & " not'"
+        Else
+            RefuseControlShape toks, p, modalWord, sentence, "a comparison after '" & modalWord & "'"
+        End If
+    End If
+    ' "not" is said only where a condition says it: the comparison whose
+    ' phrase after the modal is "not" and the positive one's.
+    hit = positive
+    If negated Then
+        hit = 0
+        phrase = "not " & CondAfterModal(CondSaid(positive))
+        For i = 1 To COND_COUNT
+            If CondAfterModal(CondSaid(i)) = phrase Then
+                hit = i
+                Exit For
+            End If
+        Next
+        If hit = 0 Then
+            VLA_Messages.RaiseMsg "english-control-negation", "sentence", sentence, "modal", modalWord, _
+                                  "phrase", CondAfterModal(CondSaid(positive)), "loc", LineTag(m)
+        End If
+    End If
+    If CondAlone(hit) Then
+        r = """"""
+    Else
+        r = ParseExpr(toks, p, ok)
+        If Not ok Then
+            RefuseControlShape toks, p, modalWord, sentence, _
+                               "a value after '" & modalWord & " " & CondAfterModal(CondSaid(hit)) & "'"
+        End If
+    End If
+    reads = "(set! " & CONTROL_LEFT & " " & l & ") (set! " & CONTROL_RIGHT & " " & r & ")"
+    said = CondSaid(hit)
+    cond = CondForm(hit, CONTROL_LEFT, CONTROL_RIGHT)
+    endPos = p
+End Sub
+
+' Why no value stands before the modal: many cells at once, a cell said
+' with "of sheet", two things joined, or no value at all.
+Private Sub RefuseControlSubject(toks() As String, ByVal start As Long, ByVal m As Long, ByVal modalWord As String, _
+                                 ByVal sentence As String)
+    Dim first As String, quant As String, found As String
+    Dim i As Long
+    first = TokAt(toks, start)
+    Select Case first
+        Case "no", "every", "each", "all", "any", "some", "exactly"
+            quant = first
+        Case "at"
+            Select Case TokAt(toks, start + 1)
+                Case "most", "least"
+                    quant = "at " & TokAt(toks, start + 1)
+            End Select
+    End Select
+    If Len(quant) > 0 Then
+        VLA_Messages.RaiseMsg "english-control-quantified", "sentence", sentence, "word", quant, "loc", LineTag(start)
+    End If
+    For i = start To m - 1
+        If TokAt(toks, i) = "of" Then
+            If IsSheetWord(TokAt(toks, i + 1)) Then RefuseControlOfSheet start, sentence
+        End If
+    Next
+    For i = start To m - 1
+        If TokAt(toks, i) = "and" Or TokAt(toks, i) = "or" Then RefuseControlJoined toks, i, sentence
+    Next
+    If m > start Then
+        found = "'" & RenderTokens(toks, start, m - 1) & "'"
+    Else
+        found = "nothing"
+    End If
+    RefuseControlShapeFound start, modalWord, sentence, "a value before '" & modalWord & "'", found
+End Sub
+
+' What stands where the control should end.
+Private Sub RefuseControlEnd(toks() As String, ByVal p As Long, ByVal modalWord As String, ByVal sentence As String)
+    Dim t As String
+    t = TokAt(toks, p)
+    If t = "and" Or t = "or" Then RefuseControlJoined toks, p, sentence
+    If t = "within" Then RefuseControlTolerance p, sentence
+    If t = "of" Then
+        If IsSheetWord(TokAt(toks, p + 1)) Then RefuseControlOfSheet p, sentence
+    End If
+    RefuseControlShape toks, p, modalWord, sentence, "the end of the sentence"
+End Sub
+
+' A difference allowed, which a control cannot say yet.
+Private Sub RefuseControlTolerance(ByVal p As Long, ByVal sentence As String)
+    VLA_Messages.RaiseMsg "english-control-tolerance", "sentence", sentence, "loc", LineTag(p)
+End Sub
+
+' A cell said with "of sheet".
+Private Sub RefuseControlOfSheet(ByVal p As Long, ByVal sentence As String)
+    VLA_Messages.RaiseMsg "english-control-of-sheet", "sentence", sentence, "loc", LineTag(p)
+End Sub
+
+' Two checks joined by "and" or "or".
+Private Sub RefuseControlJoined(toks() As String, ByVal p As Long, ByVal sentence As String)
+    VLA_Messages.RaiseMsg "english-control-joined", "sentence", sentence, "word", TokAt(toks, p), "loc", LineTag(p)
+End Sub
+
+' The control's shape, what was expected at p and what stands there.
+Private Sub RefuseControlShape(toks() As String, ByVal p As Long, ByVal modalWord As String, ByVal sentence As String, _
+                               ByVal expected As String)
+    Dim t As String, found As String
+    t = TokAt(toks, p)
+    If Len(t) = 0 Or t = "." Or t = PARA_TOK Then
+        found = "the end of the sentence"
+    Else
+        found = "'" & RenderTok(t) & "'"
+    End If
+    RefuseControlShapeFound p, modalWord, sentence, expected, found
+End Sub
+
+Private Sub RefuseControlShapeFound(ByVal p As Long, ByVal modalWord As String, ByVal sentence As String, _
+                                    ByVal expected As String, ByVal found As String)
+    VLA_Messages.RaiseMsg "english-control-shape", "sentence", sentence, "modal", modalWord, _
+                          "expected", expected, "found", found, "loc", LineTag(p)
+End Sub
 
 ' =====================================================================
 '  Sub assembly and bookkeeping
@@ -9788,6 +10287,7 @@ Private Sub RunVocabTest(ByVal sentence As String, ByVal expected As String, _
     pos = 1
     mLastRuleIdx = 0
     mCurLine = 0                   ' LX.13: a proof has no program line; ProvLoc names its own
+    mTopSentence = True            ' AXM.2: a proof's sentence stands as a program's row does
     got = ParseStmt(toks, pos, 0)
     RefuseCellShapedRead got, 0    ' LX.13: the check a program's sentence meets in ParseTracked
     Do While TokAt(toks, pos) = PARA_TOK
@@ -9871,6 +10371,7 @@ Private Sub RunVocabFailTest(ByVal sentence As String, ByVal fragment As String,
     toks = CanonicalizeStructuralWords(EnTokenize(sentence))   ' LX5.1
     pos = 1
     mCurLine = 0                   ' LX.13: a proof has no program line
+    mTopSentence = True            ' AXM.2: a proof's sentence stands as a program's row does
     got = ParseStmt(toks, pos, 0)
     RefuseCellShapedRead got, 0    ' LX.13: the check a program's sentence meets in ParseTracked
     Do While TokAt(toks, pos) = PARA_TOK
@@ -11852,6 +12353,7 @@ Public Sub EnglishExplain(ByVal sentence As String)
     mLastRuleIdx = 0
     mClaim = ""
     pos = 1
+    mTopSentence = True            ' AXM.2: the sentence explained stands as a program's row does
     On Error Resume Next
     got = ParseStmt(toks, pos, 0)
     If Err.Number <> 0 Then failMsg = Err.Description

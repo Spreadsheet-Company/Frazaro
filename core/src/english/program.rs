@@ -8,6 +8,7 @@
 //! with `BuildSub`, `ParseDefine`, `ParseUseLibrary`, `CheckDupAction`,
 //! `ValidateActionCalls` and G-PROLOG's three range lints.
 
+use super::act::Act;
 use super::grammar::Grammar;
 use super::matcher::{add_keyed, has_keyed, is_num_tok, is_str_tok, vla_string_lit, Parser};
 use super::prolog::ref_in_range;
@@ -152,6 +153,16 @@ impl<'g> Parser<'g> {
                 pos += 1; // blank lines at top level are decoration
                 continue;
             }
+            // AXM.2, the act seam: a sentence that is no directive goes to
+            // `ParseStmt`'s arms whatever its first word, so "To must:"
+            // and "Define must as 5." are refused as the controls they
+            // would be.
+            if self.row_act(pos) != Act::Directive {
+                self.top_sentence = true;
+                let s = self.parse_tracked(&mut pos, 1)?;
+                main_stmts.push(s);
+                continue;
+            }
             let w = self.peek_word(pos);
             if w == "define" {
                 self.parse_define(&mut pos)?;
@@ -200,6 +211,7 @@ impl<'g> Parser<'g> {
                 pos += 1;
                 self.parse_to_definition(&mut pos, &mut out_parts)?;
             } else {
+                self.top_sentence = true;
                 let s = self.parse_tracked(&mut pos, 1)?;
                 main_stmts.push(s);
             }

@@ -1,6 +1,12 @@
 Attribute VB_Name = "VLA_Tests_Grammar"
 Option Explicit
-Public Const VLA_TESTS_GRAMMAR_VERSION As String = "G-PARAPHRASE"
+Public Const VLA_TESTS_GRAMMAR_VERSION As String = "AXM.2"
+' AXM.2 (slice 1): TestGActSeam - the act seam and the control: what act
+' a row is, a control's translation, the one table of comparisons under If
+' and under must and should (the test's own list of the twenty, never the
+' engine's), each shape withheld refused by its own message, a control at
+' the top of a program and nowhere else, and a cell said with its sheet
+' read as that cell.
 ' G-PARAPHRASE: TestF4CrossRuleShadow - four pins on the sentence the
 ' audit asks second, each reference a bare token: a rule that reads a
 ' range is alive after its twin that reads a cell, and one that names a
@@ -5045,4 +5051,228 @@ Private Sub CheckPhraseLoadRefused(ByVal label As String, ByVal phrasebook As St
     Report "lx.14 audit: " & label & " is refused", _
            en <> 0 And gotId = wantId And InStr(1, d, wantFrag, vbBinaryCompare) > 0, _
            "err " & en & " [" & gotId & "] " & d
+End Sub
+
+' ---------------------------------------------------------------------
+'  AXM.2 (slice 1): the act seam, and the control, its first arm. The
+'  port's tests of core/src/english/act.rs, asked of the reference.
+' ---------------------------------------------------------------------
+
+' A control's translation: the reads, then the one call.
+Private Function ControlWant(ByVal reads As String, ByVal lineNo As Long, ByVal modalWord As String, _
+                             ByVal said As String, ByVal cond As String) As String
+    ControlWant = "(begin " & reads & " (vlacontrol " & lineNo & " """ & modalWord & """ """ & said & """ " & cond & _
+                  " vla-control-left vla-control-right))"
+End Function
+
+Private Function ControlReads(ByVal l As String, ByVal r As String) As String
+    ControlReads = "(set! vla-control-left " & l & ") (set! vla-control-right " & r & ")"
+End Function
+
+Private Function ActCountOf(ByVal text As String, ByVal piece As String) As Long
+    ActCountOf = (Len(text) - Len(Replace(text, piece, ""))) \ Len(piece)
+End Function
+
+' A program refused, by the id of its refusal.
+Private Sub CheckActRefused(ByVal program As String, ByVal wantId As String)
+    Dim en As Long, d As String, gotId As String
+    VLA_Messages.VlaClearLastRaisedMsg
+    On Error Resume Next
+    Err.Clear
+    EnglishToVla program
+    en = Err.Number
+    d = Err.Description
+    On Error GoTo 0
+    gotId = VLA_Messages.VlaLastRaisedMsgId()
+    Report "axm.2: " & Replace(program, vbLf, " / ") & " is refused by " & wantId, _
+           en <> 0 And gotId = wantId, "err " & en & " [" & gotId & "] " & d
+End Sub
+
+' A refusal's words, whole.
+Private Sub CheckActWords(ByVal program As String, ByVal wantText As String)
+    Dim gotText As String
+    VLA_Messages.VlaClearLastRaisedMsg
+    On Error Resume Next
+    Err.Clear
+    EnglishToVla program
+    On Error GoTo 0
+    gotText = VLA_Messages.VlaLastRaisedMsgText()
+    Report "axm.2: the words of the refusal of " & program, gotText = wantText, "got: " & gotText
+End Sub
+
+Public Sub TestGActSeam()
+    Dim loadErr As String, v As String, tail As String, rightSide As String
+    Dim saidList As Variant, saidAfter As Variant, formList As Variant, modals As Variant
+    Dim i As Long, k As Long
+    On Error Resume Next
+    EnglishResetGrammar
+    Err.Clear
+    EnglishLoadVocabulary FindDevFile("english.vla")
+    If Err.Number <> 0 Then loadErr = Err.Description
+    On Error GoTo 0
+    Report "axm.2: english.vla loads", Len(loadErr) = 0, loadErr
+    If Len(loadErr) > 0 Then
+        EnglishResetGrammar
+        Exit Sub
+    End If
+
+    ' The seam. A directive is every sentence the first gear reads,
+    ' whatever ends it; the two words in quotes, or inside a longer word,
+    ' are no modal; a colon inside a row opens nothing.
+    AssertEnglish "axm.2 seam: an exclamation mark still ends a directive", _
+                  "Put 5 into cell A1!", "(set! (range ""a1"") 5)"
+    AssertEnglish "axm.2 seam: must in quotes is a text", _
+                  "Log ""you must go"".", "(debug-print ""you must go"")"
+    AssertEnglish "axm.2 seam: must inside a longer word is that word", _
+                  "Set must-have to 5.", "(set! must-have 5)"
+    AssertEnglish "axm.2 seam: a colon inside a row opens nothing", _
+                  "If total is 5: log 1. Done.", "(if (= total 5)"
+    AssertClaim "a control claims its sentence", "Cell B9 must equal cell C4.", "a control"
+    AssertClaimRefusal "a question claims its sentence", "Show cell A1?", "a question", "ends with a question mark"
+    AssertClaimRefusal "a topic line claims its sentence", "About sheet Invoices:", "a topic line", "ends with a colon"
+
+    ' A control's translation: each side read once, then the one call.
+    AssertEnglish "axm.2 control: a value, must, a comparison, a value", "Cell B9 must equal cell C4.", _
+                  ControlWant(ControlReads("(range ""b9"")", "(range ""c4"")"), 1, "must", "equals", _
+                              "(= vla-control-left vla-control-right)")
+    AssertEnglish "axm.2 control: should", "Cell B9 should be at least 0.", _
+                  ControlWant(ControlReads("(range ""b9"")", "0"), 1, "should", "is at least", _
+                              "(>= vla-control-left vla-control-right)")
+    AssertEnglish "axm.2 control: a comparison that takes no value", "Cell D2 must not be empty.", _
+                  ControlWant(ControlReads("(range ""d2"")", """"""), 1, "must", "is not empty", _
+                              "(not (blank? vla-control-left))")
+    AssertEnglish "axm.2 control: a name is a value", "Total must be 5.", _
+                  ControlWant(ControlReads("total", "5"), 1, "must", "is", "(= vla-control-left vla-control-right)")
+    AssertEnglish "axm.2 control: a function phrase is a value", "Sum of range F2:F100 must equal cell F101.", _
+                  ControlWant(ControlReads("(sum-of (range ""f2:f100""))", "(range ""f101"")"), 1, "must", "equals", _
+                              "(= vla-control-left vla-control-right)")
+    AssertEnglish "axm.2 control: a cell on another sheet, as Excel says it", "Summary!B9 must equal GL!C4.", _
+                  ControlWant(ControlReads("(range ""summary!b9"")", "(range ""gl!c4"")"), 1, "must", "equals", _
+                              "(= vla-control-left vla-control-right)")
+    AssertEnglish "axm.2 control: a column searched for a text", "Column G should not contain ""Unpaid"".", _
+                  ControlWant("(set! vla-control-right ""Unpaid"") (set! vla-control-left " & _
+                              "(vlafindtext (columns ""g"") vla-control-right ""row""))", 1, "should", _
+                              "column does not contain", "(zero? vla-control-left)")
+    AssertEnglish "axm.2 control: a range searched for a text", "Range A1:D50 must contain ""Total"".", _
+                  ControlWant("(set! vla-control-right ""Total"") (set! vla-control-left " & _
+                              "(vlafindtext (range ""a1:d50"") vla-control-right ""row""))", 1, "must", _
+                              "range contains", "(positive? vla-control-left)")
+
+    ' The law of the one table: a comparison a condition makes, a control
+    ' makes, to the same condition. The twenty are written out here, the
+    ' phrase as If says it, as it stands after must or should, and its
+    ' form over a left value L and a right one R.
+    saidList = Array("is not empty", "is empty", "is greater than or equal to", "is less than or equal to", _
+                     "is at least", "is at most", "is greater than", "is more than", "is less than", _
+                     "does not contain", "contains", "starts with", "ends with", "is divisible by", _
+                     "is not equal to", "does not equal", "is not", "is equal to", "equals", "is")
+    saidAfter = Array("not be empty", "be empty", "be greater than or equal to", "be less than or equal to", _
+                      "be at least", "be at most", "be greater than", "be more than", "be less than", _
+                      "not contain", "contain", "start with", "end with", "be divisible by", _
+                      "not be equal to", "not equal", "not be", "be equal to", "equal", "be")
+    formList = Array("(not (blank? L))", "(blank? L)", "(>= L R)", "(<= L R)", "(>= L R)", "(<= L R)", _
+                     "(> L R)", "(> L R)", "(< L R)", "(zero? (instr 1 L R vbtextcompare))", _
+                     "(positive? (instr 1 L R vbtextcompare))", "(= (instr 1 L R vbtextcompare) 1)", _
+                     "(= (lcase (right L (len R))) (lcase R))", "(zero? (mod L R))", _
+                     "(<> L R)", "(<> L R)", "(<> L R)", "(= L R)", "(= L R)", "(= L R)")
+    modals = Array("must", "should")
+    For i = 0 To 19
+        If i < 2 Then
+            tail = ""
+            rightSide = """"""
+        Else
+            tail = " 5"
+            rightSide = "5"
+        End If
+        AssertEnglish "axm.2 table: If ... " & saidList(i), "If cell A1 " & saidList(i) & tail & ", log 1.", _
+                      "(if " & Replace(Replace(formList(i), "L", "(range ""a1"")"), "R", "5") & " (then (debug-print 1)))"
+        For k = 0 To 1
+            AssertEnglish "axm.2 table: " & modals(k) & " " & saidAfter(i), _
+                          "Cell A1 " & modals(k) & " " & saidAfter(i) & tail & ".", _
+                          ControlWant(ControlReads("(range ""a1"")", rightSide), 1, CStr(modals(k)), CStr(saidList(i)), _
+                                      Replace(Replace(formList(i), "L", "vla-control-left"), "R", "vla-control-right"))
+        Next
+    Next
+
+    ' An act whose arm has not shipped.
+    CheckActRefused "Show cell A1?", "english-act-question"
+    CheckActRefused "Should cell A1 be empty?", "english-act-question"
+    CheckActRefused "About sheet Invoices:", "english-act-topic"
+    CheckActRefused "Log 1:", "english-act-topic"
+    ' The two words are never names.
+    CheckActRefused "Set must to 5.", "english-control-shape"
+    CheckActRefused "Log should.", "english-control-shape"
+    CheckActRefused "Create a number called must.", "english-control-shape"
+    ' What stands where a control's parts should.
+    CheckActRefused "Must cell B9 equal 5.", "english-control-shape"
+    CheckActRefused "Count of range A1:A9 must be 5.", "english-control-shape"
+    CheckActRefused "Cell B9 must.", "english-control-shape"
+    CheckActRefused "Cell B9 must equal.", "english-control-shape"
+    CheckActRefused "Cell B9 must equal 5 6.", "english-control-shape"
+    CheckActRefused "Column G must be empty.", "english-control-shape"
+    ' Withheld by name.
+    CheckActRefused "If cell B9 is 5, cell C4 must be 6.", "english-control-not-alone"
+    CheckActRefused "Cell B9 must equal 5 and cell C4 must equal 6.", "english-control-joined"
+    CheckActRefused "Cell B9 must equal 5 or 6.", "english-control-joined"
+    CheckActRefused "Cell B9 and cell C4 must be empty.", "english-control-joined"
+    CheckActRefused "No cell in column G should contain ""x"".", "english-control-quantified"
+    CheckActRefused "Every row of Table Bank should match a row of Table Ledger.", "english-control-quantified"
+    CheckActRefused "At most 3 invoices should be overdue.", "english-control-quantified"
+    CheckActRefused "Cell B9 must be within 5% of cell C4.", "english-control-tolerance"
+    CheckActRefused "Cell B9 must equal cell C4 within 5.", "english-control-tolerance"
+    CheckActRefused "Cell B9 of sheet Summary must equal 5.", "english-control-of-sheet"
+    CheckActRefused "Cell B9 must equal cell C4 of sheet GL.", "english-control-of-sheet"
+    CheckActRefused "'Q1 Data'!B9 must equal GL!C4.", "english-control-quoted-sheet"
+    CheckActRefused "Cell B9 must equal 'Q1 Data'!C4.", "english-control-quoted-sheet"
+    CheckActRefused "Cell B9 must not be greater than 5.", "english-control-negation"
+    CheckActRefused "Cell B9 must not start with ""x"".", "english-control-negation"
+    ' A refusal's words, whole, once.
+    CheckActWords "Set must to 5.", _
+        "'set must to 5.' says 'must', so it is a control, and in it I expected a comparison after 'must' but found 'to'. " & _
+        "A control reads like 'Cell B9 must equal cell C4.', 'Cell D2 must not be empty.' or " & _
+        "'Column G should not contain ""Unpaid"".' The words must and should are never names. (line 1)"
+    CheckActWords "Is cell A1 empty?", _
+        "'is cell a1 empty?' ends with a question mark, and Frazaro does not answer questions yet. " & _
+        "To have something done, end the sentence with a period: 'Show cell A1.' " & _
+        "To say what must be true, write a control: 'Cell A1 must not be empty.' (line 1)"
+
+    ' A control stands at the top of a program: the two names declared
+    ' once, each control handed its line.
+    v = TryEnglish("axm.2: three rows, two of them controls", _
+                   "Go to sheet Summary." & vbLf & "Cell B9 must equal cell C4." & vbLf & "Cell D2 should not be empty.")
+    Report "axm.2: the two names are declared once", _
+           ActCountOf(v, "(dim vla-control-left)") = 1 And ActCountOf(v, "(dim vla-control-right)") = 1, Left$(Norm(v), 200)
+    Report "axm.2: each control is handed its line", _
+           InStr(1, v, "(vlacontrol 2 ""must"" ""equals"" (= vla-control-left vla-control-right)", vbBinaryCompare) > 0 And _
+           InStr(1, v, "(vlacontrol 3 ""should"" ""is not empty"" (not (blank? vla-control-left))", vbBinaryCompare) > 0, _
+           Left$(Norm(v), 400)
+    AssertErrLine "axm.2: a control's refusal names its row", "Go to sheet Summary." & vbLf & "Cell B9 must.", 2
+    ' Nowhere else: a block, an action, a loop.
+    CheckActRefused "If cell A1 is 5:" & vbLf & "Cell B9 must equal 5." & vbLf & "Done.", "english-control-not-alone"
+    CheckActRefused "To check:" & vbLf & "Cell B9 must equal 5." & vbLf & vbLf & "Check.", "english-control-not-alone"
+    CheckActRefused "Repeat 3 times:" & vbLf & "Cell B9 should be 5." & vbLf & "Done.", "english-control-not-alone"
+    ' The first words that are the program's own make no exception.
+    CheckActRefused "To must:" & vbLf & "Log 1.", "english-control-shape"
+    CheckActRefused "Define must as 5.", "english-control-shape"
+    CheckActRefused "Define limit as 5." & vbLf & "Show limit?", "english-act-question"
+    ' A raw form's words are its own, and the row under it is read alone.
+    v = TryEnglish("axm.2: a raw form that says must, then a control", _
+                   "(debug-print ""must"")" & vbLf & "Cell B9 must equal 5.")
+    Report "axm.2: a raw form's words are its own", _
+           InStr(1, v, "(debug-print ""must"")", vbBinaryCompare) > 0 And InStr(1, v, "(vlacontrol 2 ", vbBinaryCompare) > 0, _
+           Left$(Norm(v), 300)
+
+    ' The fourth ruling: a cell said with its sheet as Excel says it is
+    ' that cell where a value is read, as it was where a place is named.
+    AssertEnglish "axm.2 sheet!cell: read as a value", _
+                  "Put Summary!B9 into cell A1.", "(set! (range ""a1"") (range ""summary!b9""))"
+    AssertEnglish "axm.2 sheet!cell: on both sides of a condition", _
+                  "If Summary!B9 equals GL!C4, log 1.", _
+                  "(if (= (range ""summary!b9"") (range ""gl!c4"")) (then (debug-print 1)))"
+    AssertEnglish "axm.2 sheet!cell: still a place", _
+                  "Put 5 into Summary!B9.", "(set! (range ""summary!b9"") 5)"
+    AssertEnglish "axm.2 sheet!cell: a word with a bang and no cell after it stays the word it was", _
+                  "Log data!rate.", "(debug-print data!rate)"
+
+    EnglishResetGrammar
 End Sub

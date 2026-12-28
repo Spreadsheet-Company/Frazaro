@@ -18,6 +18,10 @@
 //! with `EnglishToVla`, the refusals, the translate API `VLA_Browser.bas`
 //! exports, and the door.
 //!
+//! `act` (AXM.2) is the seam every sentence passes before a word of it is
+//! parsed, which says what act it is, and the control, the first act after
+//! the directive.
+//!
 //! `audit` is the phrasebook audit the add-in's build stands behind
 //! (`EnglishAuditPhrasebook`, `AuditCrossRuleShadow`), written again over
 //! this matcher: what the door's `audit-phrasebook` asks. `coverage` is
@@ -26,6 +30,7 @@
 //! own, over the sentences those two make and count: what two phrasebooks
 //! read differently, the door's `diff-phrasebook`.
 
+pub mod act;
 pub mod audit;
 pub mod coverage;
 pub mod expr;

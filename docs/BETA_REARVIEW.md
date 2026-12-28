@@ -25919,6 +25919,317 @@ moved and what was built.
   mechanism with no sentence behind it is not scheduled; the first control
   is the sentence, so the seam ships with it. *Pays into:* every act
   below. `~days` for the seam, `~weeks` for the slices.
+  **Scoped 2026-12-23, at the owner's word ("Yes, scope AXM.2's seam and
+  first arm"); nothing built, five rulings asked.** Read at `e588eb2` and
+  asked of the tree's door, built that evening with `G-PARAPHRASE` in it.
+  Nothing was run in Excel.
+  *What stands, measured.*
+  (1) Both doors fold `!` and `?` into `.`: `EnTokenize`
+  (`VLA_SentenceEngine.bas`, the arm near L3431) and the port's
+  (`core/src/english/tokenize.rs`, near L200). So `Show cell A1?` and `Log
+  "hi"!` are read today as their sentences with a period. Of the 1,747
+  proof sentences in `scripts/polyglotta/`, none ends in either mark, nor
+  does a line of `instructions.txt` (1,289) or `instrucciones.txt` (73).
+  `tokenize.txt` holds the two that pin the fold, `Show total!` and `Is it
+  done?`. The tutorial says a sentence ends with a period in six places and
+  names neither mark.
+  (2) `must` and `should` are names today: `Set must to 5.`, `Log must.`
+  and `To must:` are read. No proof, corpus line or tutorial sentence uses
+  either as a word; every one in `scripts/` stands in a comment.
+  (3) Of twenty-six controls tried, twenty-five are refused at their first
+  word, in the words "No loaded sentence starts with 'cell'" (`range`,
+  `column`, `row`, `sheet`, `table`, `sum`, `average`, `largest`, `total`,
+  `no`, `every`, `each`, `some`, `all`, `any`, `at`, `exactly`, a name of
+  the person's own, `summary!b9`, `verify`, `check`). The one that is not
+  begins with a directive's word: `Count of range A1:A9 must be 5.` is
+  taken for the counting loop and refused in its words, "Expected 'from'".
+  A program may name an action `cell`, `column`, `no` or `sum`: `To cell:`
+  is read.
+  (4) The condition grammar is the engine's own and no rule's: `ParseCond`,
+  `ParseCondSimple` with twenty comparator phrases tried longest first,
+  and `TryRangeContains` (near L7597 to L7758), the port's `parse_cond` and
+  `parse_cond_simple` (`core/src/english/expr.rs`). It joins with `and`
+  and `or`. `within 5% of` is refused.
+  (5) A cell on another sheet is a place and not a value. `Put 5 into
+  Summary!B9.` writes `(set! (range "summary!b9") 5)`. `Put Summary!B9
+  into cell A1.` passes Check and writes the bare `summary!b9`, which the
+  emitter hands to VBA as written (`If (summary!b9 = gl!c4) Then`), VBA's
+  bang on a name nothing set; a quoted sheet's, `'Q1 Data'!B9`, is compared
+  as a text. `cell B9 of sheet Summary`, the spelling `SINGULARITY.md`
+  writes, is refused (Found 1).
+  (6) Check writes column C by three subs of `VLA_IDE.bas`: `OK` on green
+  (`MarkOK`), a refusal on red (`MarkErr`), a note on yellow
+  (`VlaIdeMarkNote`). A compiled Run runs in the person's workbook, and the
+  add-in learns of its stop by arming and reading a report in that
+  workbook's runtime (`ArmStopReport`, `ReadStopReport`, `U.25`): the
+  precedent for a run's control results.
+  (7) `Work on sheet Summary.` makes a missing sheet (`vlaensuresheet`);
+  `Go to sheet Summary.` does not (`activate-sheet`); a Run makes `Output`
+  where a program names no sheet. `If cell B9 is not cell C4, stop.` is
+  read today, as `(exit-sub)`.
+  *The seam.* One function on each door, called where a sentence begins
+  (the top level, a block's body, a comma's body) and before `ParseStmt`
+  reads a word. From the sentence's tokens up to its end it answers one of
+  four acts, directive, control, question or topic line, and `ParseStmt`
+  dispatches on the answer alone; an act whose arm has not shipped is
+  refused in its own words. Its law, and the slice's oracle: a sentence
+  0.15.0 reads as a directive is read by the code that read it, to the same
+  form. Held by a differential over every proof sentence and corpus line,
+  each translated by the door before the seam and after it, equal but for
+  the sentences the rulings name (`G-PARAPHRASE`'s instrument,
+  `target/g_paraphrase/`, is the model).
+  *The first arm.* Two shapes, each a row of its own: `{value} must|should
+  [not] <comparison> {value}.` and `range|column {reference} must|should
+  [not] contain {value}.` The comparisons are the twenty `If` reads, said
+  after the modal by one rule (`is` as `be`, `is not` as `not be`, `does
+  not contain` as `not contain`, `equals` as `equal`, `starts with` as
+  `start with`), from one table that `ParseCondSimple` and the arm both
+  read, so that a comparison granted to `If` is granted to a control and
+  the two cannot drift: `Cell B9 must equal cell C4.`, `Cell B9 should be
+  at least 0.`, `Cell D2 must not be empty.`, `Column G should not contain
+  "Unpaid".` A control is translated to forms that exist, so no emitter
+  gains an arm (`SD-5`): each side read once into a name under the
+  generated prefix, the condition over the two names, and one call of a
+  runtime helper handed the row's line, the modal, the condition's value
+  and the two sides, above the inject boundary, with its native `Case` in
+  `TryRuntimeHelper`. A side read once cannot give the words one value and
+  the verdict another. The helper records and returns; the add-in reads the
+  record after the run, as it reads a stop, and writes column C.
+  *The rulings asked, the one-way doors first.*
+  1. *How a sentence is known to be a control* (`SD-4`: permanent).
+     (a) The two words are reserved: a bare `must` or `should` outside
+     quotes makes its sentence a control, and neither is a name. Three
+     shapes 0.15.0 reads are then refused, each in words that say why
+     (`Set must to 5.`, `Log must.`, `To must:`); none stands in a proof,
+     the corpus or the tutorial. The act is a scan of tokens that knows no
+     phrasebook, and any subject a later slice grants (`No cell in ...`,
+     `Every row of ...`, a defined word, `Count of ...`) is found the same
+     way.
+     (b) Directive first: a sentence whose first word begins a directive
+     stays one, and a control is a sentence that begins with a value and
+     has its modal next. No shipped reading moves. The act then depends on
+     the loaded phrasebook and on the program's own actions: `Count of
+     range A1:A9 must be 5.` is the counting loop's today, a program that
+     says `To cell:` loses `Cell B9 must ...`, and a later rule beginning
+     with a subject's word would take controls away unseen, which a load
+     audit would have to hold.
+     (c) A marker at the row's start, `Verify: cell B9 equals cell C4.`,
+     `V.1`'s first form. No reading moves and no word is reserved; the
+     sentences are not the ones `SINGULARITY.md` writes, and the marker is
+     a second permanent spelling beside the modal the later acts need.
+     Recommended: (a). `LX.13` is the precedent (2026-09-29: a word shaped
+     like a cell stopped being a name). A reservation can be lifted later
+     at no cost; it cannot be made later without the same break among more
+     people.
+  2. *`?` from this slice, or from `AXM.9`* (`SD-4`: permanent).
+     (a) Now: `?` is a token of its own and ends a question, refused until
+     `AXM.9` in words that say what the row can be instead. `Show cell
+     A1?` stops being read, and `tokenize.txt`'s `Is it done?` moves in the
+     token golden. `!` stays a period.
+     (b) With `AXM.9`: the fold stays until the first question ships.
+     Nothing moves now, and the same break lands later.
+     (c) Never: a `?` row that reads as a directive stays one. It cannot
+     hold: `If cell B2 were 100, what would cell D9 be?` (Stage 5.1) begins
+     with a directive's word, so its question would be found only by a
+     directive failing first, which `SD-16` forbids.
+     Recommended: (a). This entry already gives `?` its `GRAMMAR_SINCE.md`
+     row in this slice, and 0.16.0 is the release that goes to the Store.
+  3. *What a failed `must` does to the run* (permanent in effect).
+     (a) It stops the run at its row, as a refusal does: one reading of
+     2026-09-29's "the run counts as failed", and `V.1`'s guard. On a sheet
+     of twenty-two controls the first red leaves every row below it
+     unchecked; and a built workbook's live cells (this item's writer
+     slice, a formula and a conditional format a control) would show reds
+     the run never reached.
+     (b) A control reports and never steers. Every control is checked on
+     every run; a failed `must` is red and the run counts as failed at its
+     end (the dialog now, `AXM.4`'s sign-off refusing later); nothing below
+     is skipped. A program that wants to stop says so in the first gear's
+     words, read today: `If cell B9 is not cell C4, stop.`
+     (c) (a) in a program and (b) on a Controls sheet: a sheet type before
+     the first control, and one word with two meanings.
+     Recommended: (b). It is the one reading a run and a live cell can
+     share, and a person sees every red at once. It reads the Monday's "so
+     the run reached its end" as "counted as failed".
+  4. *A cell on another sheet, as a value* (Found 1; the Monday's own
+     `must` ties two sheets).
+     (a) This slice reads one sheet at a time, `Go to sheet Summary.` above
+     its controls; a tie-out between two sheets cannot be said.
+     (b) `Sheet!A1` mended as a value on both doors, Excel's own spelling
+     and a token already: `Summary!B9 must equal GL!C4.` About a day, in
+     this slice or under a number of its own. It changes what a shipped
+     sentence does at Run, from a stop or a text compared to the cell read.
+     (c) `cell B9 of sheet Summary` granted too, a new form of the value
+     grammar and permanent.
+     Recommended: (b) now, and (c) with the quantifiers, where `No cell in
+     column G of sheet Invoices ...` needs it.
+  5. *What column C says of a control* (the words are the owner's).
+     A control's row is green only when it has been run and holds: Check
+     marks it understood without green (a draft: `Not run yet.` on the
+     column's gray), since `OK` on green beside a control reads as a
+     control that holds. After a run: green and a word (`Holds.`), yellow
+     for a failed `should` and red for a failed `must`, each with what was
+     found (drafts: `1,240 against 1,250.`, `It is empty.`, `Found in row
+     14.`), every text an entry of the catalogue (`SD-2`) until `AXM.3`
+     renders them. One dialog at the run's end lists the reds, then the
+     yellows, by row.
+  *Taken as recommended unless the owner says otherwise.* `verify:` is not
+  spelled, and `V.1` is delivered by `must`. One control a row: `and` and
+  `or` inside a control, a control in a block, an action or a comma's body,
+  a quantified subject, a tolerance and `of sheet` are each refused by name
+  in this slice, since what is withheld can be granted. No sheet type: a
+  control is a row's act on any Frazaro sheet, and a sheet of controls is a
+  sheet a person names so. A control reads the sheet the run stands on; a
+  program whose rows are controls, `Go to sheet` and `Define` alone makes
+  no `Output` sheet, and its first control stands under a `Go to sheet`
+  (refused at Check otherwise), never under `Work on sheet`, which would
+  make a missing sheet for a control to hold on. The snapshot is taken as
+  for any Run.
+  *Slices.* (1) The seam and the arm's translation, the port first with
+  the differential, then the VBA: the two tokenizers, `ParseStmt` and
+  `parse_stmt`, the shared comparator table, and the refusals (a question,
+  a topic line, a reserved word as a name, a control where it cannot stand,
+  `and` in a control). (2) The run's report, the add-in's alone since the
+  door runs nothing (`PORT.10`): the helper in `VLA_Runtime.bas` and its
+  native `Case`, the report armed and read as a stop's is, column C, the
+  dialog, no `Output` sheet. (3) The documents and the owner's pass. Later
+  slices as filed above.
+  *Proofs.* The translation as the engine's own sentences are held:
+  `TestG*` in `VLA_Tests_Grammar.bas` and the port's tests in `stmt.rs`,
+  with a law that walks the comparator table (each phrase under `If` and
+  under a modal gives one condition). The run: host tests over a fixture
+  sheet for green, yellow and red; the helper's words pure, pinned, and run
+  under VBScript before the owner's pass. `(test-violations ...)` waits for
+  the quantifier slice, where a control has rows to name.
+  *What moves.* The token golden and `tokenize.txt` (ruling 2); the refusal
+  golden and `refusals.txt`, with `VLA_Messages.bas` and its export;
+  `GRAMMAR_SINCE.md`, a row a shape and `?` among them, and
+  `check_grammar_since` for the helper's `Case`; `check_sec35_cell_callers`,
+  which will ask of the new helper; the tutorial's reference and a section
+  of its own; `RELEASES.md`. No build golden and no phrasebook moves: the
+  arm is the engine's, so `english.vla`, its exports and its counts stand.
+  *Size.* The seam about a day on both doors, the arm's translation one to
+  two, the run's report one to two, then the owner's Excel pass: about a
+  week of sittings, against the `~days` filed for the seam alone.
+  *Not done by this scoping.* The interpreter's reach for the helper was
+  not read, nor whether `What can I say?` lists a shape the engine owns.
+  `VLA_SentenceEngine.bas`, `VLA_IDE.bas` and `VLA_Runtime.bas` hold other
+  sessions' uncommitted work (`U.36`, `SEC.35`), and `G-PARAPHRASE`'s
+  rulings are open on the first, so the build starts in a copy of its own.
+  *Found, unminted.* (1) `Sheet!A1` as a value passes Check and is not the
+  cell at Run (fact 5; read from the VBA the door writes, not run). (2) A
+  green `OK` after Check will read as a control that holds (ruling 5). (3)
+  An edition's structural words (`CanonicalizeStructuralWords`) have no
+  entry for the modals, so the Spanish edition's controls wait on one. (4)
+  The corpus's `main` stood near VBA's limit on a procedure's size when it
+  was last measured (2026-09-29), so the arm's run is held by host tests
+  and not by `instructions.txt`.
+  **The five rulings taken 2026-12-24, at the owner's word ("Take your
+  recommendations on all five and start slice 1"), and slice 1 built that day
+  on both doors; the owner's Excel pass green on 2026-12-27, and the slice
+  committed at his word ("The pass is green, commit slice 1 and start slice
+  2").** Nothing was run in Excel before that pass, which this record's last
+  paragraph gives.
+  *The rulings.* (1) `must` and `should` are reserved: a bare one outside
+  quotes makes its row a control, and neither is a name. (2) `?` is a token of
+  its own and ends a question, refused until `AXM.9`; `!` is still a period.
+  (3) A control reports and never steers: nothing in its translation stops or
+  branches. (4) `Sheet!A1` is the cell where a value is read, on both doors;
+  `cell B9 of sheet Summary` waits for the quantifiers. (5) Column C's words
+  as drafted, slice 2's matter. Taken as recommended with them: `verify:` not
+  spelled, one control a row, no sheet type, and every shape withheld refused
+  by name.
+  *What slice 1 is.* The seam and the arm's translation, the port first.
+  `RowAct` (the port's `row_act`, `core/src/english/act.rs`) reads a row's act
+  from its tokens before a word of it is parsed. A raw form is a directive.
+  The row is scanned to its period, a blank line or its end; a `?` makes it a
+  question at once; a colon with nothing after it on its line ends the scan,
+  so the colon of `Open the file c: reports.` ends nothing; a bare `must` or
+  `should` seen makes the row a control; a row that ends with a colon and
+  begins with none of the engine's openers (`If`, `Otherwise`, `Repeat`,
+  `Count`, `While`, `For`, `Try`, `When`, `To`) is a topic line; every other
+  row is a directive and goes on as it did. `ParseStmt` asks the seam after
+  the raw form's arm, and `EnglishToVla`'s loop asks it before a first word is
+  looked at, so `To must:` and `Define must as 5.` are refused as the controls
+  they would be.
+  A control is translated with no new form (`SD-5`): `(begin (set!
+  vla-control-left L) (set! vla-control-right R) (vlacontrol <line> "<modal>"
+  "<the comparison as If says it>" <the condition over the two names>
+  vla-control-left vla-control-right))`, each side read once, the two names
+  declared once with the program's others. A range or a column searched for a
+  text reads the text first and the row `VlaFindText` finds second. The
+  comparisons are one table, twenty rows in the order `ParseCondSimple` tried
+  them (`CondRow`; the port's `COMPARISONS` in `expr.rs`), read by `If` and by
+  a control, and one rule says a phrase after a modal (`CondAfterModal`): `is`
+  is `be`, `is not` is `not be`, `does not` is `not`, and a verb loses its
+  `s`. A `not` after the modal is granted where a condition says it, five
+  ways, and refused by name elsewhere. A control stands at a program's top,
+  which `mTopSentence` says: raised by the loop and by a proof's runner, taken
+  by `ParseStmt`, so a sentence under a block finds it down.
+  *Refused by name, ten messages.* `english-act-question` and
+  `english-act-topic`, and a control's eight: `english-control-shape` (what
+  was expected and what stood there; a reserved word used as a name lands
+  here), `-not-alone`, `-joined`, `-quantified`, `-tolerance`, `-of-sheet`,
+  `-quoted-sheet` and `-negation`. The eighth was not in the scoping: `'Q1
+  Data'!B9` is a text where a value is read (the tokenizer's B5.3), so a
+  control over one compared its words and held or failed on them; it is
+  refused.
+  *Held by.* The port: six tests in `act.rs` (the scoping said `stmt.rs`),
+  among them the table's law, each of the twenty under `If` and under both
+  modals giving one condition; `cargo test --workspace` green. A differential,
+  the door before the seam against the door after, each sentence alone: 2,710
+  asked (every proof sentence of every phrasebook, every line of the corpus
+  files, the token and refusal fixtures, the examples), 2,248 read by both and
+  462 refused by both, none read where it was refused or refused where it was
+  read, none read to a different form, and one refused in other words, `Is it
+  done?`, the token fixture's line that pinned the fold. The token golden
+  moves by that one token; `refusals.txt` gains ten cases and the golden their
+  records, predicted from the port (`print_refusal_report`), the check's floor
+  113 to 123. The VBA twin, before any Excel: the engine's 46 procedures on
+  the path, as they stand in the module, converted to VBScript by rule (types
+  dropped, `RaiseMsg`'s arguments an array) beside stand-ins for the tokenizer
+  and `ParseExpr`, and held to the door on 98 programs, 55 read alike and 43
+  refused in the same words, on 24 conditions through `ParseCondSimple` and
+  `TryRangeContains`, and on the table's twenty rows. `TestGActSeam`
+  (`VLA_Tests_Grammar.bas`) is the port's tests asked of the reference, its
+  list of the twenty its own. `run_checks.ps1` green over the tree with the
+  other sessions' work in it.
+  *What a person sees until slice 2.* A control is read and nothing of it
+  runs. Its translation calls `vlacontrol`, which slice 2 writes, and Check's
+  resolve pass (`EnglishResolveCheck`, over the runtime's list of helpers)
+  marks the row before anything is compiled: "this instruction needs a helper
+  named 'vlacontrol' that this Frazaro doesn't provide". That was read from
+  the code, and the owner's pass showed it. No release is cut between this
+  slice and the next. `GRAMMAR_SINCE.md` gets its note with slice 2, since its
+  first rule dates a form from the release it first worked in; the release
+  notes say the two things that stand alone now (a question mark, `Sheet!A1`
+  read), and the control's own note with the two reserved words is slice 2's.
+  *Found by the build, unminted.* (5) A control's condition is computed in the
+  row's own statement before the helper is called, so an error value in a
+  compared cell stops the run in VBA's words, which sits badly with a control
+  that never steers; slice 2 decides whether the helper computes the
+  comparison from its two sides. (6) A sentence that lost its period above a
+  control is read with it as one control and refused with both rows shown. (7)
+  A phrasebook's rule whose pattern says `must` or `should` can no longer be
+  reached, and nothing says so when the phrasebook loads; no shipped
+  phrasebook has one (the differential). (8) `'Q1 Data'!B9` where a directive
+  reads a value is still a text, as in `0.15.0`; telling it from a typed text
+  is the tokenizer's, an `SD-4` matter. (9) `Column G must be empty.` is
+  refused by shape: of a range or a column a control can ask only whether it
+  contains a text. (10) The question's refusal recommends a control, so its
+  words assume slice 2.
+  *The owner's pass, 2026-12-27, in the tree with the other sessions' open
+  work in it.* `VlaProfileAll`, which runs `VlaSelfTestsAll`: pure 3,181 of
+  3,181, host 451 of 451, its `F.4` leg and the suite passing. The token
+  golden and the refusal golden as the reference writes them
+  (`VlaWriteTokenGolden`, 16 programs; `VlaWriteRefusalGolden`, 125 cases,
+  each refused) are the port's predictions byte for byte, by `fc.exe /b`
+  against the copies kept apart, and `VlaGoldens` passed, corpus and
+  interpreter, moving no golden. On a program sheet, `Show cell A1?` was
+  refused at its row in the question's words; `Cell B9 must equal cell C4.`
+  was stopped by Check, its row saying that the helper `vlacontrol` is not
+  provided and a dialog saying that nothing ran; and `Put Summary!B9 into cell
+  A1.`, run, put the 42 of Summary's B9 into A1 of the Output sheet.
 - ⬜ **AXM.3 — answers as rendered forms: `G-RENDER`'s first user-facing
   job.** An engine returns a form, `(unmatched-rows Bank Ledger (rows 41 42
   97))`, and the phrasebook turns it into a sentence; no engine builds its

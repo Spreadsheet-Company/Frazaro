@@ -91,6 +91,16 @@
     Data.`; arithmetic said to a cell, `Add 5 to B2.`; and `Delete cell
     B2.`, since Excel's Delete moves the cells beside it: say `Clear B2.`
     or `Delete B2 and shift cells up.` (G-PARAPHRASE).
+- **A cell on another sheet can be read without the word `cell`.** `Put
+  Summary!B9 into cell A1.` and `If Summary!B9 equals GL!C4, show
+  "tied".` read the cell on that sheet, as `cell Summary!B9` always
+  did. Before, `Summary!B9` without the word was a place to write to and
+  could not be read, so such a sentence did not run.
+- **A question mark ends a question, and Frazaro says it cannot answer
+  one yet.** `Show cell A1?` was read as `Show cell A1.` and ran. A
+  sentence that ends with a question mark is now refused, in words that
+  say how to write it as an instruction. An exclamation mark still ends
+  an instruction, as a period does.
 - **Thirteen new sentences about sheets.** `Rename sheet Jan to January.`
   `Copy sheet Jan.` puts a copy right after the sheet it copies, under the
   name Excel gives it (`Jan (2)`), and `Copy sheet Jan and call it Feb.`

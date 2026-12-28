@@ -9,6 +9,7 @@
 //! `ParseTracked`, which numbers each statement for the step table; and the
 //! proof runners `RunVocabTest`, `RunVocabFailTest` and `NormalizeWs`.
 
+use super::act::Act;
 use super::grammar::{Grammar, Proof, ProofFailure, ProofKind, ProofMode};
 use super::matcher::{add_keyed, is_num_tok, is_str_tok, is_word_tok, render_tok, Parser};
 use super::tokenize::{tokenize, PARA_TOK};
@@ -96,9 +97,12 @@ impl<'g> Parser<'g> {
     /// levels.
     pub fn parse_stmt(&mut self, pos: &mut usize, ind: usize) -> Result<String, Refusal> {
         let pad = " ".repeat(ind * 2);
+        // AXM.2: whether this sentence stands at a program's top level, said
+        // by the caller and taken here, so a sentence under it finds it down.
+        let top = std::mem::take(&mut self.top_sentence);
         // LX.14: where this sentence began, for a function phrase that stops
         // partway. A comma body keeps its sentence's start.
-        if *pos >= 1 && matches!(self.tok(*pos - 1), "" | "." | ":" | PARA_TOK) {
+        if *pos >= 1 && matches!(self.tok(*pos - 1), "" | "." | ":" | "?" | PARA_TOK) {
             self.sentence_start = *pos;
         }
         if self.tok(*pos) == PARA_TOK {
@@ -113,6 +117,16 @@ impl<'g> Parser<'g> {
             self.validate_raw_vla(&raw_f, *pos)?;
             *pos += 1;
             return Ok(format!("{pad}{raw_f}"));
+        }
+
+        // AXM.2, the act seam: what the sentence is, read from its tokens
+        // before a word of it is parsed. A directive goes on as it always
+        // did; every other act is an arm here.
+        match self.row_act(*pos) {
+            Act::Directive => {}
+            Act::Control => return self.parse_control(pos, &pad, top),
+            Act::Question => return Err(self.refuse_question(*pos)),
+            Act::Topic => return Err(self.refuse_topic(*pos)),
         }
 
         let w = self.peek_word(*pos);
@@ -929,6 +943,7 @@ impl<'g> Parser<'g> {
         self.declared.clear();
         self.loop_stack.clear();
         let mut pos = 1;
+        self.top_sentence = true; // a proof's sentence stands as a program's row does
         let got = self.parse_stmt(&mut pos, 0)?;
         self.refuse_cell_shaped_read(&got, 0)?;
         while self.tok(pos) == PARA_TOK {

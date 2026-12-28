@@ -416,6 +416,10 @@ pub struct Parser<'g> {
     pub(super) last_rule_idx: usize,
     /// `mSentenceStart`: where the sentence began, for a phrase refusal.
     pub(super) sentence_start: usize,
+    /// `mTopSentence` (AXM.2): set where a sentence of a program's top
+    /// level is handed to `ParseStmt`, which takes it; a sentence inside a
+    /// block, an action or a comma's body finds it down.
+    pub(super) top_sentence: bool,
     /// `mClaim`: the construct that claimed the sentence; first claim wins.
     pub(super) claim: String,
     /// `mAssigned`: the names `:var` slots and loops bound, in this scope.
@@ -498,6 +502,7 @@ impl<'g> Parser<'g> {
             best_ties: Vec::new(),
             last_rule_idx: 0,
             sentence_start: 0,
+            top_sentence: false,
             claim: String::new(),
             assigned: Vec::new(),
             declared: Vec::new(),
@@ -728,11 +733,11 @@ impl<'g> Parser<'g> {
             }
             let t = render_tok(t);
             // Punctuation attaches to the preceding word, as written.
-            if !r.is_empty() && t != "." && t != "," && t != ":" {
+            if !r.is_empty() && t != "." && t != "," && t != ":" && t != "?" {
                 r.push(' ');
             }
             r.push_str(&t);
-            if t == "." {
+            if t == "." || t == "?" {
                 break;
             }
         }
@@ -772,11 +777,11 @@ impl<'g> Parser<'g> {
                 break;
             }
             let t = render_tok(t);
-            if !r.is_empty() && t != "." && t != "," && t != ":" {
+            if !r.is_empty() && t != "." && t != "," && t != ":" && t != "?" {
                 r.push(' ');
             }
             r.push_str(&t);
-            if t == "." || t == ":" {
+            if t == "." || t == ":" || t == "?" {
                 break;
             }
         }

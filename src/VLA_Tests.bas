@@ -1,6 +1,9 @@
 Attribute VB_Name = "VLA_Tests"
 Option Explicit
-Public Const VLA_TESTS_VERSION As String = "U.36"
+Public Const VLA_TESTS_VERSION As String = "AXM.2"
+' AXM.2 (slice 1): VlaSelfTest dispatches VLA_Tests_Grammar's TestGActSeam
+' after TestGFormulaNamedFigures: the act seam and the control, the port's
+' tests of core/src/english/act.rs asked of the reference.
 ' U.36: TestUndoMadeMarks, dispatched after TestSheetContext, holds
 ' VLA_IDE's VlaIdeMadeMarks, the markers a Run's end makes for the sheets
 ' the Run made: a sheet marked under its own name, never one whose name
@@ -861,6 +864,7 @@ Public Function VlaSelfTest() As Boolean
     TestSec25ReportNames
     TestU29StatusBarBack
     TestGFormulaNamedFigures
+    TestGActSeam
     TestU31ReservedWords
     TestU30EngineCallNames
     TestLx14Masking

@@ -1,6 +1,17 @@
 Attribute VB_Name = "VLA_Messages"
 Option Explicit
-Public Const VLA_MESSAGES_VERSION As String = "U.34"
+Public Const VLA_MESSAGES_VERSION As String = "AXM.2"
+' AXM.2, the act seam and the control's first arm: ten refusals under
+' VLA-English. english-act-question - a sentence that ends with a question
+' mark, an act not read yet; english-act-topic - a row that ends with a
+' colon and opens no block; and a control's eight: english-control-shape -
+' what was expected in it and what stood there; -not-alone - a control in a
+' block, in an action or after an opener's comma; -joined - and or or in
+' one; -quantified - a subject of many cells; -tolerance - within;
+' -of-sheet - a cell said with of sheet; -quoted-sheet - a cell on a sheet
+' named in quotes, which a value reads as a text; -negation - a not that no
+' condition says. Each shows the sentence and says what it can be instead.
+'
 ' U.34: Validate's refusal of a row aimed at one of Frazaro's own sheets,
 ' two under VLA-IDE: ide-sheet-is-frazaros - the row would hide, rename,
 ' write to ... such a sheet, the sheet and the act named - and
@@ -721,6 +732,16 @@ Private Sub AddEntries(ByVal m As Collection)
     AddMsg m, "english-define-not-top-level", 5, "VLA-English", "'Define ...' must be at the top level, not inside a block"
     AddMsg m, "english-unexpected-token-block", 5, "VLA-English", "Unexpected '{tok}' - is there a stray 'Done.' or a missing block?"
     AddMsg m, "english-parse-error", 5, "VLA-English", "{msg}"
+    AddMsg m, "english-act-question", 5, "VLA-English", "'{sentence}' ends with a question mark, and Frazaro does not answer questions yet. To have something done, end the sentence with a period: 'Show cell A1.' To say what must be true, write a control: 'Cell A1 must not be empty.'{loc}"
+    AddMsg m, "english-act-topic", 5, "VLA-English", "'{sentence}' ends with a colon. A row that ends with a colon opens a block, and it begins with If, Otherwise, Repeat, Count, While, For each, Try, When or To. If this row is an instruction, end it with a period. A row that only says what the rows under it are about, like 'About sheet Invoices:', is not read yet.{loc}"
+    AddMsg m, "english-control-shape", 5, "VLA-English", "'{sentence}' says '{modal}', so it is a control, and in it I expected {expected} but found {found}. A control reads like 'Cell B9 must equal cell C4.', 'Cell D2 must not be empty.' or 'Column G should not contain ""Unpaid"".' The words must and should are never names.{loc}"
+    AddMsg m, "english-control-not-alone", 5, "VLA-English", "'{sentence}' says '{modal}', so it is a control, and a control stands on a row of its own, outside every block and action. A control reports whether it holds and never changes what a program does. To act on a condition, use If: 'If cell B9 is not cell C4, stop.'{loc}"
+    AddMsg m, "english-control-joined", 5, "VLA-English", "'{sentence}' joins two checks with '{word}', and a control makes one. For 'and', write two controls, each on a row of its own. A control cannot say 'or' yet.{loc}"
+    AddMsg m, "english-control-quantified", 5, "VLA-English", "'{sentence}' begins with '{word}', which speaks of many cells at once, and a control cannot do that yet. A control checks one value, like 'Cell G2 must not be empty.', or looks for a text in a range or a column, like 'Column G must not contain ""Unpaid"".'{loc}"
+    AddMsg m, "english-control-tolerance", 5, "VLA-English", "'{sentence}' says 'within', and a control cannot allow a difference yet. Compare exactly, 'Cell B9 must equal cell C4.', or give the two bounds as two controls: 'Cell B9 must be at least 95.' and 'Cell B9 must be at most 105.'{loc}"
+    AddMsg m, "english-control-of-sheet", 5, "VLA-English", "'{sentence}' names a cell with 'of sheet', which a control cannot read yet. Name a cell on another sheet as Excel does, with the sheet's name, an exclamation mark and the cell: 'Summary!B9 must equal GL!C4.'{loc}"
+    AddMsg m, "english-control-quoted-sheet", 5, "VLA-English", "'{sentence}' names {ref}, a cell on a sheet whose name stands in quotes, and Frazaro would compare those words and not the cell. Go to the sheet first and then name the cell alone: 'Go to sheet ""Q1 Data"".' and then 'Cell B9 must equal GL!C4.'{loc}"
+    AddMsg m, "english-control-negation", 5, "VLA-English", "'{sentence}' says '{modal} not {phrase}', and a control says 'not' in five ways only: not be empty, not contain, not equal, not be equal to, not be. Say what must hold instead: for 'must not be more than 100', write 'must be at most 100'.{loc}"
     AddMsg m, "english-unknown-slot-category-runtime", 5, "VLA-English", "Unknown slot category ':{cat}' in a phrase pattern"
     AddMsg m, "english-action-unknown-param", 5, "VLA-English", "the action '{action}' has no parameter called '{param}'. Its parameters are: {list}{loc}"
     AddMsg m, "english-param-given-twice", 5, "VLA-English", "the parameter '{param}' was given twice in this call to '{action}'{loc}"

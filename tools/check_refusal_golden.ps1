@@ -51,7 +51,7 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 # 2026-10-02, PORT.6 slice 6f: 113 of the 125 ids the English modules raise,
 # from 115 cases, on the golden the core predicted ahead of the reference's
 # first run.
-$floor = 113
+$floor = 123
 
 $fixturePath  = Join-Path $repoRoot 'scripts/refusals.txt'
 $goldenPath   = Join-Path $repoRoot 'scripts/refusals_golden.txt'

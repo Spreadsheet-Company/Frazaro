@@ -312,3 +312,25 @@ hello
 === phrasebook english-vocab-file-already-carried-same
 (defmacro (wobble-twice x) (log x))
 (defmacro (wobble-twice x) (log x))
+=== program english-act-question
+Show cell A1?
+=== program english-act-topic
+About sheet Invoices:
+=== program english-control-shape
+Set must to 5.
+=== program english-control-not-alone
+If cell B9 is 5:
+  Cell C4 must be 6.
+Done.
+=== program english-control-joined
+Cell B9 must equal 5 and cell C4 must equal 6.
+=== program english-control-quantified
+No cell in column G should contain "Unpaid".
+=== program english-control-tolerance
+Cell B9 should be within 5% of cell C4.
+=== program english-control-of-sheet
+Cell B9 of sheet Summary must equal cell C4 of sheet GL.
+=== program english-control-quoted-sheet
+'Q1 Data'!B9 must equal GL!C4.
+=== program english-control-negation
+Cell B9 must not be greater than 5.

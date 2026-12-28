@@ -10,7 +10,7 @@
 3	is
 3	it
 3	done
-3	.
+3	?
 === articles-and-number-words
 1	add
 1	a

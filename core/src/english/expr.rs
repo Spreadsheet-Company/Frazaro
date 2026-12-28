@@ -26,6 +26,120 @@ use crate::intrinsics::fold;
 use crate::messages::{raise, Refusal};
 use crate::printer::write_datum;
 
+/// VBA `CondPhrases` (AXM.2): a comparison a condition makes between a
+/// value and the value after it. One table, read by `If` and its kin
+/// (`ParseCondSimple`) and by a control (`ParseControl`), so that a
+/// comparison granted to one is granted to the other.
+pub(super) struct Comparison {
+    /// The phrase as a condition says it: "is at least".
+    pub said: &'static str,
+    /// Its operator, or "" where it is an idiom.
+    pub op: &'static str,
+    /// Its idiom: "" for an operator, or `blank`, `nblank`, `contains`,
+    /// `ncontains`, `starts`, `ends` or `divisible`.
+    pub kind: &'static str,
+}
+
+/// The twenty comparisons in the order they are tried: the two that take no
+/// value, then the longest phrases first, in the reference's order.
+pub(super) const COMPARISONS: &[Comparison] = &[
+    Comparison::new("is not empty", "", "nblank"),
+    Comparison::new("is empty", "", "blank"),
+    Comparison::new("is greater than or equal to", ">=", ""),
+    Comparison::new("is less than or equal to", "<=", ""),
+    Comparison::new("is at least", ">=", ""),
+    Comparison::new("is at most", "<=", ""),
+    Comparison::new("is greater than", ">", ""),
+    Comparison::new("is more than", ">", ""),
+    Comparison::new("is less than", "<", ""),
+    Comparison::new("does not contain", "", "ncontains"),
+    Comparison::new("contains", "", "contains"),
+    Comparison::new("starts with", "", "starts"),
+    Comparison::new("ends with", "", "ends"),
+    Comparison::new("is divisible by", "", "divisible"),
+    Comparison::new("is not equal to", "<>", ""),
+    Comparison::new("does not equal", "<>", ""),
+    Comparison::new("is not", "<>", ""),
+    Comparison::new("is equal to", "=", ""),
+    Comparison::new("equals", "=", ""),
+    Comparison::new("is", "=", ""),
+];
+
+impl Comparison {
+    const fn new(said: &'static str, op: &'static str, kind: &'static str) -> Self {
+        Self { said, op, kind }
+    }
+
+    /// Whether the comparison stands alone, with no value after it.
+    pub fn alone(&self) -> bool {
+        self.kind == "blank" || self.kind == "nblank"
+    }
+
+    /// VBA `CondForm`: the condition over a left value and a right one.
+    pub fn form(&self, l: &str, r: &str) -> String {
+        match self.kind {
+            "nblank" => format!("(not (blank? {l}))"),
+            "blank" => format!("(blank? {l})"),
+            "contains" => format!("(positive? (instr 1 {l} {r} vbtextcompare))"),
+            "ncontains" => format!("(zero? (instr 1 {l} {r} vbtextcompare))"),
+            "starts" => format!("(= (instr 1 {l} {r} vbtextcompare) 1)"),
+            "ends" => format!("(= (lcase (right {l} (len {r}))) (lcase {r}))"),
+            "divisible" => format!("(zero? (mod {l} {r}))"),
+            _ => format!("({} {l} {r})", self.op),
+        }
+    }
+
+    /// The phrase as a control says it after `must` or `should`.
+    pub fn after_modal(&self) -> String {
+        after_modal(self.said)
+    }
+}
+
+/// VBA `CondAfterModal` (AXM.2): a condition's phrase as it is said after
+/// `must` or `should`, by one rule: `is` is `be`, `is not` is `not be`,
+/// `does not` is `not`, and a verb loses its third person's `s` ("equals"
+/// is "equal", "starts with" is "start with").
+pub(super) fn after_modal(said: &str) -> String {
+    if said == "is" {
+        return "be".to_string();
+    }
+    if let Some(rest) = said.strip_prefix("is not") {
+        return format!("not be{rest}");
+    }
+    if let Some(rest) = said.strip_prefix("is ") {
+        return format!("be {rest}");
+    }
+    if let Some(rest) = said.strip_prefix("does not ") {
+        return format!("not {rest}");
+    }
+    let (verb, rest) = match said.split_once(' ') {
+        Some((verb, rest)) => (verb, format!(" {rest}")),
+        None => (said, String::new()),
+    };
+    format!("{}{rest}", verb.strip_suffix('s').unwrap_or(verb))
+}
+
+/// VBA `CondFindInPlace`: where a text is found in a range or a column, its
+/// row, or 0 (`VlaFindText`).
+pub(super) fn find_in_place(kind: &str, reference: &str, sought: &str) -> String {
+    let place = if kind == "range" {
+        format!("(range {reference})")
+    } else {
+        format!("(columns {reference})")
+    };
+    format!("(vlafindtext {place} {sought} \"row\")")
+}
+
+/// VBA `CondFound`: the condition that a search found its text, or found
+/// none.
+pub(super) fn found_cond(negated: bool, found: &str) -> String {
+    if negated {
+        format!("(zero? {found})")
+    } else {
+        format!("(positive? {found})")
+    }
+}
+
 /// VBA `FirstCellShapedWord` (LX.13): the first bare word in VLA text that
 /// is shaped like a cell, or ""; quoted text is skipped.
 pub fn first_cell_shaped_word(vla: &str) -> String {
@@ -310,8 +424,11 @@ impl<'g> Parser<'g> {
                 // G-PARAPHRASE: a word shaped like a cell is the cell, read
                 // as "cell B2" is read. No name has that shape (CheckName
                 // refuses each one where it is made), so no word a program
-                // names is read differently.
-                if is_cell_part(&fold(&t)) {
+                // names is read differently. AXM.2: a cell said with its
+                // sheet as Excel says it, "Summary!B9", is that cell too,
+                // where it was a word handed on as written, which no Run
+                // could read.
+                if is_cell_part(&fold(&t)) || (t.contains('!') && ref_shape_ok("cell", &t)) {
                     Ok(Some(format!("(range {})", vla_string_lit(&t))))
                 } else {
                     Ok(Some(t))
@@ -593,56 +710,18 @@ impl<'g> Parser<'g> {
         let Some(l) = self.parse_expr(pos)? else {
             return Ok(None);
         };
-        // Nullary comparators first: no right-hand value follows.
-        if self.match_words(pos, "is not empty") {
-            return Ok(Some(format!("(not (blank? {l}))")));
-        }
-        if self.match_words(pos, "is empty") {
-            return Ok(Some(format!("(blank? {l})")));
-        }
-        // Longest comparator phrases first, in the reference's order: each
-        // row is the phrase, its operator, its idiom and whether it is the
-        // divisibility test.
-        const COMPARATORS: &[(&str, &str, &str, bool)] = &[
-            ("is greater than or equal to", ">=", "", false),
-            ("is less than or equal to", "<=", "", false),
-            ("is at least", ">=", "", false),
-            ("is at most", "<=", "", false),
-            ("is greater than", ">", "", false),
-            ("is more than", ">", "", false),
-            ("is less than", "<", "", false),
-            ("does not contain", "", "ncontains", false),
-            ("contains", "", "contains", false),
-            ("starts with", "", "starts", false),
-            ("ends with", "", "ends", false),
-            ("is divisible by", "", "", true),
-            ("is not equal to", "<>", "", false),
-            ("does not equal", "<>", "", false),
-            ("is not", "<>", "", false),
-            ("is equal to", "=", "", false),
-            ("equals", "=", "", false),
-            ("is", "=", "", false),
-        ];
-        let Some(&(_, op, kind, divisible)) = COMPARATORS
-            .iter()
-            .find(|(phrase, ..)| self.match_words(pos, phrase))
-        else {
+        // The comparisons in their table's order, which tries the two that
+        // take no value first and then the longest phrases first.
+        let Some(c) = COMPARISONS.iter().find(|c| self.match_words(pos, c.said)) else {
             return Ok(None);
         };
+        if c.alone() {
+            return Ok(Some(c.form(&l, "")));
+        }
         let Some(r) = self.parse_expr(pos)? else {
             return Ok(None);
         };
-        Ok(Some(if divisible {
-            format!("(zero? (mod {l} {r}))")
-        } else {
-            match kind {
-                "contains" => format!("(positive? (instr 1 {l} {r} vbtextcompare))"),
-                "ncontains" => format!("(zero? (instr 1 {l} {r} vbtextcompare))"),
-                "starts" => format!("(= (instr 1 {l} {r} vbtextcompare) 1)"),
-                "ends" => format!("(= (lcase (right {l} (len {r}))) (lcase {r}))"),
-                _ => format!("({op} {l} {r})"),
-            }
-        }))
+        Ok(Some(c.form(&l, &r)))
     }
 
     /// VBA `TryRangeContains` (G-TEXT slice 3): "range A1:D50 contains x",
@@ -667,18 +746,9 @@ impl<'g> Parser<'g> {
         let Some(r) = self.parse_expr(&mut p)? else {
             return Ok(None);
         };
-        let place = if kind == "range" {
-            format!("(range {reference})")
-        } else {
-            format!("(columns {reference})")
-        };
-        let cond = if negated {
-            format!("(zero? (vlafindtext {place} {r} \"row\"))")
-        } else {
-            format!("(positive? (vlafindtext {place} {r} \"row\"))")
-        };
+        let found = find_in_place(&kind, &reference, &r);
         *pos = p;
-        Ok(Some(cond))
+        Ok(Some(found_cond(negated, &found)))
     }
 
     /// VBA `ParseCondReq`.

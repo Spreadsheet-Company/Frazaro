@@ -197,9 +197,15 @@ pub fn tokenize(text: &str) -> Result<Tokens, TokenizeRefusal> {
                 }
             }
             out.push(format!("\"{w}"), line_no);
-        } else if c == '.' || c == '!' || c == '?' {
+        } else if c == '.' || c == '!' {
             nl_run = 0;
             out.push(".", line_no);
+            i += 1;
+        } else if c == '?' {
+            // AXM.2: a question mark ends a question and is a token of its
+            // own, where it was a period; the act seam reads it.
+            nl_run = 0;
+            out.push("?", line_no);
             i += 1;
         } else if c == ',' || c == '%' || c == ':' {
             nl_run = 0;
@@ -461,7 +467,9 @@ mod tests {
             vec!["set", "total", "to", "5", "."]
         );
         assert_eq!(texts("Show total!"), vec!["show", "total", "."]);
-        assert_eq!(texts("Is it done?"), vec!["is", "it", "done", "."]);
+        // AXM.2: a question mark is a token of its own; an exclamation mark
+        // is still a period.
+        assert_eq!(texts("Is it done?"), vec!["is", "it", "done", "?"]);
         // "please" and "the" leave no token; "a" stays (it can be a column).
         assert_eq!(
             texts("Please add a value to the list, then add twelve to twenty."),
