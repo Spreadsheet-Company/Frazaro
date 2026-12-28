@@ -68691,6 +68691,42 @@ now carries one summary paragraph per engine and points here.*
   files are byte-identical to what LE.6 shipped*;
   `examples/**` is 0BSD in `REUSE.toml` (copy-and-adapt terms, the
   runtime's precedent), confirmed.
+  **After the close, 2026-12-28: the sample workbook was never in the
+  repository.** The owner found it missing from GitHub while showing the
+  repository to a user. *The cause:* `.gitignore` ignores `*.xlsx`
+  everywhere but under the folders it excepts, `examples/` was not one of
+  them, and an ignored file is left out of an add without a word, so this
+  item's commit (`b648a14`) carried the samples, their tour and the
+  generator, and no workbook. No commit on any branch has held it, the
+  latest release's files do not carry it, and the installer's script names
+  no sample; the README's second step, the tutorial's first run
+  (`docs/tutorial/1-apprentice.md`, Lesson 2) and every sample need it. For
+  101 days a reader who came by GitHub could get it only by running
+  `tools/build_examples.ps1` in a clone, which the README says to
+  contributors alone. *The fix, at the owner's word ("Yes, commit the
+  sample workbook's fix and push that one commit"):* an exception for
+  `examples/Frazaro Sample Data.xlsx` in `.gitignore`, beside the
+  fixtures'; the workbook as the generator wrote it in the owner's tree,
+  17,457 bytes, which name no person; and the README's first steps linked
+  to the workbook and to sample 00's two files themselves, where the second
+  step linked to the folder. *Found with it, and fixed:* the tracked
+  `00 Weekly Expense Reimbursement.docx` was not the generator's output but
+  Word's save of SOP.6's live pass (2026-09-26, `729071f`), its tag saying
+  `Week 40` in curly quotes where the `.txt`, the README and Lesson 2 say
+  `Week 39`; it is the generator's bytes again. *Found with it, and not
+  fixed:* the generator writes its own file's line ends into what it
+  builds. Run from a checkout that gives `tools/build_examples.ps1` CRLF,
+  which a clone on Windows does by default, it writes every Word file and
+  the workbook differently (the workbook 17,463 bytes), so "byte-identical
+  on rebuild" holds only where the script's copy has LF, as the owner's
+  has. The two files committed are those the script with LF writes: a run
+  of it in a scratch folder wrote the workbook as it stood in the owner's
+  tree and the twelve other tracked samples byte for byte. *Not verified:*
+  nothing was opened in Excel or Word, and that a reader of the `.docx` saw
+  `Week 40` in `H10` is read from the file. Nothing holds a generated
+  sample to being tracked, or the generator to one writing on every
+  checkout: a check of each would have caught these on their day, and
+  neither is built.
 - ⬜ **LE.7 — the AI drafting bridge.** *Carried from Alpha 1's F2, and
   independently rediscovered by the audit's Part III.* "Describe what you want"
   → the phrase catalogue as the constraint → candidate sentences into column A →

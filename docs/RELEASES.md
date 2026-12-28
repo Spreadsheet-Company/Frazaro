@@ -296,6 +296,14 @@
   sheet the feedback log is kept on, and making it left the workbook's
   last tab showing: once, since a later refusal found the sheet already
   made. The sheet in view now stays in view (`AXM.2`).
+- **The sample workbook is in the repository.** The README's first steps
+  and the tutorial's first run open `examples/Frazaro Sample Data.xlsx`,
+  and every sample procedure runs on it, but the file was never among the
+  files on GitHub: a rule that keeps workbooks out of the repository had
+  kept it out too, from the day the samples were added (2026-09-18). It is
+  there now, the README links to it and to the first sample's two files
+  directly, and the first sample's Word file says `Week 39` again, as the
+  tutorial does, where it said `Week 40` (`LE.6`).
 - ***Copy Diagnostic Report* names files, not folders.** The report listed
   every phrasebook this computer has answered for, and a program's imported
   file, each by its whole path: your Windows user name and where you keep

@@ -75,6 +75,12 @@ tools/__pycache__/
 # VlaWriteAppearanceGolden saves; each opened by the owner in Excel.
 !scripts/appearance_written.xlsx
 !scripts/appearance_saved.xlsx
+# LE.6 (the onboarding samples): the sample workbook, by the same rule -
+# examples/Frazaro Sample Data.xlsx, which tools/build_examples.ps1 writes
+# byte for byte and the README, the tutorial and every sample SOP open.
+# This line was missing from LE.6 (2026-09-18) until 2026-12-28, so the
+# workbook was never in the repository and no reader on GitHub had it.
+!examples/Frazaro Sample Data.xlsx
 # The dev workbook VLA.xlsm is deliberately NOT tracked (untracked at the
 # 0.5.0 public import; it was the tracked "lab bench" before). It is a
 # blank workbook plus the imported modules - rebuilt from nothing in three
