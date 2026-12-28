@@ -1,7 +1,11 @@
 Attribute VB_Name = "VLA_Interpreter"
 Option Explicit
 Option Private Module
-Public Const VLA_INTERPRETER_VERSION As String = "IN.16"
+Public Const VLA_INTERPRETER_VERSION As String = "AXM.14"
+' AXM.14 (slice 1): TryRuntimeHelper's native Case for VlaCompare, the
+' order of two values that a control's comparison asks, beside the Cases
+' of a control's three helpers, so that a control asks nothing of
+' Application.Run under Interpret and Run.
 ' IN.16: a write to a place that names its member's argument. ExecSet
 ' reads what a '.' place says after its member, as EvalDotForm reads a
 ' read's, and hands it through WalkMemberSet to DynamicSet, which sets one
@@ -2952,6 +2956,13 @@ Private Function TryRuntimeHelper(ByVal h As String, ByVal argVals As Variant, B
         Case "vlacomparable"
             If Not ArityIs(argVals, 2, handled) Then Exit Function
             AssignVar TryRuntimeHelper, VLA_Runtime.VlaComparable(ArgAt(argVals, 0), ArgAt(argVals, 1))
+            handled = True
+            Exit Function
+        ' AXM.14: the order a control's comparison asks, a cell's of two
+        ' numbers.
+        Case "vlacompare"
+            If Not ArityIs(argVals, 2, handled) Then Exit Function
+            AssignVar TryRuntimeHelper, VLA_Runtime.VlaCompare(ArgAt(argVals, 0), ArgAt(argVals, 1))
             handled = True
             Exit Function
         Case "vlacontrolunchecked"

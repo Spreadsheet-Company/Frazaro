@@ -467,6 +467,11 @@ and stops nothing.
 | `contains` · `does not contain` · `starts with` · `ends with` | `contain` · `not contain` · `start with` · `end with` |
 | `is divisible by` | `be divisible by` |
 
+Between two numbers a control's test holds what the same test holds in a
+cell's formula: two numbers that are equal to fifteen significant digits
+are equal, so a cell that holds `=0.1+0.2` equals 0.3. Under `If` (R6) two
+numbers are compared to the last digit.
+
 ```text
 Go to sheet Summary.
 Cell B9 must equal cell C4.
@@ -666,7 +671,9 @@ spaces as empty.
 `If column C does not contain "x", …`
 
 `(0.16.0)` A control (R4, *Checking*) makes the same tests after `must`
-or `should`, and the same two of a range or a column.
+or `should`, and the same two of a range or a column. Between two numbers
+a control compares as a cell's formula does, to fifteen significant
+digits, where a condition compares them to the last digit.
 
 ### Joining
 

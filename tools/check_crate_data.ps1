@@ -76,6 +76,10 @@ $pairs = @(
     # KERNEL.50: the appearance fixture and the reference's golden of it
     @{ Copy = 'vla-lang/testdata/appearance.txt'; Source = 'scripts/appearance.txt' },
     @{ Copy = 'vla-lang/testdata/appearance_golden.txt'; Source = 'scripts/appearance_golden.txt' },
+    # AXM.14: the pairs a control's comparison is held to. The language's tests write the crate's
+    # file (VLA_BLESS=1), so that one is the source here, and scripts/ holds the copy the add-in's
+    # tests read
+    @{ Copy = 'scripts/compare.txt'; Source = 'vla-lang/testdata/compare.txt' },
     # 2026-10-14: the licence texts and the NOTICE, in every package
     @{ Copy = 'vla-lang/LICENSE'; Source = 'LICENSE' },
     @{ Copy = 'vla-lang/NOTICE'; Source = 'NOTICE' },
@@ -85,7 +89,7 @@ $pairs = @(
     @{ Copy = 'cli/NOTICE'; Source = 'NOTICE' },
     @{ Copy = 'cli/LICENSE-MPL'; Source = 'LICENSES/MPL-2.0.txt' }
 )
-$expectedPairs = 24   # 2 for the door (2026-10-05), 9 for the language's tests (VLA.1, 2026-10-10), 2 for the expand golden (VLA.3), 7 for the licence files (2026-10-14), 2 for the formats golden (KERNEL.47), 2 for the appearance golden (KERNEL.50)
+$expectedPairs = 25   # 2 for the door (2026-10-05), 9 for the language's tests (VLA.1, 2026-10-10), 2 for the expand golden (VLA.3), 7 for the licence files (2026-10-14), 2 for the formats golden (KERNEL.47), 2 for the appearance golden (KERNEL.50), 1 for the pairs a control's comparison is held to (AXM.14)
 
 $failures = New-Object System.Collections.Generic.List[string]
 if ($pairs.Count -ne $expectedPairs) { $failures.Add("the table holds $($pairs.Count) pair(s), not the $expectedPairs pinned here") }

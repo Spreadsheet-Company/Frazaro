@@ -362,6 +362,11 @@ every release before read it as its sentence with a period, and `Summary!B9`
 is the cell on that sheet wherever a value is read. Three core dispatch arms
 are new, `TryRuntimeHelper vlacontrol`, `vlacomparable` and
 `vlacontrolunchecked`, the helpers a control's translation calls.
+Then `AXM.14`, in the same `0.16.0`: one more core dispatch arm,
+`TryRuntimeHelper vlacompare`, the order of two values that a control's
+comparison asks, so that two numbers a formula in a cell holds equal, equal to
+fifteen significant digits, are equal to a control. No sentence form is new
+with it, and an `If` compares as it did.
 
 ### Phrasebook rules
 
@@ -950,6 +955,7 @@ tag, not assumed.*
 0.5.0  TryRuntimeHelper   vlacolor
 0.5.6  TryRuntimeHelper   vlacolumninrange
 0.16.0  TryRuntimeHelper   vlacomparable
+0.16.0  TryRuntimeHelper   vlacompare
 0.16.0  TryRuntimeHelper   vlacontrol
 0.16.0  TryRuntimeHelper   vlacontrolunchecked
 0.8.1  TryRuntimeHelper   vlacopysheet

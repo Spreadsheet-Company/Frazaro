@@ -1686,6 +1686,13 @@ Cell A1 should start with "Summary".
 Total must be at most 7000.
 ```
 
+Two numbers are compared as a formula in a cell compares them. They are
+equal where they are equal to fifteen significant digits, which is all the
+precision Excel keeps. A cell that holds `=0.1+0.2` shows 0.3 and is not
+quite 0.3: the two differ in their seventeenth digit. To a control the two
+are equal, as they are to `=A1=A2` in a cell. An `If` is stricter. It
+compares two numbers to the last digit, as VBA does.
+
 A whole range or a whole column can be searched for a text, with `contain`
 and `not contain`:
 

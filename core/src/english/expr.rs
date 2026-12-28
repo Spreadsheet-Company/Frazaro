@@ -89,6 +89,18 @@ impl Comparison {
         }
     }
 
+    /// VBA `ControlCondForm` (AXM.14): the condition as a control makes it.
+    /// One of the six operators is asked of the order the runtime's
+    /// `VlaCompare` gives the two values, which between two numbers is the
+    /// order a cell's formula holds, equal to fifteen digits being equal;
+    /// an idiom is the condition's own.
+    pub fn control_form(&self, l: &str, r: &str) -> String {
+        if self.op.is_empty() {
+            return self.form(l, r);
+        }
+        format!("({} (vlacompare {l} {r}) 0)", self.op)
+    }
+
     /// The phrase as a control says it after `must` or `should`.
     pub fn after_modal(&self) -> String {
         after_modal(self.said)

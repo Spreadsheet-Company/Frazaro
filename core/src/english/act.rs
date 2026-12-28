@@ -274,7 +274,9 @@ impl<'g> Parser<'g> {
     }
 
     /// VBA `ControlOfAValue`: a value, the modal, a comparison and its
-    /// value.
+    /// value. The comparison is a control's own writing of it (AXM.14,
+    /// `Comparison::control_form`): two numbers are compared as a cell's
+    /// formula compares them.
     fn control_of_a_value(
         &mut self,
         start: usize,
@@ -349,7 +351,7 @@ impl<'g> Parser<'g> {
         Ok(Checked {
             reads: format!("(set! {CONTROL_LEFT} {l}) (set! {CONTROL_RIGHT} {r})"),
             said: c.said.to_string(),
-            cond: c.form(CONTROL_LEFT, CONTROL_RIGHT),
+            cond: c.control_form(CONTROL_LEFT, CONTROL_RIGHT),
             compares: true,
             end: p,
         })
@@ -583,7 +585,7 @@ mod tests {
                 &of_values("(range \"b9\")", "(range \"c4\")"),
                 "must",
                 "equals",
-                "(= vla-control-left vla-control-right)"
+                "(= (vlacompare vla-control-left vla-control-right) 0)"
             )
         );
         assert_eq!(
@@ -592,7 +594,7 @@ mod tests {
                 &of_values("(range \"b9\")", "0"),
                 "should",
                 "is at least",
-                "(>= vla-control-left vla-control-right)"
+                "(>= (vlacompare vla-control-left vla-control-right) 0)"
             )
         );
         // A comparison that takes no value: the right side is the empty text.
@@ -613,7 +615,7 @@ mod tests {
                 &of_values("total", "5"),
                 "must",
                 "is",
-                "(= vla-control-left vla-control-right)"
+                "(= (vlacompare vla-control-left vla-control-right) 0)"
             )
         );
         assert_eq!(
@@ -622,7 +624,7 @@ mod tests {
                 &of_values("(sum-of (range \"f2:f100\"))", "(range \"f101\")"),
                 "must",
                 "equals",
-                "(= vla-control-left vla-control-right)"
+                "(= (vlacompare vla-control-left vla-control-right) 0)"
             )
         );
         assert_eq!(
@@ -631,7 +633,7 @@ mod tests {
                 &of_values("(range \"summary!b9\")", "(range \"gl!c4\")"),
                 "must",
                 "equals",
-                "(= vla-control-left vla-control-right)"
+                "(= (vlacompare vla-control-left vla-control-right) 0)"
             )
         );
         // A range or a column searched for a text: the text read first, the
@@ -657,8 +659,9 @@ mod tests {
     }
 
     /// The law of the one table: a comparison a condition makes, a control
-    /// makes, to the same condition, and the twenty are twenty after a modal
-    /// too.
+    /// makes, an idiom to the same condition and an operator to the same
+    /// operator over the order a cell's formula holds (AXM.14), and the
+    /// twenty are twenty after a modal too.
     #[test]
     fn every_comparison_a_condition_makes_a_control_makes() {
         let g = english();
@@ -693,7 +696,7 @@ mod tests {
                         &of_values("(range \"a1\")", right),
                         modal,
                         c.said,
-                        &c.form(CONTROL_LEFT, CONTROL_RIGHT)
+                        &c.control_form(CONTROL_LEFT, CONTROL_RIGHT)
                     ),
                     "{modal} {phrase}"
                 );
@@ -704,6 +707,40 @@ mod tests {
         assert_eq!(after_modal("starts with"), "start with");
         assert_eq!(after_modal("equals"), "equal");
         assert_eq!(after_modal("is"), "be");
+    }
+
+    /// AXM.14: in a control, one of the six operators is asked of the order
+    /// a cell's formula holds of the two values, the runtime's `VlaCompare`,
+    /// and an idiom is the condition's own; an `If` writes the operator
+    /// over the two values, as it did.
+    #[test]
+    fn a_control_s_operator_compares_as_a_cell_does() {
+        let said_as = |said: &str| {
+            let c = COMPARISONS.iter().find(|c| c.said == said).unwrap();
+            (c.form("l", "r"), c.control_form("l", "r"))
+        };
+        for (said, op) in [
+            ("equals", "="),
+            ("is", "="),
+            ("is not", "<>"),
+            ("is at least", ">="),
+            ("is at most", "<="),
+            ("is more than", ">"),
+            ("is less than", "<"),
+        ] {
+            assert_eq!(
+                said_as(said),
+                (format!("({op} l r)"), format!("({op} (vlacompare l r) 0)")),
+                "{said}"
+            );
+        }
+        let idiom = "(positive? (instr 1 l r vbtextcompare))".to_string();
+        assert_eq!(said_as("contains"), (idiom.clone(), idiom));
+        // Every operator's row, and no idiom's.
+        for c in COMPARISONS {
+            let through = c.control_form("l", "r").contains("(vlacompare l r)");
+            assert_eq!(through, !c.op.is_empty(), "{}", c.said);
+        }
     }
 
     #[test]
@@ -811,7 +848,7 @@ mod tests {
         // The two names are declared once, each control is handed its line.
         assert_eq!(vla.matches("(dim vla-control-left)").count(), 1, "{vla}");
         assert_eq!(vla.matches("(dim vla-control-right)").count(), 1, "{vla}");
-        assert!(vla.contains("(vlacontrol 2 \"must\" \"equals\" (= vla-control-left vla-control-right) vla-control-left vla-control-right)"), "{vla}");
+        assert!(vla.contains("(vlacontrol 2 \"must\" \"equals\" (= (vlacompare vla-control-left vla-control-right) 0) vla-control-left vla-control-right)"), "{vla}");
         assert!(vla.contains("(vlacontrol 3 \"should\" \"is not empty\" (not (blank? vla-control-left)) vla-control-left vla-control-right)"), "{vla}");
         // Each is compared only where its two values can be, and recorded
         // as not checked otherwise, under its own line.

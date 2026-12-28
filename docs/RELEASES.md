@@ -148,6 +148,11 @@
     The control's row says so, `Could not be checked: the value before
     'must' is an error value, #N/A.`, in red for a `must` and yellow for a
     `should`, and the run goes on.
+  - *Two numbers are compared as a formula in a cell compares them.* They
+    are equal where they are equal to fifteen significant digits, which is
+    the precision Excel keeps. A cell that holds `=0.1+0.2` equals 0.3 to a
+    control, as it does to `=A1=A2` in a cell. An `If` still compares two
+    numbers to the last digit, as VBA does. (`AXM.14`.)
   - *A program of controls alone* writes nothing, so it gets no `Output`
     sheet. Say where its controls read, with `Go to sheet Summary.` above
     them or with the sheet beside each cell, `Summary!B9`. A control that

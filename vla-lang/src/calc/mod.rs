@@ -134,6 +134,8 @@ pub(crate) mod arrays;
 pub(crate) mod blocks;
 pub(crate) mod calls;
 pub(crate) mod census;
+#[cfg(test)]
+pub(crate) mod compare_held;
 pub mod criteria;
 pub(crate) mod database;
 pub mod dates;

@@ -1,6 +1,11 @@
 Attribute VB_Name = "VLA_Tests_Grammar"
 Option Explicit
-Public Const VLA_TESTS_GRAMMAR_VERSION As String = "AXM.2"
+Public Const VLA_TESTS_GRAMMAR_VERSION As String = "AXM.14"
+' AXM.14 (slice 1): TestGActSeam holds a control's comparison to its own
+' writing: one of the six operators asked of the order the runtime's
+' VlaCompare gives the two values, (= (vlacompare l r) 0), and an idiom
+' the condition's own. Its table gains the twenty as a control makes
+' them, written out beside the twenty as an If makes them.
 ' AXM.2 (slice 2): TestGActSeam holds a control of two values to its
 ' guarded translation (ComparedWant: VlaComparable, then VlaControl or
 ' VlaControlUnchecked), and a control that searches a range or a column
@@ -5117,7 +5122,7 @@ End Sub
 
 Public Sub TestGActSeam()
     Dim loadErr As String, v As String, tail As String, rightSide As String
-    Dim saidList As Variant, saidAfter As Variant, formList As Variant, modals As Variant
+    Dim saidList As Variant, saidAfter As Variant, formList As Variant, controlList As Variant, modals As Variant
     Dim i As Long, k As Long
     On Error Resume Next
     EnglishResetGrammar
@@ -5150,21 +5155,22 @@ Public Sub TestGActSeam()
     ' made where the two values can be compared.
     AssertEnglish "axm.2 control: a value, must, a comparison, a value", "Cell B9 must equal cell C4.", _
                   ComparedWant(ControlReads("(range ""b9"")", "(range ""c4"")"), 1, "must", "equals", _
-                              "(= vla-control-left vla-control-right)")
+                              "(= (vlacompare vla-control-left vla-control-right) 0)")
     AssertEnglish "axm.2 control: should", "Cell B9 should be at least 0.", _
                   ComparedWant(ControlReads("(range ""b9"")", "0"), 1, "should", "is at least", _
-                              "(>= vla-control-left vla-control-right)")
+                              "(>= (vlacompare vla-control-left vla-control-right) 0)")
     AssertEnglish "axm.2 control: a comparison that takes no value", "Cell D2 must not be empty.", _
                   ComparedWant(ControlReads("(range ""d2"")", """"""), 1, "must", "is not empty", _
                               "(not (blank? vla-control-left))")
     AssertEnglish "axm.2 control: a name is a value", "Total must be 5.", _
-                  ComparedWant(ControlReads("total", "5"), 1, "must", "is", "(= vla-control-left vla-control-right)")
+                  ComparedWant(ControlReads("total", "5"), 1, "must", "is", _
+                              "(= (vlacompare vla-control-left vla-control-right) 0)")
     AssertEnglish "axm.2 control: a function phrase is a value", "Sum of range F2:F100 must equal cell F101.", _
                   ComparedWant(ControlReads("(sum-of (range ""f2:f100""))", "(range ""f101"")"), 1, "must", "equals", _
-                              "(= vla-control-left vla-control-right)")
+                              "(= (vlacompare vla-control-left vla-control-right) 0)")
     AssertEnglish "axm.2 control: a cell on another sheet, as Excel says it", "Summary!B9 must equal GL!C4.", _
                   ComparedWant(ControlReads("(range ""summary!b9"")", "(range ""gl!c4"")"), 1, "must", "equals", _
-                              "(= vla-control-left vla-control-right)")
+                              "(= (vlacompare vla-control-left vla-control-right) 0)")
     AssertEnglish "axm.2 control: a column searched for a text", "Column G should not contain ""Unpaid"".", _
                   ControlWant("(set! vla-control-right ""Unpaid"") (set! vla-control-left " & _
                               "(vlafindtext (columns ""g"") vla-control-right ""row""))", 1, "should", _
@@ -5175,9 +5181,12 @@ Public Sub TestGActSeam()
                               "range contains", "(positive? vla-control-left)")
 
     ' The law of the one table: a comparison a condition makes, a control
-    ' makes, to the same condition. The twenty are written out here, the
-    ' phrase as If says it, as it stands after must or should, and its
-    ' form over a left value L and a right one R.
+    ' makes. The twenty are written out here, the phrase as If says it, as
+    ' it stands after must or should, its form over a left value L and a
+    ' right one R as an If makes it, and its form as a control makes it
+    ' (AXM.14): an idiom the same, and one of the six operators asked of
+    ' the order a cell's formula holds of the two (the runtime's
+    ' VlaCompare).
     saidList = Array("is not empty", "is empty", "is greater than or equal to", "is less than or equal to", _
                      "is at least", "is at most", "is greater than", "is more than", "is less than", _
                      "does not contain", "contains", "starts with", "ends with", "is divisible by", _
@@ -5191,6 +5200,13 @@ Public Sub TestGActSeam()
                      "(positive? (instr 1 L R vbtextcompare))", "(= (instr 1 L R vbtextcompare) 1)", _
                      "(= (lcase (right L (len R))) (lcase R))", "(zero? (mod L R))", _
                      "(<> L R)", "(<> L R)", "(<> L R)", "(= L R)", "(= L R)", "(= L R)")
+    controlList = Array("(not (blank? L))", "(blank? L)", "(>= (vlacompare L R) 0)", "(<= (vlacompare L R) 0)", _
+                        "(>= (vlacompare L R) 0)", "(<= (vlacompare L R) 0)", "(> (vlacompare L R) 0)", _
+                        "(> (vlacompare L R) 0)", "(< (vlacompare L R) 0)", "(zero? (instr 1 L R vbtextcompare))", _
+                        "(positive? (instr 1 L R vbtextcompare))", "(= (instr 1 L R vbtextcompare) 1)", _
+                        "(= (lcase (right L (len R))) (lcase R))", "(zero? (mod L R))", _
+                        "(<> (vlacompare L R) 0)", "(<> (vlacompare L R) 0)", "(<> (vlacompare L R) 0)", _
+                        "(= (vlacompare L R) 0)", "(= (vlacompare L R) 0)", "(= (vlacompare L R) 0)")
     modals = Array("must", "should")
     For i = 0 To 19
         If i < 2 Then
@@ -5206,7 +5222,7 @@ Public Sub TestGActSeam()
             AssertEnglish "axm.2 table: " & modals(k) & " " & saidAfter(i), _
                           "Cell A1 " & modals(k) & " " & saidAfter(i) & tail & ".", _
                           ComparedWant(ControlReads("(range ""a1"")", rightSide), 1, CStr(modals(k)), CStr(saidList(i)), _
-                                      Replace(Replace(formList(i), "L", "vla-control-left"), "R", "vla-control-right"))
+                                      Replace(Replace(controlList(i), "L", "vla-control-left"), "R", "vla-control-right"))
         Next
     Next
 
@@ -5259,7 +5275,7 @@ Public Sub TestGActSeam()
     Report "axm.2: the two names are declared once", _
            ActCountOf(v, "(dim vla-control-left)") = 1 And ActCountOf(v, "(dim vla-control-right)") = 1, Left$(Norm(v), 200)
     Report "axm.2: each control is handed its line", _
-           InStr(1, v, "(vlacontrol 2 ""must"" ""equals"" (= vla-control-left vla-control-right)", vbBinaryCompare) > 0 And _
+           InStr(1, v, "(vlacontrol 2 ""must"" ""equals"" (= (vlacompare vla-control-left vla-control-right) 0)", vbBinaryCompare) > 0 And _
            InStr(1, v, "(vlacontrol 3 ""should"" ""is not empty"" (not (blank? vla-control-left))", vbBinaryCompare) > 0, _
            Left$(Norm(v), 400)
     Report "axm.2: each is compared only where its two values can be", _

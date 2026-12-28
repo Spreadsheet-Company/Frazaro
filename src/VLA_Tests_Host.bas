@@ -1,6 +1,15 @@
 Attribute VB_Name = "VLA_Tests_Host"
 Option Explicit
-Public Const VLA_TESTS_HOST_VERSION As String = "IN.16"
+Public Const VLA_TESTS_HOST_VERSION As String = "AXM.14"
+' AXM.14 (slice 1): TestCompareAsACellHost, dispatched after
+' TestControlsHost, holds on a scratch workbook that a control compares
+' two numbers as a formula in a cell does: a cell that holds =0.1+0.2
+' equals a cell that holds 0.3, which Excel's own formula says and VBA's
+' own = does not. It then asks Excel about every pair of
+' scripts\compare.txt, holds the pairs of a person's own sums to Excel's
+' answer, and writes every pair's answer to compare_as_a_cell.txt in the
+' workbook's target folder: a measurement of what Excel holds at the
+' fifteenth digit's edge, read after the pass.
 ' IN.16: TestCellOfSheetHost, dispatched after TestSheetPresentHost, holds
 ' on scratch workbooks that "Put 5 into B2 of sheet X." writes the cell of
 ' the sheet named under both backends: through the interpreter, which
@@ -543,6 +552,7 @@ Public Function VlaSelfTestHost() As Boolean
     TestGFormulaCalculation
     TestLx14MarkNote
     TestControlsHost
+    TestCompareAsACellHost
     TestRefusedRowKeepsViewHost
     TestSheetHelpersHost
     TestUndoRosterHost
@@ -7024,6 +7034,248 @@ failed:
     SheetCloseAll wb, Nothing, Nothing, priorWb
     On Error GoTo 0
 End Sub
+
+' ---------------------------------------------------------------------
+'  AXM.14 (slice 1): a control compares two numbers as a cell's formula
+'  does. On a scratch workbook, the owner's check of 2026-12-28 first: a
+'  cell that holds =0.1+0.2 beside a cell that holds 0.3, which a
+'  formula holds equal and a control said did not hold, "0.3 against
+'  0.3"; then the other comparisons over the same two cells, ten tenths
+'  summed beside 1, and two numbers that fifteen digits do tell apart.
+'  Then Excel itself is asked about every pair of scripts\compare.txt
+'  (CompareAskExcel). AS.6-guarded, as TestSheetHelpersHost is.
+' ---------------------------------------------------------------------
+Private Sub TestCompareAsACellHost()
+    Dim priorWb As Workbook
+    Set priorWb = ActiveWorkbook
+    Dim wb As Workbook
+    Dim ws As Worksheet
+    Dim d As String
+    Dim vlaSrc As String
+    Dim sentences As String
+    Dim rep As String
+    On Error GoTo failed
+
+    Set wb = SheetScratchWorkbook()
+    Set ws = wb.Worksheets("Alpha")
+    ws.Range("A1").Formula = "=0.1+0.2"
+    ws.Range("A2").Value = 0.3
+    ws.Range("A3").Formula = "=A1=A2"
+    ws.Range("B1:B10").Value = 0.1
+    ws.Range("B11").Formula = "=SUM(B1:B10)"
+    ws.Range("C1").Value = 1.00000000000001
+    ws.Range("C2").Value = 1
+    ws.Calculate
+    CheckV "compare as a cell: Excel's own formula holds two tenths summed equal to 0.3", ws.Range("A3").Value, True
+    Report "compare as a cell: where VBA's own = holds the two cells apart", _
+           Not (ws.Range("A1").Value = ws.Range("A2").Value), "it holds them equal"
+    sentences = "Go to sheet Alpha." & vbCrLf & _
+                "Cell A1 must equal cell A2." & vbCrLf & _
+                "Cell A2 must equal cell A1." & vbCrLf & _
+                "Cell A1 should be at most cell A2." & vbCrLf & _
+                "Cell A1 should be at least 0.3." & vbCrLf & _
+                "Cell A1 must not equal cell A2." & vbCrLf & _
+                "Cell A1 should be more than cell A2." & vbCrLf & _
+                "Cell B11 must equal 1." & vbCrLf & _
+                "Cell B11 should be at least 1." & vbCrLf & _
+                "Cell C1 must equal cell C2." & vbCrLf & _
+                "Cell C1 should be more than cell C2."
+    vlaSrc = SheetSentencesVla(sentences, d)
+    Report "compare as a cell: a row that goes to a sheet and ten controls translate as one program", Len(d) = 0, d
+
+    ' --- armed, as the Run button arms it --------------------------------
+    VLA_Runtime.VlaArmControlReport True
+    SheetAct wb, vlaSrc, d
+    rep = VLA_Runtime.VlaControlReport()
+    VLA_Runtime.VlaArmControlReport False
+    Report "compare as a cell: the program runs to its end", Len(d) = 0, d
+    CheckV "compare as a cell: each control says what a formula in a cell would", _
+           Replace(Replace(rep, vbTab, "|"), vbLf, "~"), _
+           "2|must|holds|Holds.~" & _
+           "3|must|holds|Holds.~" & _
+           "4|should|holds|Holds.~" & _
+           "5|should|holds|Holds.~" & _
+           "6|must|fails|Does not hold: 0.3 against 0.3.~" & _
+           "7|should|fails|Does not hold: 0.3 against 0.3.~" & _
+           "8|must|holds|Holds.~" & _
+           "9|should|holds|Holds.~" & _
+           "10|must|fails|Does not hold: 1.00000000000001 against 1.~" & _
+           "11|should|holds|Holds."
+
+    ' --- Excel itself, asked every pair ----------------------------------
+    CompareAskExcel wb.Worksheets("Beta")
+
+    SheetCloseAll wb, Nothing, Nothing, priorWb
+    Exit Sub
+failed:
+    d = Err.Description
+    Report "compare as a cell: unexpected error", False, d
+    On Error Resume Next
+    VLA_Runtime.VlaArmControlReport False
+    SheetCloseAll wb, Nothing, Nothing, priorWb
+    On Error GoTo 0
+End Sub
+
+' Excel asked about every pair of scripts\compare.txt, on a scratch
+' sheet: the two numbers in columns A and B, each written by its bits,
+' and a formula in each of C, D and E that says whether the first is
+' equal to, less than or greater than the second. A pair one of whose
+' numbers the cell does not keep is passed over: Excel holds no number
+' nearer 0 than 2.2250738585072E-308. The pairs of a person's own sums,
+' the file's plain family, must be ordered by the runtime's VlaCompare
+' as Excel orders them. Every pair's line is written to a file,
+' compare_as_a_cell.txt in the workbook's target folder, with Excel's
+' order after it and a mark where the two differ, its last line the
+' count: what Excel holds of a number that stands exactly half way
+' between two numbers of fifteen digits, or of a sixteenth digit, was
+' measured by no one before this test, so those pairs are a measurement
+' here and no gate.
+Private Sub CompareAskExcel(ByVal ws As Worksheet)
+    Dim lines() As String, pairs() As String, fields() As String, said() As String
+    Dim asked As Variant
+    Dim i As Long, n As Long, f As Integer
+    Dim unkept As Long, agree As Long, differ As Long, plainDiffer As Long, plainAsked As Long
+    Dim x As Double, y As Double
+    Dim excelSays As String, ruleSays As String, firstPlain As String, path As String
+    Dim keeps As Boolean, wrote As Boolean
+
+    lines = Split(Replace(ReadTextFileUtf8(VLA_Tests.FindDevFile("compare.txt")), vbCr, ""), vbLf)
+    ReDim pairs(0 To UBound(lines))
+    For i = LBound(lines) To UBound(lines)
+        ' A pair's line is neither empty nor a comment: with the mark put after it,
+        ' an empty line begins as a comment does.
+        If Left$(lines(i) & "#", 1) <> "#" Then
+            pairs(n) = lines(i)
+            n = n + 1
+        End If
+    Next
+    Report "compare as a cell: scripts\compare.txt holds its pairs", n > 0, "none read"
+    If n = 0 Then Exit Sub
+
+    ws.Cells.Clear
+    For i = 1 To n
+        fields = Split(pairs(i - 1), "|")
+        x = CompareNumberOfBits(fields(1))
+        y = CompareNumberOfBits(fields(2))
+        ' A number Excel refuses is a pair passed over, below.
+        On Error Resume Next
+        ws.Cells(i, 1).Value2 = x
+        ws.Cells(i, 2).Value2 = y
+        On Error GoTo 0
+    Next
+    ws.Range("C1").Resize(n, 1).Formula = "=A1=B1"
+    ws.Range("D1").Resize(n, 1).Formula = "=A1<B1"
+    ws.Range("E1").Resize(n, 1).Formula = "=A1>B1"
+    ws.Calculate
+    asked = ws.Range("A1").Resize(n, 5).Value2
+
+    ReDim said(1 To n)
+    For i = 1 To n
+        fields = Split(pairs(i - 1), "|")
+        x = CompareNumberOfBits(fields(1))
+        y = CompareNumberOfBits(fields(2))
+        keeps = False
+        If VarType(asked(i, 1)) = vbDouble Then
+            If VarType(asked(i, 2)) = vbDouble Then
+                If asked(i, 1) = x Then
+                    If asked(i, 2) = y Then keeps = True
+                End If
+            End If
+        End If
+        excelSays = "?"
+        If VarType(asked(i, 3)) = vbBoolean Then
+            If asked(i, 3) Then excelSays = "="
+        End If
+        If VarType(asked(i, 4)) = vbBoolean Then
+            If asked(i, 4) Then excelSays = "<"
+        End If
+        If VarType(asked(i, 5)) = vbBoolean Then
+            If asked(i, 5) Then excelSays = ">"
+        End If
+        If Not keeps Then
+            unkept = unkept + 1
+            said(i) = pairs(i - 1) & "|" & excelSays & "|a cell does not keep the pair"
+        Else
+            ruleSays = CompareSign(VLA_Runtime.VlaCompare(asked(i, 1), asked(i, 2)))
+            If fields(0) = "plain" Then plainAsked = plainAsked + 1
+            If excelSays = ruleSays Then
+                agree = agree + 1
+                said(i) = pairs(i - 1) & "|" & excelSays & "|"
+            Else
+                differ = differ + 1
+                said(i) = pairs(i - 1) & "|" & excelSays & "|EXCEL DIFFERS, the rule says " & ruleSays
+                If fields(0) = "plain" Then
+                    plainDiffer = plainDiffer + 1
+                    If Len(firstPlain) = 0 Then firstPlain = said(i)
+                End If
+            End If
+        End If
+    Next
+    Report "compare as a cell: Excel orders a person's own sums as the rule orders them", _
+           plainDiffer = 0, plainDiffer & " of " & plainAsked & " differ, the first: " & firstPlain
+    CheckV "compare as a cell: and a cell keeps every one of those pairs", plainAsked, 22
+
+    path = ThisWorkbook.Path & Application.PathSeparator & "target"
+    If Len(Dir$(path, vbDirectory)) = 0 Then path = Environ$("TEMP")
+    path = path & Application.PathSeparator & "compare_as_a_cell.txt"
+    On Error Resume Next
+    Err.Clear
+    f = FreeFile
+    Open path For Output As #f
+    If Err.Number = 0 Then
+        Print #f, "# Excel asked about every pair of scripts\compare.txt (AXM.14): the pair's line, Excel's own order, and a mark."
+        For i = 1 To n
+            Print #f, said(i)
+        Next
+        Print #f, "pairs " & n & ", a cell keeps " & (n - unkept) & ", Excel and the rule agree on " & agree & _
+                  ", differ on " & differ & ", of a person's own sums on " & plainDiffer
+        Close #f
+        wrote = (Err.Number = 0)
+    End If
+    On Error GoTo 0
+    Report "compare as a cell: every pair's answer from Excel is written to compare_as_a_cell.txt", wrote, path
+End Sub
+
+' A number from its bits, sixteen hexadecimal digits: a sign, eleven bits
+' of a power of two and fifty-two of the number's own. Every step is
+' exact. VLA_Tests' own, again (modules stay self-contained).
+Private Function CompareNumberOfBits(ByVal bits As String) As Double
+    Dim i As Long, top As Long, e As Long
+    Dim v As Double
+    top = CLng("&H" & Left$(bits, 3))
+    e = top And 2047
+    v = 0
+    For i = 4 To 16
+        v = v * 16 + CLng("&H" & Mid$(bits, i, 1))
+    Next
+    If e = 0 Then
+        e = 1
+    Else
+        v = v + 67108864# * 67108864#
+    End If
+    e = e - 1075
+    Do While e > 0
+        v = v * 2
+        e = e - 1
+    Loop
+    Do While e < 0
+        v = v / 2
+        e = e + 1
+    Loop
+    If top >= 2048 Then v = -v
+    CompareNumberOfBits = v
+End Function
+
+' An order as scripts\compare.txt writes it.
+Private Function CompareSign(ByVal order As Long) As String
+    If order < 0 Then
+        CompareSign = "<"
+    ElseIf order > 0 Then
+        CompareSign = ">"
+    Else
+        CompareSign = "="
+    End If
+End Function
 
 ' ---------------------------------------------------------------------
 '  AXM.2 (Found 21): the first row Check refuses in a workbook leaves

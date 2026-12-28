@@ -9,7 +9,17 @@ Option Explicit
 ' SIG.0: this notice sits INSIDE the injectable region on purpose, so
 ' it travels with the code it licenses; tools/check_spdx.ps1 fails if
 ' it ever drifts below the boundary.
-Public Const VLA_RUNTIME_VERSION As String = "AXM.2"
+Public Const VLA_RUNTIME_VERSION As String = "AXM.14"
+' AXM.14 (slice 1): a control compares two numbers as a cell's formula
+' does. VlaCompare orders two values, and between two numbers it holds
+' equal what is equal to fifteen significant digits, the precision Excel
+' keeps: a cell that holds =0.1+0.2 equals 0.3 in a formula and did not
+' in a control, whose row read "Does not hold: 0.3 against 0.3." The
+' sentence engine writes a control's comparison around it now; any other
+' pair of values, and every comparison an If makes, is VBA's own as
+' before. The rule (CompareNumbers) is the twin of the one the language's
+' evaluator holds Excel's saves to, and scripts\compare.txt holds the two
+' to each other pair by pair.
 ' AXM.2 (slice 2): a control's result. VlaControl is the one call "Cell B9
 ' must equal cell C4." is translated to: it records whether the control
 ' holds and what was found, and never raises or stops a run. The Run
@@ -463,6 +473,198 @@ End Sub
 Public Function VlaComparable(ByVal leftValue As Variant, ByVal rightValue As Variant) As Boolean
     If Len(ControlNotOneValue(leftValue)) > 0 Then Exit Function
     VlaComparable = (Len(ControlNotOneValue(rightValue)) = 0)
+End Function
+
+' =====================================================================
+'  AXM.14 (slice 1): how a control compares two values. Between two
+'  numbers a cell's = holds what is equal to fifteen significant digits,
+'  the precision Excel keeps, where VBA's own = holds only what is equal
+'  to the last bit: a cell that holds =0.1+0.2 is 0.3 to a formula and
+'  was not to a control, whose row then read "Does not hold: 0.3 against
+'  0.3." (the owner's check in Excel, 2026-12-28). A control's comparison
+'  is VlaCompare's now, which the sentence engine writes around the two
+'  sides: (= (vlacompare l r) 0) for "equal", (<= (vlacompare l r) 0) for
+'  "at most", and so on for the six operators (ControlCondForm). An If
+'  still compares by VBA's own operators.
+'
+'  CompareNumbers is the rule, and pure: the twin of compare_numbers in
+'  the language's evaluator (vla-lang/src/calc/eval.rs), which Excel's
+'  saves were measured for. The two are held to each other pair by pair
+'  by scripts\compare.txt, the evaluator's own writing, which TestCompare
+'  reads. The fifteen digits are found by whole-number arithmetic here
+'  (FifteenDigits), every step of it exact, and by no conversion of VBA's
+'  or of Windows', so that no machine rounds a half its own way.
+' =====================================================================
+
+' -1 where the first value is less than the second, 0 where the two are
+' equal, 1 where it is greater. Two numbers, a date among them, are
+' ordered as a cell's formula orders them (CompareNumbers). Any other
+' pair is ordered as VBA's own operators order it, which is how a control
+' compared every pair before: two texts by their characters, capitals
+' apart; a number before any text; TRUE and FALSE as VBA holds them, and
+' no numbers to this rule; nothing as 0 beside a number and as the empty
+' text beside a text. Handed what is no single value it stops as VBA's
+' comparison does: a control asks VlaComparable first. Pure.
+Public Function VlaCompare(ByVal leftValue As Variant, ByVal rightValue As Variant) As Long
+    If CompareAsNumber(leftValue) Then
+        If CompareAsNumber(rightValue) Then
+            VlaCompare = CompareNumbers(CDbl(leftValue), CDbl(rightValue))
+            Exit Function
+        End If
+    End If
+    If leftValue = rightValue Then
+        VlaCompare = 0
+    ElseIf leftValue < rightValue Then
+        VlaCompare = -1
+    Else
+        VlaCompare = 1
+    End If
+End Function
+
+' Whether a value is a number as a cell holds one: a number of any of
+' VBA's kinds, or a date, which a cell keeps as a number. 20 is a whole
+' number of 64 bits, a kind only a 64-bit Office names.
+Private Function CompareAsNumber(ByVal v As Variant) As Boolean
+    Select Case VarType(v)
+        Case vbInteger, vbLong, vbSingle, vbDouble, vbCurrency, vbDate, vbDecimal, vbByte, 20
+            CompareAsNumber = True
+    End Select
+End Function
+
+' Excel's order of two numbers: equal where they are equal to fifteen
+' significant digits, and otherwise by value, since rounding to fifteen
+' digits never turns an order round. Two numbers of two signs, a zero
+' beside another number, and two numbers further apart than a part in ten
+' million million of their sizes are further apart than fifteen digits can
+' merge, so only the rare pair near enough has its digits found. -1, 0 or
+' 1, as VlaCompare.
+Private Function CompareNumbers(ByVal x As Double, ByVal y As Double) As Long
+    Const NEAR As Double = 0.0000000000001
+    If x = y Then Exit Function
+    If x < y Then CompareNumbers = -1 Else CompareNumbers = 1
+    If x = 0 Or y = 0 Then Exit Function
+    If (x < 0) <> (y < 0) Then Exit Function
+    If Abs(x - y) > NEAR * Abs(x) + NEAR * Abs(y) Then Exit Function
+    If FifteenDigits(Abs(x)) = FifteenDigits(Abs(y)) Then CompareNumbers = 0
+End Function
+
+' The fifteen significant digits of a number above 0, as a text: the
+' power of ten of the first digit, a colon, and the fifteen digits, the
+' number rounded to them to the nearest and a half to the even digit.
+' The number is taken apart as a whole number times a power of two, by
+' doublings and halvings; that product is written out as a whole number
+' of as many digits as it takes, seven to a part, with the decimal places
+' counted beside it; and the digits are rounded as a text. Every step is
+' exact: a part's product stays a whole number under 2 ^ 53.
+Private Function FifteenDigits(ByVal a As Double) As String
+    Const SEVEN As Double = 10000000#
+    Dim parts(0 To 127) As Double
+    Dim used As Long, i As Long, steps As Long, twos As Long
+    Dim remaining As Long, taken As Long, power As Long, d As Long
+    Dim m As Double, q As Double, t As Double, carry As Double
+    Dim factor As Double, chunk As Double
+    Dim digits As String, head As String
+    Dim wholeEnd As Double
+    Dim up As Boolean
+
+    ' 2 ^ 53, from which on every number is even; written as a product
+    ' since the editor keeps fifteen digits of a number typed.
+    wholeEnd = 67108864# * 134217728#
+
+    ' a = m * 2 ^ twos, m a whole number under 2 ^ 53. The count of steps
+    ' ends a number that is no number, which no doubling makes whole.
+    m = a
+    Do While m <> Int(m)
+        m = m * 2
+        twos = twos - 1
+        steps = steps + 1
+        If steps > 1100 Then Exit Do
+    Loop
+    Do While m >= wholeEnd
+        m = m / 2
+        twos = twos + 1
+        steps = steps + 1
+        If steps > 2200 Then Exit Do
+    Loop
+
+    ' m in parts of seven digits, the lowest first.
+    Do
+        q = Int(m / SEVEN)
+        parts(used) = m - q * SEVEN
+        used = used + 1
+        m = q
+    Loop While m > 0
+
+    ' Times 2 ^ twos; or, under one, times 5 ^ -twos, the digits then
+    ' holding that many decimal places.
+    If twos >= 0 Then
+        factor = 2
+        remaining = twos
+    Else
+        factor = 5
+        remaining = -twos
+    End If
+    Do While remaining > 0
+        ' As much of the power at once as keeps a part's product whole.
+        chunk = factor
+        taken = 1
+        Do While taken < remaining
+            If chunk * factor > 2000000# Then Exit Do
+            chunk = chunk * factor
+            taken = taken + 1
+        Loop
+        remaining = remaining - taken
+        carry = 0
+        For i = 0 To used - 1
+            t = parts(i) * chunk + carry
+            carry = Int(t / SEVEN)
+            parts(i) = t - carry * SEVEN
+        Next i
+        If carry > 0 Then
+            parts(used) = carry
+            used = used + 1
+        End If
+    Loop
+
+    digits = CStr(parts(used - 1))
+    For i = used - 2 To 0 Step -1
+        digits = digits & Right$("000000" & CStr(parts(i)), 7)
+    Next i
+    power = Len(digits) - 1
+    If twos < 0 Then power = power + twos
+
+    If Len(digits) <= 15 Then
+        head = digits & String$(15 - Len(digits), "0")
+    Else
+        head = Left$(digits, 15)
+        d = Asc(Mid$(digits, 16, 1)) - 48
+        If d > 5 Then
+            up = True
+        ElseIf d = 5 Then
+            ' A half goes up where anything stands after it, and to the
+            ' even digit where nothing does.
+            If Len(Replace(Mid$(digits, 17), "0", "")) > 0 Then
+                up = True
+            Else
+                up = ((Asc(Right$(head, 1)) - 48) Mod 2 = 1)
+            End If
+        End If
+        If up Then
+            i = 15
+            Do While i >= 1
+                d = Asc(Mid$(head, i, 1)) - 48
+                If d < 9 Then Exit Do
+                i = i - 1
+            Loop
+            If i = 0 Then
+                head = "1" & String$(14, "0")
+                power = power + 1
+            Else
+                head = Left$(head, i - 1) & Chr$(49 + d) & String$(15 - i, "0")
+            End If
+        End If
+    End If
+    FifteenDigits = power & ":" & head
 End Function
 
 ' AXM.2: a control whose two values VlaComparable would not compare. It is

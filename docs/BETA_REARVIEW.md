@@ -28407,7 +28407,7 @@ moved and what was built.
   item's first slice, keeps its entry there: no row says `verify:`, and
   whether one should, beside `must`, is the owner's. What the slices found
   and left is under *Found* above, each unminted.
-- ⬜ **AXM.14 — a control's tolerance, and what `equal` means in a tie-out
+- 🟡 **AXM.14 — a control's tolerance, and what `equal` means in a tie-out
   (Stage 1.3).** *Minted 2026-12-28 at the owner's word ("mint tolerances,
   qualifiers, and the Controls sheet as new items"): a later slice of
   `AXM.2`, taken out as that item closed on the seam and the control.* A
@@ -28444,6 +28444,247 @@ moved and what was built.
   holds `=0.1+0.2` is read by VBA as a number other than 0.3 was not run. As
   things stand, then, a control in the add-in and the same comparison as a
   cell's formula, `AXM.16`'s, would disagree on such a pair.
+  **The owner's check and the first ruling, 2026-12-28.** He ran the pair in
+  Excel that day: `Sheet1!A1` holding `=0.1+0.2`, `Sheet1!A2` holding 0.3,
+  and the row `Cell Sheet1!A1 must equal cell Sheet1!A2.` Column C read
+  `Does not hold: 0.3 against 0.3.`, red, and the run's message counted it
+  as failed. So what the measurement above left unrun is established: VBA is
+  handed such a cell as a number other than 0.3. He then took the first
+  ruling as it was recommended to him ("Recommendations approved"): between
+  two numbers a control's `equal` holds what the cell's `=` holds, Excel's
+  fifteen digits, and `at most` and its kin with it. And he ordered the item
+  scoped and its first slice built ("Yes, scope and implement slice 1 of
+  AXM.14").
+  *The slices.* (1) The comparison: a control compares two numbers as a
+  formula in a cell compares them; no sentence is new. (2) After the three
+  rulings taken at its pass, below: the tolerance, `within 5 of` and `within
+  5% of`; a control's `equal` between two texts, capitals set aside; and a
+  control whose subject is a place written bare, `Sheet1!A1 must equal
+  Sheet1!A2.`, which stopped a Run at that pass. (3) An `If` compares as a
+  control does.
+  **Slice 1, the comparison, built 2026-12-28 and committed that day at the
+  owner's word, after his Excel pass.**
+  *What a control asks now.* Both engines translate a control whose
+  comparison is one of the six of order, `=`, `<>`, `<`, `>`, `<=` and `>=`
+  in each of their spellings, to that operator asked of an order: `(=
+  (vlacompare vla-control-left vla-control-right) 0)` where it was `(=
+  vla-control-left vla-control-right)`. The port's is
+  `Comparison::control_form` (`core/src/english/expr.rs`), which `act.rs`'s
+  `control_of_a_value` calls; the reference's is `ControlCondForm`, beside
+  `CondForm` in `VLA_SentenceEngine.bas`, which `ControlOfAValue` calls. The
+  seven idioms, `be empty`, `not be empty`, `contain`, `not contain`, `start
+  with`, `end with` and `be divisible by`, are a control's as they are a
+  condition's, and a control that searches a place is untouched. A compiled
+  control reads `vlacontrol(2, "must", "equals",
+  (vlacompare(vla_control_left, vla_control_right) = 0), ...)`. The IDE's
+  reader of a program's rows (`VlaIdeActs`) tells a control by its first
+  form, the `set!` of its left value, so it reads the new form as it read
+  the old.
+  *The order.* `VlaCompare(leftValue, rightValue)` in `VLA_Runtime.bas`,
+  above the inject boundary and after `VlaComparable`, answers -1, 0 or 1.
+  Two numbers, of any of VBA's kinds, a date among them, are ordered by
+  `CompareNumbers`, which is the language's `compare_numbers`
+  (`vla-lang/src/calc/eval.rs`, `KERNEL.8`'s, measured against Excel's save
+  of the lookups' fixture) written a second time: two numbers that are equal
+  are equal; two of different signs, or one of them 0, are ordered as they
+  stand; two further apart than a part in ten million million of their
+  sizes are ordered as they stand; and of two nearer than that, those whose
+  fifteen significant digits and power of ten are the same are equal, a half
+  going to the even digit, and the rest are ordered as they stand.
+  `FifteenDigits` finds the digits by whole numbers alone: the number is
+  doubled or halved to a whole number, which is exact, and divided out in
+  parts of seven digits, so that no conversion of VBA's or of Windows'
+  decides a digit and no machine rounds a half its own way. Any other pair,
+  a text among them, is ordered by VBA's own `=` and `<` of two values, as
+  every pair was: two texts by their characters, capitals apart; a number
+  before any text; nothing as 0 beside a number and as the empty text
+  beside a text. The interpreter's arm is `Case "vlacompare"` in
+  `TryRuntimeHelper`, after `vlacomparable`'s, two arguments, so no line of
+  `MostArgsOf`. `VlaCompare` is a helper generated code calls, a public
+  `Function` of the runtime above its boundary, as `VlaComparable` is, and
+  `check_sec35_cell_callers` passes with it on none of its lists. 2^53 is
+  written as a product in the helper, `67108864# * 134217728#`, since the
+  editor keeps fifteen digits of a number typed and a number of sixteen
+  typed there is another number.
+  *What holds it.* One file holds the two languages to each other,
+  `vla-lang/testdata/compare.txt`: 296 pairs of numbers, each written by its
+  bits, sixteen hexadecimal digits, so that no reader's conversion of a
+  decimal text decides which number it is, and each with the order the
+  language gives it, 138 of them equal. Four families: `plain`, 22 pairs a
+  person's own sums meet (`0.1+0.2` against 0.3, ten tenths against 1,
+  `4.35*100` against 435), 14 of them equal; `digits`, 216, a number and the
+  doubles a few steps from it at sizes from the least to the greatest, 103
+  equal; `tie`, 49, a number that stands exactly half way between two
+  numbers of fifteen digits, beside each of them, 21 equal; `far`, 9, which
+  no fifteen digits merge. The file is the language's tests' writing and
+  never a hand's (`vla-lang/src/calc/compare_held.rs`, the tests' alone:
+  `VLA_BLESS=1 cargo test -p vla-lang --lib compare_held` writes it again),
+  and `scripts/compare.txt` is its copy, which the add-in's tests read
+  (`tools/check_crate_data.ps1`, its twenty-fifth pair, the crate's file the
+  source there). `TestCompare` in the pure suite, after `TestControlReport`:
+  thirty pins of the kinds a control meets (VBA's own `=` holding 0.1 + 0.2
+  apart from 0.3 and `VlaCompare` holding them equal both ways about; a
+  date, a `Currency`, a `Single`, a `Decimal`; two texts, capitals apart as
+  before; a number before any text; nothing as 0 and as the empty text),
+  then every pair of the file both ways about, and the two counts.
+  `TestCompareAsACellHost` in the host suite, after `TestControlsHost`: a
+  scratch workbook whose cells hold the owner's pair, ten tenths summed, and
+  1.00000000000001 beside 1; Excel's own `=A1=A2` TRUE where VBA's `=` holds
+  the two cells apart; and a program of eleven rows run under the
+  interpreter, whose record must say `Holds.` for `must equal` both ways
+  about, for `at most`, for `at least`, and for ten tenths summed against 1
+  by `must equal` and by `at least`, and `Does not hold: 0.3 against 0.3.`
+  for `must not equal` and for `more than`, with 1.00000000000001 held
+  apart from 1. The port's pins moved with the form (`english::act`, seven
+  tests, `a_control_s_operator_compares_as_a_cell_does` new), the
+  reference's `TestGActSeam` with them, its control's table written out,
+  twenty rows, and `TestControlReport`'s form. Floors: `check_crate_data`
+  25 pairs; `check_crate_package` 47 test includes; `GRAMMAR_SINCE.md`'s row
+  for the arm.
+  *Excel asked.* The host test then asks Excel itself about every pair
+  (`CompareAskExcel`): the two numbers written into two cells by their
+  bits, and three formulas beside them, `=A1=B1`, `=A1<B1` and `=A1>B1`.
+  The `plain` family is a gate, each pair a cell keeps ordered by
+  `VlaCompare` as the formulas order it. The other three are a measurement
+  and no gate, since what Excel holds of a number that stands exactly half
+  way between two numbers of fifteen digits, or of a sixteenth digit, was
+  measured by no one (`KERNEL.8`'s note on `compare_numbers` says so): every
+  pair's line goes to `compare_as_a_cell.txt` in the workbook's `target`
+  folder with Excel's order after it and a mark where the two differ, the
+  count its last line. A pair Excel orders otherwise there is the
+  language's rule to look at again, `compare_numbers` with its twin, and no
+  defect of this slice.
+  *Measured without Excel, 2026-12-28.* The language's rule, the runtime's
+  block run under VBScript, and a witness in Python that shares no line
+  with either (a number's fifteen digits by `'%.14e'`) order alike the 296
+  pairs and 9,002 more that the witness made, 5,522 of them equal: near
+  pairs, sums, exact halves, the least numbers, far pairs. The reference's
+  sentence engine under VBScript against the door: 104 programs, the host
+  test's eleven rows among them, 61 read alike and 43 refused alike, the
+  twenty comparisons' rows alike.
+  `TestCompare` itself under VBScript, its file reader and its reports
+  stood in for: 33 passed. In a scratch worktree at `2110965`: the workspace's
+  tests, the three lint lines and the 63 checks, green. The host test's
+  calls of Excel were read and not run. *Not verified:* that the reference
+  reads a function word's value before the modal as the door does (`Sum of
+  range B1:B10 must be 1.`, which the door reads): the harness under
+  VBScript stands in for `ParseExpr`, and the host test asks no such row.
+  **The owner's pass, 2026-12-28, and what Excel answered.** `VlaProfileAll`
+  that day: the pure suite 3,351 of 3,351, the host suite 521 of 521, the
+  phrasebook's audit clean. His own pair, `Cell Sheet1!A1 must equal cell
+  Sheet1!A2.` over `=0.1+0.2` and 0.3, "works as expected". The host test's
+  measurement is `compare_as_a_cell.txt`, left in the tree's `target` folder
+  and in no repository. Of the 296 pairs a cell keeps 249: the other 47
+  each hold a number nearer 0 than 2.2250738585072014E-308, which a cell
+  does not hold (43 of `digits`, 4 of `far`). Excel orders 236 of the 249 as
+  the rule orders them, every pair of `plain` among them, which was the
+  gate, and 13 otherwise, of two kinds. *A half goes up.* Ten of the 13 are
+  five numbers that stand exactly half way between two numbers of fifteen
+  digits, each beside both: 1,000,000,000,000,005, 9,007,199,254,740,985,
+  1,234,567,890,123.125, 123,456,789,012.3125 and 0.1883697509765625. Excel
+  holds each equal to the neighbour above it and greater than the one
+  below; the rule, a half going to the even digit, holds each equal to the
+  one below, the fifteenth digit there being even. The family's two halves
+  whose fifteenth digit is odd, 1,000,000,000,000,015 and
+  1,234,567,890,123,455, go up under both, and every pair of theirs agrees,
+  as does every pair of a number one double above or below a half. So Excel
+  sends an exact half up, where the language sends it to the even digit; no
+  negative half was asked. *The greatest numbers are ordered as they
+  stand.* Three of the 13 are the greatest number a cell holds,
+  1.7976931348623157E+308, beside the doubles one and two below it, and its
+  negative beside the double three nearer 0: the rule holds each pair equal,
+  their fifteen digits being the same, 1.79769313486232E+308, a number past
+  the greatest; Excel orders them as they stand. Four doubles below the
+  greatest the fifteen digits differ, and Excel and the rule agree again.
+  Neither kind is a number a person's sums meet, and neither is changed by
+  this slice: each is the language's rule, `compare_numbers`, with its twin,
+  under *Found* below. The slice was then put on the head it is committed
+  on, `0a98af8`, four commits of other items later, each of its 55 edits
+  standing where it stood, and the workspace's tests, the three lint lines
+  and the 63 checks were run there again, green.
+  *Not changed.* An `If`, a `While` and an `Until` compare by VBA's own
+  operators, to the last bit. What a control reads and the words of its
+  result are as they were.
+  *The rulings that stood open when the slice was built.* (2) The
+  spellings, `within 5 of` and `within 5% of`, and what a percent is a
+  percent of. (3) Whether an `If` compares as a
+  control now does. Measured in the scratch tree with one line of the port
+  changed, the sentence engine's conditions writing `vlacompare` as a
+  control's do: 12 of `english.vla`'s 800 proofs expect the form as it is,
+  and the phrasebook does not load until they are moved; with them moved, 16
+  lines of the corpus's translation and 15 of its compiled program's 7,316
+  move, with the readings golden's rows of such sentences (about 14 of its
+  3,339 lines hold one, counted in its text and not written) and both
+  engines' pins of a condition. What a sentence of 0.15.0 reads as would
+  change for each of them, which is SD-4's ground. A comparison written in a
+  phrasebook rule's template or in a macro would stay VBA's own, so a
+  condition a person types and one a rule writes would compare two ways,
+  unless the language's own `=` and its kin were moved instead, which makes
+  every comparison of every program a call and moves every golden that
+  holds one. A call's cost, roughly, under VBScript: 1 to 1.4 microseconds
+  where the two numbers are equal or far apart, against 0.03 for the
+  operator alone, and about 70 where the fifteen digits decide; small beside
+  a cell's read, and a count in a loop of a hundred thousand rows. *Not
+  established:* VBA compares a value with a typed number or a typed text
+  under rules of its own (a compiled `If` reads `cells(2, 5) = 20`, a typed
+  20), where a control's two values and the interpreter's are both untyped,
+  so a compiled `If` over a text beside a number may already differ from an
+  interpreted one, and would change under either design; three lines in the
+  Immediate window before that slice, not run. (4) Whether a control's
+  `equal` between two texts sets capitals aside, as a cell's `=` does
+  (`="abc"="ABC"` is TRUE in a cell): today it does not, on either backend,
+  no module of the runtime, the interpreter or a compiled program saying
+  `Option Compare Text`.
+  **The three rulings, taken at the pass.** The owner took each as it was
+  recommended to him ("Recommendations approved: proceed with the slice(s)
+  that makes `if` compare as a control does, and `equal` between two texts
+  ignores capitals, and the tolerance spellings"): (2) the spellings are
+  `within 5 of` and `within 5% of`, a percent being a percent of the value
+  after `of`; (3) an `If` compares as a control does, the sentence engine's
+  conditions writing the order as a control's do, at the cost measured
+  above; (4) a control's `equal` between two texts sets capitals aside, as
+  a cell's `=` does. Whether a condition of an `If` takes `is within 5 of`
+  too was not asked and is not ruled.
+  *Found, unminted.* (1) A control reads a cell by its `Value`, so a cell
+  formatted as currency is handed as a `Currency`, its number rounded to
+  four decimals, and a date as a date; a cell's `=` compares the number the
+  cell holds. A control over a currency cell and a plain one can so differ
+  from the formula past the fourth decimal. Older than this slice; reading
+  `Value2` in a control's two values is its fix, a slice of its own. (2) A
+  result writes a number as `CStr` does, fifteen digits and, for a small or
+  a large one, `9.99999999999943E-02`; after this slice two numbers that
+  are written alike are nearly always equal, so `0.3 against 0.3` is left
+  to `not equal` and `more than`, where it is true and reads oddly. (3) The
+  owner's hand test of the downloaded sample `00 Weekly Expense
+  Reimbursement.docx` refused `Format cell I10 as dollars.` on a PC whose
+  Downloads folder held an `english.vla` of 2026-09-08 beside the sample
+  workbook: a phrasebook beside the workbook takes the place of the
+  add-in's own once approved (`IdeVocabPath`, `SEC.9`), and that file's one
+  `format` rule knows no `dollars`. The door under a copy of that file
+  writes his refusal's words, character for character but for the line's
+  number; under the tree's phrasebook every row of the sample reads. Not
+  established: when that file was approved on the PC. Not a defect of the
+  sample or of the
+  release. A refused row gives no sign that the grammar in force is a file
+  beside the workbook and not Frazaro's own; a line that names it is an
+  hour or two with its host test, not built. (4) *Excel's half and its
+  greatest numbers*, the pass's measurement above: the language's
+  `compare_numbers` and the runtime's `CompareNumbers` order 13 pairs
+  otherwise than Excel does. A half sent up in both rules, the file written
+  again and the ten pairs' orders moved with it, is a small change to the
+  language's evaluator, whose own note on the rule says its half was
+  measured by no one (`KERNEL.8`); what Excel does within three doubles of
+  the greatest number rests on three pairs, and more of them would be asked
+  before a rule is written. Not made: the language's rule is the owner's to
+  move. (5) A control whose subject is a place written bare, `Sheet1!A1
+  must equal Sheet1!A2.`, is read as a control by *Validate Instructions*
+  (column C, `Not run yet.`) and stops a Run before it begins: "it could
+  not save the sheet 'VLAs_Main_Sheets' (Invalid procedure call or
+  argument)", the owner's screenshot at the pass. With the word `cell`
+  before each place the same check runs and holds. His word: "definitely
+  the more natural way to write the check, so that should be supported."
+  Its cause was not established when this slice was committed; it is the
+  next slice's first work.
 - ⬜ **AXM.15 — a control over many cells: `every`, `no`, `some`, `at most
   N`, `at least N` and `exactly one`, then reconciliation (Stages 1.2 and
   1.4).** *Minted 2026-12-28 at the owner's word ("mint tolerances,

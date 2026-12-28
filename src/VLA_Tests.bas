@@ -1,6 +1,13 @@
 Attribute VB_Name = "VLA_Tests"
 Option Explicit
-Public Const VLA_TESTS_VERSION As String = "IN.16"
+Public Const VLA_TESTS_VERSION As String = "AXM.14"
+' AXM.14 (slice 1): TestCompare, dispatched after TestControlReport, holds
+' the runtime's VlaCompare, the order a control's comparison asks: two
+' numbers as a cell's formula orders them, over the pairs of
+' scripts\compare.txt, the language's own writing, each number taken from
+' its bits; every kind of number a number, and a date one; and any other
+' pair as VBA's own operators order it. ControlForm writes a control's
+' comparison as the engine writes it now.
 ' IN.16: TestInterpreterSec1DynamicMemberRefused holds the refusal to the
 ' words a person reads, the member's name and the Interpreter's fixed
 ' list, to naming no part of how the interpreter is built and, at the
@@ -922,6 +929,7 @@ Public Function VlaSelfTest() As Boolean
     TestGFormulaNamedFigures
     TestGActSeam
     TestControlReport
+    TestCompare
     TestU31ReservedWords
     TestU30EngineCallNames
     TestLx14Masking
@@ -3480,7 +3488,7 @@ End Function
 Private Function ControlForm(ByVal leftRead As String, ByVal rightRead As String) As String
     ControlForm = "(begin (set! vla-control-left " & leftRead & ") (set! vla-control-right " & rightRead & ") " & _
                   "(if (vlacomparable vla-control-left vla-control-right) (then (vlacontrol 1 ""must"" ""equals"" " & _
-                  "(= vla-control-left vla-control-right) vla-control-left vla-control-right)) " & _
+                  "(= (vlacompare vla-control-left vla-control-right) 0) vla-control-left vla-control-right)) " & _
                   "(else (vlacontrolunchecked 1 ""must"" ""equals"" vla-control-left vla-control-right))))"
 End Function
 
@@ -3665,6 +3673,140 @@ Private Sub TestControlReport()
            VlaIdeUnplacedControl(ControlRows("1|placed control~2|control~3|go to~4|control")), "1,2"
     CheckV "unplaced control: a row that works on a sheet does not place a control", _
            VlaIdeUnplacedControl(ControlRows("1|work on~2|control")), "2"
+End Sub
+
+' =====================================================================
+'  AXM.14 (slice 1): how a control compares two values. The runtime's
+'  VlaCompare orders two numbers as a cell's formula orders them, equal
+'  where they are equal to fifteen significant digits, and any other
+'  pair as VBA's own operators do. It is held to the pairs of
+'  scripts\compare.txt, the writing of the language's own rule
+'  (vla-lang's compare_held, which holds the same file): each number is
+'  taken from its bits here, by doublings and halvings, and never from a
+'  text, so that no conversion decides which number is asked and the
+'  reader shares no step with the rule. Pure, no workbook; what Excel's
+'  own formula says of the same pairs is TestCompareAsACellHost's.
+' =====================================================================
+
+' A number from its bits, sixteen hexadecimal digits: a sign, eleven bits
+' of a power of two and fifty-two of the number's own. Every step is
+' exact: a sum of whole numbers under 2 ^ 53, then doublings or halvings.
+Private Function CompareNumberOfBits(ByVal bits As String) As Double
+    Dim i As Long, top As Long, e As Long
+    Dim v As Double
+    top = CLng("&H" & Left$(bits, 3))
+    e = top And 2047
+    v = 0
+    For i = 4 To 16
+        v = v * 16 + CLng("&H" & Mid$(bits, i, 1))
+    Next
+    If e = 0 Then
+        e = 1
+    Else
+        v = v + 67108864# * 67108864#
+    End If
+    e = e - 1075
+    Do While e > 0
+        v = v * 2
+        e = e - 1
+    Loop
+    Do While e < 0
+        v = v / 2
+        e = e + 1
+    Loop
+    If top >= 2048 Then v = -v
+    CompareNumberOfBits = v
+End Function
+
+' An order as scripts\compare.txt writes it.
+Private Function CompareSign(ByVal order As Long) As String
+    If order < 0 Then
+        CompareSign = "<"
+    ElseIf order > 0 Then
+        CompareSign = ">"
+    Else
+        CompareSign = "="
+    End If
+End Function
+
+Private Sub TestCompare()
+    ' The pairs of scripts\compare.txt and those among them a cell holds
+    ' equal, the language's pins too (compare_held.rs's PAIRS and EQUAL).
+    Const COMPARE_PAIRS As Long = 296
+    Const COMPARE_EQUAL As Long = 138
+    Dim text As String, got As String, firstWrong As String
+    Dim lines() As String, fields() As String
+    Dim i As Long, pairs As Long, equal As Long, wrong As Long
+    Dim x As Double, y As Double, tenths As Double, tenTenths As Double
+
+    ' --- two numbers, as a cell's formula orders them --------------------
+    tenths = 0.1 + 0.2
+    tenTenths = 0
+    For i = 1 To 10
+        tenTenths = tenTenths + 0.1
+    Next
+    Report "compare: VBA's own = holds two tenths summed apart from 0.3", Not (tenths = 0.3), "it holds them equal"
+    CheckV "compare: two tenths summed are 0.3, as a cell's formula holds", VLA_Runtime.VlaCompare(tenths, 0.3), 0
+    CheckV "compare: and 0.3 is the sum", VLA_Runtime.VlaCompare(0.3, tenths), 0
+    CheckV "compare: ten tenths summed are 1", VLA_Runtime.VlaCompare(tenTenths, 1), 0
+    CheckV "compare: fifteen digits tell 1.00000000000001 from 1", VLA_Runtime.VlaCompare(1.00000000000001, 1), 1
+    CheckV "compare: and 1250 from a hundredth of a cent more", VLA_Runtime.VlaCompare(1250, 1250.0001), -1
+    CheckV "compare: 100.1 less 100 is under 0.1, to a formula too", VLA_Runtime.VlaCompare(100.1 - 100, 0.1), -1
+    CheckV "compare: no number is equal to 0 but 0", VLA_Runtime.VlaCompare(1E-20, 0), 1
+    CheckV "compare: a number and its negative are apart", VLA_Runtime.VlaCompare(-5, 5), -1
+
+    ' --- every kind of number is a number, and a date is one -------------
+    CheckV "compare: a date and its number", VLA_Runtime.VlaCompare(CDate(45000), 45000), 0
+    CheckV "compare: two dates a sum apart", VLA_Runtime.VlaCompare(CDate(tenths), CDate(0.3)), 0
+    CheckV "compare: a date before a later date", _
+           VLA_Runtime.VlaCompare(DateSerial(2026, 12, 30), DateSerial(2026, 12, 31)), -1
+    CheckV "compare: money and a sum", VLA_Runtime.VlaCompare(CCur(0.3), tenths), 0
+    CheckV "compare: a whole number and a sum", VLA_Runtime.VlaCompare(CLng(1), tenTenths), 0
+    CheckV "compare: a single and a double", VLA_Runtime.VlaCompare(CSng(0.5), 0.5), 0
+    CheckV "compare: a byte and a product", VLA_Runtime.VlaCompare(CByte(3), 0.1 * 30), 0
+    CheckV "compare: a decimal and a sum", VLA_Runtime.VlaCompare(CDec(0.3), tenths), 0
+
+    ' --- every other pair, as VBA's own operators order it ---------------
+    CheckV "compare: a text before a later text", VLA_Runtime.VlaCompare("a", "b"), -1
+    CheckV "compare: a text after an earlier text", VLA_Runtime.VlaCompare("b", "a"), 1
+    CheckV "compare: a text and itself", VLA_Runtime.VlaCompare("a", "a"), 0
+    CheckV "compare: capitals apart, as before", VLA_Runtime.VlaCompare("yes", "Yes"), 1
+    CheckV "compare: a number before any text", VLA_Runtime.VlaCompare(1, "1"), -1
+    CheckV "compare: a text after any number", VLA_Runtime.VlaCompare("1", 1), 1
+    CheckV "compare: TRUE before FALSE, as VBA holds them", VLA_Runtime.VlaCompare(True, False), -1
+    CheckV "compare: TRUE and TRUE", VLA_Runtime.VlaCompare(True, True), 0
+    CheckV "compare: nothing and 0", VLA_Runtime.VlaCompare(Empty, 0), 0
+    CheckV "compare: nothing and the empty text", VLA_Runtime.VlaCompare(Empty, ""), 0
+    CheckV "compare: nothing before 1", VLA_Runtime.VlaCompare(Empty, 1), -1
+    CheckV "compare: nothing before a text", VLA_Runtime.VlaCompare(Empty, "a"), -1
+    CheckV "compare: nothing and nothing", VLA_Runtime.VlaCompare(Empty, Empty), 0
+
+    ' --- the pairs the language's own rule wrote -------------------------
+    On Error Resume Next
+    text = ReadTextFileUtf8(FindDevFile("compare.txt"))
+    On Error GoTo 0
+    lines = Split(Replace(text, vbCr, ""), vbLf)
+    For i = LBound(lines) To UBound(lines)
+        ' A pair's line is neither empty nor a comment: with the mark put after it,
+        ' an empty line begins as a comment does.
+        If Left$(lines(i) & "#", 1) <> "#" Then
+            fields = Split(lines(i), "|")
+            x = CompareNumberOfBits(fields(1))
+            y = CompareNumberOfBits(fields(2))
+            got = CompareSign(VLA_Runtime.VlaCompare(x, y))
+            pairs = pairs + 1
+            If got = "=" Then equal = equal + 1
+            ' The other way about, the order turned.
+            If got <> fields(3) Or CompareSign(-VLA_Runtime.VlaCompare(y, x)) <> fields(3) Then
+                wrong = wrong + 1
+                If Len(firstWrong) = 0 Then firstWrong = lines(i) & " is " & got
+            End If
+        End If
+    Next
+    Report "compare: every pair of scripts\compare.txt is ordered as the language orders it", wrong = 0, _
+           wrong & " of " & pairs & " are not, the first: " & firstWrong
+    CheckV "compare: the pairs of scripts\compare.txt", pairs, COMPARE_PAIRS
+    CheckV "compare: and those a cell holds equal", equal, COMPARE_EQUAL
 End Sub
 
 ' U.35: the roster's stand-in rows, from one text with | between them.

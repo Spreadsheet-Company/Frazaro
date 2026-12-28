@@ -589,7 +589,11 @@ Three decisions, with their reasons.
   phrases from the same table, and the form after a modal is made from the
   form after a subject by one rule: `is` to `be`, `equals` to `equal`,
   `does not contain` to `not contain`. A comparison granted to one is
-  granted to the other.
+  granted to the other. They differ in one thing, how two numbers are
+  compared. A control checks figures a person reads in cells, so it asks
+  what a formula in a cell would answer: two numbers that are equal to
+  fifteen significant digits are equal. An `If` compares them to the last
+  digit, as VBA does.
 - **An error is not a failure.** A cell that shows `#N/A` cannot be
   compared, and its row says *Could not be checked*, in the color of its
   modal. It does not say *Does not hold*, which would be a guess (Section

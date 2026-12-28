@@ -1,7 +1,16 @@
 Attribute VB_Name = "VLA_SentenceEngine"
 Option Explicit
 Option Private Module
-Public Const VLA_SENTENCEENGINE_VERSION As String = "AXM.2"
+Public Const VLA_SENTENCEENGINE_VERSION As String = "AXM.14"
+' AXM.14 (slice 1): a control's comparison is its own writing
+' (ControlCondForm). Where the comparison is one of the six operators,
+' "equal", "be at least", "be less than" and their kin, the operator is
+' asked of the order the runtime's VlaCompare gives the two values,
+' (= (vlacompare l r) 0), and between two numbers that is the order a
+' cell's formula holds: equal to fifteen significant digits is equal. It
+' was VBA's own operator over the two, to which a cell holding =0.1+0.2
+' is not 0.3. An idiom ("contain", "be empty", "start with") is the
+' condition's own form as before, and so is every comparison of an If.
 ' AXM.2 (slice 2): a control compares its two values only where each is
 ' one value a comparison can take. ParseControl hands a control of two
 ' values to the runtime's VlaComparable first: where it says yes, the one
@@ -7868,6 +7877,18 @@ Private Function CondForm(ByVal i As Long, ByVal l As String, ByVal r As String)
     End Select
 End Function
 
+' AXM.14: the condition as a control makes it. One of the six operators
+' is asked of the order the runtime's VlaCompare gives the two values,
+' which between two numbers is the order a cell's formula holds, equal to
+' fifteen digits being equal; an idiom is the condition's own.
+Private Function ControlCondForm(ByVal i As Long, ByVal l As String, ByVal r As String) As String
+    If Len(CondOp(i)) = 0 Then
+        ControlCondForm = CondForm(i, l, r)
+    Else
+        ControlCondForm = "(" & CondOp(i) & " (vlacompare " & l & " " & r & ") 0)"
+    End If
+End Function
+
 ' A condition's phrase as it is said after must or should, by one rule:
 ' "is" is "be", "is not" is "not be", "does not" is "not", and a verb
 ' loses its third person's s ("equals" is "equal", "starts with" is
@@ -8203,7 +8224,7 @@ Private Sub ControlOfAValue(toks() As String, ByVal start As Long, ByVal m As Lo
     End If
     reads = "(set! " & CONTROL_LEFT & " " & l & ") (set! " & CONTROL_RIGHT & " " & r & ")"
     said = CondSaid(hit)
-    cond = CondForm(hit, CONTROL_LEFT, CONTROL_RIGHT)
+    cond = ControlCondForm(hit, CONTROL_LEFT, CONTROL_RIGHT)
     endPos = p
 End Sub
 
