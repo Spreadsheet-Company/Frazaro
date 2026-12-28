@@ -120,8 +120,13 @@ pub enum Side {
 /// One sentence read by a grammar, alone: a parser of its own, so that the
 /// names and lookups an earlier sentence declared are no part of it.
 pub fn reading(g: &Grammar, sentence: &str) -> Side {
-    let mut parser = Parser::new(g);
-    match read_as_a_proof(&mut parser, sentence) {
+    reading_by(&mut Parser::new(g), g, sentence)
+}
+
+/// The same, by a parser kept from one sentence to the next, as the
+/// proofs' runner keeps one: each sentence is read alone all the same.
+pub(super) fn reading_by(parser: &mut Parser, g: &Grammar, sentence: &str) -> Side {
+    match read_as_a_proof(parser, sentence) {
         Ok((idx, wrote)) => Side::Read {
             rule: idx.checked_sub(1).map(|at| g.rules()[at].text.clone()),
             wrote: normalize_ws(&wrote),

@@ -464,6 +464,16 @@ nothing here is "done," and nothing here is ever pruned.*
   after the first one the value or condition grammar reads after a value).
   A phrase with a second value inside it stays a sentence rule, and
   everything else this entry forbids stays forbidden.
+  *Precision amendment, 2026-12-28 (the owner's call, with `LE.12`'s first
+  slice; an amendment, not a re-litigation, by the same test - it forbids
+  nothing new and permits nothing undecidable):* **a reading made of a
+  sentence the grammar has refused is no parse: it accepts nothing, it names
+  loaded rules and never a meaning, and every sentence it offers is one the
+  grammar itself accepts.** The refusal tutor's second reading is one: made
+  only once the grammar has refused, finite, a rule being a flat pattern and a
+  sentence a few words, and every sentence it offers asked of the grammar
+  before it is shown. What stays forbidden is unchanged: a reading that
+  accepts a sentence, or that gives a sentence a meaning the grammar did not.
 - **SD-17 — blind spots are hunted on a cadence, not collected in a file:
   every roadmap fork is preceded by one outside-persona review, the persona
   must be one not yet used, and a review that mints or kills no roadmap item
@@ -70047,7 +70057,7 @@ now carries one summary paragraph per engine and points here.*
   `RELEASES.md` 0.8.0; the apprentice manual's *Not sure how to say
   something?*; the journeyman manual's own-phrasebook steps. `~hours`
 
-- ⬜ **LE.12 — the refusal tutor: a refused sentence read a second time, by
+- 🟡 **LE.12 — the refusal tutor: a refused sentence read a second time, by
   what each of its words can be, and answered with the sentence that works,
   written out in the person's own words.** *Minted 2026-12-15 at the owner's
   word, from the sitting of that day on Constraint Grammar. His words: "The
@@ -70059,7 +70069,8 @@ now carries one summary paragraph per engine and points here.*
   exactly the constraint grammar paradigm could benefit Frazaro's refusal
   tutor." The two items are this one and `G-WORDORDER` (LANGUAGE · GRAMMAR);
   the explanation he asked for is this record's third, fourth and fifth parts.
-  Nothing is built.* The item is `SD-37` kept for a sentence: the commandment
+  Nothing was built then; the first slice, of 2026-12-28, is this record's
+  last part.* The item is `SD-37` kept for a sentence: the commandment
   owes every refusal "what was meant, what was wrong, and the nearest sentence
   that works", and a refused sentence is answered today with the nearest
   rules, as patterns. `LE.2`'s record already calls its feature "arguably the
@@ -70316,6 +70327,206 @@ now carries one summary paragraph per engine and points here.*
     "I don't understand the character 'ó'"), so a dialect is written without
     its accents, as `espanol.vla`'s header says, and no line of the roadmap
     names it. An edition's tutor begins there.
+  **The first slice, built 2026-12-28 at the owner's word ("commit IN.16, then
+  build LE.12"): the second reading, in the port alone and shown to no one
+  yet.** A module of the port's own, `core/src/english/tutor.rs`
+  (`second_reading`, which answers a `Lesson` of at most three `Offer`s, each
+  a sentence, its `Repair`, the rule that read it and the VLA it came to), and
+  an instrument at a command line beside the floors' runner,
+  `core/examples/tutor.rs`, kept out of the package: `cargo run -p
+  frazaro-core --example tutor -- "In cell B2, put 5."`, with `--file` for a
+  sentence a line and `--phrasebook` for a chain in order. Nothing calls the
+  module. No refusal's words change, the refusal golden and every `test-fail`
+  stand, the reference holds none of it and no door prints an offer: the slice
+  is the reading and the first half of its oracle, so that decisions 2 to 5
+  are made over measured answers and a lesson's words are written once.
+  Committed 2026-12-28 at the owner's word ("commit the rulings and LE.12's
+  first slice"), after the owner ran the module's twelve tests and the
+  instrument's six sentences at a prompt, each answering as predicted.
+  *What is read again.* Only a sentence the grammar refuses as no sentence it
+  knows (`english-parse-error`); a refusal that carries a lesson of its own
+  stands as it is (`Add 5 to B2.`, `To cell C1, copy cell A1.`). The sentence
+  is cut into its words as the tokenizer cuts it, each kept as the person
+  wrote it, a dropped word travelling with the word after it, and each word is
+  a number, a text in quotes, a cell, a span of cells, a color, a name (a
+  digit or a mark in it, or a capital where no sentence begins), a word the
+  phrasebook holds, or a word it does not. The dictionary is the rule store
+  read by word, with the words a value is said with; nothing is authored. A
+  candidate is written by one repair, and only where some shape of some rule
+  can be filled by the words in their order (`fits`, which reads no meaning
+  and accepts nothing: it says whether a sentence is worth asking). Each
+  candidate is then asked of the grammar as a proof's sentence is asked,
+  alone, and stands only where the grammar reads it by a rule that offered it.
+  What stands is gathered by the VLA it comes to: one form, its sentence, the
+  earlier rule's; two or three, every one and none alone; more, or none, no
+  sentence, and the refusal as it stands.
+  *Six repairs, where four were filed.* A phrase moved, a word added, a word
+  taken out and a word read as a rule's word, as filed. The sentence's end,
+  given alone and at any length, which is this record's first Found. And words
+  written side by side read as one text in quotes: `Work on Q1 Data.`, the
+  first demonstration's sentence, which `G-PARAPHRASE` handed here, is
+  answered `Work on "Q1 Data".` A word added is a rule's fixed word, or a word
+  a value is said with, the `of` a function word is read with and a word of a
+  function phrase (`Put the sum B2:B10 into B11.`), which no rule's shape
+  writes.
+  *Measured, the oracle's first half.* The near-miss corpus is made in the
+  module's tests from every proven sentence a rule reads, 760 in
+  `english.vla`, by nine changes; a near miss counts where the grammar refuses
+  it as no sentence, and each is held to the laws below whatever it is
+  answered with.
+
+  | the near miss | refused | answered with its proven sentence alone | with it among two or three | with no sentence |
+  |---|---|---|---|---|
+  | the first word misspelled | 758 | 724 | 9 | 25 |
+  | a later word of the rule misspelled | 2,299 | 2,255 | 5 | 39 |
+  | the period left out | 760 | 760 | 0 | 0 |
+  | a word too many | 4,998 | 3,939 | 869 | 190 |
+  | a word of the rule left out | 1,895 | 1,515 | 271 | 109 |
+  | the place said first | 355 | 353 | 2 | 0 |
+  | a text's quotes left out | 15 | 14 | 1 | 0 |
+  | a function word's `of` left out | 48 | 31 | 17 | 0 |
+  | *one repair, together* | 11,128 | 9,591 | 1,174 | 363 |
+  | the place said first and the period left out, two repairs | 355 | 0 | 0 | 355 |
+
+  No near miss is answered with one sentence that is not its proven sentence,
+  none with several of which none is, and none spends the budget: the test
+  fails on the first of any, and its floors are the table's two middle
+  columns. So 96.7% of the near misses one repair away are shown the sentence
+  that works, and 86.2% are shown it alone, where the filing measured none of
+  385, none of 81 and none of 80. The 64 misspellings left unanswered are in
+  the engine's block sentences (`If`, `Repeat`, `Count`, `While`, `For each`),
+  52, whose forms no rule's shape holds; in sentences longer than the bound,
+  11; and one a name. The Spanish edition, by its own phrasebook over English
+  and the 29 proven sentences `espanol.vla`'s rules read: 498 near misses one
+  repair away refused, 393 answered alone and 15 among, none wrongly. No line
+  of the module is English's but the `of` the engine itself reads a function
+  word with.
+  *Held on every lesson the tests make, the 12,000 of the two corpora among
+  them, by the tokenizer and a parser of the test's own and never by the
+  tutor's cut of the sentence* (`held`): no more than 64 sentences asked; no
+  offer where the budget ran out or more than three forms were left; each
+  offer read afresh, to the form and by the rule it names; no two offers of
+  one form; and the repair the whole of the difference between the words
+  written and the words offered, so that no place, value, text or name of the
+  person's is lost or changed. That is the oracle's second, third and fourth
+  lines and must-nevers 4, 5 and 7. Must-never 1 holds by construction, the
+  module accepting nothing and being called by nothing; must-never 6 by the
+  rule that a place's keyword is added only as a rule's fixed word, in a
+  sentence the grammar then reads by that rule; must-never 2 is decision 1's,
+  below; and must-never 3 waits for the reference's copy.
+  *The bound.* 64 sentences asked of the grammar at most, the corpus's worst
+  sentence asking 19; a sentence of more than 32 words given its end and
+  nothing else; three sentences shown at most; a misspelling within two
+  changes of a letter, two letters changing places one change. The module's
+  twelve tests, both corpora among them, run in ten seconds (`cargo test -p
+  frazaro-core --lib english::tutor`), and `FRAZARO_TUTOR_OUT=<file>` beside
+  them writes every near miss with its answer, the rows a second
+  implementation is held to.
+  **Where the build leaves the filing, each point the owner's to keep or
+  strike.** *None was struck (2026-12-28), and the slice is committed as
+  built.*
+  1. *The port first, where the filing says the reference first (`SD-18`).*
+     The oracle is 11,483 sentences, each asked of the grammar several times
+     over, which the port reads in ten seconds; the reading was rewritten once
+     and narrowed six times on what the corpus showed. The reference's copy
+     follows, about 1,100 lines of Rust to write again, held to the rows the
+     port writes, as `AXM.11`'s comparison was. Nothing a person meets is the
+     port's alone meanwhile, nothing calling the module.
+  2. *One pool, where three tiers were filed, each run only on what the one
+     before left open.* Under the tiers a word taken out hid a misspelling,
+     and 57 near misses were answered with one sentence that was not the one
+     meant (`Put formual "=B2*2" into cell B3.` answered `Put "=B2*2" into
+     cell B3.`). Every repair is tried and the forms are counted together.
+  3. *A misspelling is settled.* A word the phrasebook does not hold, which
+     the grammar reads as a rule's word within two changes, is that word
+     misspelled, and no sentence that keeps it as written is offered beside
+     that one. Without the rule, measured one refinement before the last, of
+     11,435 near misses then: 157 fewer answered alone and 4 more answered
+     with nothing, none wrongly either way.
+  4. *The joined text, a fifth repair.* Its cost, measured at the same point:
+     a stray word beside a name is two sentences and not one (`Work on Sheet1
+     now.`: `Work on Sheet1.` and `Work on "Sheet1 now".`), 461 fewer near
+     misses answered alone among "a word too many". Without it none of the 15
+     texts written without their quotes is answered, and the first
+     demonstration's sentence is told nothing.
+  5. *A function word before a number is the number's label,* as a person says
+     `the value 5` and `the year 2024`: no `of` is added there, so this
+     record's own example, `Put the value 5 into cell B2.`, keeps its one
+     answer. Its cost is the one function of a number: `Put absolute -5 into
+     cell B2.` is answered `Put -5 into cell B2.`, alone.
+  6. *The nearer spelling does not win.* `Deleet sheet Old.` is one change
+     from `delete` and two from `select`, and is answered with both, as are 14
+     near misses of the corpus: must-never 4 to the letter. One line under
+     decision 4 shows the nearer alone, if the owner wants it.
+  7. *Constraints read off the corpus, none a judgment of a meaning:* a rule's
+     word before the place it names stays beside it and is no name (`cell
+     B2`); a slot is filled by words the person wrote side by side; an article
+     alone is not moved; no word is added beside itself or before the person's
+     verb; a rule's own word is no value of its slot; a span of cells fills a
+     range's slot and joins no text; and a text joined in a value's place
+     holds no word of the phrasebook.
+  **What the five decisions meet in the build.** Decision 1: the module holds
+  no parse of a sentence. `fits` walks a rule's shape, its fixed words and its
+  slots, over the words in their order, and answers only whether the sentence
+  is worth asking; struck, every candidate is asked, and the budget runs out
+  on loose candidates, as the first version's did. The amendment as drafted
+  describes it, and the owner writes it, changes it or strikes it. Decisions
+  2, 3 and 5 are untouched: no lesson has words, no offer is taken, and the
+  reference has no module. Decision 4 is built at its recommended (b), one
+  repair an offer; the near misses two repairs away are counted above, 355 of
+  355 unanswered, for the day two are weighed.
+  **The owner's word on the five decisions, 2026-12-28: "Recommendations
+  approved."** Decision 1, (a): the amendment is written as drafted, in
+  `SD-16`'s entry of this file and in the register. Decision 2, (c): the
+  scan's sentence where the second reading names no repair, the repair's
+  sentence in its place where it does, and the offer last. Decision 3, (b):
+  one act, a button with its key, in each door as that decision lists them;
+  its name on the ribbon is still the owner's to give. Decision 4, (b), as
+  built: one repair an offer, and a misspelling within two changes. Decision
+  5: a module of its own in the reference, as the port's is a file of its own.
+  With the same word the owner asked for four of the things found below
+  ("scope and implement the 4 Founds"), the four named to the owner at the
+  hand-off: the word that negates, the sentence inside a block, a value's word
+  misspelled, and the floors a phrasebook's edit moves. They are the second
+  slice.
+  **Owed before a person meets any of it:** the second slice, the word that
+  negates before all; the reference's copy; the lesson's words in the
+  catalogue, and with them the refusal golden's lines and the `test-fail` pins
+  that move; the act that takes an offer; the proof form of a phrasebook's
+  own; and the corpus counted in both implementations.
+  **Found at the build, unminted, each with its cost.**
+  - *A word taken out can turn a sentence around.* `Never delete sheet Data.`
+    and `Delete not sheet Data.` are each answered `Delete sheet Data.`,
+    alone. A table of the words that negate, the reference's
+    (`VLA_English.bas`), exported with the other word tables, none of which
+    the tutor takes out: `~hours`, and owed before an offer is shown to
+    anyone.
+  - *A sentence inside a block is not read again.* `If B2 is greater than 5,
+    ptu 1 into C2.` is answered with nothing, the 52 above. The part after the
+    block's comma read again alone, and the whole asked: `~a day`.
+  - *A word a value is said with, misspelled, is answered with nothing* (`Put
+    the averge of B2:B10 into B12.`): a respelling reads a rule's fixed words,
+    and the function words and phrases are the value grammar's. `~hours`, as
+    the added `of` was built.
+  - *A function word can be read as a sheet's name.* `Put count of names into
+    cell B2 now.` is answered with the sentence meant and with `Put count of
+    names into cell B2 of now.`, a sheet called `now`: this record's fourth
+    Found, a keyword as a name, met again. Two sentences are shown and neither
+    alone.
+  - *A sentence that begins `To` is still refused before any rule is tried,*
+    77 of the 432 places said first (this record's second Found, 14 of 81
+    then); it carries a lesson of its own, so no second reading is made of it.
+  - *Two of this record's seven examples are read by the grammar since
+    `G-PARAPHRASE`,* `Make A1 bold.` and `Set cell B2 to 5.`; the other five
+    are answered as the table of examples wants, `Turn of automatic
+    calculation.` with both sentences.
+  - *The names a program has made are unknown to a reading of one sentence.* A
+    sentence is read alone, as a proof's is; inside a program a name declared
+    above is a value, which a second reading there would keep. It is the
+    wiring's, with decision 3.
+  - *A phrasebook edit's cascade gains the corpus's floors* (`FLOORS` in the
+    module's tests): a rule or a proof added moves them, up as a rule, and
+    down where a new rule gives a near miss a second form.
   `~weeks`, both implementations. *Depends on:* nothing. *Pays into:* `SD-37`;
   `LX.8`; `LE.7`; `AXM.6`; `G-WORDORDER`; the EDITION line, each edition
   tutored by its own phrasebook.

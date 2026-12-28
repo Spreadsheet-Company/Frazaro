@@ -29,6 +29,11 @@
 //! which rules of a phrasebook no proof fires. `readings` is the port's
 //! own, over the sentences those two make and count: what two phrasebooks
 //! read differently, the door's `diff-phrasebook`.
+//!
+//! `tutor` (LE.12, its first slice) is the second reading, the port's own
+//! for now: a sentence the grammar has refused as no sentence it knows,
+//! answered with the sentences one repair away that the grammar reads. It
+//! accepts nothing and changes no refusal's words yet.
 
 pub mod act;
 pub mod audit;
@@ -43,6 +48,7 @@ pub mod refusals;
 pub mod rules;
 pub mod stmt;
 pub mod tokenize;
+pub mod tutor;
 pub mod vocab;
 pub mod words;
 
