@@ -173,7 +173,7 @@ pub const FILE_DOOR: HostProfile = HostProfile {
         "if",
         ".",
     ],
-    scaffold: &["vla-report-error", "vlaensuresheet"],
+    scaffold: &["vla-report-error", "vlaensuresheet", "vlachecksheetpresent"],
     refuses_with: "build-not-representable",
 };
 

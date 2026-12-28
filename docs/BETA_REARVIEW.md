@@ -14766,9 +14766,13 @@ G-TAIL always said this about itself; it is true of the whole tranche.
   without its keyword, a sheet called a tab or a worksheet, and the sheet
   worked on named with the keyword or with none, each a law of the whole
   phrasebook and no rule of its own.** *Built 2026-12-23 and committed that
-  day at the owner's word, after his Excel pass; open on his rulings. Minted
-  that day from the owner's two asks after his first demo of Frazaro; the
-  name is the builder's and his to change.*
+  day at the owner's word, after the Excel pass. The owner's rulings given
+  2026-12-27, each of the eight as built; its last pass built that day, a
+  sheet that is not there said in words, the Excel pass of it green on
+  2026-12-28 and the pass committed then at the owner's word; open on the
+  three sentences asked to be folded in at that commit. Minted 2026-12-23
+  from the owner's two asks after a first demo of Frazaro; the name was
+  the builder's and the owner's to change, and it stands.*
   **The defect.** The first sentence a person typed at the demo was `Work on
   Sheet1.`, and it was refused: "I understood 'work on' - then I expected
   'sheet' but found 'sheet1'. Did you mean: 'work on sheet {s:sheet}'". The
@@ -15286,6 +15290,202 @@ G-TAIL always said this about itself; it is true of the whole tranche.
      item: the owner asked for it at this item's commit, as an item of its
      own, `U.36`, which needed no host test changed: those take a
      snapshot and put it back with no Run's end between.
+  **The owner's rulings, 2026-12-27.** They were asked for ("List the eight
+  G-PARAPHRASE rulings so I can rule on them"), and they were listed: each
+  with its readings measured at the door built from the committed tree and
+  at 0.15.0's phrasebook under the engine as it stood before this item, its
+  alternatives with their costs, and the builder's vote, keep on all eight
+  with one condition on (6) and (8). The answer: "Recommendations approved.
+  Proceed." So each stands as built.
+  1. *One wider rule.* The owner's word of 2026-09-30, new rules and never
+     a widened alternation, gives way here: the rules are widened where they
+     stand, and the ledger's rule 3 names the wider rule as the carrier.
+     Sibling rules would read the same sentences, so this one is not one
+     way.
+  2. *`Switch to` is `Work on`.* It makes a sheet the workbook lacks, and
+     the run starts on it. One way at the release: a sentence that makes a
+     sheet cannot refuse later.
+  3. *`Copy A1 to C1.` is Excel's copy,* formulas and formats with it, and
+     `Copy cell A1 to cell C1.` the value, as in 0.15.0. One way.
+  4. *Permanence.* Yes to the set: every spelling granted is permanent at
+     0.16.0's release (`SD-4`).
+  5. *A word shaped like a cell is the cell* wherever a sentence can take
+     one. The four calls of 2026-09-29 chose the refusal because a refusal
+     can become a reading later; by this ruling it has, and that is one
+     way. A note at Check for a write to such a cell ("writes cell Q1")
+     stays possible and is not built.
+  6. *The name before its word makes no sheet.* `Work on the Data sheet.`
+     goes to a sheet that is there; first in a program it declares no
+     workspace, and the run starts on an *Output* sheet, as after `Go to`.
+     A stop can become a creation later, never the reverse.
+  7. *`Go to sheet this.` is refused,* where 0.15.0 looked for a sheet
+     called `this`. In quotes it still names one.
+  8. *Two readings Check passes.* `Hide gridlines.` is a sheet called
+     `gridlines`, and `Work on Balance Sheet.` a sheet called `balance`.
+     Both stand.
+  The name `G-PARAPHRASE` was the owner's to change at the same asking, and
+  it stands. *The condition* was the builder's: (6) and (8) were said
+  to send more sentences into the stop that reads "Subscript out of range",
+  and that stop was to have Frazaro's own words before the release, naming
+  the quotes. It was approved with the rest, and it is the pass below.
+  Measured at that build, the condition said too much of (8)'s first half:
+  `Hide gridlines.` already stopped in the runtime's own words, `hide`
+  asking for its sheet before it acts. The stop in VBA's words was
+  `activate-sheet`'s, which every `Go to`, `Select`, `Activate` and `Open`
+  comes to, and every `Work on`, `Switch to` and `Use` said with the name
+  before its word.
+  **The last pass, 2026-12-27: a sheet that is not there, in words.**
+  *The defect,* from the owner's screenshot at `U.36`'s hand test: "The run
+  stopped at line 3: Go to sheet Nowhere. Subscript out of range". The
+  phrasebook's `activate-sheet` was `(. (worksheets s) activate)`. It asked
+  Excel for the sheet and asked nothing first, so a name that was not
+  there, a name mistyped or a name of two words said without its quotes
+  stopped a run in VBA's words, where `Hide sheet Nowhere.` said that
+  there is no sheet of that name (`rt-sheet-not-found`).
+  *The fix, a question before the act.* The macro is `(begin
+  (vlachecksheetpresent s) (. (worksheets s) activate))`, and the runtime
+  has `VlaCheckSheetPresent`, `VlaCheckSheetAbsent`'s twin. It asks the
+  active workbook for the worksheet as the act asks for it, by a name or
+  by a number, and refuses one that is not there by name. It changes
+  nothing and makes nothing, and the act is the macro's next form, as it
+  was. Two other ways were weighed and left. A helper that does the going
+  itself changes the line every such sentence writes, where this adds one
+  line before it; and the host goes on reading `activate-sheet` from the
+  translation for the run's workspace, the gate on Frazaro's own sheets
+  and Undo's scan. Words laid over VBA's at the IDE's stop would reach
+  neither a workbook compiled and run on its own nor a `Try:`. The helper
+  stands above the inject boundary, so a compiled workbook carries it.
+  *The words.* `there is no sheet called "nowhere" in this workbook.`, as
+  the other sheet sentences said it. The name is shown as the translation
+  holds it, a bare word in lower case. Where the workbook has a sheet
+  whose name is that name and more words, a second refusal says so,
+  `rt-sheet-not-found-longer-name`: `there is no sheet called "balance" in
+  this workbook, but there is one called "Balance Sheet" - a name of more
+  than one word goes in quotes: "Balance Sheet".` That answers ruling
+  (8)'s second half where a person meets it, `Go to the Balance Sheet.`
+  reading a sheet called `balance`. The rule is `SheetNameMeant`, pure and
+  private: of the workbook's sheets a sentence may act on, which leaves
+  out Frazaro's own and any very hidden, in tab order, the first whose
+  name is the name asked for and one of the words `sheet`, `tab` or
+  `worksheet`; or else the first that begins with the name and a space
+  (`Q1 Data` for `q1`); letters compared without their case. Every sheet
+  helper that refuses a sheet that is not there says it through the one
+  `RaiseSheetNotFound` now, so `Hide the Balance Sheet.` and `Rename the
+  Balance Sheet to Totals.` are given the same hint.
+  *The two backends and the file door.* Compile writes `Call
+  vlachecksheetpresent("data")` on the line before `Call
+  worksheets("data").activate`. Interpret has the helper's `Case` in
+  `TryRuntimeHelper`. The file door's builder reads the check as the act's
+  own question: the sheet named is one the build has, or the sentence is
+  refused `build-sheet-unknown`, as the act alone was; and it writes
+  nothing for it. `vlachecksheetpresent` joins the kernel's scaffold words
+  beside `vlaensuresheet`. Inside a `Try:` the words are what `the
+  problem` holds.
+  *What moved.* The translate golden by the macro's one line, and its copy
+  in `vla-lang/testdata/`. The emitted golden by fourteen lines, a `Call
+  vlachecksheetpresent(...)` before each of the corpus's fourteen `Call
+  worksheets(...).activate`, and by no other line. The three build goldens
+  and six of the reflect goldens by their stamp alone, which holds the
+  phrasebook's hash. The since-ledger by one row, `TryRuntimeHelper
+  vlachecksheetpresent` at `0.16.0`. `check_runtime_raise_dispatch`'s
+  baseline by the helper's name. No rule's pattern changed, so the proofs
+  and the refusal golden stand.
+  *Checked without Excel,* in an isolated copy holding this change and no
+  peer's work: built over `ffc8e98`, then carried over `703826d`, `AXM.2`'s
+  commit, which landed meanwhile. The door proves `english` `PASS 950/950`
+  and `espanol` `PASS 980/980`. The door's own translation of the corpus
+  is the two translate goldens as written here, but for the reference's
+  stamp line and its last blank line; the workspace's tests hold the three
+  build goldens and the door writes the six reflect goldens the same.
+  `cargo build`, `fmt` and `test` of the workspace are green, the
+  builder's test holding the check alone, before the act, with two values,
+  and beside a build without it; three broken copies of the builder's arm
+  were each caught (before the carry; `build.rs` is not among the
+  commit's files). `clippy` stops at one line that is not this item's
+  (*Found* 13) and is clean with that lint set aside. `run_checks`: 58 of
+  61, the three that fail each saying that `english_expanded.vla` is stale
+  for the phrasebook, which is the owner's export to make. `SheetNameMeant`,
+  cut from the module as it stands, was run under VBScript by the scratch
+  converter: 18 pins, and each of fifteen broken copies of the rule
+  caught, fourteen by a pin and one by the error it makes. The scratch
+  lint reads the runtime's new procedures with no fault.
+  *What Excel alone can say,* and the owner's pass is for: that the
+  modules compile; `TestSheetMacros`' two new pins and
+  `TestSheetPresentHost`, which asks the check through the interpreter by
+  a name, by a name in other capitals and by a number, holds the plain
+  words and the hint each whole, a native call's error number and source,
+  `Go to sheet "Nope".` leaving the run on the sheet it was on, the hint
+  choosing `Balance Sheet` over `Balance Check`, then the latter, then
+  none once that is very hidden, none of Frazaro's own sheets offered,
+  `Work on sheet "Fresh".` still making its sheet, and a `Try:` holding
+  the words; and that `? VlaGoldens()` writes the two goldens as predicted
+  here.
+  **Found, at this pass:**
+  11. *Five more places ask Excel for a sheet by name with nothing asked
+     first,* and still stop in VBA's words where the sheet is not there:
+     `Put 5 into B2 of Nowhere.` (`put-into-cell-of-sheet`), `Copy A1:D10
+     to Nowhere.` (`copy-range-to-sheet`), `Set tab-color of Nowhere to
+     "red".` (`set-tab-color`), a cell of a sheet read in an expression
+     (`cell-of-sheet`), and a sheet protected or unprotected (the two
+     rules' own template). Each stopped so in 0.15.0, said with its
+     keyword; the second pass's optional keyword brings more sentences to
+     the first three. The three statement macros take the same one line
+     each, the corpus calling one of them once. `cell-of-sheet` is an
+     expression, so it wants a helper that answers the sheet, which the
+     file door's builder must learn. The protect rules want their
+     template changed, the IDE's scan and seven proofs. Not built: the
+     condition approved was the stop that `Go to` and `Work on` reach.
+  12. *A chart sheet is no worksheet,* so `Go to sheet Chart1.` is told
+     that there is no sheet of that name, as `Hide sheet Chart1.` always
+     was. Read from the code; no Excel ran it.
+  13. *`703826d` does not pass clippy,* by one line: a blank line after a
+     doc comment in `core/src/english/act.rs`, above
+     `refuse_control_joined` (`clippy::empty_line_after_doc_comments`,
+     clippy 0.1.100). CI's `test` job lints the workspace, so a push of
+     that commit is red until the blank line is gone. The file is
+     `AXM.2`'s, and its session's to change. It went the same night, in
+     `52b875c`.
+  **Files, at this pass.** `src/VLA_Runtime.bas` (`VlaCheckSheetPresent`,
+  `RaiseSheetNotFound`, `SheetNameMeant`, `UserSheetNames`, the new
+  message, and `RequireUserSheet` and `SheetAnchor` through the one
+  refusal), `src/VLA_Interpreter.bas` (the `Case`),
+  `scripts/polyglotta/english.vla` and `cli/data/english.vla` (the macro),
+  `core/src/build.rs` (the arm and its test), `core/src/kernel.rs` (the
+  scaffold word), `tools/check_runtime_raise_dispatch.ps1` (the baseline),
+  `src/VLA_Tests.bas` (two pins), `src/VLA_Tests_Host.bas`
+  (`TestSheetPresentHost`), `docs/GRAMMAR_SINCE.md` (the row),
+  `scripts/instructions_golden.vla` with its copy in `vla-lang/testdata/`,
+  `scripts/instructions_golden.vba`, `scripts/build/fixture_golden.xlsx`,
+  `into_golden.xlsx` and `sheets_golden.xlsx`, and under
+  `scripts/reflect/` `build_fixture_relations.vla`,
+  `build_into_relations.vla`, `build_fixture_looks.vla`,
+  `build_into_looks.vla`, `build_fixture_saved_diff.vla` and
+  `model_into_diff.vla`.
+  **The owner's Excel pass, 2026-12-28.** `VlaProfileAll`: the pure suite
+  3,183 of 3,183 and the host 474 of 474, `F.4` PASS, the suite PASS; the
+  host's count is the 451 of `U.36`'s pass and `TestSheetPresentHost`'s
+  23. `? VlaGoldens()`: the corpus PASS and the interpreter PASS, and each
+  of the two goldens that Excel wrote is the prediction byte for byte
+  (`fc.exe /b` against the copies kept apart: no differences, twice). The
+  phrasebook exported, its stamp and the macro's two lines the export's
+  whole change, after which `run_checks` in the shared tree is 63 of 63.
+  *The live test,* in two screenshots. `Go to sheet Nowhere.`, third in a
+  program, stopped the run at line 3 with `there is no sheet called
+  "nowhere" in this workbook.`, the same words after `Stopped here:`
+  beside the line, and `Sheet1` put back. With a tab named `Balance
+  Sheet`, `Go to the Balance Sheet.` stopped with the longer refusal
+  whole, naming the sheet and its quotes. "Hand tests pass".
+  *The commit,* at the owner's word that day ("Fold in the three sentences
+  and commit this last pass of G-PARAPHRASE to Frazaro's main"): the pass
+  as tested, with the export, composed by content on `e765d66`. Two
+  commits had landed since it was built: `52b875c`, the blank line of
+  *Found* 13, and `e765d66`, the readings golden, whose rows hold a
+  macro's call and never its text. The isolated copy was carried over
+  both and checked again: `cargo build`, `fmt`, both `clippy` lines and
+  `test` of the workspace green, 1,175 tests, and `run_checks` 61 of 61
+  over a built door. The three sentences are the pass after this one,
+  which changes the phrasebook again and so asks the exports and goldens
+  once more.
 - ⬜ **G-WORDORDER — either order: a sentence that ends in its place may begin
   with it, each such rule written once, as its act, its place and its meaning,
   by a macro of the phrasebook that registers both orders.** *Minted
@@ -67530,7 +67730,8 @@ now carries one summary paragraph per engine and points here.*
   (`rt-sheet-not-found`). The phrasebook's `activate-sheet` asks Excel for
   the sheet and asks nothing first. A helper that asks is hours, and it
   moves the code every `Go to` and `Work on` sentence writes, the goldens
-  with it.
+  with it. *Built 2026-12-27 at the owner's word, as `G-PARAPHRASE`'s last
+  pass.*
   **Checked without Excel.** `VlaIdeMadeMarks` and `TestUndoMadeMarks`, cut
   from the modules as they stand, were run under VBScript by the scratch
   converter: 14 of 14, and each of twelve broken copies of the rule caught.

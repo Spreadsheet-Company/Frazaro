@@ -9,7 +9,19 @@ Option Explicit
 ' SIG.0: this notice sits INSIDE the injectable region on purpose, so
 ' it travels with the code it licenses; tools/check_spdx.ps1 fails if
 ' it ever drifts below the boundary.
-Public Const VLA_RUNTIME_VERSION As String = "G-TABS"
+Public Const VLA_RUNTIME_VERSION As String = "G-PARAPHRASE"
+' G-PARAPHRASE: VlaCheckSheetPresent, the check before a sheet is gone
+' to. The phrasebook's activate-sheet asked Excel for the sheet and
+' asked nothing first, so "Go to sheet Nowhere." stopped a run with
+' VBA's own "Subscript out of range". It calls this first now,
+' VlaCheckSheetAbsent's twin, and a sheet that is not there is refused
+' by name (rt-sheet-not-found). Where the workbook has a sheet whose
+' name is that name and more words, "Balance Sheet" for "balance", the
+' refusal names it and says that a name of more than one word goes in
+' quotes (rt-sheet-not-found-longer-name; SheetNameMeant is the rule,
+' pure): "Go to the Balance Sheet." reads its sheet as "balance".
+' Every sheet helper that refuses a sheet that is not there says it
+' the same way now (RaiseSheetNotFound).
 ' G-TABS slice 1: VlaSheetCount, what "Set n to the number of sheets."
 ' reads: every worksheet but Frazaro's own and any very hidden, the two
 ' kinds a sheet sentence refuses to act on. sheet-count was Excel's own
@@ -745,6 +757,11 @@ Private Sub RuntimeAddEntries(ByVal m As Collection)
     ' sentence asked for (copy, move, rename, hide, show, clear, delete),
     ' {where} the position word, {new} the name a copy or a rename asked for.
     RuntimeAddMsg m, "rt-sheet-not-found", 5, "VLA-Runtime", "there is no sheet called ""{name}"" in this workbook."
+    ' G-PARAPHRASE: the same refusal where the workbook has a sheet whose
+    ' name is that name and more words. {longer} is that sheet's name as
+    ' the workbook spells it, said twice: once as what is there, once as
+    ' what to write.
+    RuntimeAddMsg m, "rt-sheet-not-found-longer-name", 5, "VLA-Runtime", "there is no sheet called ""{name}"" in this workbook, but there is one called ""{longer}"" - a name of more than one word goes in quotes: ""{longer}""."
     RuntimeAddMsg m, "rt-sheet-is-frazaros", 5, "VLA-Runtime", "the sheet ""{name}"" is Frazaro's own - a program tab, its log, or an Undo copy - so a program can't {act} it."
     RuntimeAddMsg m, "rt-sheet-very-hidden", 5, "VLA-Runtime", "the sheet ""{name}"" is hidden in a way Frazaro never changes, so a program can't {act} it."
     RuntimeAddMsg m, "rt-sheet-name-is-frazaros", 5, "VLA-Runtime", "the name ""{name}"" is one Frazaro keeps for its own sheets - pick another name."
@@ -1260,6 +1277,26 @@ Public Sub VlaCheckSheetAbsent(ByVal nm As String)
     End If
 End Sub
 
+' G-PARAPHRASE: activate-sheet's pre-flight, VlaCheckSheetAbsent's twin.
+' "Go to sheet X." goes to a sheet that is there and makes none, and the
+' macro asked Excel for the sheet with nothing asked first, so a sheet
+' that was not there stopped the run with VBA's own "Subscript out of
+' range". The sheet is asked for here first, as the act that follows
+' asks for it: by a name, or by a number for a place among the
+' worksheets, since a raw row may hand Worksheets either. One that is
+' not there is refused by name (RaiseSheetNotFound, below). Nothing is
+' changed and nothing is made here; the act is the macro's next form, as
+' it always was.
+Public Sub VlaCheckSheetPresent(ByVal nm As Variant)
+    Dim ws As Worksheet
+    Dim said As String
+    On Error Resume Next
+    Set ws = ActiveWorkbook.Worksheets(nm)
+    said = CStr(nm)
+    On Error GoTo 0
+    If ws Is Nothing Then RaiseSheetNotFound said
+End Sub
+
 ' ---------------------------------------------------------------------
 '  L-SHEET-HELPERS (2026-10-07): the sheet helpers. G-TABS's sentences
 '  call these since 0.16.0, and a raw row on the Frazaro tab can, through
@@ -1522,12 +1559,81 @@ Private Function SheetByName(ByVal nm As String) As Worksheet
     On Error GoTo 0
 End Function
 
+' G-PARAPHRASE: a sheet that is not there, refused by name, the one way
+' every helper here says it. Where the workbook has a sheet whose name
+' is that name and more words ("Balance Sheet" where "balance" was
+' asked for), the refusal names that sheet too: a sentence that says the
+' name before the word sheet, "Go to the Balance Sheet.", reads its
+' sheet as "balance", and a name of more than one word is written in
+' quotes. It always raises.
+Private Sub RaiseSheetNotFound(ByVal nm As String)
+    Dim longer As String
+    longer = SheetNameMeant(nm, UserSheetNames())
+    If Len(longer) > 0 Then RaiseRuntimeMsg "rt-sheet-not-found-longer-name", "name", nm, "longer", longer
+    RaiseRuntimeMsg "rt-sheet-not-found", "name", nm
+End Sub
+
+' The sheet a name that is not there may have meant. Of the names
+' listed, in their order: the first that is that name and one of the
+' words sheet, tab or worksheet ("Balance Sheet" for "balance", which
+' is what "Go to the Balance Sheet." asked for); or else the first that
+' begins with that name and a space ("Q1 Data" for "q1"). "" when there
+' is none, and for an empty name. Letters are compared without their
+' case, as Fold compares them. Pure: no workbook is read here.
+Private Function SheetNameMeant(ByVal nm As String, ByVal listed As Variant) As String
+    Dim stem As String
+    Dim k As String
+    Dim tail As String
+    Dim firstLonger As String
+    Dim i As Long
+    If Len(nm) = 0 Then Exit Function
+    If Not IsArray(listed) Then Exit Function
+    stem = Fold(nm) & " "
+    For i = LBound(listed) To UBound(listed)
+        k = Fold(CStr(listed(i)))
+        If Left$(k, Len(stem)) = stem Then
+            tail = Mid$(k, Len(stem) + 1)
+            If tail = "sheet" Or tail = "tab" Or tail = "worksheet" Then
+                SheetNameMeant = CStr(listed(i))
+                Exit Function
+            End If
+            If Len(firstLonger) = 0 Then firstLonger = CStr(listed(i))
+        End If
+    Next i
+    SheetNameMeant = firstLonger
+End Function
+
+' The names of the active workbook's worksheets a sentence may act on,
+' in tab order: every one but Frazaro's own and any very hidden, the
+' sheets VlaSheetCount counts. An empty list when there is none, or no
+' workbook is active.
+Private Function UserSheetNames() As Variant
+    Dim ws As Worksheet
+    Dim found() As String
+    Dim n As Long
+    UserSheetNames = Array()
+    If ActiveWorkbook Is Nothing Then Exit Function
+    If ActiveWorkbook.Worksheets.Count = 0 Then Exit Function
+    ReDim found(0 To ActiveWorkbook.Worksheets.Count - 1)
+    For Each ws In ActiveWorkbook.Worksheets
+        If ws.Visible <> xlSheetVeryHidden Then
+            If Not VlaIsFrazaroSheetName(ws.Name) Then
+                found(n) = ws.Name
+                n = n + 1
+            End If
+        End If
+    Next ws
+    If n = 0 Then Exit Function
+    ReDim Preserve found(0 To n - 1)
+    UserSheetNames = found
+End Function
+
 ' The sheet an act may change: it exists, it is not Frazaro's, and it
 ' is not very hidden. act is the verb the refusal names.
 Private Function RequireUserSheet(ByVal nm As String, ByVal act As String) As Worksheet
     Dim ws As Worksheet
     Set ws = SheetByName(nm)
-    If ws Is Nothing Then RaiseRuntimeMsg "rt-sheet-not-found", "name", nm
+    If ws Is Nothing Then RaiseSheetNotFound nm
     If VlaIsFrazaroSheetName(ws.Name) Then RaiseRuntimeMsg "rt-sheet-is-frazaros", "name", nm, "act", act
     If ws.Visible = xlSheetVeryHidden Then RaiseRuntimeMsg "rt-sheet-very-hidden", "name", nm, "act", act
     Set RequireUserSheet = ws
@@ -1550,7 +1656,7 @@ Private Function SheetAnchor(ByVal whereTo As String, ByVal anchorName As String
     End Select
     If Len(anchorName) = 0 Then RaiseRuntimeMsg "rt-sheet-anchor-empty", "where", whereTo
     Set SheetAnchor = SheetByName(anchorName)
-    If SheetAnchor Is Nothing Then RaiseRuntimeMsg "rt-sheet-not-found", "name", anchorName
+    If SheetAnchor Is Nothing Then RaiseSheetNotFound anchorName
 End Function
 
 Private Sub RequireStructureUnprotected()

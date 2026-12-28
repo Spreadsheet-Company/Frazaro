@@ -155,6 +155,7 @@ Public Sub check_formulas()
         Call vlatracestep(736, vla_step_text(736)) ' vla:115
     End If
     Call vlaensuresheet("gformula") ' vla:117 src:1259
+    Call vlachecksheetpresent("gformula")
     Call worksheets("gformula").activate
     vla_step = 737 ' vla:118
     If vlatraceon() Then ' vla:119
@@ -296,6 +297,7 @@ Public Sub check_statistics()
         Call vlatracestep(762, vla_step_text(762)) ' vla:225
     End If
     Call vlaensuresheet("gstats") ' vla:227 src:1300
+    Call vlachecksheetpresent("gstats")
     Call worksheets("gstats").activate
     vla_step = 763 ' vla:228
     If vlatraceon() Then ' vla:229
@@ -452,6 +454,7 @@ Public Sub check_calculation()
         Call vlatracestep(790, vla_step_text(790)) ' vla:352
     End If
     Call vlaensuresheet("gcalc") ' vla:354 src:1343
+    Call vlachecksheetpresent("gcalc")
     Call worksheets("gcalc").activate
     vla_step = 791 ' vla:355
     If vlatraceon() Then ' vla:356
@@ -573,6 +576,7 @@ Public Sub check_figures()
         Call vlatracestep(813, vla_step_text(813)) ' vla:449
     End If
     Call vlaensuresheet("gfigures") ' vla:451 src:1380
+    Call vlachecksheetpresent("gfigures")
     Call worksheets("gfigures").activate
     vla_step = 814 ' vla:452
     If vlatraceon() Then ' vla:453
@@ -737,6 +741,7 @@ Public Sub check_phrases()
         Call vlatracestep(843, vla_step_text(843)) ' vla:573
     End If
     Call vlaensuresheet("lphrases") ' vla:575 src:1422
+    Call vlachecksheetpresent("lphrases")
     Call worksheets("lphrases").activate
     vla_step = 844 ' vla:576
     If vlatraceon() Then ' vla:577
@@ -858,6 +863,7 @@ Public Sub main()
         Call vlatracestep(1, vla_step_text(1)) ' vla:673
     End If
     Call vlaensuresheet("output") ' vla:675 src:18
+    Call vlachecksheetpresent("output")
     Call worksheets("output").activate
     vla_step = 2 ' vla:676
     If vlatraceon() Then ' vla:677
@@ -1353,6 +1359,7 @@ Public Sub main()
     If vlatraceon() Then ' vla:1045 src:167
         Call vlatracestep(93, vla_step_text(93)) ' vla:1045 src:167
     End If
+    Call vlachecksheetpresent("nowhere-land")
     Call worksheets("nowhere-land").activate
     vla_step = 94 ' vla:1048 src:167
     If vlatraceon() Then ' vla:1049 src:167
@@ -1484,6 +1491,7 @@ vla_tryd_3: ' vla:1148 src:219
     If vlatraceon() Then ' vla:1151
         Call vlatracestep(118, vla_step_text(118)) ' vla:1151
     End If
+    Call vlachecksheetpresent("output")
     Call worksheets("output").activate
     vla_step = 119 ' vla:1154
     If vlatraceon() Then ' vla:1155
@@ -2393,6 +2401,7 @@ vla_tryd_3: ' vla:1148 src:219
         Call vlatracestep(298, vla_step_text(298)) ' vla:1867
     End If
     Call vlaensuresheet("demo") ' vla:1869 src:576
+    Call vlachecksheetpresent("demo")
     Call worksheets("demo").activate
     vla_step = 299 ' vla:1870
     If vlatraceon() Then ' vla:1871
@@ -2718,6 +2727,7 @@ vla_tryd_4: ' vla:2120 src:675
         Call vlatracestep(360, vla_step_text(360)) ' vla:2123
     End If
     Call vlaensuresheet("gstruct") ' vla:2125 src:678
+    Call vlachecksheetpresent("gstruct")
     Call worksheets("gstruct").activate
     vla_step = 361 ' vla:2126
     If vlatraceon() Then ' vla:2127
@@ -3089,6 +3099,7 @@ vla_tryd_5: ' vla:2408 src:792
         Call vlatracestep(430, vla_step_text(430)) ' vla:2411
     End If
     Call vlaensuresheet("gformat") ' vla:2413 src:795
+    Call vlachecksheetpresent("gformat")
     Call worksheets("gformat").activate
     vla_step = 431 ' vla:2414
     If vlatraceon() Then ' vla:2415
@@ -3480,6 +3491,7 @@ vla_tryd_6: ' vla:2712 src:899
         Call vlatracestep(504, vla_step_text(504)) ' vla:2715
     End If
     Call vlaensuresheet("gsortfilter") ' vla:2717 src:902
+    Call vlachecksheetpresent("gsortfilter")
     Call worksheets("gsortfilter").activate
     vla_step = 505 ' vla:2718
     If vlatraceon() Then ' vla:2719
@@ -4055,6 +4067,7 @@ vla_tryd_9: ' vla:3168 src:1060
         Call vlatracestep(612, vla_step_text(612)) ' vla:3171
     End If
     Call vlaensuresheet("gtext") ' vla:3173 src:1063
+    Call vlachecksheetpresent("gtext")
     Call worksheets("gtext").activate
     vla_step = 613 ' vla:3174
     If vlatraceon() Then ' vla:3175
@@ -4681,6 +4694,7 @@ vla_tryd_11: ' vla:3560 src:1201
     If vlatraceon() Then ' vla:3667
         Call vlatracestep(859, vla_step_text(859)) ' vla:3667
     End If
+    Call vlachecksheetpresent("output")
     Call worksheets("output").activate
     vla_step = 860 ' vla:3670
     If vlatraceon() Then ' vla:3671

@@ -1,6 +1,9 @@
 Attribute VB_Name = "VLA_Tests"
 Option Explicit
-Public Const VLA_TESTS_VERSION As String = "AXM.2"
+Public Const VLA_TESTS_VERSION As String = "G-PARAPHRASE"
+' G-PARAPHRASE: TestSheetMacros holds the phrasebook's activate-sheet to
+' two lines of VBA, the runtime's VlaCheckSheetPresent and then the act
+' as it was, so that a sheet that is not there is refused in words.
 ' AXM.2 (slice 1): VlaSelfTest dispatches VLA_Tests_Grammar's TestGActSeam
 ' after TestGFormulaNamedFigures: the act seam and the control, the port's
 ' tests of core/src/english/act.rs asked of the reference.
@@ -13493,6 +13496,8 @@ End Sub
 ' is held over the sentence and that translation, which carries every
 ' macro of the vocabulary (CheckSheetSentenceScan). SEC.24: open-workbook
 ' is the runtime's VlaOpenWorkbook, where it was Excel's own open.
+' G-PARAPHRASE: activate-sheet asks the runtime's VlaCheckSheetPresent
+' for its sheet first, and then goes to it as it always did.
 Private Sub TestSheetMacros()
     EnglishResetGrammar
     Dim loadErr As String
@@ -13516,6 +13521,8 @@ Private Sub TestSheetMacros()
         CheckSheetMacro "sheet-count, the sheets a sentence may act on", "(debug-print (sheet-count))", "Debug.Print vlasheetcount()"
         CheckSheetMacro "sheet-name", "(debug-print (sheet-name))", "Debug.Print activesheet.name"
         CheckSheetMacro "open-workbook, the runtime's guarded open", "(open-workbook ""book.xlsx"")", "Call vlaopenworkbook(""book.xlsx"")"
+        CheckSheetMacro "activate-sheet asks for its sheet first", "(activate-sheet ""Data"")", "Call vlachecksheetpresent(""Data"")"
+        CheckSheetMacro "activate-sheet, the act as it was", "(activate-sheet ""Data"")", "Call worksheets(""Data"").activate"
         CheckSheetSentenceScan "Rename sheet Jan to January.", "jan,january"
         CheckSheetSentenceScan "Rename sheet ""Jan"" to ""January 2026"".", "Jan,January 2026"
         CheckSheetSentenceScan "Copy sheet Jan and call it Feb.", "jan,feb"

@@ -69,6 +69,18 @@
     `this`. `Work on this sheet.` is refused, a program being on its sheet
     already, where `Go to sheet this.` used to look for a sheet called
     `this`.
+  - *A sheet that is not there.* `Go to sheet Nowhere.` used to stop a run
+    in VBA's own words, "Subscript out of range". It stops in Frazaro's
+    now: there is no sheet called "nowhere" in this workbook. And where
+    the workbook has a sheet whose name is that name and more words, the
+    stop names it and says how to write it. `Go to the Balance Sheet.`
+    looks for a sheet called `balance`; in a workbook with a tab named
+    *Balance Sheet*, the run stops saying that there is one called
+    "Balance Sheet" and that a name of more than one word goes in quotes:
+    `Go to "Balance Sheet".` `Hide`, `Rename`, `Move`, `Copy sheet` and
+    the other sheet sentences say the same. Inside a `Try:`, those words
+    are `the problem`. A program compiled before this release keeps the
+    old stop until it is compiled again.
   - *Where a run starts.* A run starts on the sheet its program works on,
     and makes no `Output` sheet beside it. That is now read from what the
     sentence means and no longer from the English words `Work on sheet`,
@@ -76,7 +88,11 @@
     `If`, and in the Spanish edition, whose `Trabaja en la hoja Results.`
     used to start on an `Output` sheet it had made. *Validate
     Instructions* refuses each wording aimed at one of Frazaro's own
-    sheets, and *Undo Last Run* reaches the sheets they name.
+    sheets, and *Undo Last Run* reaches the sheets they name. A program
+    that never says which sheet it works on starts on an `Output` sheet,
+    as before. `Go to Data.` does not say it, and neither does the name
+    before its word, `Work on the Data sheet.`: each goes to a sheet that
+    is there.
   - *If you keep a phrasebook of your own* that already teaches one of
     these wordings, say a rule `work on {s:sheet}`, it is refused when it
     loads, as a duplicate of the built-in sentence that now reads the same
@@ -90,7 +106,10 @@
   - *Not yet:* a sheet's name of two words without quotes, `Work on Q1
     Data.`; arithmetic said to a cell, `Add 5 to B2.`; and `Delete cell
     B2.`, since Excel's Delete moves the cells beside it: say `Clear B2.`
-    or `Delete B2 and shift cells up.` (G-PARAPHRASE).
+    or `Delete B2 and shift cells up.` And a sheet that is not there
+    still stops a run in VBA's words where a sentence writes to it, reads
+    it, colors its tab or protects it: `Put 5 into B2 of Nowhere.`, `Copy
+    A1:C10 to Nowhere.` (G-PARAPHRASE).
 - **A cell on another sheet can be read without the word `cell`.** `Put
   Summary!B9 into cell A1.` and `If Summary!B9 equals GL!C4, show
   "tied".` read the cell on that sheet, as `cell Summary!B9` always

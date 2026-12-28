@@ -1,6 +1,10 @@
 Attribute VB_Name = "VLA_Interpreter"
 Option Explicit
-Public Const VLA_INTERPRETER_VERSION As String = "G-TABS"
+Public Const VLA_INTERPRETER_VERSION As String = "G-PARAPHRASE"
+' G-PARAPHRASE: TryRuntimeHelper's native Case for VlaCheckSheetPresent,
+' the check the phrasebook's activate-sheet makes before it goes to a
+' sheet. It refuses a sheet that is not there by name, so it has its
+' Case for the IN.15 reason, and its argument is handed on as it came.
 ' G-TABS slice 1: TryRuntimeHelper's native Case for VlaSheetCount, the
 ' count "Set n to the number of sheets." reads. It never raises; the Case
 ' is there so that the sentence asks nothing of Application.Run.
@@ -2981,6 +2985,16 @@ Private Function TryRuntimeHelper(ByVal h As String, ByVal argVals As Variant, B
         Case "vladeletesheet"
             If Not ArityIs(argVals, 1, handled) Then Exit Function
             VLA_Runtime.VlaDeleteSheet CStr(ArgAt(argVals, 0))
+            handled = True
+            Exit Function
+        ' G-PARAPHRASE: the check activate-sheet makes before it goes to a
+        ' sheet. It refuses a sheet that is not there by name, so it has
+        ' its native Case for the same IN.15 reason. Its one argument is
+        ' handed on as it came, a name or a number, since the act that
+        ' follows hands Worksheets the same value.
+        Case "vlachecksheetpresent"
+            If Not ArityIs(argVals, 1, handled) Then Exit Function
+            VLA_Runtime.VlaCheckSheetPresent ArgAt(argVals, 0)
             handled = True
             Exit Function
         ' G-TABS slice 1: the count of sheets a sentence may act on. It only

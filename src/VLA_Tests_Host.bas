@@ -1,6 +1,14 @@
 Attribute VB_Name = "VLA_Tests_Host"
 Option Explicit
-Public Const VLA_TESTS_HOST_VERSION As String = "U.36"
+Public Const VLA_TESTS_HOST_VERSION As String = "G-PARAPHRASE"
+' G-PARAPHRASE: TestSheetPresentHost, dispatched after
+' TestSheetSentencesHost, holds on a scratch workbook that a sheet that
+' is not there is refused in words and never in VBA's "Subscript out of
+' range": the runtime's VlaCheckSheetPresent through the interpreter and
+' called as compiled code calls it, "Go to" refused by name with nothing
+' moved, the sheet whose name is that name and more words named with
+' its quotes, "Work on" making its sheet as before, and a Try's recovery
+' handed the words.
 ' U.36: TestUndoMadeSheetsHost, dispatched after TestUndoReachHost, holds
 ' on a scratch workbook what a Run's end marks: a copy under Excel's own
 ' name, a copy whose name is too long for a marker's, under a stand-in,
@@ -492,6 +500,7 @@ Public Function VlaSelfTestHost() As Boolean
     TestSheetHelpersHost
     TestUndoRosterHost
     TestSheetSentencesHost
+    TestSheetPresentHost
     TestUndoOwnTabHost
     TestUndoReachHost
     TestUndoMadeSheetsHost
@@ -6005,6 +6014,138 @@ failed:
     On Error Resume Next
     DropParityScratch "VLA_Scratch_Tabs"
     SheetCloseAll wb, wb2, Nothing, priorWb
+    On Error GoTo 0
+End Sub
+
+' ---------------------------------------------------------------------
+'  G-PARAPHRASE: a sheet that is not there, said in words, on a scratch
+'  workbook. "Go to sheet X." stopped a run with VBA's own "Subscript
+'  out of range"; the phrasebook's activate-sheet asks the runtime's
+'  VlaCheckSheetPresent first now. Held here: the check through the
+'  interpreter's native Case, a sheet that is there passing by its name
+'  in any case of its letters and by its place, one that is not there
+'  refused by name with nothing moved, and the same refusal handed to a
+'  native caller, as compiled code calls it; "Go to" refused in those
+'  words; the sheet whose name is the name asked for and more words
+'  named in the refusal with its quotes, the one that ends in the word
+'  sheet before an earlier one that does not, never one hidden from
+'  Excel's Unhide list and never one of Frazaro's own; the name in
+'  quotes going there; another helper's refusal of a sheet that is not
+'  there saying the same; "Work on" making its sheet as before; and a
+'  Try's recovery handed the words. The sheets are named in quotes,
+'  since a bare word names a sheet in lower case. AS.6-guarded, as
+'  TestSheetHelpersHost is.
+' ---------------------------------------------------------------------
+Private Sub TestSheetPresentHost()
+    Dim priorWb As Workbook
+    Set priorWb = ActiveWorkbook
+    Dim wb As Workbook
+    Dim d As String
+    Dim vlaSrc As String
+    Dim errNum As Long
+    Dim errSrc As String
+    Dim plain As String
+    Dim hinted As String
+    On Error GoTo failed
+
+    plain = "there is no sheet called ""Nope"" in this workbook."
+    hinted = "there is no sheet called ""balance"" in this workbook, but there is one called ""Balance Sheet"" - " & _
+             "a name of more than one word goes in quotes: ""Balance Sheet""."
+    Set wb = SheetScratchWorkbook()
+
+    ' --- the check, through the interpreter -------------------------------
+    SheetAct wb, "(vlachecksheetpresent ""Beta"")", d
+    CheckV "sheet present: a sheet that is there passes the check", d, ""
+    SheetAct wb, "(vlachecksheetpresent ""BETA"")", d
+    CheckV "sheet present: in any case of its letters, as Excel finds a sheet", d, ""
+    SheetAct wb, "(vlachecksheetpresent 2)", d
+    CheckV "sheet present: and by its place among the sheets", d, ""
+    SheetAct wb, "(vlachecksheetpresent ""Nope"")", d
+    Report "sheet present: a sheet that is not there is refused by name", InStr(1, d, plain, vbBinaryCompare) > 0, "got: " & d
+    Report "sheet present: and no other sheet is named where none is like it", InStr(1, d, "quotes", vbTextCompare) = 0, "got: " & d
+    CheckV "sheet present: the check moves nothing and makes nothing", SheetActiveName(wb) & "|" & SheetOrder(wb), "Alpha|Alpha,Beta,Gamma"
+
+    ' --- called as compiled code calls it ----------------------------------
+    wb.Activate
+    On Error Resume Next
+    Err.Clear
+    VLA_Runtime.VlaCheckSheetPresent "Nope"
+    errNum = Err.Number
+    errSrc = Err.Source
+    d = Err.Description
+    On Error GoTo failed
+    CheckV "sheet present: compiled code is handed the same refusal, the runtime's own", _
+           errNum & "|" & errSrc & "|" & d, "5|VLA-Runtime|" & plain
+    On Error Resume Next
+    Err.Clear
+    VLA_Runtime.VlaCheckSheetPresent "Gamma"
+    errNum = Err.Number
+    On Error GoTo failed
+    CheckV "sheet present: and nothing where the sheet is there", errNum, 0
+
+    ' --- Go to, in a sentence -----------------------------------------------
+    vlaSrc = SheetSentencesVla("Go to sheet ""Nope"".", d)
+    Report "sheet present: Go to translates", Len(d) = 0, d
+    SheetAct wb, vlaSrc, d
+    Report "sheet present: Go to a sheet that is not there stops in words", InStr(1, d, plain, vbBinaryCompare) > 0, "got: " & d
+    Report "sheet present: and never in VBA's own", InStr(1, d, "Subscript", vbTextCompare) = 0, "got: " & d
+    CheckV "sheet present: the program is still on the sheet it was on", SheetActiveName(wb), "Alpha"
+
+    ' --- the sheet whose name is that name and more words --------------------
+    SheetAddNamed wb, "Balance Check"
+    SheetAddNamed wb, "Balance Sheet"
+    vlaSrc = SheetSentencesVla("Go to the Balance Sheet.", d)
+    Report "sheet present: a name said before the word sheet translates", Len(d) = 0, d
+    SheetAct wb, vlaSrc, d
+    Report "sheet present: that name is read as one word, and the refusal names the sheet meant and its quotes", _
+           InStr(1, d, hinted, vbBinaryCompare) > 0, "got: " & d
+    CheckV "sheet present: nothing moved", SheetActiveName(wb), "Alpha"
+    vlaSrc = SheetSentencesVla("Go to ""Balance Sheet"".", d)
+    SheetAct wb, vlaSrc, d
+    CheckV "sheet present: the name in quotes goes there", d & "|" & SheetActiveName(wb), "|Balance Sheet"
+    wb.Worksheets("Alpha").Activate
+    SheetAct wb, "(vlahidesheet ""balance"")", d
+    Report "sheet present: another helper refuses a sheet that is not there in the same words", _
+           InStr(1, d, hinted, vbBinaryCompare) > 0, "got: " & d
+
+    SheetRemove wb, "Balance Sheet"
+    SheetAct wb, "(vlachecksheetpresent ""balance"")", d
+    Report "sheet present: with no sheet ending in the word, the first whose name is that name and more words", _
+           InStr(1, d, "but there is one called ""Balance Check""", vbBinaryCompare) > 0, "got: " & d
+    SheetSetVisible wb, "Balance Check", xlSheetVeryHidden
+    SheetAct wb, "(vlachecksheetpresent ""balance"")", d
+    Report "sheet present: never a sheet hidden from Excel's Unhide list", _
+           InStr(1, d, "there is no sheet called ""balance"" in this workbook.", vbBinaryCompare) > 0, "got: " & d
+    SheetSetVisible wb, "Balance Check", xlSheetVisible
+    SheetAddNamed wb, "Generated VBA"
+    SheetAct wb, "(vlachecksheetpresent ""Generated"")", d
+    Report "sheet present: and never one of Frazaro's own", _
+           InStr(1, d, "there is no sheet called ""Generated"" in this workbook.", vbBinaryCompare) > 0, "got: " & d
+    SheetRemove wb, "Generated VBA"
+
+    ' --- Work on makes its sheet, as before ---------------------------------
+    vlaSrc = SheetSentencesVla("Work on sheet ""Fresh"".", d)
+    SheetAct wb, vlaSrc, d
+    CheckV "sheet present: Work on makes a sheet that is not there and goes to it, as before", _
+           d & "|" & SheetActiveName(wb), "|Fresh"
+
+    ' --- a Try's recovery is handed the words -------------------------------
+    wb.Worksheets("Alpha").Activate
+    vlaSrc = SheetSentencesVla("Try:" & vbCrLf & "  Go to sheet ""Nope""." & vbCrLf & vbCrLf & _
+                               "If that fails:" & vbCrLf & "  Put the problem into cell A1.", d)
+    Report "sheet present: a Try around it translates", Len(d) = 0, d
+    SheetAct wb, vlaSrc, d
+    Report "sheet present: a Try catches it, and its recovery reads the words as the problem", _
+           Len(d) = 0 And InStr(1, SheetCellText(wb, "Alpha", "A1"), plain, vbBinaryCompare) > 0, _
+           d & " A1: '" & SheetCellText(wb, "Alpha", "A1") & "'"
+
+    SheetCloseAll wb, Nothing, Nothing, priorWb
+    Exit Sub
+failed:
+    d = Err.Description
+    Report "sheet present: unexpected error", False, d
+    On Error Resume Next
+    SheetCloseAll wb, Nothing, Nothing, priorWb
     On Error GoTo 0
 End Sub
 

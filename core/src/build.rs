@@ -401,6 +401,18 @@ impl<'a> Walker<'a> {
                 self.wb.ensure_sheet(&name);
                 Ok(Flow::Next)
             }
+            // The check `activate-sheet` makes before it goes to a sheet
+            // (G-PARAPHRASE): the sheet is looked for as the act that
+            // follows looks for it, so one that is not there is refused
+            // here, by name, and nothing else happens.
+            "vlachecksheetpresent" => {
+                if l.count() != 2 {
+                    return Err(self.refuse_sentence());
+                }
+                let name = self.fold_text(l.items.get(1))?;
+                self.target_named(&name)?;
+                Ok(Flow::Next)
+            }
             "." => self.walk_dot(l),
             _ => self.walk_call(l, &head),
         }
@@ -1480,6 +1492,37 @@ mod tests {
         .expect_err("an unmade sheet");
         assert_eq!(r.id, "build-sheet-unknown");
         assert!(r.text.contains("Line 2 names sheet nowhere"), "{}", r.text);
+        // The check `activate-sheet` makes first since G-PARAPHRASE refuses
+        // the same sheet in the same words, alone or before the act; it
+        // takes one value; and a sheet that is there passes it, the build
+        // what it was without it.
+        for stmt in [
+            "(vlachecksheetpresent \"nowhere\")",
+            "(begin (vlachecksheetpresent \"nowhere\") (. (worksheets \"nowhere\") activate))",
+        ] {
+            let r = build_workbook(program, &vla_with(stmt), "", &[]).expect_err(stmt);
+            assert_eq!(r.id, "build-sheet-unknown", "{stmt}");
+            assert!(r.text.contains("Line 2 names sheet nowhere"), "{}", r.text);
+        }
+        let r = build_workbook(
+            program,
+            &vla_with("(vlachecksheetpresent \"a\" \"b\")"),
+            "",
+            &[],
+        )
+        .expect_err("two values");
+        assert_eq!(r.id, "build-not-representable");
+        let sheets_of = |stmt: &str| -> Vec<String> {
+            let wb = build_workbook(program, &vla_with(stmt), "", &[]).expect(stmt);
+            wb.sheets.iter().map(|s| s.name.clone()).collect()
+        };
+        let checked = sheets_of(
+            "(begin (vlaensuresheet \"data\") (begin (vlachecksheetpresent \"data\") (. (worksheets \"data\") activate)))",
+        );
+        let unchecked =
+            sheets_of("(begin (vlaensuresheet \"data\") (. (worksheets \"data\") activate))");
+        assert_eq!(checked, unchecked);
+        assert!(checked.iter().any(|n| n == "data"), "{checked:?}");
         // A step that takes values, and a step that calls itself.
         let r = build_workbook(
             program,

@@ -133,7 +133,8 @@ $baseline = @(
     'VlaShowSheet',
     'VlaClearSheet',
     'VlaDeleteSheet',
-    'VlaOpenWorkbook'        # SEC.24, 2026-12-11: raises Excel's own error again when the open fails, the setting given back first
+    'VlaOpenWorkbook',       # SEC.24, 2026-12-11: raises Excel's own error again when the open fails, the setting given back first
+    'VlaCheckSheetPresent'   # G-PARAPHRASE, 2026-12-27: activate-sheet's check, which refuses a sheet that is not there by name
 )
 
 $raiseRe = 'RaiseRuntimeMsg|RaiseMsg|Err\.Raise'

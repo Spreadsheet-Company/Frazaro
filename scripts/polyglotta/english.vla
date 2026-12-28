@@ -4732,8 +4732,8 @@
 
 (defmacro
     (activate-sheet s)
-    "make a sheet the active sheet - fails if it does not exist"
-    (. (worksheets s) activate))
+    "make a sheet the active sheet - a sheet that is not there is refused in words"
+    (begin (vlachecksheetpresent s) (. (worksheets s) activate)))
 
 (defmacro
     (add-sheet-called s)

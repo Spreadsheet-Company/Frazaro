@@ -344,6 +344,11 @@ sheet|tab|worksheet`) and the verbs a person tries first (`select`, `use`,
 pass are the engine's and have no row here: a word shaped like a cell read
 as the cell, the word `range` left out of a function phrase (`sum of
 B2:B10`), and `Create a sheet called …` left to the rules.
+Then its last, in the same `0.16.0`: one core dispatch arm, `TryRuntimeHelper
+vlachecksheetpresent`, the check the phrasebook's `activate-sheet` makes
+before it goes to a sheet, so that a sheet that is not there is refused by
+name where the run stopped in VBA's own words. No sentence form is new
+with it.
 
 ### Phrasebook rules
 
@@ -927,6 +932,7 @@ tag, not assumed.*
 0.5.0  TryRuntimeHelper   vlacheckrangename
 0.5.0  TryRuntimeHelper   vlachecksheetabsent
 0.5.0  TryRuntimeHelper   vlachecksheetname
+0.16.0  TryRuntimeHelper   vlachecksheetpresent
 0.8.1  TryRuntimeHelper   vlaclearsheet
 0.5.0  TryRuntimeHelper   vlacolor
 0.5.6  TryRuntimeHelper   vlacolumninrange
