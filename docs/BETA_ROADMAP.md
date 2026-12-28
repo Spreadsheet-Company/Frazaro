@@ -318,8 +318,6 @@ download without asking.
 
 *Keeping promises to files you cannot see. specimens: 1 (the first-user Undo report — the standing override's founding incident).*
 
-- ⬜ **CO.2 — the frozen compatibility corpus.** *SD-4 is the promise and is in force now; the file is bookkeeping.* `~days`
-
 - ⬜ **CO.3 — a version stamp and a backend stamp inside generated modules**, so a support question is answerable from the workbook alone. Real scope, corrected while scoping SEC.7 (this item's own text used to restate "`requires:` in phrasebooks" as a second thing to build — it's F.10's own mechanism, cited here rather than duplicated): a version marker and a backend marker (interpreter vs. compiled emitter — no new scheme needed). **The version half is now answered rather than still a choice:** CO.4 (✅) settled it — the stamp's value is `VLA_RELEASE_VERSION` under SD-14's triggers, made orderable by `VlaVersionCompare`/`VlaVersionAtLeast`. This item stamps the value and names the backend; it neither picks a scheme nor writes a comparison. *Depends on:* F.10 (the `requires:` half), CO.4 (the ordering, already built). *(more: BETA_REARVIEW.md)* `~days`
 
 - ⬜ **CO.5 — the migration tool.** Worthless until there is history to migrate, but CO.1 must exist first or there is nothing to migrate *to*. `~weeks`

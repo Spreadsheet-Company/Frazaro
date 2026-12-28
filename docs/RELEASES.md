@@ -172,6 +172,12 @@
   sentence that ends with a question mark is now refused, in words that
   say how to write it as an instruction. An exclamation mark still ends
   an instruction, as a period does.
+- **The tutorial teaches the control.** Lesson 22 of the Apprentice,
+  *Controls: what must be true*, is new, with an exercise of its own among
+  the Apprentice's. The Reference lists the forms a control takes, with
+  `must` and `should` among the reserved words, and the Wizard says how
+  Frazaro tells an instruction, a control and a question apart before it
+  reads a word of the sentence (AXM.2).
 - **Thirteen new sentences about sheets.** `Rename sheet Jan to January.`
   `Copy sheet Jan.` puts a copy right after the sheet it copies, under the
   name Excel gives it (`Jan (2)`), and `Copy sheet Jan and call it Feb.`
@@ -367,6 +373,96 @@
 - **`frazaro reflect` refuses a word it does not know**, where it passed over
   one, so `--look` typed for `--looks` no longer prints the wrong answer.
   Its file may now stand before or after the other words (PORT.19).
+- **The add-in can compare two open workbooks, and no button asks it yet.**
+  `frazaro diff` says what changed between two workbook files, and Excel
+  cannot always ask it: one of Defender's rules for Office, where an
+  organization has switched it on, stops Excel starting another program.
+  So the comparison is written a second time inside the add-in, and one
+  file of 91 pairs of workbooks, each with the rows it must give, holds
+  the two writings to each other. The add-in's reads two workbooks as
+  Excel holds them, so it sees an edit that is not saved yet. It opens
+  nothing and writes to no cell and no file. Nothing on the ribbon calls
+  it in this release: the button is the next step (AXM.11).
+- **The command line program audits a phrasebook.** A proof shows that a
+  rule reads its sentence. No proof shows a rule that can never fire,
+  because an earlier rule reads every sentence it could: its proofs still
+  pass where the earlier rule writes the same. The add-in's build refuses
+  a phrasebook that holds one, and only Excel could ask. Now `frazaro
+  audit-phrasebook english.vla phrasebook.vla` asks it of a phrasebook of
+  your own over the shipped one. Each defect is one line after `AUDIT:`,
+  in the add-in's words, and the last line is `CLEAN`, exit 0, or
+  `DEFECTS n`, exit 1. It looks for three: a rule whose every sentence an
+  earlier rule reads, a word of a rule that the expression before it would
+  take, and a word the engine drops standing before a slot. A folder that
+  holds a `distro.vla` is audited whole, a line a book. The audit is a
+  test of the core as well, so the shipped phrasebooks are judged at every
+  push and no longer only at a build in Excel (F.4).
+- **The command line program says what an edit to a phrasebook changes.**
+  A proof holds one sentence somebody wrote down to one translation. An
+  edit to a rule can change what the rule makes of a sentence nobody wrote
+  down, and nothing said so. `frazaro diff-phrasebook
+  before\phrasebook.vla phrasebook.vla --over english.vla` has both
+  phrasebooks read every sentence either can be asked, each shape of each
+  rule and each proof's, and prints a row for each sentence they read
+  differently: `changed`, both read it and write other VLA; `lost`, the
+  first read it and the second refuses it; `moved`, the same VLA by
+  another rule; `gained`, refused before and read now. With one phrasebook
+  named, the rows are what it adds to the shipped one and what it takes
+  from it. The command line's reference has an example of each of these.
+  - *Kept, as an exit code.* With `--kept` the command exits 1 where a
+    sentence is changed or lost, so one line of a script holds a
+    phrasebook to its last version.
+  - *Across a release of the shipped phrasebook.* `--old-over` and
+    `--old-prelude` name what the older side stood over and under, so a
+    phrasebook of your own is read over the last release's `english.vla`
+    and then over this one's. A rule put into the shipped phrasebook can
+    take a sentence yours read, and this is what shows it.
+  - *Against a record.* With `--readings`, the older side is a file of
+    readings written when it was current, a row a sentence. It shows a
+    sentence that a new release's engine reads otherwise with no
+    phrasebook touched, which two phrasebooks read by one program cannot.
+    The program does not write such a file yet (CO.2).
+- **The add-in and the command line program read every sentence alike, and
+  a file holds them to it.** They are two engines, one in Excel and one in
+  Rust. What held them to each other was the sentences somebody wrote
+  down, the English phrasebook's 800 proofs, about one in four of the
+  sentences its rules can read. Now the add-in writes how it reads every
+  sentence `english.vla` can make, 3,339 of them, each with the rule that
+  read it and the VLA it wrote or the refusal it met, into
+  `scripts/polyglotta/english_readings.txt`, and a test holds the command
+  line program to that file row for row. At its first writing the two
+  agreed on every sentence. A second test holds which rule each proof
+  fires to the add-in's own coverage report, and every rule of the English
+  phrasebook and of each dialect over it to a proof that fires it. The
+  file is the English phrasebook's alone: no dialect has one yet (AS.1,
+  CO.2).
+- **A release is held to the one before it.** A sentence that worked in
+  the last release must mean in this one what it meant then: that is
+  Frazaro's rule, and the proofs alone held it, for the sentences somebody
+  wrote down. The release script now asks the rest, and refuses to publish
+  on any answer but yes. Every sentence the last release's phrasebooks
+  could be asked, each shape of each rule and each proof's, of the English
+  phrasebook and of every dialect over it, is read again by this
+  release's, and a sentence that writes other VLA or is refused stops the
+  release, named with both of its readings. For 0.16.0 that is 3,339
+  sentences of the English phrasebook and 56 to 66 more for each of the
+  seven dialects over it: none reads differently, and 1,864 that 0.15.0
+  refused are read now, the wordings and sentences of the notes above.
+  The program the last release shipped is asked too. `instructions.txt`
+  as 0.15.0 left it is translated by this release, and each row must be
+  the row 0.15.0 recorded: 4,538 rows of 862 steps, and every one stands.
+  That shows a change in the engine in this release already, which one
+  program reading two phrasebooks cannot. No line may leave that file,
+  either. It has only grown through 26 releases, so the last release's
+  holds every sentence Frazaro has shipped, and the script now keeps it
+  so. From the next release the script also asks every row of
+  `english_readings.txt` as this release leaves it. What it names and
+  does not judge is a macro written again, since it compares what a
+  sentence writes before its macros are expanded. In 0.16.0 there are
+  six: `activate-sheet`, `copy-range-to-sheet`, `open-workbook`,
+  `put-into-cell-of-sheet`, `set-tab-color`, and `sheet-count`. What it
+  does not see is a sentence whose reading turns on a value that no
+  rule's shape, no proof, and no line of that file tried (CO.2).
 - **The installer says who publishes it, and its uninstaller is signed.**
   Windows lists Frazaro under *Installed apps* with the publisher
   `Spreadsheet Company LLC`, where it read `Frazaro`. The uninstaller the
@@ -492,6 +588,24 @@
   caller's form. Every source that expanded before expands to the same text.
   Three of `bind-expand`'s refusals read differently, and a form that bound a
   second word, refused before, now binds it (VLA.21, VLA.22).
+- **For the crates' users**, what joins the public surface. `frazaro-core`
+  gains five modules. Under `english`: `audit`, the phrasebook audit
+  (`lines`, `report`, `english_audit_phrasebook`, `english_audit_text`);
+  `coverage`, which rule each proof fires (`Firings`, `load_counting`,
+  `load_chain_counting`, `unproven`, `report`,
+  `english_rule_coverage_report`); `readings`, every sentence a phrasebook
+  offers and how it is read, two phrasebooks compared, and a record
+  compared with a phrasebook (`load_chain`, `sentences`, `reading`,
+  `Side`, `Kind`, `Change`, `Comparison`, `compare`, `line`, `asked_line`,
+  `readings_report`, `english_readings_report`, `recorded`,
+  `compare_recorded`); and `act`, what a row is before a word of it is
+  parsed (`Act`). Under `reflect`: `align`, the rows and columns that
+  moved between two versions of a sheet. One list that may grow grew:
+  `reflect::diff::Change` gains `RowAdded`, `RowRemoved`, `ColumnAdded`
+  and `ColumnRemoved`. `vla-lang` gains `calc::math`, above. The command
+  line program gains two commands, `audit-phrasebook` and
+  `diff-phrasebook`.
+
 ### Known open security items
 
 **Closed this release:** SEC.19, SEC.20, SEC.21, SEC.22, SEC.24, SEC.25 and

@@ -13530,8 +13530,140 @@ before-contact item behind the gate.
   new message text the day a first spelling is ever retired. No spelling has
   been retired yet, so nothing fires today; the policy exists so the first one
   isn't invented under pressure. `~hours`
-- ⬜ **CO.2 — the frozen compatibility corpus.** *SD-4 is the promise and is in
-  force now; the file is bookkeeping.* `~days`
+- ✅ **CO.2 — the frozen compatibility corpus.** *SD-4 is the promise and is in
+  force now; the file is bookkeeping.* **Closed 2026-12-28 with no file of
+  its own:** the bookkeeping was kept already, in every release's tag, and
+  what the promise lacked was anything that asked it.
+  `tools/spellings_kept.ps1` asks, as `tools/release.ps1`'s tenth check.
+
+  *The item as filed.* The audit that filed it gave it one promise and three
+  parts: "A sentence that has ever appeared in a shipped `instructions.txt`
+  keeps its spelling, or is retired through CO.1's refusal", and "the
+  separate file, the tooling, the split". It stood as one line for the whole
+  beta. Until 2026-12-28 nothing at a release asked whether a shipped
+  sentence still meant what it meant: a proof holds a sentence somebody
+  wrote down, and the treaty's first oracle holds the corpus as the tree has
+  it to the golden as the tree has it, the two written again together
+  whenever a rule changes.
+
+  *What a tag holds, and what asks it.* Three records, and a way for each.
+  - **The phrasebooks**, the distro manifests' as the tag has them. Every
+    sentence they could be asked, each shape of each rule and each proof's,
+    is read by the tag's chain and by the tree's (`frazaro diff-phrasebook
+    --old-over --old-prelude --kept`); a sentence `changed` or `lost` fails.
+    One door reads both sides, so this sees an edit to a phrasebook and
+    never one to the engine.
+  - **The readings**, `<book>_readings.txt` beside a book, which the add-in
+    writes (`? VlaWriteReadingsGolden()`): each sentence with the rule that
+    read it and the VLA it wrote, asked of the tree's chain (`--readings`).
+    This sees the engine's change. English has the file from 0.16.0, so the
+    first release held to it is the one after.
+  - **The corpus**, `scripts/instructions.txt` with the translation recorded
+    beside it, `scripts/instructions_golden.vla`. *By its translation:* the
+    tag's program translated by the built door under the tree's prelude and
+    `english.vla`, the treaty's first oracle asked across a release, and
+    held row for row to the tag's golden, the writer's stamp and the macro
+    definitions apart. A row gone or new is given under the sentence it
+    stands under, which the translation's own `vla-step-text` names with its
+    line, as the release wrote it and as it is written now; a program the
+    door translates no longer fails in the door's words. This sees the
+    engine's change at the first release that makes one. *By its lines:*
+    every line of the tag's program that says something is in the tree's
+    still.
+
+  *Why no separate file.* "Ever appeared" asks for a record that only
+  grows, and, measured, the corpus has. Its 26 tags, v0.5.0 to v0.15.0, hold
+  five versions of it (446, 628, 702, 782 and 884 lines that say something,
+  837 distinct), no version dropped a line of the one before, and HEAD's
+  holds all 837. So the last release's program is the frozen corpus while no
+  line leaves, and the second way keeps it so: a line the tag holds and the
+  tree does not fails the release, named with its number, and goes back as
+  it was, a new spelling going in beside the old. The split the filing
+  foresaw, a frozen file beside the working one, would be a second copy of
+  what a tag holds, kept in step by hand.
+
+  *The macros.* A row is the VLA a sentence writes before its macros expand,
+  so a macro written again changes no row. The tag's golden carries the
+  phrasebook's macro definitions, a line each, and they are held to the
+  tree's by name, the docstrings apart: one written again, one new and one
+  defined no longer are each named in a note, and none fails.
+
+  *Measured at the build, 0.16.0's tree against v0.15.0.* Ten comparisons,
+  all kept, in 9 s. English was asked 3,339 sentences and each of the seven
+  dialects over it 3,395 to 3,405: none changed, none lost, 1,864 gained.
+  The corpus: 4,538 rows of 862 steps, each written as the tag recorded it,
+  and its 884 lines all in the tree's. Six macros are written again
+  (`activate-sheet`, `copy-range-to-sheet`, `open-workbook`,
+  `put-into-cell-of-sheet`, `set-tab-color`, `sheet-count`) and one is new
+  (`fit-columns-of`). What the six do to the corpus was measured once by
+  hand and is no part of the script: the tag's program compiled by the
+  tree's door (`translate-vba`) is fifteen lines longer than the tag's
+  `scripts/instructions_golden.vba` and loses none, each of the fifteen a
+  `Call vlachecksheetpresent(...)` before a sheet is gone to or worked on,
+  which is G-PARAPHRASE's change and is in the release's notes.
+
+  *How far back it reaches.* By its phrasebook, one release: v0.14.0's
+  chain does not load under today's door, which refuses a macro of that
+  day's prelude (`dotimes`, a parameter standing at a form's head), and
+  from v0.8.0 back a tag names no distro, so the script stops there before
+  it asks the corpus. By its translation, by the script at v0.14.0 and by
+  hand with the door further back: the corpus is one file from v0.8.0 to
+  v0.15.0, and every row of it is written as each of those fourteen tags
+  recorded it. From v0.7.1 back, 99 to 144 rows of a tag's are gone and at
+  most one is new, nearly all of them the comment the emitter of that day
+  wrote over each step: the scaffold changed at 0.8.0, and this check would
+  have stopped that release.
+
+  *The control.* `-Control`, 23 runs over a scratch repository with a distro
+  and a corpus of its own, tagged five times and changed in each way the
+  script exists to catch. Six are the corpus's: kept as its release left
+  it; a sentence translated otherwise, given under its own words; a macro
+  written again and a new one named, the corpus grown, nothing failed; a
+  sentence read no longer, in the door's words; a line gone, with a
+  docstring changed beside it and no macro named; and a phrasebook that
+  does not load, not checked, in the loader's words.
+
+  *Found.*
+  - **No change can be accepted.** A template mended on purpose, or the
+    emitter's scaffold changed as at 0.8.0, stops the release, and the only
+    way past is an edit to the script. A file of the changes the owner
+    accepts, a sentence with its old reading and its new, is what a
+    retirement under `CO.1` will need as well. Unminted. `~a day`
+  - **What a macro written again does is named and not compared.** The
+    compiled VBA of the tag's program against the tag's VBA golden shows it,
+    as the measure above did; printed as a note it would need no
+    acceptance. Unminted. `~hours`
+  - **The corpus's rule is asked at a release alone.** A line of
+    `scripts/instructions.txt` reworded is found weeks after the edit. The
+    second way needs git and no door, so it could be a `check_*.ps1`.
+    Unminted. `~hours`
+  - **The door writes no readings file.** The add-in does, in Excel, and
+    the port's test writes its own where `FRAZARO_READINGS_OUT` names a
+    file; no dialect has one. Unminted.
+  - **A prelude's macros are in no translation.** A note says where the
+    prelude is not the tag's, and names none of them. It has changed once in
+    26 tags, at v0.15.0.
+  - **`CO.1`'s refusal has no id**, no spelling being retired; the script
+    learns it when one is.
+
+  *Stands on* `F.4`'s audit as a test of the core and at the door
+  (`6a43b98`, `b23ae3c`) and `AS.1`'s coverage as a test of the port
+  (`f5174e6`). *Built 2026-12-24 to 2026-12-28:* `frazaro diff-phrasebook`
+  (`36134ed`), the readings golden (`e765d66`), and the release check
+  (`684c6d8`), each owner-tested and committed at his word, and the corpus
+  as the check's third way. **Closed 2026-12-28** at the owner's word to
+  the builder's recommendation that the item close with the corpus ("Names
+  and recommendations approved"). He did not say the word *close*, and the
+  item is his to reopen. His hand test of the notes and the corpus passed
+  the same day, the control's 23 runs and the check's ten comparisons
+  against v0.15.0, each `KEPT`, and both were committed at his word
+  ("commit the release notes and the corpus check").
+
+  *Pins:* none. *Floors:* none moved; `release.ps1`'s checks stay ten, and
+  the control's runs go from 17 to 23. *Docs:* this record and its ledger
+  line, the roadmap's line gone, `DEPLOY.md`'s paragraph, `RELEASES.md`'s
+  notes, and the headers of `tools/spellings_kept.ps1` and
+  `tools/release.ps1`. `~days`
 
 **After contact (tooling, weeks):**
 
@@ -71507,6 +71639,8 @@ numbers. **Quoting a correction is not applying it.**
 - ✅ **EN.8 — 64-bit declaration discipline** (`PtrSafe`) as a lint rule. **Built 2026-09-14, owner-reviewed and committed 2026-09-18** (a static check, so no Excel pass). New `tools/check_ptrsafe_declares.ps1` scans every `.bas`, `.cls`, `.frm`, `.vba` and `.vla` in the tree and evaluates each Declare's `#If` nesting against nine modelled Office hosts. It fails a Declare that 64-bit Office compiles without PtrSafe, one that pre-VBA7 Office compiles with PtrSafe, `LongPtr` or `LongLong`, and one outside any conditional. It also fails a slot of 32 bits or fewer in the 64-bit branch that its reviewed list does not name (eleven today, all frmCLI's), two branches of one name out of step, a name some host has no Declare for, and a Declare in generated text (a VBA string literal, `.vla`, `.vba`). Clean on the tree (frmCLI's 8 lines) and mutation-tested both ways: 20 planted violations each fail on the intended rule and pass once restored, and 3 negative controls stay clean. Not user-visible, but RELEASES.md carries it under 0.6.0 as a release check. *(more: the full entry, earlier in this file)* `~hours`
 
 ## 🗣 LANGUAGE · COMPATIBILITY
+
+- ✅ **CO.2 — the frozen compatibility corpus.** *SD-4 is the promise and is in force now; the file is bookkeeping.* **Closed 2026-12-28 with no file of its own:** every release's tag already holds the record (its phrasebooks, from 0.16.0 the add-in's readings of every sentence they can make, and `scripts/instructions.txt` with its translation), and `tools/spellings_kept.ps1` asks all three of the tree as `tools/release.ps1`'s tenth check. Every sentence the last release's phrasebooks could be asked is read the same way (`frazaro diff-phrasebook --kept`, and `--readings` from the first tag that holds them); the program that release shipped is translated by the tree's door row for row as the tag recorded it, a row that differs given under its sentence; and no line of that program is gone from the tree's, the corpus only growing, as it has through 26 tags, so that the last release's holds every sentence ever shipped. A macro written again is named and not judged. For 0.16.0 against v0.15.0: ten comparisons kept, 3,339 sentences of English and 3,395 to 3,405 under each dialect, 4,538 rows of 862 steps, 884 lines, six macros named. Found, unminted: no change can be accepted, so a template mended on purpose or a scaffold changed stops a release; what a macro written again does is not compared. Closed at the owner's word to the builder's recommendation, and his to reopen. *(more: the full entry, earlier in this file)* `~days`
 
 - ✅ **CO.4 — grammar semantic versioning.** **Decided (owner, 2026-09-07): the grammar's compatibility version IS `VLA_RELEASE_VERSION` under SD-14's triggers — no second axis** (a census of 25 `VLA_*_VERSION` constants showed they are per-module item tags, not versions). Built `VlaVersionParse`/`VlaVersionCompare`/`VlaVersionAtLeast` in `VLA.bas`, plain numeric MAJOR.MINOR.PATCH, 26 pins led by "0.9.0 < 0.10.0". Owner-verified live. Left open on purpose: a version alone is a loose gate — CO.6 is the per-form record. *(more: the full entry, earlier in this file)* `~hours`
 

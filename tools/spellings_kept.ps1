@@ -32,10 +32,38 @@ as a checkout would write it, and the built door compares
                       the one before it from the first tag that holds the
                       file.
 
-What it does not see. A macro whose body changed: a row is the VLA a
-sentence writes, before its macros expand. A sentence whose reading turns
-on a slot's value that no shape and no proof tried. And, for a book with no
-readings at the tag, an engine's change; a note names those books.
+The corpus. The program a release ships, scripts/instructions.txt, is asked
+too, where the tag holds it with the translation recorded beside it
+(scripts/instructions_golden.vla), in two ways of its own:
+
+  by its translation  the tag's program translated by the built door under
+                      this tree's prelude and English phrasebook (frazaro
+                      translate-vla, the treaty's first oracle asked across
+                      a release), and held row for row to the translation
+                      the tag recorded, the macro definitions apart. A row
+                      that differs is given under the sentence it stands
+                      under, as the release wrote it and as it is written
+                      now. This sees a change to the engine at the first
+                      release that makes one, and it asks whole programs,
+                      where the two ways above ask a sentence alone.
+  by its lines        every line of the tag's program that says something
+                      is in this tree's still. The corpus only grows: CO.2
+                      was filed for a sentence that has ever appeared in a
+                      shipped instructions.txt, and while no line leaves,
+                      the last release's program holds every one of them.
+
+The macros the tag's translation carried are held to this tree's by name,
+their docstrings apart. One written again, one new and one defined no
+longer are each named in a note, and none of them fails.
+
+What it does not see. What a macro written again does now: a row is the VLA
+a sentence writes, before its macros expand, so the macro is named and the
+sentences that call it are the owner's to weigh. A macro of the prelude's,
+which no translation carries: a note says where the prelude is not the
+tag's. A sentence whose reading turns on a slot's value that no shape, no
+proof and no line of the corpus tried. And, for a book with no readings at
+the tag, an engine's change to a sentence the corpus does not say; a note
+names those books.
 
 No sentence is excused. SD-4 lets a spelling be retired through CO.1's
 refusal, and no spelling has been: when one is, its row is `lost` to that
@@ -49,13 +77,14 @@ is removed at the end unless -Keep was given.
 tools\release.ps1 runs it as its tenth check. It is no check_*.ps1: it
 needs the door and a release's tag, and a release is where it is owed.
 
-Exit 0 every sentence kept; 1 a sentence changed or lost, or a book the last
-release shipped is gone; 2 it could not be checked. The verdict is the last
+Exit 0 every sentence kept; 1 a sentence changed or lost, a row of the
+corpus translated otherwise, a line of the corpus gone, or a book the last
+release shipped gone; 2 it could not be checked. The verdict is the last
 line.
 
--Control proves it can fail: a scratch repository with a distro of its own,
-tagged, then changed in each way this script exists to catch, and the script
-run over each.
+-Control proves it can fail: a scratch repository with a distro and a corpus
+of its own, tagged, then changed in each way this script exists to catch,
+and the script run over each.
 
 Usage:  powershell -File tools\spellings_kept.ps1
         powershell -File tools\spellings_kept.ps1 -Since v0.15.0
@@ -288,7 +317,7 @@ if ($Control) {
         Save-Scratch 'v0.4.0'
 
         $asking = @('-Door', $asked.Door)
-        Test-Run 'the tree as its release left it is kept' ($asking + @('-Since', 'v0.1.0')) 0 @('base, by its phrasebook at v0.1.0: KEPT', 'dialect over base, by its phrasebook at v0.1.0: KEPT', 'holds no readings of base or dialect over base', '=== SPELLINGS KEPT since v0.1.0: 2 comparisons') 'NOT KEPT'
+        Test-Run 'the tree as its release left it is kept' ($asking + @('-Since', 'v0.1.0')) 0 @('base, by its phrasebook at v0.1.0: KEPT', 'dialect over base, by its phrasebook at v0.1.0: KEPT', 'holds no readings of base or dialect over base', 'v0.1.0 holds no scripts/instructions.txt with its translation', '=== SPELLINGS KEPT since v0.1.0: 2 comparisons') 'NOT KEPT'
         Test-Run 'with no release named, the last one is found' $asking 2 @('by its readings at v0.4.0', 'is no reading', '=== SPELLINGS NOT CHECKED since v0.4.0') ''
 
         Write-Scratch 'books/base.vla' '(english-vla "zap [cell] {r:cell}" (msgbox (range {r})))'
@@ -318,6 +347,44 @@ if ($Control) {
         Test-Run 'the readings the release recorded are kept' ($asking + @('-Since', 'v0.2.0')) 0 @('base, by its phrasebook at v0.2.0: KEPT', 'base, by its readings at v0.2.0: KEPT (asked 3;', 'holds no readings of dialect over base', '=== SPELLINGS KEPT since v0.2.0: 3 comparisons') 'NOT KEPT'
         Test-Run 'readings another engine wrote are not kept, the phrasebook unchanged' ($asking + @('-Since', 'v0.3.0')) 1 @('base, by its phrasebook at v0.3.0: KEPT', 'base, by its readings at v0.3.0: NOT KEPT (asked 3; changed 1, lost 0', '(changed "zap cell a1." (read "zap [cell] {r:cell}" (msgbox (range "a1"))) (read "zap [cell] {r:cell}" (debug-print (range "a1"))))', '=== SPELLINGS NOT KEPT since v0.3.0') ''
         Test-Run 'a file that is no readings is not checked' ($asking + @('-Since', 'v0.4.0')) 2 @('line 4 is no reading', '=== SPELLINGS NOT CHECKED since v0.4.0') ''
+
+        # The corpus: a program shipped with the translation recorded beside
+        # it, which the door writes here as the reference wrote the
+        # release's, under a phrasebook of the treaty's name. The readings
+        # are put back first, so that v0.5.0 holds none that cannot be read.
+        $house = "(defmacro (stamp-it place) `"stamp a place`" (msgbox place))`n(defmacro (spare-it place) (msgbox place))`n(english-vla `"zap [cell] {r:cell}`" (debug-print (range {r})))`n(english-vla `"stamp [cell] {r:cell}`" (stamp-it (range {r})))"
+        $sentences = "# what the house ships`nZap cell A1.`nStamp cell B2.`n`nSet total to 5."
+        Write-Scratch 'books/base_readings.txt' $kept
+        Write-Scratch 'scripts/prelude.vla' ([System.IO.File]::ReadAllText((Join-Path $Root 'scripts/prelude.vla')))
+        Write-Scratch 'scripts/polyglotta/english.vla' $house
+        Write-Scratch 'scripts/instructions.txt' $sentences
+        $written = Invoke-Tool $asked.Door @('translate-vla', (Join-Path $scratch 'scripts/instructions.txt'), '--prelude', (Join-Path $scratch 'scripts/prelude.vla'), '--phrasebook', (Join-Path $scratch 'scripts/polyglotta/english.vla')) ''
+        if ($written.ExitCode -ne 0) { throw "the door did not translate the control's program: $($written.Err.Trim())" }
+        Write-Scratch 'scripts/instructions_golden.vla' ("; GENERATED by the control, as the reference stamps what it writes`n" + $written.Out)
+        Save-Scratch 'v0.5.0'
+        $corpus = $asking + @('-Since', 'v0.5.0')
+        Test-Run 'the corpus as its release left it is kept' $corpus 0 @('base, by its readings at v0.5.0: KEPT', 'instructions.txt, by its translation at v0.5.0: KEPT (', 'instructions.txt, by its lines at v0.5.0: KEPT (3 lines', '=== SPELLINGS KEPT since v0.5.0: 5 comparisons') 'NOT KEPT'
+
+        Write-Scratch 'scripts/polyglotta/english.vla' ($house.Replace('debug-print', 'msgbox').Replace("(defmacro (spare-it place) (msgbox place))`n", ''))
+        Test-Run 'a sentence of the corpus translated otherwise is not kept, under its own words' $corpus 1 @('instructions.txt, by its translation at v0.5.0: NOT KEPT (1 of the release''s', 'at "Zap cell A1. [line 2]"', 'then: (debug-print (range "a1")))', 'now:  (msgbox (range "a1")))', '1 macro v0.5.0 defined is defined no longer (spare-it)', 'instructions.txt, by its lines at v0.5.0: KEPT', '=== SPELLINGS NOT KEPT since v0.5.0: 1 problem(s)') ''
+
+        Write-Scratch 'scripts/polyglotta/english.vla' ($house.Replace('"stamp a place" (msgbox place)', '"stamp a place" (debug-print place)') + "`n(defmacro (wipe-it place) (msgbox place))")
+        Write-Scratch 'scripts/instructions.txt' ($sentences + "`nZap cell C3.")
+        Test-Run 'a macro written again is named and fails nothing, and the corpus may grow' $corpus 0 @('instructions.txt, by its translation at v0.5.0: KEPT (', '1 macro is written again since v0.5.0 (stamp-it)', '1 macro is new since v0.5.0 (wipe-it)', 'each still in scripts/instructions.txt, which holds 1 more', '=== SPELLINGS KEPT since v0.5.0: 5 comparisons') 'NOT KEPT'
+        Write-Scratch 'scripts/instructions.txt' $sentences
+
+        Write-Scratch 'scripts/polyglotta/english.vla' ($house.Replace("`n" + '(english-vla "stamp [cell] {r:cell}" (stamp-it (range {r})))', ''))
+        Test-Run 'a sentence of the corpus read no longer is not kept, in the door''s words' $corpus 1 @('instructions.txt, by its translation at v0.5.0: NOT KEPT - the release''s program is translated no longer', '(line 3)', '=== SPELLINGS NOT KEPT since v0.5.0: 1 problem(s)') ''
+
+        # A docstring is words for a person: the macro is not written again.
+        Write-Scratch 'scripts/polyglotta/english.vla' ($house.Replace('"stamp a place"', '"stamp the place named"'))
+        Write-Scratch 'scripts/instructions.txt' ($sentences.Replace("Stamp cell B2.`n", ''))
+        Test-Run 'a line gone from the corpus is not kept, though every row is written as it was' $corpus 1 @('instructions.txt, by its translation at v0.5.0: KEPT (', 'instructions.txt, by its lines at v0.5.0: NOT KEPT (1 of the release''s 3 lines gone', 'line 3: Stamp cell B2.', '=== SPELLINGS NOT KEPT since v0.5.0: 1 problem(s)') 'written again'
+        Write-Scratch 'scripts/instructions.txt' $sentences
+
+        Write-Scratch 'scripts/polyglotta/english.vla' ($house + "`n" + '(english-vla "zap [cell] {r:cell}" (msgbox (range {r})))')
+        Test-Run 'a phrasebook that does not load leaves the corpus not checked, in the loader''s words' $corpus 2 @('instructions.txt, by its translation at v0.5.0: NOT CHECKED - scripts/polyglotta/english.vla does not load', 'duplicates', 'instructions.txt, by its lines at v0.5.0: KEPT', '=== SPELLINGS NOT CHECKED since v0.5.0') ''
+        Write-Scratch 'scripts/polyglotta/english.vla' $house
 
         Test-Run 'a release that is no tag is not checked' ($asking + @('-Since', 'v9.9.9')) 2 @('v9.9.9 names no commit', '=== SPELLINGS NOT CHECKED') ''
         Test-Run 'no door is not checked' @('-Door', (Join-Path $scratch 'nowhere.exe'), '-Since', 'v0.1.0') 2 @('no door at', '=== SPELLINGS NOT CHECKED') ''
@@ -630,10 +697,265 @@ foreach ($compared in $comparisons) {
     }
 }
 
-function Join-Names([string[]]$all) {
-    if ($all.Count -le 2) { return ($all -join ' or ') }
-    return (($all[0..($all.Count - 2)] -join ', ') + ', or ' + $all[$all.Count - 1])
+function Join-Names([string[]]$all, [string]$word = 'or') {
+    if ($all.Count -le 2) { return ($all -join " $word ") }
+    return (($all[0..($all.Count - 2)] -join ', ') + ", $word " + $all[$all.Count - 1])
 }
-if ($unrecorded.Count -gt 0) { $notes.Add("$Since holds no readings of $(Join-Names $unrecorded.ToArray()): what a change to the engine did to their sentences is not seen here") }
+
+# 5. The corpus: the program the release shipped, with the translation it
+# recorded beside it.
+
+# What the door complained of, on one line.
+function Get-Complaint([string]$err) {
+    $heard = New-Object System.Collections.Generic.List[string]
+    foreach ($line in (Get-Lines $err)) {
+        if ($line.Trim() -ne '') { $heard.Add((Format-Said ($line.Trim() -replace '^frazaro: ', ''))) }
+    }
+    if ($heard.Count -eq 0) { return 'the door said nothing' }
+    return ($heard.ToArray() -join ' / ')
+}
+
+# A translation read: its rows, an empty line and the writer's stamp aside;
+# the place each row stands under, a step's number or the first line of a
+# form that stands at the margin; the sentence of each step, from the table
+# the translation ends on; and its macro definitions apart, each a line as
+# both doors print them, by name, with the docstring taken out. A string is
+# a docstring only where something follows it, or it is the macro's body.
+function Read-Translation([string]$text) {
+    $read = @{
+        Rows = (New-Object System.Collections.Generic.List[string])
+        Places = (New-Object System.Collections.Generic.List[string])
+        Steps = (New-Object 'System.Collections.Generic.Dictionary[string,string]')
+        Macros = (New-Object 'System.Collections.Generic.Dictionary[string,string]')
+        StepCount = 0
+    }
+    $place = ''
+    $first = $true
+    foreach ($line in (Get-Lines $text)) {
+        if ($line.Trim() -eq '') { continue }
+        if ($first) {
+            $first = $false
+            if ($line.StartsWith('; GENERATED')) { continue }
+        }
+        if ($line.StartsWith('(defmacro ')) {
+            $name = [regex]::Match($line, '^\(defmacro \(?([^\s()]+)').Groups[1].Value
+            $read.Macros[$name] = [regex]::Replace($line, '^(\(defmacro \([^()]*\))\s*"(?:[^"\\]|\\.)*"(?=\s*[^\s)])', '$1')
+            continue
+        }
+        if (-not [char]::IsWhiteSpace($line[0])) {
+            $place = 'form:' + $line
+        } elseif ($line -cmatch '^\s+\(set! vla-step (\d+)\)\s*$') {
+            $place = 'step:' + $Matches[1]
+            $read.StepCount++
+        }
+        $read.Rows.Add($line)
+        $read.Places.Add($place)
+        if ($place.StartsWith('form:(function vla-step-text ') -and $line -cmatch '^\s+\(case \((\d+)\) \(return "(.*)"\)\)\s*$') {
+            $read.Steps[$Matches[1]] = ($Matches[2] -replace '\\(.)', '$1')
+        }
+    }
+    return $read
+}
+
+# A place as it is said: the step's sentence with its line, as the
+# translation's own table has it, or the form's first line.
+function Format-Place([string]$place, $steps) {
+    if ($place.StartsWith('step:')) {
+        $number = $place.Substring(5)
+        if ($steps.ContainsKey($number)) { return '"' + $steps[$number] + '"' }
+        return "step $number"
+    }
+    $said = if ($place.StartsWith('form:')) { $place.Substring(5) } else { 'the first rows' }
+    if ($said.Length -gt 72) { $said = $said.Substring(0, 72) + ' ...' }
+    return $said
+}
+
+# The texts of one list that the other does not hold, by their places in it.
+# Each is paired with one of the same text, character for character, and
+# these are the ones left over.
+function Get-Unpaired($texts, $others) {
+    $have = New-Object 'System.Collections.Generic.Dictionary[string,int]'
+    foreach ($text in $others) {
+        if ($have.ContainsKey($text)) { $have[$text] = $have[$text] + 1 } else { $have[$text] = 1 }
+    }
+    $left = New-Object System.Collections.Generic.List[int]
+    for ($i = 0; $i -lt $texts.Count; $i++) {
+        $text = $texts[$i]
+        if ($have.ContainsKey($text) -and $have[$text] -gt 0) { $have[$text] = $have[$text] - 1 } else { $left.Add($i) }
+    }
+    return ,$left
+}
+
+# The lines of a program that say something, a comment (#) and an empty line
+# aside: each trimmed, with its line's number.
+function Get-SaidLines([string]$text) {
+    $found = New-Object System.Collections.ArrayList
+    $number = 0
+    foreach ($line in (Get-Lines $text)) {
+        $number++
+        $said = $line.Trim()
+        if ($said -eq '' -or $said.StartsWith('#')) { continue }
+        $null = $found.Add(@{ Line = $number; Text = $said })
+    }
+    return ,$found
+}
+
+function Format-Macros([int]$count, [string]$one, [string]$many) {
+    if ($count -eq 1) { return "1 $one" }
+    return "$count $many"
+}
+
+$program = 'scripts/instructions.txt'
+$recorded = 'scripts/instructions_golden.vla'
+# What the treaty translates the program under: the prelude, and the English
+# phrasebook.
+$under = @('scripts/prelude.vla', 'scripts/polyglotta/english.vla')
+$shipped = $true
+foreach ($path in @($program, $recorded)) {
+    $there = Invoke-Git @('cat-file', '-e', "${Since}:$path") ''
+    if ($there.ExitCode -ne 0) { $shipped = $false }
+}
+if (-not $shipped) {
+    $notes.Add("$Since holds no $program with its translation, ${recorded}: no program the release shipped is asked")
+} else {
+    $way = "by its translation at $Since"
+    try {
+        $wasProgram = Save-Then $program
+        $wasWritten = [System.IO.File]::ReadAllText((Save-Then $recorded))
+        $files = New-Object System.Collections.Generic.List[string]
+        foreach ($path in $under) {
+            $here = Join-Path $Root ($path.Replace('/', [System.IO.Path]::DirectorySeparatorChar))
+            if (-not (Test-Path -LiteralPath $here -PathType Leaf)) { throw "this tree has no $path, which the release's program is translated under" }
+            $files.Add($here)
+        }
+        # A program that says nothing, translated first: where the door
+        # refuses that, the phrasebook does not load, and nothing was asked.
+        $nothing = "$thenRoot/nothing.txt"
+        [System.IO.File]::WriteAllText($nothing, '', $utf8)
+        $loads = Invoke-Tool $Door @('translate-vla', $nothing, '--prelude', $files[0], '--phrasebook', $files[1]) ''
+        if ($loads.ExitCode -ne 0) { throw "$($under[1]) does not load - $(Get-Complaint $loads.Err)" }
+        $translating = @('translate-vla', $wasProgram, '--prelude', $files[0], '--phrasebook', $files[1])
+        $ran = Invoke-Tool $Door $translating ''
+        if ($ran.ExitCode -ne 0) {
+            # The phrasebook loads, so this is the program's own: a sentence
+            # the release translated is refused now. The door stops at the
+            # first.
+            $made++
+            Write-Output "  instructions.txt, ${way}: NOT KEPT - the release's program is translated no longer: $(Get-Complaint $ran.Err)"
+            $notKept.Add("instructions.txt, ${way}: the release's program is translated no longer")
+        } else {
+            $was = Read-Translation $wasWritten
+            $is = Read-Translation $ran.Out
+            if ($was.Rows.Count -eq 0) { throw "the translation $Since recorded holds no row" }
+            $made++
+            $gone = Get-Unpaired $was.Rows $is.Rows
+            $come = Get-Unpaired $is.Rows $was.Rows
+            # The same rows, then: the first that stands elsewhere, if one does.
+            $apart = -1
+            if ($gone.Count -eq 0 -and $come.Count -eq 0) {
+                for ($i = 0; $i -lt $was.Rows.Count; $i++) {
+                    if (-not [string]::Equals($was.Rows[$i], $is.Rows[$i], [System.StringComparison]::Ordinal)) { $apart = $i; break }
+                }
+            }
+            $size = "$($was.Rows.Count) rows of $($was.StepCount) steps"
+            if ($gone.Count -eq 0 -and $come.Count -eq 0 -and $apart -lt 0) {
+                Write-Output "  instructions.txt, ${way}: KEPT ($size, each written as the release wrote it)"
+            } else {
+                if ($apart -ge 0) {
+                    Write-Output "  instructions.txt, ${way}: NOT KEPT ($size, the release's own and in another order from row $($apart + 1))"
+                    $notKept.Add("instructions.txt, ${way}: the release's rows are written in another order")
+                    Write-Output "      at $(Format-Place $was.Places[$apart] $was.Steps)"
+                    Write-Output "        then: $($was.Rows[$apart].Trim())"
+                    Write-Output "        now:  $($is.Rows[$apart].Trim())"
+                } else {
+                    Write-Output "  instructions.txt, ${way}: NOT KEPT ($($gone.Count) of the release's $($was.Rows.Count) rows gone, $($come.Count) new)"
+                    $notKept.Add("instructions.txt, ${way}: $($gone.Count) rows the release wrote are written no longer, and $($come.Count) are new")
+                    # The rows under the sentence each stands under, the
+                    # release's first.
+                    $order = New-Object System.Collections.Generic.List[string]
+                    $groups = New-Object 'System.Collections.Generic.Dictionary[string,object]'
+                    foreach ($side in @(@{ Read = $was; At = $gone; Word = 'then: ' }, @{ Read = $is; At = $come; Word = 'now:  ' })) {
+                        foreach ($i in $side.At) {
+                            $place = Format-Place $side.Read.Places[$i] $side.Read.Steps
+                            if (-not $groups.ContainsKey($place)) {
+                                $groups[$place] = New-Object System.Collections.Generic.List[string]
+                                $order.Add($place)
+                            }
+                            $groups[$place].Add($side.Word + $side.Read.Rows[$i].Trim())
+                        }
+                    }
+                    $shown = 0
+                    foreach ($place in $order) {
+                        if ($shown -ge $rowsShown) { break }
+                        Write-Output "      at $place"
+                        foreach ($row in $groups[$place]) {
+                            if ($shown -ge $rowsShown) { break }
+                            Write-Output "        $row"
+                            $shown++
+                        }
+                    }
+                    if ($gone.Count + $come.Count -gt $shown) { Write-Output "      ... and $($gone.Count + $come.Count - $shown) more" }
+                }
+                if ($Keep) { Write-Output "      every row: $(Format-Arg $Door) $(@($translating | ForEach-Object { Format-Arg $_ }) -join ' '), beside $thenRoot/$recorded" }
+            }
+            # The macros, by name: named, and no part of the verdict.
+            $again = New-Object System.Collections.Generic.List[string]
+            $fresh = New-Object System.Collections.Generic.List[string]
+            $ended = New-Object System.Collections.Generic.List[string]
+            foreach ($name in $was.Macros.Keys) {
+                if (-not $is.Macros.ContainsKey($name)) { $ended.Add($name) }
+                elseif (-not [string]::Equals($was.Macros[$name], $is.Macros[$name], [System.StringComparison]::Ordinal)) { $again.Add($name) }
+            }
+            foreach ($name in $is.Macros.Keys) { if (-not $was.Macros.ContainsKey($name)) { $fresh.Add($name) } }
+            foreach ($names in @($again, $fresh, $ended)) { $names.Sort([System.StringComparer]::Ordinal) }
+            if ($again.Count -gt 0) { $notes.Add("$(Format-Macros $again.Count 'macro is' 'macros are') written again since $Since ($(Join-Names $again.ToArray() 'and')): what a sentence that calls one does now is not compared here") }
+            if ($fresh.Count -gt 0) { $notes.Add("$(Format-Macros $fresh.Count 'macro is' 'macros are') new since $Since ($(Join-Names $fresh.ToArray() 'and'))") }
+            if ($ended.Count -gt 0) { $notes.Add("$(Format-Macros $ended.Count "macro $Since defined is" "macros $Since defined are") defined no longer ($(Join-Names $ended.ToArray() 'and'))") }
+        }
+        # The prelude's macros are in no translation: where the prelude is
+        # not the release's, that is all this can say.
+        $preludeWas = Invoke-Git @('rev-parse', '--verify', '--quiet', "${Since}:$($under[0])") ''
+        $preludeIs = Invoke-Git @('hash-object', "--path=$($under[0])", '--', $files[0]) ''
+        if ($preludeWas.ExitCode -eq 0 -and $preludeIs.ExitCode -eq 0 -and $preludeWas.Out.Trim() -ne $preludeIs.Out.Trim()) {
+            $notes.Add("$($under[0]) is not as $Since held it, and no translation carries a prelude's macros: what changed in it is not listed here")
+        }
+    } catch {
+        Write-Output "  instructions.txt, ${way}: NOT CHECKED - $($_.Exception.Message)"
+        $notChecked.Add("instructions.txt, ${way}: $($_.Exception.Message)")
+    }
+
+    $way = "by its lines at $Since"
+    try {
+        $wasLines = Get-SaidLines ([System.IO.File]::ReadAllText((Save-Then $program)))
+        if ($wasLines.Count -eq 0) { throw "the program $Since shipped says nothing" }
+        $isLines = New-Object System.Collections.ArrayList
+        $here = Join-Path $Root ($program.Replace('/', [System.IO.Path]::DirectorySeparatorChar))
+        if (Test-Path -LiteralPath $here -PathType Leaf) { $isLines = Get-SaidLines ([System.IO.File]::ReadAllText($here)) }
+        $wasTexts = New-Object System.Collections.Generic.List[string]
+        $isTexts = New-Object System.Collections.Generic.List[string]
+        foreach ($line in $wasLines) { $wasTexts.Add($line.Text) }
+        foreach ($line in $isLines) { $isTexts.Add($line.Text) }
+        $left = Get-Unpaired $wasTexts $isTexts
+        $made++
+        if ($left.Count -eq 0) {
+            $more = $isTexts.Count - $wasTexts.Count
+            $grown = if ($more -gt 0) { ", which holds $more more" } else { '' }
+            Write-Output "  instructions.txt, ${way}: KEPT ($($wasTexts.Count) lines, each still in $program$grown)"
+        } else {
+            Write-Output "  instructions.txt, ${way}: NOT KEPT ($($left.Count) of the release's $($wasTexts.Count) lines gone from $program)"
+            $notKept.Add("instructions.txt, ${way}: $($left.Count) of the lines the release shipped are in $program no longer - the corpus only grows, so each goes back as it was")
+            for ($i = 0; $i -lt $left.Count -and $i -lt $rowsShown; $i++) {
+                $line = $wasLines[$left[$i]]
+                Write-Output "      line $($line.Line): $($line.Text)"
+            }
+            if ($left.Count -gt $rowsShown) { Write-Output "      ... and $($left.Count - $rowsShown) more" }
+        }
+    } catch {
+        Write-Output "  instructions.txt, ${way}: NOT CHECKED - $($_.Exception.Message)"
+        $notChecked.Add("instructions.txt, ${way}: $($_.Exception.Message)")
+    }
+}
+
+if ($unrecorded.Count -gt 0) { $notes.Add("$Since holds no readings of $(Join-Names $unrecorded.ToArray()): what a change to the engine did to their sentences is seen here only where the corpus says them") }
 if ($newBooks.Count -gt 0) { $notes.Add("new since $Since, with nothing to keep: $(($newBooks.ToArray()) -join ', ')") }
 Complete-Check $made

@@ -58,10 +58,16 @@ What it verifies before touching the remote, in order:
      again by the phrasebooks as they stand, and none `changed` and none
      `lost`; and, from the first tag that holds the add-in's readings
      (scripts/polyglotta/english_readings.txt), every sentence recorded
-     there, which is what sees a change to the engine. Added 2026-12-28:
-     the proofs held the sentences somebody wrote down, and nothing at a
-     release asked the rest. It needs the door built after the last edit
-     to the crates (cargo build -p frazaro), and says so where it is not.
+     there, which is what sees a change to the engine. The program the
+     last release shipped is asked too (scripts/instructions.txt at its
+     tag): translated by the door as it is built now, each row as the tag
+     recorded it (scripts/instructions_golden.vla), which sees a change to
+     the engine at the first release that makes one; and no line of it
+     gone from this tree's, since the corpus only grows. A macro written
+     again is named and fails nothing. Added 2026-12-28: the proofs held
+     the sentences somebody wrote down, and nothing at a release asked
+     the rest. It needs the door built after the last edit to the crates
+     (cargo build -p frazaro), and says so where it is not.
 
 Usage:
   powershell -File tools\release.ps1 -Version 0.5.3 -Locked -Signed
