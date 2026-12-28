@@ -3810,6 +3810,54 @@ refused:
     RefusalReportFor = "REFUSED" & vbTab & lineCol & vbTab & VLA_Messages.VlaLastRaisedMsgId() & vbTab & d & vbCrLf
 End Function
 
+' The readings golden. english.vla's readings as this engine makes them:
+' every sentence its rules and the engine's own can make and every proof's
+' sentence, each with the rule that read it and the VLA it wrote, or its
+' refusal's id (VLA_SentenceEngine.EnglishReadingsInto has the row and the
+' order), written to english_readings.txt beside the phrasebook. The core's
+' readings.rs writes the same rows by the port's matcher and is held to
+' this file by its own test, so the two engines are compared on every
+' sentence the rules can make, where the proofs compare them on the
+' sentences somebody wrote. A rule of english.vla added or changed, or an
+' arm of the sentence engine, is a golden change there: run this, then the
+' core's test (cargo test -p frazaro-core --lib english::readings), which
+' names the rows the two engines read differently; a row written
+' (raised ...) is an error of this engine's that is no refusal, and the
+' port writes none. english.vla loads from its text, under its own name, as
+' VlaWriteRefusalGolden loads it, and the grammar is reset at the end.
+' Dev-only, like VlaWriteTokenGolden. It is slow beside its kin: every
+' sentence is tokenized and parsed, about four times the proofs of a load.
+Public Function VlaWriteReadingsGolden(Optional ByVal vocabPath As String = "") As Boolean
+    On Error GoTo failed
+    If Len(vocabPath) = 0 Then vocabPath = FindDevFile("english.vla")
+    If Len(Dir$(vocabPath)) = 0 Then Err.Raise 53, "VLA_Tests", "phrasebook not found: " & vocabPath
+    Debug.Print "===== WRITE READINGS GOLDEN ====="
+    Dim started As Double
+    started = Timer
+    Dim rows As String, summary As String
+    VLA_SentenceEngine.EnglishReadingsInto ReadTextFileUtf8(vocabPath), Dir$(vocabPath), rows, summary
+    ' "english.vla" -> "english_readings.txt", beside it.
+    Dim goldenPath As String, dotPos As Long
+    dotPos = InStrRev(vocabPath, ".")
+    If dotPos > InStrRev(vocabPath, "\") Then
+        goldenPath = Left$(vocabPath, dotPos - 1) & "_readings.txt"
+    Else
+        goldenPath = vocabPath & "_readings.txt"
+    End If
+    ' The writer adds the one trailing break (WriteTextFile); the rows end
+    ' with none.
+    WriteTextFile goldenPath, rows, utf8:=True
+    EnglishResetGrammar
+    Debug.Print "  -> " & goldenPath & " (" & Format$(Timer - started, "0") & " s)"
+    Debug.Print "  (the core's test is the witness: cargo test -p frazaro-core --lib english::readings)"
+    Debug.Print "  (grammar was reset - Reload vocabulary before the next Run)"
+    Debug.Print "===== READINGS GOLDEN WRITTEN: " & summary & " ====="
+    VlaWriteReadingsGolden = True
+    Exit Function
+failed:
+    Debug.Print "  READINGS GOLDEN FAILED: " & Err.Description
+End Function
+
 ' AXM.7: the refers golden. scripts/refers.txt holds cases, each under a
 ' line "=== <name>": the first line of a case is the cell holding the
 ' formula, spelled as a refers row spells its first field (Model!B3,

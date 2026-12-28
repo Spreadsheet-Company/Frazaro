@@ -706,6 +706,9 @@ Private mTestsRun As Long          ' U.10: pass-proofs run since reset
 Private mFailsRun As Long          ' U.10: fail-proofs run since reset
 Private mLastLoadSource As String  ' U.10: the last load's source name
 Private mLastExpandedBlob As String ' GEXPANDER.0: the last load's own expanded-form text
+Private mProofSentences As Collection ' the readings: every proof's sentence the loads
+                                   ' ran since EnglishReadingsInto asked for them, in
+                                   ' order; Nothing unless it is asking, and after a reset
 Private mUsageCounts As Collection ' S2: firing counts, keyed by display
                                    ' key ("rule: <pattern>" for phrase
                                    ' rules, "form: <construct>" for the
@@ -8964,6 +8967,243 @@ Public Function CoverageReportPath(ByVal filePath As String) As String
     End If
 End Function
 
+' =====================================================================
+'  The readings: every sentence a phrasebook offers, and what is made
+'  of each
+' =====================================================================
+' A proof holds one sentence to one translation, and only a sentence
+' somebody wrote a proof for. The readings ask the others too: every
+' shape of every rule (ExpandedSignatures), the engine's own rules
+' first, made a sentence as the audit makes one (SignatureToSentence),
+' once with each reference a name in quotes and once with each a bare
+' token of its own shape; and after them every proof's sentence in the
+' order loaded, a refusal's proof among them. A sentence is asked once,
+' by its fold, and read alone, as a proof's sentence is read
+' (RunVocabTest's translation). A row a sentence, a form on a line, in
+' the order asked:
+'     (asked "<the sentence>" (read "<the rule's pattern>" <the VLA>))
+'     (asked "<the sentence>" (read engine <the VLA>))
+'     (asked "<the sentence>" (refused <the refusal's id>))
+' the VLA with its white space as a proof compares it (NormalizeWs), and
+' the word engine where a form of the engine's own read the sentence and
+' no rule did.
+'
+' The port writes the same rows of the same text (core/src/english/
+' readings.rs, english_readings_report) and is held to this engine's by
+' the file VLA_Tests.VlaWriteReadingsGolden writes: the two engines on
+' every sentence the rules can make, where the proofs hold them on the
+' sentences somebody wrote. So the sentences and their order here are the
+' port's, and a change to either is a change to both.
+'
+' A fresh load, as EnglishRuleCoverageReport's: the grammar is reset and
+' the text loaded under sourceName, so the grammar holds that phrasebook
+' alone afterwards and no translation's state, and a phrasebook whose
+' proof fails has no readings (the load's refusal goes to the caller). A
+' Sub, since a test calls it and no cell can: the rows come back in
+' report, parted by a line break with none after the last, and summary
+' says how many sentences were read each way.
+Public Sub EnglishReadingsInto(ByVal text As String, ByVal sourceName As String, _
+                               ByRef report As String, ByRef summary As String)
+    EnglishResetGrammar
+    Set mProofSentences = New Collection    ' asking: the load below keeps its proofs' sentences
+    EnglishLoadVocabularyText text, sourceName
+
+    ' The sentences, each once, in the order offered.
+    Dim sentences As New Collection
+    Dim seen As New Collection
+    Dim idx As Long
+    Dim ruleSigs As Collection
+    Dim sigv As Variant
+    For idx = 1 To mPatItems.Count
+        Set ruleSigs = ExpandedSignatures(mPatItems.Item(idx))
+        For Each sigv In ruleSigs
+            ReadingsOffer sentences, seen, SignatureToSentence(CStr(sigv))
+            ReadingsOffer sentences, seen, SignatureToSentence(CStr(sigv), True)
+        Next
+    Next
+    Dim proved As Variant
+    For Each proved In mProofSentences
+        ReadingsOffer sentences, seen, CStr(proved)
+    Next
+    Set mProofSentences = Nothing
+
+    ' The session's settings are set aside for the walk and put back after
+    ' it. A sentence is read as a fresh translation reads one, step
+    ' tracking on and line marks off (EnsureInit's defaults), and a reading
+    ' is no program's use of a rule (S2).
+    Dim keptTracking As Boolean, keptMarks As Boolean, keptSuspended As Boolean
+    keptTracking = mStepTracking
+    keptMarks = mLineMarks
+    keptSuspended = mUsageSuspended
+    mStepTracking = True
+    mLineMarks = False
+    mUsageSuspended = True
+
+    Dim buf As String, used As Long
+    Dim byRule As Long, byEngine As Long, refused As Long, stopped As Long
+    Dim asked As Variant
+    For Each asked In sentences
+        If used > 0 Then SbAdd buf, used, vbCrLf
+        SbAdd buf, used, "(asked " & VlaStringLit(CStr(asked)) & " " & _
+                         ReadingSideOf(CStr(asked), byRule, byEngine, refused, stopped) & ")"
+    Next
+
+    ReadingsFreshState                      ' the last sentence's state is nobody's
+    mStepTracking = keptTracking
+    mLineMarks = keptMarks
+    mUsageSuspended = keptSuspended
+
+    report = SbText(buf, used)
+    summary = sentences.Count & " sentences, " & byRule & " read by a rule, " & byEngine & _
+              " by a form of the engine's own, " & refused & " refused"
+    If stopped > 0 Then
+        summary = summary & ", and " & stopped & " stopped by an error that is no refusal"
+    End If
+End Sub
+
+' One sentence offered to the readings: taken unless a sentence of the same
+' fold was taken before it, whose spelling is then the one asked.
+Private Sub ReadingsOffer(ByVal sentences As Collection, ByVal seen As Collection, ByVal sentence As String)
+    Dim key As String
+    key = ReadingsKey(sentence)
+    If CollHasKey(seen, key) Then Exit Sub
+    seen.Add True, key
+    sentences.Add sentence
+End Sub
+
+' A sentence's key among the sentences asked: its fold, a character four
+' hex digits, after a letter so that no key is empty. A Collection compares
+' its keys without case and by the locale's rules, which are not the fold's
+' (VLA_Identity); written so, two keys are one only where the folds are
+' equal character for character, which is how the port's set compares.
+Private Function ReadingsKey(ByVal sentence As String) As String
+    Dim folded As String
+    folded = VLA_Identity.Fold(sentence)
+    Dim key As String
+    Dim i As Long
+    key = "k"
+    For i = 1 To Len(folded)
+        key = key & Right$("000" & Hex$(AscW(Mid$(folded, i, 1)) And &HFFFF&), 4)
+    Next
+    ReadingsKey = key
+End Function
+
+' The engine as a translation finds it before its first sentence, with the
+' program's own records set aside: what EnglishToVla sets at its start,
+' and the calls, the rule cells and the questions Nothing, which their
+' recorders take for "outside a translation", as the audit sets them.
+' Before each sentence of the readings, so that a sentence is read alone:
+' nothing an earlier one declared, opened or defined is part of its
+' reading, and nothing the session's last translation left. (The port
+' reads each with a parser of its own, Parser::new.) A program's own
+' function words need no undoing here: the reset before the load dropped
+' them, and no sentence read by ParseStmt defines one.
+Private Sub ReadingsFreshState()
+    mStepCount = 0
+    mErrLine = 0
+    mSrcLines = Empty
+    Set mStepTexts = New Collection
+    Set mActNames = New Collection
+    Set mActParams = New Collection
+    Set mActReq = New Collection
+    Set mCallNames = Nothing
+    Set mCallArgs = Nothing
+    Set mCallTexts = Nothing
+    Set mCallLines = Nothing
+    Set mRuleCellRels = Nothing
+    Set mRuleCellAddrs = Nothing
+    Set mRuleCellBodies = Nothing
+    Set mRuleCellTables = Nothing
+    Set mRuleCellLines = Nothing
+    Set mRuleCellFirst = Nothing
+    Set mAskRels = Nothing
+    Set mAskRanges = Nothing
+    Set mAskLines = Nothing
+    Set mAliasNames = New Collection
+    mAliasDefs = ""
+    Set mLoopStack = New Collection
+    mTryCount = 0
+    mInFuncDef = False
+    mInRecovery = False
+    mSawSheetChangeEvent = False
+    Set mClickCaptions = New Collection
+    Set mClickSlugs = New Collection
+    Set mClickNames = New Collection
+    Set mClickProcs = New Collection
+    Set mFnActNames = New Collection
+    Set mFnUsingNames = New Collection
+    Set mFnUsingReq = New Collection
+    Set mAssignedLines = New Collection
+    mCurLine = 0
+    mTopSentence = False
+    Set mDictNames = New Collection
+    mIncludeLines = ""
+    Set mIncludeSeen = New Collection
+    mClaim = ""
+    Set mDeclared = New Collection
+    Set mAssigned = New Collection
+End Sub
+
+' One sentence read alone, as a row says it: the rule that read it and the
+' VLA it wrote, or its refusal's id, and the count of its kind raised by
+' one. The translation is RunVocabTest's, line for line. A refusal is known
+' by the message seam's own record (VLA_Messages), held to the error that
+' was caught; an error that is no refusal of the catalogue is said as
+' (raised <its number> "<its words>"), which the port never writes, so the
+' comparison shows it.
+Private Function ReadingSideOf(ByVal sentence As String, ByRef byRule As Long, ByRef byEngine As Long, _
+                               ByRef refused As Long, ByRef stopped As Long) As String
+    ReadingsFreshState
+    VLA_Messages.VlaClearLastRaisedMsg
+
+    Dim toks() As String
+    Dim pos As Long
+    Dim got As String
+
+    On Error GoTo notRead
+    toks = CanonicalizeStructuralWords(EnTokenize(sentence))   ' LX5.1
+    pos = 1
+    mLastRuleIdx = 0
+    mCurLine = 0                   ' LX.13: a sentence asked alone has no program line
+    mTopSentence = True            ' AXM.2: it stands as a program's row does
+    got = ParseStmt(toks, pos, 0)
+    RefuseCellShapedRead got, 0    ' LX.13: the check a program's sentence meets in ParseTracked
+    Do While TokAt(toks, pos) = PARA_TOK
+        pos = pos + 1
+    Loop
+    If pos <= UBound(toks) Then
+        VLA_Messages.RaiseMsg "english-extra-words-after-statement"
+    End If
+    On Error GoTo 0
+
+    If mLastRuleIdx > 0 Then
+        byRule = byRule + 1
+        ReadingSideOf = "(read " & VlaStringLit(CStr(mPatTexts.Item(mLastRuleIdx))) & " " & NormalizeWs(got) & ")"
+    Else
+        byEngine = byEngine + 1
+        ReadingSideOf = "(read engine " & NormalizeWs(got) & ")"
+    End If
+    Exit Function
+
+notRead:
+    ' The number and the words are taken before the handler is cleared
+    ' (On Error GoTo 0 resets Err), as TokenReportOrRefusal takes them.
+    Dim errNum As Long, errText As String
+    errNum = Err.Number
+    errText = Err.Description
+    On Error GoTo 0
+    Dim id As String, said As String
+    id = VLA_Messages.VlaLastRaisedMsgId()
+    said = VLA_Messages.VlaLastRaisedMsgText()
+    If Len(id) > 0 And Len(said) > 0 And Left$(errText, Len(said)) = said Then
+        refused = refused + 1
+        ReadingSideOf = "(refused " & id & ")"
+    Else
+        stopped = stopped + 1
+        ReadingSideOf = "(raised " & errNum & " " & VlaStringLit(NormalizeWs(errText)) & ")"
+    End If
+End Function
+
 ' APROPOSPLUS: one line per loaded rule, "pattern -> template", built
 ' from mPatTexts/mPatForms (the same parallel-Collection pair
 ' EnglishListRefSlots already reads) - VLA.VlaWriteForm resolves each
@@ -9751,6 +9991,9 @@ Public Function EnglishLoadVocabularyText(ByVal text As String, _
     If VLA.mProfileOn Then profStep = Timer
     Dim i As Long
     For i = 1 To testSents.Count
+        ' The readings ask every proof's sentence beside the rules' own
+        ' (EnglishReadingsInto), so it is kept while they are asking.
+        If Not mProofSentences Is Nothing Then mProofSentences.Add CStr(testSents.Item(i))
         If CStr(testKinds.Item(i)) = "f" Then
             mFailsRun = mFailsRun + 1
             RunVocabFailTest CStr(testSents.Item(i)), CStr(testExps.Item(i)), _
@@ -10716,6 +10959,7 @@ Public Sub EnglishResetGrammar()
     mTestsRun = 0                         ' U.10
     mFailsRun = 0
     mLastLoadSource = ""
+    Set mProofSentences = Nothing         ' the readings: nobody is asking after a reset
     VlaAproposCarry "", ""                ' L11.1/APROPOSPLUS: apropos back to prelude-only
     ' (Overrides never reach the prelude zone - the built-in core is
     ' not overridable, so popping to mPreludeCount restores exactly
