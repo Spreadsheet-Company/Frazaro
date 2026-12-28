@@ -1,6 +1,12 @@
 Attribute VB_Name = "VLA_HeadTable"
 Option Explicit
-Public Const VLA_HEADTABLE_VERSION As String = "VLA.4"
+Option Private Module
+Public Const VLA_HEADTABLE_VERSION As String = "SEC.35"
+' SEC.35: the module says Option Private Module, which keeps its functions
+' out of Excel's lists and closes nothing by itself. A formula in a cell
+' can still call its public functions by name; each reaches nothing
+' outside its arguments and keeps nothing, which
+' tools\check_sec35_cell_callers.ps1 holds.
 ' VLA.4 (F.7's remainder): the Formula column declared whole - no row is
 ' "undeclared" now. The four EmitFormula already refused by name
 ' (include, on-error, goto, label) say "refused"; every other form a

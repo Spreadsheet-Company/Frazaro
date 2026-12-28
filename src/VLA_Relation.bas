@@ -1,6 +1,12 @@
 Attribute VB_Name = "VLA_Relation"
 Option Explicit
-Public Const VLA_RELATION_VERSION As String = "DATALOG.16"
+Option Private Module
+Public Const VLA_RELATION_VERSION As String = "SEC.35"
+' SEC.35: the module says Option Private Module, which keeps its functions
+' out of Excel's lists and closes nothing by itself. A formula in a cell
+' can still call its public functions by name; each reaches nothing
+' outside its arguments and keeps nothing, which
+' tools\check_sec35_cell_callers.ps1 holds.
 ' DATALOG.16 and SQL.12: AN EXACT KEYED MAP - RelExactMapNew, RelExactMapHas,
 ' RelExactMapGet and RelExactMapSet - for keys made of DATA, and the two
 ' grouping walks moved onto it. Both kept their groups in VLA_Runtime's

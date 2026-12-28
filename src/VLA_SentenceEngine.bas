@@ -1,5 +1,6 @@
 Attribute VB_Name = "VLA_SentenceEngine"
 Option Explicit
+Option Private Module
 Public Const VLA_SENTENCEENGINE_VERSION As String = "AXM.2"
 ' AXM.2 (slice 2): a control compares its two values only where each is
 ' one value a comparison can take. ParseControl hands a control of two
@@ -57,6 +58,23 @@ Public Const VLA_SENTENCEENGINE_VERSION As String = "AXM.2"
 ' range now stands after its twin that reads a cell with no word between
 ' them to tell the two apart. The port's twin of the audit is a test,
 ' core/src/english/audit.rs, written from this one the same day.
+' SEC.35: a formula in a cell of any open workbook can call a public
+' Function of this module by its name. These are not for cells, and each
+' asks VLA_Provenance.VlaClosedToCells first: EnglishToVla, EnglishToVba,
+' EnglishRenderForm, EnglishRenderText, EnglishRenderSelfCheck,
+' EnglishTokenReport, EnglishLastErrorLine, EnglishClickHandlerNames,
+' EnglishClickHandlerProcs, EnglishLastClaim, EnglishLoadVocabulary,
+' EnglishExpandedVocabularyText, EnglishSourceHash,
+' EnglishRuleCoverageReport, EnglishVocabHasRawForm,
+' EnglishLoadVocabularyText, EnglishDiffVocabularyText,
+' EnglishDiffVocabulary, EnglishVocabStats, EnglishLoadedSourcesReport,
+' EnglishResolveCheck, EnglishRuleUsage, EnglishRuleUsageCount,
+' EnglishLintReport, EnglishRuleCount, EnglishListRefSlots,
+' EnglishRuleSource, EnglishListPhrases, TranslatedPathFor,
+' EnglishTranslateToVla, EnglishTranslateToVba, EnglishLastNotes,
+' EnglishListFunctionWords, EnglishAuditPhrasebook and EnglishAuditText.
+' The module says Option Private Module, which keeps its functions out of
+' Excel's lists and closes nothing by itself.
 ' P-PRELUDE, its first slice, the instrument: behind VLA.mProfileOn alone, a
 ' phrasebook's load counted and timed, its tests apart (mProfLoads and its
 ' kin), and the load's two calls into VLA each named to VLA.bas just before it
@@ -1001,6 +1019,7 @@ End Sub
 ' =====================================================================
 
 Public Function EnglishToVla(ByVal text As String) As String
+    VLA_Provenance.VlaClosedToCells "EnglishToVla"
     EnsureInit
     mSrcLines = Split(Replace(text, vbCrLf, vbLf), vbLf)   ' S3.2
     ' PPROF.0: trans-tokenize, then trans-build (everything below, to
@@ -1610,6 +1629,7 @@ Public Sub EnglishLineMarks(ByVal enabled As Boolean)
 End Sub
 
 Public Function EnglishToVba(ByVal text As String) As String
+    VLA_Provenance.VlaClosedToCells "EnglishToVba"
     EnglishToVba = VlaTranspile(EnglishToVla(text))
 End Function
 
@@ -2379,6 +2399,7 @@ End Function
 ' check should trap this rather than pre-testing, since FindRenderRule
 ' is the only thing that actually knows.
 Public Function EnglishRenderForm(ByVal concreteForm As Variant) As String
+    VLA_Provenance.VlaClosedToCells "EnglishRenderForm"
     EnsureInit
     mLastRenderUsedFallback = False
     Dim idx As Long, bn As Collection, bv As Collection
@@ -2423,6 +2444,7 @@ End Function
 ' Convenience wrapper over EnglishRenderForm for a caller holding VLA
 ' source text rather than an already-parsed form.
 Public Function EnglishRenderText(ByVal vlaText As String) As String
+    VLA_Provenance.VlaClosedToCells "EnglishRenderText"
     Dim forms As Collection
     Set forms = VLA.VlaReadForms(vlaText)
     If forms.Count <> 1 Then
@@ -2555,6 +2577,7 @@ End Function
 ' about an ambiguity-tolerant renderer. Run after a normal vocabulary
 ' load; operates on whatever grammar is currently loaded.
 Public Function EnglishRenderSelfCheck() As String
+    VLA_Provenance.VlaClosedToCells "EnglishRenderSelfCheck"
     EnsureInit
     Dim idx As Long
     Dim total As Long, rendered As Long, roundTripped As Long, usedFallback As Long, failedCount As Long
@@ -3773,6 +3796,7 @@ End Function
 ' loaded phrasebook's (CanonicalizeStructuralWords), not the tokenizer's,
 ' so none is applied. A refusal raises as it does for a program.
 Public Function EnglishTokenReport(ByVal text As String) As String
+    VLA_Provenance.VlaClosedToCells "EnglishTokenReport"
     EnsureInit
     Dim toks() As String
     toks = EnTokenize(text)
@@ -3935,6 +3959,7 @@ End Function
 
 ' The line of the most recent translation error (0 = unknown).
 Public Function EnglishLastErrorLine() As Long
+    VLA_Provenance.VlaClosedToCells "EnglishLastErrorLine"
     EnglishLastErrorLine = mErrLine
 End Function
 
@@ -3945,10 +3970,12 @@ End Function
 ' VLA_Interpreter.VlaHasProc("on:sheet-change")) to register each one
 ' with VLA_Events, caption bound to its internal proc name.
 Public Function EnglishClickHandlerNames() As Collection
+    VLA_Provenance.VlaClosedToCells "EnglishClickHandlerNames"
     Set EnglishClickHandlerNames = mClickNames
 End Function
 
 Public Function EnglishClickHandlerProcs() As Collection
+    VLA_Provenance.VlaClosedToCells "EnglishClickHandlerProcs"
     Set EnglishClickHandlerProcs = mClickProcs
 End Function
 
@@ -3956,6 +3983,7 @@ End Function
 ' a structural case, a value/action call, or "" when a phrase rule
 ' (or nothing) handled it. Read by EnglishExplain and the self-test.
 Public Function EnglishLastClaim() As String
+    VLA_Provenance.VlaClosedToCells "EnglishLastClaim"
     EnglishLastClaim = mClaim
 End Function
 
@@ -8705,6 +8733,7 @@ End Function
 
 ' Load rules from a file. Returns the number of rules added.
 Public Function EnglishLoadVocabulary(ByVal filePath As String) As Long
+    VLA_Provenance.VlaClosedToCells "EnglishLoadVocabulary"
     EnsureInit
     If Len(Dir$(filePath)) = 0 Then
         VLA_Messages.RaiseMsg "english-vocab-file-not-found", "path", filePath
@@ -8780,6 +8809,7 @@ End Function
 ' text is guaranteed to reflect vocabPath's own CURRENT on-disk content
 ' at export time, never a stale in-session snapshot.
 Public Function EnglishExpandedVocabularyText(ByVal vocabPath As String) As String
+    VLA_Provenance.VlaClosedToCells "EnglishExpandedVocabularyText"
     EnglishResetGrammar
     EnglishLoadVocabulary vocabPath
 
@@ -8868,6 +8898,7 @@ End Function
 ' together by this comment alone - tools/check_hash_twin.ps1 pins both
 ' sides to the same written-down vectors, and fails if either drifts.
 Public Function EnglishSourceHash(ByVal filePath As String) As String
+    VLA_Provenance.VlaClosedToCells "EnglishSourceHash"
     Dim f As Integer
     f = FreeFile
     Open filePath For Binary Access Read As #f
@@ -8895,6 +8926,7 @@ End Function
 ' staleness is possible here at all, because nothing is cached; every
 ' call re-derives the answer from vocabPath's own current content.
 Public Function EnglishRuleCoverageReport(ByVal vocabPath As String) As String
+    VLA_Provenance.VlaClosedToCells "EnglishRuleCoverageReport"
     EnglishResetGrammar
     EnglishLoadVocabulary vocabPath
 
@@ -9648,6 +9680,7 @@ End Function
 ' exposes Undo's roster: whether a phrasebook's text holds a (raw ...) form
 ' anywhere, read as the reader reads it.
 Public Function EnglishVocabHasRawForm(ByVal text As String) As Boolean
+    VLA_Provenance.VlaClosedToCells "EnglishVocabHasRawForm"
     EnglishVocabHasRawForm = VocabTextHasRawForm(text)
 End Function
 
@@ -9970,6 +10003,7 @@ End Sub
 ' EnglishLoadVocabulary and every other caller are unaffected).
 Public Function EnglishLoadVocabularyText(ByVal text As String, _
                                           Optional ByVal sourceName As String = "vocabulary") As Long
+    VLA_Provenance.VlaClosedToCells "EnglishLoadVocabularyText"
     Dim profAt As Double, profStep As Double   ' P-PRELUDE
     If VLA.mProfileOn Then
         mProfLoads = mProfLoads + 1
@@ -10314,12 +10348,14 @@ End Function
 Public Function EnglishDiffVocabularyText(ByVal textA As String, ByVal textB As String, _
                                            Optional ByVal labelA As String = "A", _
                                            Optional ByVal labelB As String = "B") As String
+    VLA_Provenance.VlaClosedToCells "EnglishDiffVocabularyText"
     EnglishDiffVocabularyText = DiffReport(DiffCollectItems(textA), DiffCollectItems(textB), labelA, labelB)
 End Function
 
 ' File-path convenience wrapper, the same pairing EnglishLoadVocabulary
 ' takes over EnglishLoadVocabularyText.
 Public Function EnglishDiffVocabulary(ByVal pathA As String, ByVal pathB As String) As String
+    VLA_Provenance.VlaClosedToCells "EnglishDiffVocabulary"
     EnglishDiffVocabulary = EnglishDiffVocabularyText(VocabReadFile(pathA), VocabReadFile(pathB), pathA, pathB)
 End Function
 
@@ -10456,6 +10492,7 @@ End Sub
 ' (multi-file composition adds up, exactly like the rule store);
 ' the source names the LAST load.
 Public Function EnglishVocabStats() As String
+    VLA_Provenance.VlaClosedToCells "EnglishVocabStats"
     EnsureInit
     Dim nr As Long
     nr = mPatItems.Count - mPreludeCount
@@ -10484,6 +10521,7 @@ End Function
 ' 8-slot ceiling), so an O(n^2) scan over n sources costs nothing a
 ' human would notice - matching EnglishLintReport's own simplicity.
 Public Function EnglishLoadedSourcesReport() As String
+    VLA_Provenance.VlaClosedToCells "EnglishLoadedSourcesReport"
     EnsureInit
     Dim names As New Collection
     Dim counts() As Long
@@ -10714,6 +10752,7 @@ End Function
 ' =====================================================================
 Public Function EnglishResolveCheck(ByVal vlaText As String, _
                                     Optional ByRef lineOut As Long) As String
+    VLA_Provenance.VlaClosedToCells "EnglishResolveCheck"
     lineOut = 0
     Dim manifest As String
     ' V8: one manifest read per session (see mManifestCache).
@@ -10841,6 +10880,7 @@ Public Function EnglishResolveCheck(ByVal vlaText As String, _
 End Function
 
 Public Function EnglishRuleUsage() As String
+    VLA_Provenance.VlaClosedToCells "EnglishRuleUsage"
     EnsureInit
     Dim r As String
     r = "===== RULE USAGE (this session) =====" & vbCrLf
@@ -10905,6 +10945,7 @@ End Function
 ' the full display key, e.g. "rule: set {v:var} to {e:expr}" or
 ' "form: the Create declaration". Unknown keys read 0.
 Public Function EnglishRuleUsageCount(ByVal key As String) As Long
+    VLA_Provenance.VlaClosedToCells "EnglishRuleUsageCount"
     If mUsageCounts Is Nothing Then Exit Function
     Dim found As Boolean
     Dim v As Variant
@@ -10951,6 +10992,7 @@ End Function
 ' bill of health. Print after loading vocabularies:
 '   Debug.Print EnglishLintReport()
 Public Function EnglishLintReport() As String
+    VLA_Provenance.VlaClosedToCells "EnglishLintReport"
     EnsureInit
     If mLintWarnings.Count = 0 Then
         EnglishLintReport = "No grammar warnings."
@@ -11010,6 +11052,7 @@ Public Sub EnglishResetGrammar()
 End Sub
 
 Public Function EnglishRuleCount() As Long
+    VLA_Provenance.VlaClosedToCells "EnglishRuleCount"
     EnsureInit
     EnglishRuleCount = mPatItems.Count
 End Function
@@ -11191,6 +11234,7 @@ End Function
 ' report answers "which rules touch the workbook, and through what".
 '   ?EnglishListRefSlots   in the Immediate window prints it.
 Public Function EnglishListRefSlots() As String
+    VLA_Provenance.VlaClosedToCells "EnglishListRefSlots"
     EnsureInit
     Dim r As String
     Dim i As Long
@@ -11228,6 +11272,7 @@ End Function
 ' for pins and future tooling (the phrasebook manager's "which file
 ' won this rule" column is this function walked over a program).
 Public Function EnglishRuleSource() As String
+    VLA_Provenance.VlaClosedToCells "EnglishRuleSource"
     If mLastRuleIdx > 0 Then EnglishRuleSource = RuleSourceOf(mLastRuleIdx)
 End Function
 
@@ -11393,6 +11438,7 @@ End Function
 ' loaded), grouped by first word in first-encounter order. Generated
 ' from the live grammar, so it is never out of date.
 Public Function EnglishListPhrases() As String
+    VLA_Provenance.VlaClosedToCells "EnglishListPhrases"
     EnsureInit
     Dim r As String
     r = "built into the language (every vocabulary shares these):" & vbCrLf
@@ -11677,6 +11723,7 @@ End Sub
 ' Save-As dialog (TranslateViaRibbon) - a genuine cross-module caller
 ' now, not just this module's own default-path computation.
 Public Function TranslatedPathFor(ByVal programPath As String, ByVal ext As String) As String
+    VLA_Provenance.VlaClosedToCells "TranslatedPathFor"
     Dim sep As String
     sep = Application.PathSeparator
     Dim i As Long
@@ -11741,6 +11788,7 @@ End Sub
 ' after, and every caller must pass it explicitly.
 Public Function EnglishTranslateToVla(ByVal programPath As String, ByVal outPathOverride As String, _
                                   ParamArray vocabPaths() As Variant) As Boolean
+    VLA_Provenance.VlaClosedToCells "EnglishTranslateToVla"
     On Error GoTo failed
     EnglishResetGrammar
     Dim i As Long
@@ -11782,6 +11830,7 @@ End Function
 ' Optional before a ParamArray).
 Public Function EnglishTranslateToVba(ByVal programPath As String, ByVal outPathOverride As String, _
                                   ParamArray vocabPaths() As Variant) As Boolean
+    VLA_Provenance.VlaClosedToCells "EnglishTranslateToVba"
     On Error GoTo failed
     EnglishResetGrammar
     Dim i As Long
@@ -11935,6 +11984,7 @@ End Sub
 ' "line|words" - a vocabulary word the program's own definition masks. The
 ' IDE writes each beside OK on its line; nothing is refused.
 Public Function EnglishLastNotes() As Collection
+    VLA_Provenance.VlaClosedToCells "EnglishLastNotes"
     If mMaskNotes Is Nothing Then Set mMaskNotes = New Collection
     Set EnglishLastNotes = mMaskNotes
 End Function
@@ -12420,6 +12470,7 @@ End Function
 
 ' The function words, for the "Known Sentences" listing.
 Public Function EnglishListFunctionWords() As String
+    VLA_Provenance.VlaClosedToCells "EnglishListFunctionWords"
     EnsureInit
     Dim r As String
     Dim w As Variant
@@ -12746,6 +12797,7 @@ End Sub
 ' is itself an array means "here is the list," the same way a caller
 ' passing several bare paths already meant "here they are, in order."
 Public Function EnglishAuditPhrasebook(ParamArray filePaths() As Variant) As String
+    VLA_Provenance.VlaClosedToCells "EnglishAuditPhrasebook"
     EnglishResetGrammar
     Dim paths As Variant
     If UBound(filePaths) = LBound(filePaths) And IsArray(filePaths(LBound(filePaths))) Then
@@ -12763,6 +12815,7 @@ End Function
 
 ' Same audit from a string - used by the self-test.
 Public Function EnglishAuditText(ByVal text As String, Optional ByVal sourceName As String = "phrasebook") As String
+    VLA_Provenance.VlaClosedToCells "EnglishAuditText"
     ' G3: audit mode - unmarked same-shape duplicates REFUSE a real
     ' load, but the audit's contract is to report everything a load
     ' would refuse, so duplicates stay recorded warnings here and the

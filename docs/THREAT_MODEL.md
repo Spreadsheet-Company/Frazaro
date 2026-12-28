@@ -496,25 +496,61 @@ for the other files. And the settings are the person's own: a repository can say
 are workbooks and can never name the command, which is git's rule and not this door's. The door
 reads the two files git hands it, runs no program, and writes nothing.
 
-## 6. What a formula may reach (`SEC.35`, appended 2026-12-18, open)
+## 6. What a formula may reach (`SEC.35`, appended 2026-12-18; a guard built the same day, the item open)
 
 Sections 1 to 4 ask what a program and a phrasebook may reach, and each gate
 they name stands where a program runs or a phrasebook loads. A formula is
 neither. Excel lets a cell of any open workbook call a public function of a
-loaded add-in by its name, and Frazaro's modules were not written against
-that: 246 of the 325 public functions of the modules that ship take only
-arguments a cell can hand over, and no entry asks who is calling. Measured
-2026-12-18 on the development workbook: a formula typed into a new workbook
-called the loader's reader of a text file and showed a file of the Windows
-folder in the cell. By a reading of the code, not yet run, other entries
-write the list of files Excel opens at every start, load a phrasebook from a
-path the formula names, and hand a text to the interpreter as an expression.
+loaded add-in by its name, and until `0.16.0` Frazaro's modules were not
+written against that: 261 of the 325 public functions of the modules that
+ship took only arguments a cell can hand over, and no entry asked who was
+calling. Measured 2026-12-18 on the development workbook: a formula typed
+into a new workbook called the loader's reader of a text file and showed a
+file of the Windows folder in the cell. By a reading of the code, other
+entries wrote the list of files Excel opens at every start, loaded a
+phrasebook from a path the formula named, and handed a text to the
+interpreter as an expression.
 
-Who is trusted at this layer: no one chose. The workbook that holds the
-formula holds no macro, so Excel's macro settings are not asked about it,
-and the person who opens it runs no program. What a loaded add-in's
-functions may do is what the person who installed the add-in may do, and it
-is lent to every workbook open beside it. Until `SEC.35` closes, the one
-bound is outside the product: an add-in that is not loaded answers no
-formula. The item's record (`BETA_REARVIEW.md`) holds the count, a first
-inventory, what is unmeasured and the shape of the fix.
+**The rule since `0.16.0`.** A public function a cell can call, in a module
+that ships, is one of five things. A *worksheet function*, meant for cells:
+`SQL`, `DATALOG`, `PROLOG`, `OPTIMIZE` and its other spelling,
+`OPTIMIZE_STATUS`, `OPTIMIZE_VIOLATIONS`. *Closed:* its first statement asks
+the guard (`VLA_Provenance.VlaClosedToCells`), which raises a refusal where
+Excel says a cell is calling, so the cell shows `#VALUE!` and the entry has
+done nothing. *Silent:* it leaves with no answer when a cell asks; two, the
+readers of the last refusal, which a worksheet function's own run may read.
+*Quiet:* along its calls it reaches nothing outside its arguments (no file,
+no registry, no workbook, no other program, no dialog, none of Excel's
+objects) and keeps nothing between calls. Or *open by a written reason*,
+each on a list in the check. `tools/check_sec35_cell_callers.ps1` holds the
+rule: a new public function that is none of the five fails it, and so does
+an open function that reaches a closed one.
+
+**Who is trusted at this layer.** The workbook that holds the formula holds
+no macro, so Excel's macro settings are not asked about it, and the person
+who opens it runs no program. The guard trusts one thing, Excel's own word
+for who is calling (`Application.Caller`, a range when a cell's formula
+calls). It trusts no argument, asks no setting and has no switch.
+
+**What it does not cover.** (1) The guard sees a cell. Who Excel says is
+calling when the formula stands in a defined name, a conditional format or a
+validation rule is not measured yet, and a caller that is no range passes.
+(2) A shape or a button on a sheet of a workbook that arrives can be given a
+public procedure of a loaded add-in to run when it is clicked, and a click
+is no cell. Frazaro's own sheet buttons arrive the same way, so the guard
+cannot tell the two apart; closing it needs each door of Frazaro's own to
+mark itself. Whether such a workbook keeps the assignment with no macro in
+it is not measured. (3) The functions open by a reason, the largest group
+fifteen helpers of compiled programs whose text is copied into a person's
+workbook, where no guard stands beside it: through them a cell can read the
+trace of a run while tracing is on, and the step a compiled run last stopped
+at. (4) Of the two entries the item named for their shape, the reader of a
+file keeps it for now and still takes any path, behind the guard. The
+writers of Excel's auto-load list take none (built with `SEC.33`): each
+acts on the add-in's own file alone, its work in a procedure handed the
+registry as an object, which a text is not thought able to carry. So a
+click that runs one, which (2) leaves open, registers or unregisters that
+file and no other. Until (1) and (2) are measured
+the bound outside the product stands: an add-in that is not loaded answers
+no formula. The item's record (`BETA_REARVIEW.md`) holds the inventory, what
+is unmeasured and each remainder's cost.

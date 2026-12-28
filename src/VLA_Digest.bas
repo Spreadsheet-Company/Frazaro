@@ -1,6 +1,12 @@
 Attribute VB_Name = "VLA_Digest"
 Option Explicit
-Public Const VLA_DIGEST_VERSION As String = "OPTIMIZE.1"
+Option Private Module
+Public Const VLA_DIGEST_VERSION As String = "SEC.35"
+' SEC.35: the module says Option Private Module, which keeps its functions
+' out of Excel's lists and closes nothing by itself. A formula in a cell
+' can still call its public functions by name; each reaches nothing
+' outside its arguments and keeps nothing, which
+' tools\check_sec35_cell_callers.ps1 holds.
 ' OPTIMIZE.1 (step 1): a canonical, INJECTIVE encoding of a memo's
 ' inputs, hashed by the SHA-256 above - VlaWtf8Encode plus the
 ' VlaKeyBegin/VlaKeyAdd*/VlaKeyHex framing at the foot of this module.

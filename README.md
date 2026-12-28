@@ -1011,16 +1011,22 @@ whole:
   Add-ins box (*File > Options > Add-ins*, then *Go* beside *Manage: Excel
   Add-ins*) and let Excel take it off the list; if the add-in's file is
   still in its folder after an uninstall, close Excel and delete it.
-- **SEC.35** — while Frazaro is loaded, a formula in any workbook you open
-  can call the add-in's own functions by name, and one of them reads a text
-  file from your computer into the cell, where it stays if you save the
-  workbook and send it back. Such a workbook needs no macro, so Excel shows
-  no macro warning, and Frazaro's own gates are not asked, since no program
-  runs. Measured on 2026-12-18 on the development copy of the add-in, and
-  present since the first public version. Until it is closed, untick Frazaro
-  in Excel's Add-ins box (*File > Options > Add-ins*, then *Go* beside
-  *Manage: Excel Add-ins*) before you open a workbook from someone you would
-  not accept a macro from: an add-in that is not loaded answers no formula.
+- **SEC.35** — while Frazaro was loaded, a formula in any workbook you opened
+  could call the add-in's own functions by name, and one of them read a text
+  file from your computer into the cell, where it stayed if you saved the
+  workbook and sent it back. Such a workbook needs no macro, so Excel shows no
+  macro warning. Measured on 2026-12-18 on the development copy of the add-in,
+  and present in every version before `0.16.0`. In `0.16.0` the functions that
+  read a file, write a setting, load a phrasebook or run a program refuse a
+  formula: the cell shows `#VALUE!` and nothing is read or changed. Frazaro's
+  worksheet functions (`SQL`, `DATALOG`, `PROLOG`, `OPTIMIZE`,
+  `OPTIMIZE_STATUS`, `OPTIMIZE_VIOLATIONS`) answer as before. The item stays
+  open for two ways that are not yet measured: a formula kept inside a name, a
+  conditional format or a validation rule, and a button drawn on a sheet,
+  which runs only when you click it. Until they are, untick Frazaro in Excel's
+  Add-ins box (*File > Options > Add-ins*, then *Go* beside *Manage: Excel
+  Add-ins*) before you open a workbook from someone you would not accept a
+  macro from: an add-in that is not loaded answers no formula.
 
 **Assessed and accepted — deliberately not fixed, and why.** Each of these
 needs a precondition an ordinary install does not meet. The full reasoning,

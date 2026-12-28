@@ -1,6 +1,12 @@
 Attribute VB_Name = "VLA_Build"
 Option Explicit
-Public Const VLA_BUILD_VERSION As String = "AXM.11"
+Public Const VLA_BUILD_VERSION As String = "SEC.35"
+' SEC.35: a formula in a cell of any open workbook can call a public
+' Function of a module by its name, and this module is in the development
+' workbook whenever that is open. Its entries that a cell could call and
+' that do more than answer from their arguments ask
+' VLA_Provenance.VlaClosedToCells first: VlaRefreshBetaCopy,
+' VlaWriteInstallerVersion and VlaInjectRibbon.
 ' AXM.11: mods array gains VLA_Align, VLA_Diff and VLA_DiffHost - what
 ' changed between two workbooks: core/src/reflect/align.rs and diff.rs
 ' written again, pure, and the reader of two open workbooks for them. They
@@ -782,6 +788,7 @@ End Function
 '
 ' Returns a one-line note for the build report; never fails the build.
 Public Function VlaRefreshBetaCopy(ByVal builtPath As String) As String
+    VLA_Provenance.VlaClosedToCells "VlaRefreshBetaCopy"
     Const BETA_COPY_NAME As String = "Frazaro_Beta.xlam"
     Dim betaPath As String
     betaPath = ThisWorkbook.Path & "\" & BETA_COPY_NAME
@@ -839,6 +846,7 @@ End Function
 ' installer) never fails the add-in build - this is a best-effort side
 ' effect, not a gate. Returns a one-line note for the build report.
 Public Function VlaWriteInstallerVersion() As String
+    VLA_Provenance.VlaClosedToCells "VlaWriteInstallerVersion"
     On Error GoTo softly
     Dim installerDir As String
     installerDir = ThisWorkbook.Path & "\installer"
@@ -963,6 +971,7 @@ End Function
 ' Inject the customUI part into the saved .xlam. Returns a one-line
 ' note for the build report; never raises (soft-failure doctrine).
 Public Function VlaInjectRibbon(ByVal xlamPath As String) As String
+    VLA_Provenance.VlaClosedToCells "VlaInjectRibbon"
     On Error GoTo softly
     Dim tmp As String
     tmp = Environ$("TEMP")

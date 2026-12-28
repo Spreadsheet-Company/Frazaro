@@ -1,6 +1,12 @@
 Attribute VB_Name = "VLA_Lint"
 Option Explicit
-Public Const VLA_LINT_VERSION As String = "U20.0"
+Option Private Module
+Public Const VLA_LINT_VERSION As String = "SEC.35"
+' SEC.35: a formula in a cell of any open workbook can call a public
+' Function of this module by its name. This one is not for cells and asks
+' VLA_Provenance.VlaClosedToCells first: VlaLintFormat. The module says
+' Option Private Module, which keeps its functions out of Excel's lists
+' and closes nothing by itself.
 ' U20.0: VlaLintFileBytes - linting a FILE, bytes in and bytes out, the
 ' whole decision behind the Lint VLA button (U.20), pure so VlaSelfTest
 ' pins it. It keeps a BOM and LF-only line breaks, and refuses a
@@ -722,6 +728,7 @@ End Function
 '  way EnglishToVla already does (VLA_English.bas).
 ' =====================================================================
 Public Function VlaLintFormat(ByVal text As String) As String
+    VLA_Provenance.VlaClosedToCells "VlaLintFormat"
     Dim segTypes() As String, segTexts() As String, segCount As Long
     SplitSegments text, segTypes, segTexts, segCount
 

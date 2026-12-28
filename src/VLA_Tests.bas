@@ -54,6 +54,21 @@ Public Const VLA_TESTS_VERSION As String = "IN.16"
 ' (VLA_IDE's VlaIdeAutoLoadTarget, Names, Plan, Slot and Place) to the
 ' cases of scripts\autoload.txt, read line by line, the file the
 ' installer's copy of the rule is held to as well; a case is a pin.
+' SEC.35: a formula in a cell of any open workbook can call a public
+' Function of a module by its name, and this module is in the development
+' workbook whenever that is open. Its entries that a cell could call and
+' that do more than answer from their arguments ask
+' VLA_Provenance.VlaClosedToCells first: VlaSelfTest, VlaSelfTestScale,
+' VlaWriteGoldens, VlaWriteInterpreterGoldens, VlaGoldens,
+' VlaWriteTokenGolden, VlaWriteRefusalGolden, VlaWriteRefersGolden,
+' VlaWriteEgressGolden, VlaWriteExpandGolden, VlaMeasureEach,
+' VlaWriteFormatsGolden, VlaWriteAppearanceGolden, VlaWriteLooksGolden,
+' VlaWriteRulesGolden, VlaWriteRulesWrittenGolden, VlaLintCheck,
+' VlaDotCount, VlaCorpusFamilyOk, FindDevFile, TryTranspile and
+' TryEnglish.
+' TestCellCallerRule, dispatched after TestSec8Provenance, holds the
+' guard's rule, VLA_Provenance.VlaCallerIsACell, over the type of each
+' caller Excel can name, and that the guard passes this suite.
 ' U.35: TestUndoReach, dispatched after TestOwnSheets, holds which names a
 ' snapshot's own can hold, the stand-ins a longer one goes under and the
 ' sheet each stands for, the sheet a marker is of, and the scan of the two
@@ -724,6 +739,7 @@ Private mFailedNames As Collection
 Public mRunScaleTests As Boolean
 
 Public Function VlaSelfTest() As Boolean
+    VLA_Provenance.VlaClosedToCells "VlaSelfTest"
     mPass = 0
     mFail = 0
     Set mFailedNames = New Collection
@@ -761,6 +777,7 @@ Public Function VlaSelfTest() As Boolean
     TestMessageRecorder
     TestRunStops
     TestSec8Provenance
+    TestCellCallerRule
     TestSec11Digest
     TestSec9PhrasebookPaths
     TestResolveCheck
@@ -939,6 +956,7 @@ End Function
 ' slower than a plain VlaSelfTest run; use only when a change actually
 ' touches ExpandMacros/cdr/ListTail/tablespec's own walk.
 Public Function VlaSelfTestScale() As Boolean
+    VLA_Provenance.VlaClosedToCells "VlaSelfTestScale"
     mRunScaleTests = True
     On Error GoTo cleanup
     VlaSelfTestScale = VlaSelfTest()
@@ -4041,6 +4059,7 @@ End Function
 ' =====================================================================
 Public Function VlaWriteGoldens(Optional ByVal programPath As String = "", _
                                 Optional ByVal vocabPath As String = "") As Boolean
+    VLA_Provenance.VlaClosedToCells "VlaWriteGoldens"
     On Error GoTo failed
     ' S1.1 (maiden-run incident): the first draft assumed the corpus
     ' beside the workbook; the real layout keeps it in a scripts
@@ -4113,6 +4132,7 @@ End Function
 '  the pass.
 ' =====================================================================
 Public Function VlaWriteInterpreterGoldens() As Boolean
+    VLA_Provenance.VlaClosedToCells "VlaWriteInterpreterGoldens"
     On Error GoTo failed
     Debug.Print "===== WRITE INTERPRETER GOLDEN ====="
     Dim english As String
@@ -4146,6 +4166,7 @@ End Function
 ' already do individually happens twice here, harmlessly redundant -
 ' same "reload vocab afterwards" caveat VlaSelfTest already carries.
 Public Function VlaGoldens() As Boolean
+    VLA_Provenance.VlaClosedToCells "VlaGoldens"
     Dim corpusOk As Boolean, interpOk As Boolean
     corpusOk = VlaWriteGoldens()
     interpOk = VlaWriteInterpreterGoldens()
@@ -4167,6 +4188,7 @@ End Function
 ' trailing line break gives the last program a trailing one, and the core's
 ' reader of the fixture splits it the same way.
 Public Function VlaWriteTokenGolden(Optional ByVal fixturePath As String = "") As Boolean
+    VLA_Provenance.VlaClosedToCells "VlaWriteTokenGolden"
     On Error GoTo failed
     If Len(fixturePath) = 0 Then fixturePath = FindDevFile("tokenize.txt")
     If Len(Dir$(fixturePath)) = 0 Then Err.Raise 53, "VLA_Tests", "fixture file not found: " & fixturePath
@@ -4242,6 +4264,7 @@ End Function
 ' in the situation that raises it, text and all. Dev-only, like
 ' VlaWriteTokenGolden: run it, then git diff.
 Public Function VlaWriteRefusalGolden(Optional ByVal fixturePath As String = "") As Boolean
+    VLA_Provenance.VlaClosedToCells "VlaWriteRefusalGolden"
     On Error GoTo failed
     If Len(fixturePath) = 0 Then fixturePath = FindDevFile("refusals.txt")
     If Len(Dir$(fixturePath)) = 0 Then Err.Raise 53, "VLA_Tests", "fixture file not found: " & fixturePath
@@ -4362,6 +4385,7 @@ End Function
 ' Dev-only, like VlaWriteTokenGolden. It is slow beside its kin: every
 ' sentence is tokenized and parsed, about four times the proofs of a load.
 Public Function VlaWriteReadingsGolden(Optional ByVal vocabPath As String = "") As Boolean
+    VLA_Provenance.VlaClosedToCells "VlaWriteReadingsGolden"
     On Error GoTo failed
     If Len(vocabPath) = 0 Then vocabPath = FindDevFile("english.vla")
     If Len(Dir$(vocabPath)) = 0 Then Err.Raise 53, "VLA_Tests", "phrasebook not found: " & vocabPath
@@ -4405,6 +4429,7 @@ End Function
 ' tools/check_refers_golden.ps1 holds the pair's shape and the kinds
 ' reached. Dev-only, like VlaWriteTokenGolden: run it, then git diff.
 Public Function VlaWriteRefersGolden(Optional ByVal fixturePath As String = "") As Boolean
+    VLA_Provenance.VlaClosedToCells "VlaWriteRefersGolden"
     On Error GoTo failed
     If Len(fixturePath) = 0 Then fixturePath = FindDevFile("refers.txt")
     If Len(Dir$(fixturePath)) = 0 Then Err.Raise 53, "VLA_Tests", "fixture file not found: " & fixturePath
@@ -4499,6 +4524,7 @@ End Function
 ' equal and every listed name reached. Dev-only, like VlaWriteTokenGolden:
 ' run it, then git diff.
 Public Function VlaWriteEgressGolden(Optional ByVal fixturePath As String = "") As Boolean
+    VLA_Provenance.VlaClosedToCells "VlaWriteEgressGolden"
     On Error GoTo failed
     If Len(fixturePath) = 0 Then fixturePath = FindDevFile("egress.txt")
     If Len(Dir$(fixturePath)) = 0 Then Err.Raise 53, "VLA_Tests", "fixture file not found: " & fixturePath
@@ -4573,6 +4599,7 @@ End Function
 ' pair's shape and every primitive reached. Dev-only, like
 ' VlaWriteRefersGolden: run it, then git diff.
 Public Function VlaWriteExpandGolden(Optional ByVal fixturePath As String = "") As Boolean
+    VLA_Provenance.VlaClosedToCells "VlaWriteExpandGolden"
     On Error GoTo failed
     If Len(fixturePath) = 0 Then fixturePath = FindDevFile("expand.txt")
     If Len(Dir$(fixturePath)) = 0 Then Err.Raise 53, "VLA_Tests", "fixture file not found: " & fixturePath
@@ -4660,6 +4687,7 @@ End Function
 ' its next call at every step, and the loop over 2,000 and over 10,000.
 ' The numbers are printed for VLA.5's record in BETA_REARVIEW.md.
 Public Function VlaMeasureEach() As Boolean
+    VLA_Provenance.VlaClosedToCells "VlaMeasureEach"
     Dim walker As String, looped As String
     walker = "(defmacro (cells sheet & entries) (quote-if (null? entries) (begin) (begin " & _
         "(cell sheet (car (car entries)) (car (cdr (car entries)))) " & _
@@ -4719,6 +4747,7 @@ End Sub
 ' then git diff. It adds a workbook, which can move the VBE's project, so
 ' click a module's code window before the next Immediate command.
 Public Function VlaWriteFormatsGolden(Optional ByVal fixturePath As String = "") As Boolean
+    VLA_Provenance.VlaClosedToCells "VlaWriteFormatsGolden"
     Dim scratchWb As Workbook
     On Error GoTo failed
     If Len(fixturePath) = 0 Then fixturePath = FindDevFile("formats.txt")
@@ -4830,6 +4859,7 @@ End Function
 ' project, so click a module's code window before the next Immediate
 ' command.
 Public Function VlaWriteAppearanceGolden(Optional ByVal fixturePath As String = "") As Boolean
+    VLA_Provenance.VlaClosedToCells "VlaWriteAppearanceGolden"
     Dim ownWb As Workbook, writtenWb As Workbook
     On Error GoTo failed
     If Len(fixturePath) = 0 Then fixturePath = FindDevFile("appearance.txt")
@@ -5268,6 +5298,7 @@ End Function
 ' move the VBE's project, so click a module's code window before the next
 ' Immediate command.
 Public Function VlaWriteLooksGolden(Optional ByVal folder As String = "") As Boolean
+    VLA_Provenance.VlaClosedToCells "VlaWriteLooksGolden"
     Dim wb As Workbook
     On Error GoTo failed
     Dim sep As String
@@ -5547,6 +5578,7 @@ End Function
 ' Dev-only, like VlaWriteLooksGolden, and it opens workbooks, so click a
 ' module's code window before the next command in the Immediate window.
 Public Function VlaWriteRulesGolden(Optional ByVal folder As String = "") As Boolean
+    VLA_Provenance.VlaClosedToCells "VlaWriteRulesGolden"
     Dim wb As Workbook
     On Error GoTo failed
     Dim sep As String
@@ -5885,6 +5917,7 @@ End Function
 ' this run exists for. Dev-only, and it opens a workbook, so click a module's code
 ' window before the next command in the Immediate window.
 Public Function VlaWriteRulesWrittenGolden(Optional ByVal folder As String = "") As Boolean
+    VLA_Provenance.VlaClosedToCells "VlaWriteRulesWrittenGolden"
     Dim wb As Workbook
     On Error GoTo failed
     Dim sep As String
@@ -5958,6 +5991,7 @@ End Function
 ' that design. A future "lint every .vla file" pass must not silently
 ' sweep it in.
 Public Function VlaLintCheck(ByRef detail As String) As Boolean
+    VLA_Provenance.VlaClosedToCells "VlaLintCheck"
     Dim names As Variant
     names = Array("english.vla", "prelude.vla")
     Dim bad As String
@@ -7381,6 +7415,7 @@ End Sub
 ' - structural, not a line-prefix guess, and correct regardless of how
 ' a defmacro form happens to be formatted across lines.
 Public Function VlaDotCount(Optional ByVal vocabPath As String = "") As Long
+    VLA_Provenance.VlaClosedToCells "VlaDotCount"
     If Len(vocabPath) = 0 Then vocabPath = FindDevFile("english.vla")
     Dim src As String
     src = ReadTextFileUtf8(vocabPath)
@@ -7425,6 +7460,7 @@ End Function
 ' missing file (not just the first), so one report explains the
 ' whole gap.
 Public Function VlaCorpusFamilyOk(ByRef detail As String) As Boolean
+    VLA_Provenance.VlaClosedToCells "VlaCorpusFamilyOk"
     Dim names As Variant
     names = Array("instructions.txt", "english.vla", "alonzo.vla")
     Dim missing As String
@@ -7731,6 +7767,7 @@ End Function
 ' (error voice: say what was tried, teach the way out). One resolver,
 ' so the corpus files cannot drift onto different assumptions.
 Public Function FindDevFile(ByVal fileName As String) As String
+    VLA_Provenance.VlaClosedToCells "FindDevFile"
     Dim sep As String
     sep = Application.PathSeparator
     Dim c1 As String, c2 As String, c3 As String
@@ -14010,6 +14047,7 @@ End Sub
 ' check (exactly one Report per pin either way) and every section
 ' after this one still runs.
 Public Function TryTranspile(ByVal name As String, ByVal src As String) As String
+    VLA_Provenance.VlaClosedToCells "TryTranspile"
     Dim d As String
     On Error Resume Next
     TryTranspile = VlaTranspile(src)
@@ -14024,6 +14062,7 @@ End Function
 ' L2.2: TryTranspile's sibling for the English half of an
 ' engine-generated pipeline - same contract, same reason.
 Public Function TryEnglish(ByVal name As String, ByVal sentences As String) As String
+    VLA_Provenance.VlaClosedToCells "TryEnglish"
     Dim d As String
     On Error Resume Next
     TryEnglish = EnglishToVla(sentences)
@@ -14064,6 +14103,40 @@ Public Sub AssertEnglish(ByVal name As String, ByVal sentence As String, ByVal f
     End If
     Report "english: " & name, InStr(1, Norm(t), Norm(frag), vbTextCompare) > 0, _
            "missing '" & frag & "' in: " & Left$(Norm(t), 160)
+End Sub
+
+' ---------------------------------------------------------------------
+'  SEC.35: the guard's rule. A formula in a cell of any open workbook
+'  can call a public Function of the add-in by its name, and
+'  VLA_Provenance.VlaClosedToCells, the first statement of every entry
+'  that is not for a cell, refuses when Excel says a cell is calling.
+'  This holds the rule itself, VlaCallerIsACell, over the type of each
+'  caller Excel can name, with no cell at hand, and that the guard
+'  passes whoever began this run. TestCellCallersHost, in the host
+'  suite, types every closed entry into a cell.
+' ---------------------------------------------------------------------
+Private Sub TestCellCallerRule()
+    CheckV "sec.35: a Range calling is a cell (a formula in a cell, or in an array of cells)", _
+           VLA_Provenance.VlaCallerIsACell("Range"), True
+    CheckV "sec.35: a text is not (a button on a sheet, named by its shape)", _
+           VLA_Provenance.VlaCallerIsACell("String"), False
+    CheckV "sec.35: an error value is not (a ribbon command, a key, a developer at the Immediate window)", _
+           VLA_Provenance.VlaCallerIsACell("Error"), False
+    CheckV "sec.35: a list is not (a command of a menu)", VLA_Provenance.VlaCallerIsACell("Variant()"), False
+    CheckV "sec.35: no type at all is not", VLA_Provenance.VlaCallerIsACell(""), False
+    CheckV "sec.35: the type's name is compared exactly, so another spelling is no cell's", _
+           VLA_Provenance.VlaCallerIsACell("range"), False
+    CheckV "sec.35: nor is a longer name that begins as it does", VLA_Provenance.VlaCallerIsACell("Ranges"), False
+    CheckV "sec.35: and another object of Excel's is no cell", VLA_Provenance.VlaCallerIsACell("Worksheet"), False
+    CheckV "sec.35: no cell is calling this suite, by the question the silent readers ask", _
+           VLA_Provenance.VlaACellIsCalling(), False
+
+    Dim d As String
+    On Error Resume Next
+    VLA_Provenance.VlaClosedToCells "TestCellCallerRule"
+    If Err.Number <> 0 Then d = Err.Description
+    On Error GoTo 0
+    Report "sec.35: the guard passes this suite, which no cell began", Len(d) = 0, "refused: " & d
 End Sub
 
 Public Sub CheckFrags(ByVal name As String, ByVal text As String, frags As Variant)

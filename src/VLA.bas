@@ -1,5 +1,6 @@
 Attribute VB_Name = "VLA"
 Option Explicit
+Option Private Module
 ' DI.3a: the product's release version - orthogonal to every VLA_xxx_VERSION
 ' constant in this project (including VLA_CORE_VERSION just below), which
 ' each name the roadmap item that last touched THAT module, not a release
@@ -46,6 +47,14 @@ Public Const VLA_CORE_VERSION As String = "VLA.22"
 ' refuses a formula's own name spelled as a word bound around it
 ' (BoundNames). A head, a text and a quote stay no places the walk reads.
 '
+' SEC.35: a formula in a cell of any open workbook can call a public
+' Function of this module by its name. These are not for cells, and each
+' asks VLA_Provenance.VlaClosedToCells first: VlaProfileShapes,
+' VlaTranspile, VlaCompileToForms, VlaContextDepth, VlaExpandText,
+' VlaPreludeBuilds, VlaPreludeCachePrint, VlaEmbeddedText, VlaListHeads,
+' VlaMacroDoc, VlaSubDoc, VlaAproposText, VlaFormat, VlaExpandStepText and
+' VlaSelfDepth. The module says Option Private Module, which keeps its
+' functions out of Excel's lists and closes nothing by itself.
 ' P-PRELUDE, ITS SECOND SLICE: THE DEFINITIONS KEPT. The prelude is tokenized,
 ' parsed and put through Pass 1 once a text (PreludeTables, in a pushed context,
 ' under the line offset every entry point gives it, so that each record's line,
@@ -1572,6 +1581,7 @@ End Function
 ' forms, definitions, calls that read it), a shape the reader refused -1
 ' for each of its four counts.
 Public Function VlaProfileShapes() As Collection
+    VLA_Provenance.VlaClosedToCells "VlaProfileShapes"
     Dim outc As New Collection
     If Not mProfShapes Is Nothing Then
         Dim key As Variant, v As Variant
@@ -1685,6 +1695,7 @@ Private Sub ProfDone(ByVal entryRow As Long, ByVal t0 As Double)
 End Sub
 
 Public Function VlaTranspile(ByVal source As String) As String
+    VLA_Provenance.VlaClosedToCells "VlaTranspile"
     ' P-PRELUDE: the call's row, its start, a step's start and the lists made
     ' before its parse, for the Prof* helpers (VlaProfileReset's section;
     ' ProfRowOf, never a name a local spells, since VBA's names ignore case).
@@ -1912,6 +1923,7 @@ End Function
 ' its own scoped pass with its own golden-diff verification, not a
 ' rider on whatever else happened to be touching this file.
 Public Function VlaCompileToForms(ByVal source As String) As Collection
+    VLA_Provenance.VlaClosedToCells "VlaCompileToForms"
     ' P-PRELUDE: as VlaTranspile's; a load's republish takes a row of its own.
     Dim profRow As Long, profAt As Double, profStep As Double, profLists As Double
     If mProfileOn Then
@@ -2167,6 +2179,7 @@ End Sub
 ' that is deliberate. A test (or a future nested-compile caller) can
 ' assert balance with this instead of reaching into module state.
 Public Function VlaContextDepth() As Long
+    VLA_Provenance.VlaClosedToCells "VlaContextDepth"
     If Not mContextStack Is Nothing Then VlaContextDepth = mContextStack.Count
 End Function
 
@@ -2283,6 +2296,7 @@ End Sub
 
 Public Function VlaExpandText(ByVal source As String, ByVal toFixpoint As Boolean, _
                               Optional ByRef firedCount As Long) As String
+    VLA_Provenance.VlaClosedToCells "VlaExpandText"
     ' firedCount is a typed ByRef Optional: pass a Long variable or
     ' omit it (hazard 11 - a Variant may not ride into it).
     ' P-PRELUDE: as VlaTranspile's; a phrasebook's macro call takes a row of
@@ -2801,6 +2815,7 @@ End Function
 ' since the module loaded, for the pin that holds a text built once
 ' (VlaContextDepth's precedent: a test reads a count, never module state).
 Public Function VlaPreludeBuilds() As Long
+    VLA_Provenance.VlaClosedToCells "VlaPreludeBuilds"
     VlaPreludeBuilds = mPreludeBuilt
 End Function
 
@@ -2809,6 +2824,7 @@ End Function
 ' and kept nowhere; "" when the cache holds none. For the pin that holds that no
 ' compile changes a record the cache shares.
 Public Function VlaPreludeCachePrint(ByVal fromScratch As Boolean) As String
+    VLA_Provenance.VlaClosedToCells "VlaPreludeCachePrint"
     If mPreludeState <> 1 Then Exit Function
     Dim pMacros As Object, pFunctions As Object
     If fromScratch Then
@@ -2895,6 +2911,7 @@ End Function
 ' A bulk read buys that call site nothing (O(1) either way); it still
 ' needs the branch to stay correct.
 Public Function VlaEmbeddedText(ByVal sheetName As String) As String
+    VLA_Provenance.VlaClosedToCells "VlaEmbeddedText"
     On Error Resume Next
     Dim sh As Worksheet
     Set sh = ThisWorkbook.Worksheets(sheetName)
@@ -3421,6 +3438,7 @@ End Function
 ' Context-pushed/popped, as VlaReadForms is, so that a call mid-compile
 ' never disturbs mTokLines. The port's list_heads.
 Public Function VlaListHeads(ByVal text As String) As Collection
+    VLA_Provenance.VlaClosedToCells "VlaListHeads"
     VlaPushContext
     On Error GoTo fail
     Dim opened As Collection
@@ -3943,6 +3961,7 @@ End Function
 ' because their probe-transpile and every subsequent parse carry
 ' them through this same table.
 Public Function VlaMacroDoc(ByVal name As String) As String
+    VLA_Provenance.VlaClosedToCells "VlaMacroDoc"
     Dim rec As Collection
     Set rec = GetMacro(name)
     If rec Is Nothing Then Exit Function
@@ -3981,6 +4000,7 @@ End Sub
 ' procedures); after any Run or scratch the S5.1 wipe empties it
 ' with everything else. Parse-then-ask.
 Public Function VlaSubDoc(ByVal name As String) As String
+    VLA_Provenance.VlaClosedToCells "VlaSubDoc"
     ' Object items must be fetched with Set (the brief's Set-vs-Let
     ' hazard; CollGet Let-copies and is for values) - GetMacro's own
     ' pattern, mirrored.
@@ -4073,6 +4093,7 @@ Public Sub VlaAproposCarry(ByVal src As String, Optional ByVal rulesSrc As Strin
 End Sub
 
 Public Function VlaAproposText(Optional ByVal pattern As String = "") As String
+    VLA_Provenance.VlaClosedToCells "VlaAproposText"
     ' L11.1: state-independence. The maiden smoke taught that
     ' parse-then-ask makes a human-facing tool feel broken - the
     ' answer depended on which machinery parsed last. So apropos
@@ -4213,6 +4234,7 @@ End Sub
 ' (C2's "missing ')' for the list opened at vla line N"), so a
 ' malformed source formats into a teaching refusal, not silence.
 Public Function VlaFormat(ByVal source As String) As String
+    VLA_Provenance.VlaClosedToCells "VlaFormat"
     mLineOffset = 0                  ' no prelude here: line 1 is the
                                      ' user's line 1, so the parser's
                                      ' "opened at vla line N" hints
@@ -4284,6 +4306,7 @@ End Function
 ' errors included - a stepper must never leave the engine stingy.
 Public Function VlaExpandStepText(ByVal source As String, ByVal stepN As Long, _
                                   ByRef totalApps As Long) As String
+    VLA_Provenance.VlaClosedToCells "VlaExpandStepText"
     Dim fired As Long
     Dim full As String
     full = VlaExpandText(source, True, fired)    ' learn the total
@@ -4976,6 +4999,7 @@ End Sub
 ' VLA.10: how many bindings stand open, for the tests: 0 at every entry and exit
 ' of a public expansion, a refusal's exit among them (the wall's one condition).
 Public Function VlaSelfDepth() As Long
+    VLA_Provenance.VlaClosedToCells "VlaSelfDepth"
     If Not mSelfStack Is Nothing Then VlaSelfDepth = mSelfStack.Count
 End Function
 

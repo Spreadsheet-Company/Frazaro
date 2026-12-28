@@ -1,5 +1,6 @@
 Attribute VB_Name = "VLA_Interpreter"
 Option Explicit
+Option Private Module
 Public Const VLA_INTERPRETER_VERSION As String = "IN.16"
 ' IN.16: a write to a place that names its member's argument. ExecSet
 ' reads what a '.' place says after its member, as EvalDotForm reads a
@@ -22,6 +23,13 @@ Public Const VLA_INTERPRETER_VERSION As String = "IN.16"
 ' failures of that one cause). EvalPositionalArgs now takes the most it may
 ' evaluate, four unless told, and EvalDynamicHead hands it MostArgsOf of
 ' the head: six for vlacontrol, five for vlacontrolunchecked.
+' SEC.35: a formula in a cell of any open workbook can call a public
+' Function of this module by its name. These are not for cells, and each
+' asks VLA_Provenance.VlaClosedToCells first: VlaSkeletonDemoVla,
+' VlaInterpret, VlaInterpretEntry, VlaEvalExpression, VlaHasProc,
+' VlaInterpreterLine, VlaInterpreterEffectLog, VlaInterpreterValue and
+' VlaInterpreterPrinted. The module says Option Private Module, which
+' keeps its functions out of Excel's lists and closes nothing by itself.
 ' G-PARAPHRASE: TryRuntimeHelper's native Case for VlaCheckSheetPresent,
 ' the check the phrasebook's activate-sheet makes before it goes to a
 ' sheet. It refuses a sheet that is not there by name, so it has its
@@ -460,6 +468,7 @@ End Sub
 ' source; englishOut (if supplied) receives the raw English half, for
 ' callers that also want to print or golden it.
 Public Function VlaSkeletonDemoVla(Optional ByRef englishOut As String) As String
+    VLA_Provenance.VlaClosedToCells "VlaSkeletonDemoVla"
     Dim vocabPath As String
     vocabPath = FindDevFile("english.vla")
     EnglishResetGrammar
@@ -504,6 +513,7 @@ End Function
 ' ***, and the run's own value comes back through VlaInterpreterValue.
 Public Function VlaInterpret(ByVal vlaSource As String, Optional ByVal hostWb As Workbook = Nothing, _
                              Optional ByVal consoleResults As Collection = Nothing) As Object
+    VLA_Provenance.VlaClosedToCells "VlaInterpret"
     Dim forms As Collection
     Dim frame As Object
     Set frame = PrepareInterpret(vlaSource, hostWb, forms)
@@ -599,6 +609,7 @@ End Function
 ' today (event handlers are declared with an empty parameter list);
 ' the synthesized call form below is just the bare head symbol.
 Public Function VlaInterpretEntry(ByVal vlaSource As String, ByVal entryProc As String, Optional ByVal hostWb As Workbook = Nothing) As Object
+    VLA_Provenance.VlaClosedToCells "VlaInterpretEntry"
     Dim forms As Collection
     Dim frame As Object
     Set frame = PrepareInterpret(vlaSource, hostWb, forms)
@@ -628,6 +639,7 @@ End Function
 ' against the emitter's live-executed one, on neutral ground (a fresh
 ' frame, no prior state).
 Public Function VlaEvalExpression(ByVal vlaExprSource As String) As Variant
+    VLA_Provenance.VlaClosedToCells "VlaEvalExpression"
     Dim forms As Collection
     Set forms = VLA.VlaCompileToForms(vlaExprSource)
     If forms.Count <> 1 Then
@@ -777,6 +789,7 @@ End Function
 ' this module knowing or caring what X is for - VLA_Events.bas is the
 ' only place "on:sheet-change" means anything.
 Public Function VlaHasProc(ByVal name As String) As Boolean
+    VLA_Provenance.VlaClosedToCells "VlaHasProc"
     VlaHasProc = Not (LookupProc(name) Is Nothing)
 End Function
 
@@ -1444,6 +1457,7 @@ End Sub
 ' the IDE right after VlaInterpret raised. 0 when the translation
 ' carried no line marks, and after a run that finished.
 Public Function VlaInterpreterLine() As Long
+    VLA_Provenance.VlaClosedToCells "VlaInterpreterLine"
     VlaInterpreterLine = mAtLine
 End Function
 
@@ -1552,6 +1566,7 @@ End Function
 ' it and a git diff becomes the witness, same discipline as
 ' instructions_golden.vla/.vba.
 Public Function VlaInterpreterEffectLog() As String
+    VLA_Provenance.VlaClosedToCells "VlaInterpreterEffectLog"
     If mEffectLog Is Nothing Or mEffectLog.Count = 0 Then
         VlaInterpreterEffectLog = "(no effects)" & vbCrLf
         Exit Function
@@ -1571,6 +1586,7 @@ End Function
 ' only, like VlaInterpreterEffectLog, and says nothing about a run that
 ' was refused part-way: the caller asks only after a run that finished.
 Public Function VlaInterpreterValue(ByRef v As Variant) As Boolean
+    VLA_Provenance.VlaClosedToCells "VlaInterpreterValue"
     If IsEmpty(mRunValue) Then Exit Function
     AssignVar v, mRunValue
     VlaInterpreterValue = True
@@ -1581,6 +1597,7 @@ End Function
 ' records every one as "debug-print: <text>". Nothing new is recorded
 ' for it, so the log and the transcript can never disagree.
 Public Function VlaInterpreterPrinted() As Collection
+    VLA_Provenance.VlaClosedToCells "VlaInterpreterPrinted"
     Dim printed As Collection, e As Variant
     Set printed = New Collection
     If Not mEffectLog Is Nothing Then

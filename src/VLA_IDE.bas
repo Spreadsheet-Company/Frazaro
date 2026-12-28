@@ -87,6 +87,14 @@ Public Const VLA_IDE_VERSION As String = "AXM.2"
 ' handed the registry as an object, which the host test calls with paths
 ' of no file.
 '
+' SEC.35: a formula in a cell of any open workbook can call a public
+' Function of this module by its name. These are not for cells, and each
+' asks VLA_Provenance.VlaClosedToCells first: VlaCliRun,
+' VlaRegisterForAutoLoad, VlaUnregisterAutoLoad, VlaIdeInfo and
+' VlaPhrasebookApprovalsReport. The module does not say Option Private
+' Module: the ribbon, the menu and a key run its procedures by their
+' names, and what that statement does to a name asked for from outside the
+' project was not measured.
 ' U.35: three things Undo Last Run did not reach. A sheet whose name was
 ' too long to stand in its copy's own (over 21 characters for the first
 ' program, 15 for one whose name is ten letters) had no copy and no
@@ -2468,6 +2476,7 @@ End Sub
 Public Function VlaCliRun(ByVal text As String, Optional ByVal consoleResults As Collection = Nothing, _
                           Optional ByRef said As String, Optional ByRef printed As Collection, _
                           Optional ByRef runValue As Variant, Optional ByRef hasValue As Boolean) As String
+    VLA_Provenance.VlaClosedToCells "VlaCliRun"
     Dim status As String, broke As String
     Set printed = New Collection
     hasValue = False
@@ -6788,6 +6797,7 @@ End Sub
 ' False if an entry named the file already. Register for Auto-Load is
 ' its caller.
 Public Function VlaRegisterForAutoLoad() As Boolean
+    VLA_Provenance.VlaClosedToCells "VlaRegisterForAutoLoad"
     Dim sh As Object
     Set sh = CreateObject("WScript.Shell")
     Dim changed As Boolean
@@ -6799,6 +6809,7 @@ End Function
 ' it takes no path either (SEC.35). Returns True if it removed anything.
 ' Uninstall Frazaro is its caller, for a copy placed by hand.
 Public Function VlaUnregisterAutoLoad() As Boolean
+    VLA_Provenance.VlaClosedToCells "VlaUnregisterAutoLoad"
     Dim sh As Object
     Set sh = CreateObject("WScript.Shell")
     Dim changed As Boolean
@@ -8427,6 +8438,7 @@ End Function
 
 ' One-line environment summary for VlaDiagnostics.
 Public Function VlaIdeInfo() As String
+    VLA_Provenance.VlaClosedToCells "VlaIdeInfo"
     Dim r As String
     On Error Resume Next
     r = "vocab path: " & IdeVocabPath(mayPrompt:=False)   ' SEC.9: a diagnostics string must never stop to ask a question
@@ -8482,6 +8494,7 @@ End Function
 ' two folders are two answers, and the person the path belongs to is the
 ' one reading it.
 Public Function VlaPhrasebookApprovalsReport(Optional ByVal namesOnly As Boolean = False) As String
+    VLA_Provenance.VlaClosedToCells "VlaPhrasebookApprovalsReport"
     Dim s As Variant
     On Error Resume Next
     s = GetAllSettings("Frazaro", PHRASEBOOK_CONSENT_SECTION)

@@ -1,6 +1,12 @@
 Attribute VB_Name = "VLA_Loader"
 Option Explicit
-Public Const VLA_LOADER_VERSION As String = "CLI.4"
+Option Private Module
+Public Const VLA_LOADER_VERSION As String = "SEC.35"
+' SEC.35: a formula in a cell of any open workbook can call a public
+' Function of this module by its name. These are not for cells, and each
+' asks VLA_Provenance.VlaClosedToCells first: VlaImportFile, VlaReadFile
+' and VlaProfileFolder. The module says Option Private Module, which keeps
+' its functions out of Excel's lists and closes nothing by itself.
 ' CLI.4: VlaProfileFolder - %APPDATA%\Frazaro, the person's own folder,
 ' named once here - and two more byte-honest helpers beside U.20's, for
 ' a file that grows a line at a time: VlaAppendFileBytes and
@@ -52,6 +58,7 @@ End Function
 ' Returns the module name it compiled into.
 Public Function VlaImportFile(ByVal filePath As String, _
                               Optional ByVal moduleName As String = "") As String
+    VLA_Provenance.VlaClosedToCells "VlaImportFile"
     If Len(Dir$(filePath)) = 0 Then
         VLA_Messages.RaiseMsg "vla-source-not-found", "path", filePath
     End If
@@ -117,6 +124,7 @@ End Function
 ' VLA sources, or anything else): UTF-8 with ANSI fallback, and a
 ' clear error if the path is wrong.
 Public Function VlaReadFile(ByVal filePath As String) As String
+    VLA_Provenance.VlaClosedToCells "VlaReadFile"
     If Len(Dir$(filePath)) = 0 Then
         VLA_Messages.RaiseMsg "vla-file-not-found", "path", filePath
     End If
@@ -221,6 +229,7 @@ End Sub
 ' a caller reads "" as "keep nothing on disk". Never created here: the
 ' caller that writes makes it, so asking where it is touches no disk.
 Public Function VlaProfileFolder() As String
+    VLA_Provenance.VlaClosedToCells "VlaProfileFolder"
     Dim appData As String
     appData = Environ$("APPDATA")
     If Len(appData) = 0 Then Exit Function

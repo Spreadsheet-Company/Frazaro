@@ -155,7 +155,12 @@ $selfName = Split-Path -Leaf $PSCommandPath
 # 2026-12-18, SEC.33: 62 - check_autoload_twin.ps1 (the rule by which Frazaro
 # finds its entry in Excel's list of add-ins, written in the installer's
 # Pascal and the add-in's VBA, both held to the cases of scripts\autoload.txt).
-$expectedAtLeast = 62
+# 2026-12-18, SEC.35: 63 - check_sec35_cell_callers.ps1 (every public
+# Function a cell can call, in a module that ships, is a worksheet
+# function, begins with the guard, is quiet by the scan or is listed with
+# its reason; no open one reaches a closed one; the host suite's list of
+# the closed entries is the source's).
+$expectedAtLeast = 63
 if ($Floor -gt 0) { $expectedAtLeast = $Floor }
 
 # --- The other verifiers, each with the arguments it needs. ---
@@ -180,6 +185,7 @@ $extras = @(
     @{ Script = 'check_appearance_golden.ps1'; Args = @('-Control'); What = 'KERNEL.50 appearance golden: the real set passes; a misspelt tag, a dropped case, a word of none, a default said, a taken case refused and a line not reached each fail' },
     @{ Script = 'check_looks_golden.ps1'; Args = @('-Control');     What = 'KERNEL.57 looks golden: the real golden passes; a misspelt kind, a dropped case, a word of none, a default said, an unheld word of none and a source of none each fail' },
     @{ Script = 'check_git_reader.ps1'; Args = @('-Control');       What = 'PORT.19 git reader: the built door passes every case; a door that exits 1, one silent where a look changed, one printing a control character, one naming a temporary copy and one leaving a rename unsaid each fail' },
+    @{ Script = 'check_sec35_cell_callers.ps1'; Args = @('-Control'); What = 'SEC.35 cell callers: the source passes; a guard taken out, moved below a handler or naming another entry, a new public Function that reads a file, one that keeps a value, one that reads what the guard keeps, an open function that reaches a closed one, a module without its Option Private Module, an entry the suite does not ask and a handler in the guard each fail' },
     @{ Script = 'run_checks.ps1';         Args = @('-Control');    What = 'AS.10 this runner: fake checks side by side and one at a time report in the order of their names; a failure and a floor not met each fail' }
 )
 

@@ -1,5 +1,6 @@
 Attribute VB_Name = "VLA_Messages"
 Option Explicit
+Option Private Module
 Public Const VLA_MESSAGES_VERSION As String = "IN.16"
 ' IN.16: interp-dynamic-member-refused is said to the person whose step it
 ' stops: what the step asked Excel for, and that the Interpreter runs a
@@ -34,6 +35,17 @@ Public Const VLA_MESSAGES_VERSION As String = "IN.16"
 ' named in quotes, which a value reads as a text; -negation - a not that no
 ' condition says. Each shows the sentence and says what it can be instead.
 '
+' SEC.35: one refusal, sec35-closed-to-cells, raised by
+' VLA_Provenance.VlaClosedToCells when a formula in a cell names an entry
+' of the add-in that is not a worksheet function. Excel shows #VALUE! in
+' the cell and discards the words, so they are read by the suite and by
+' whoever reads this catalogue. The two readers of the last refusal
+' raised, VlaLastRaisedMsgId and VlaLastRaisedMsgText, answer a cell with
+' nothing (VLA_Provenance.VlaACellIsCalling): a refusal's words can quote
+' what a person typed. They leave quietly where the other entries refuse,
+' because code a worksheet function runs reads them (PROLOG's recorder),
+' and a refusal there would be raised inside that function. The module
+' says Option Private Module.
 ' U.34: Validate's refusal of a row aimed at one of Frazaro's own sheets,
 ' two under VLA-IDE: ide-sheet-is-frazaros - the row would hide, rename,
 ' write to ... such a sheet, the sheet and the act named - and
@@ -641,6 +653,13 @@ Private Sub AddEntries(ByVal m As Collection)
     ' store of its own, so there is nothing for Frazaro to offer here
     ' and nothing a hostile workbook can pre-fill. See VLA_Provenance.
     AddMsg m, "sec8-untrusted-workbook-effect", 5, "VLA-Provenance", "SEC.8: '{verb}' would have an effect outside this workbook, and {why} - so it is refused. The workbook is {path}. If you trust it: close it, right-click the file in File Explorer, choose Properties, tick Unblock, then reopen it. (Frazaro deliberately has no button of its own for this - a workbook that arrives from outside must not be able to carry its own permission slip.)"
+    ' SEC.35: caller, not provenance. SEC.8's refusal above asks where the
+    ' workbook carrying a program came from; this one is raised where no
+    ' program runs at all, when a formula in a cell names an entry of the
+    ' add-in that is not a worksheet function. Excel shows #VALUE! in that
+    ' cell and discards these words; they are here for the suite and for
+    ' the reader of this catalogue. See VLA_Provenance.VlaClosedToCells.
+    AddMsg m, "sec35-closed-to-cells", 5, "VLA-Provenance", "SEC.35: {name} is not a worksheet function, so a formula in a cell cannot call it. Frazaro's worksheet functions are SQL, DATALOG, PROLOG, OPTIMIZE, OPTIMIZE_STATUS and OPTIMIZE_VIOLATIONS."
     AddMsg m, "interp-member-chain-not-object", 5, "VLA-Interpreter", "IN.2: '{segment}' in '{path}' did not return an object - cannot continue the member chain"
     AddMsg m, "interp-positional-args-too-many", 5, "VLA-Interpreter", "IN.2: this interpreter's dynamic dispatch supports up to 4 positional arguments; got {n}"
     AddMsg m, "interp-named-args-not-supported-here", 5, "VLA-Interpreter", "IN.2: named arguments ({tok} ...) are not supported here - a statement-position '.' call where EVERY argument is a keyword pair goes through IN2.5's named-argument dispatch instead; this one either mixes positional and named arguments, or is in expression position, neither of which is supported yet"
@@ -2029,11 +2048,13 @@ End Sub
 ' check VlaLastRaisedMsgText against the error actually caught (the text
 ' may have gained a suffix on its way out, like " (near vla line 3)").
 Public Function VlaLastRaisedMsgId() As String
+    If VLA_Provenance.VlaACellIsCalling() Then Exit Function
     VlaLastRaisedMsgId = mLastRaisedId
 End Function
 
 ' METAPROOF.1: the finished words of that same refusal, slots filled.
 Public Function VlaLastRaisedMsgText() As String
+    If VLA_Provenance.VlaACellIsCalling() Then Exit Function
     VlaLastRaisedMsgText = mLastRaisedText
 End Function
 

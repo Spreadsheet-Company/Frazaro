@@ -1,6 +1,12 @@
 Attribute VB_Name = "VLA_Datalog"
 Option Explicit
-Public Const VLA_DATALOG_VERSION As String = "DATALOG.16"
+Public Const VLA_DATALOG_VERSION As String = "SEC.35"
+' SEC.35: a formula in a cell of any open workbook can call a public
+' Function of this module by its name. These are not for cells, and each
+' asks VLA_Provenance.VlaClosedToCells first: DatalogGroundIntegerRules
+' and DatalogGroundVariantRules. The module does not say Option Private
+' Module: DATALOG is a worksheet function, meant to stand in Excel's
+' lists.
 ' DATALOG.16: count, sum and textjoin group text EXACTLY, as a join has
 ' always matched it. ComputeAggregateGroups kept its groups in
 ' VLA_Runtime.VlaDictNew(), which compares without case, and
@@ -3709,10 +3715,12 @@ End Sub
 ' The last DatalogGroundRules call's two counts - see the declarations
 ' section. Public for the pins alone.
 Public Function DatalogGroundIntegerRules() As Long
+    VLA_Provenance.VlaClosedToCells "DatalogGroundIntegerRules"
     DatalogGroundIntegerRules = mGroundIntegerRules
 End Function
 
 Public Function DatalogGroundVariantRules() As Long
+    VLA_Provenance.VlaClosedToCells "DatalogGroundVariantRules"
     DatalogGroundVariantRules = mGroundVariantRules
 End Function
 

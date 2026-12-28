@@ -1,6 +1,12 @@
 Attribute VB_Name = "VLA_OptimizeSearch"
 Option Explicit
-Public Const VLA_OPTIMIZE_SEARCH_VERSION As String = "OPTIMIZE.3"
+Option Private Module
+Public Const VLA_OPTIMIZE_SEARCH_VERSION As String = "SEC.35"
+' SEC.35: the module says Option Private Module, which keeps its functions
+' out of Excel's lists and closes nothing by itself. A formula in a cell
+' can still call its public functions by name; each reaches nothing
+' outside its arguments and keeps nothing, which
+' tools\check_sec35_cell_callers.ps1 holds.
 
 ' =====================================================================
 '  VLA_OptimizeSearch - OPTIMIZE.3 slice 2: the search.

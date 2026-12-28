@@ -1,6 +1,15 @@
 Attribute VB_Name = "VLA_Tests_Diff"
 Option Explicit
-Public Const VLA_TESTS_DIFF_VERSION As String = "AXM.11"
+Public Const VLA_TESTS_DIFF_VERSION As String = "SEC.35"
+' SEC.35: a formula in a cell of any open workbook can call a public
+' Function of a module by its name, and this module is in the development
+' workbook whenever that is open. Its entries that a cell could call and
+' that do more than answer from their arguments ask
+' VLA_Provenance.VlaClosedToCells first: VlaDiffSelfTest,
+' DiffTestLeftovers, VlaDiffOpen, DiffTestNumbers and DiffTestCases.
+' DiffTestLeftovers, which VlaDiffSelfTest runs after the cases, holds
+' that a comparison that has run takes no further cell and keeps none of
+' the numbers its cells were given; the verdict's line names it.
 ' AXM.11: THE ADD-IN'S COMPARISON HELD TO THE DOOR'S (dev only; not in the
 ' add-in). VLA_Diff.bas and VLA_Align.bas are core/src/reflect/diff.rs and
 ' align.rs written again, and two writings of one rule drift unless
@@ -59,6 +68,7 @@ Private mTwoReady As Boolean
 ' is the last line printed. With no path the cases are the repository's,
 ' beside the workbook this module is in.
 Public Function VlaDiffSelfTest(Optional ByVal casesPath As String = "") As String
+    VLA_Provenance.VlaClosedToCells "VlaDiffSelfTest"
     Dim findings As String, casesText As String, verdict As String
     Dim failures As Long, cases As Long
     Dim sep As String
@@ -72,16 +82,60 @@ Public Function VlaDiffSelfTest(Optional ByVal casesPath As String = "") As Stri
         casesText = VLA_Loader.VlaReadFile(casesPath)
         failures = failures + DiffTestCases(casesText, findings, cases)
     End If
+    failures = failures + DiffTestLeftovers(findings)
     If Len(findings) > 0 Then Debug.Print findings
     If cases = 0 Then
         verdict = "FAIL: no case was read from " & casesPath
     ElseIf failures = 0 Then
-        verdict = "PASS: " & CStr(cases) & " cases, each compared twice, and the numbers' vectors"
+        verdict = "PASS: " & CStr(cases) & " cases, each compared twice, the numbers' vectors, and what a comparison leaves"
     Else
-        verdict = "FAIL: " & CStr(failures) & " failed of " & CStr(cases) & " cases and the numbers' vectors"
+        verdict = "FAIL: " & CStr(failures) & " failed of " & CStr(cases) & " cases, the numbers' vectors and what a comparison leaves"
     End If
     Debug.Print verdict
     VlaDiffSelfTest = verdict
+End Function
+
+' ---------------------------------------------------------------------
+'  What a comparison leaves behind (SEC.35)
+' ---------------------------------------------------------------------
+
+' A comparison that has run takes no further cell, and keeps none of the
+' numbers its cells were given. VLA_Diff.DiffCell and VLA_Align's
+' AlignIdOfText stay open to whoever can name them, a formula in a cell
+' included, and neither may answer anything about the two workbooks
+' compared: the first says whether it took a cell, the second whether it
+' has met a content before. How many of the three failed, each said in
+' findings.
+Public Function DiffTestLeftovers(ByRef findings As String) As Long
+    VLA_Provenance.VlaClosedToCells "DiffTestLeftovers"
+    Dim failures As Long
+    ' Two cells a person changed, so that the comparison looks for rows
+    ' that moved and gives every cell's content a number: with one, it
+    ' gives none, and the third test below would hold whatever was kept.
+    VLA_Diff.DiffBegin
+    VLA_Diff.DiffSheet 0, "Sheet1", "visible"
+    VLA_Diff.DiffCell 1, 1, VLA_Diff.DIFF_TEXT, "north", 0#, ""
+    VLA_Diff.DiffCell 2, 1, VLA_Diff.DIFF_NUMBER, "61", 61#, ""
+    VLA_Diff.DiffCell 3, 1, VLA_Diff.DIFF_TEXT, "east", 0#, ""
+    VLA_Diff.DiffSheet 1, "Sheet1", "visible"
+    VLA_Diff.DiffCell 1, 1, VLA_Diff.DIFF_TEXT, "south", 0#, ""
+    VLA_Diff.DiffCell 2, 1, VLA_Diff.DIFF_NUMBER, "61", 61#, ""
+    VLA_Diff.DiffCell 3, 1, VLA_Diff.DIFF_TEXT, "west", 0#, ""
+    If VLA_Diff.DiffRun(False) <> 2 Then
+        failures = failures + 1
+        findings = findings & "FAIL what a comparison leaves: its two changed cells were not told as two rows" & vbCrLf
+    End If
+    If VLA_Diff.DiffCell(4, 1, VLA_Diff.DIFF_NUMBER, "7", 7#, "") Then
+        failures = failures + 1
+        findings = findings & "FAIL what a comparison leaves: it took a cell after it had run" & vbCrLf
+    End If
+    If VLA_Align.AlignIdOfText(3, """freight""") <> 1 Then
+        failures = failures + 1
+        findings = findings & "FAIL what a comparison leaves: the numbers of its cells were still kept" & vbCrLf
+    End If
+    VLA_Align.AlignBegin
+    VLA_Diff.DiffBegin
+    DiffTestLeftovers = failures
 End Function
 
 ' ---------------------------------------------------------------------
@@ -98,6 +152,7 @@ End Function
 Public Function VlaDiffOpen(ByVal oldName As String, ByVal newName As String, _
                             Optional ByVal outPath As String = "", _
                             Optional ByVal byAddress As Boolean = False) As String
+    VLA_Provenance.VlaClosedToCells "VlaDiffOpen"
     Dim oldBook As Object, newBook As Object
     Dim answer As String, whyNot As String
     Dim b() As Byte
@@ -157,6 +212,7 @@ End Function
 ' number is written out in both languages, and these are its values. How
 ' many failed comes back, each a line of the findings.
 Public Function DiffTestNumbers(ByRef findings As String) As Long
+    VLA_Provenance.VlaClosedToCells "DiffTestNumbers"
     Dim failures As Long, i As Long
     Dim smallest As Double, largest As Double
     VLA_Align.AlignBegin
@@ -219,6 +275,7 @@ End Sub
 ' back, the first few spelled out in the report, and how many were read
 ' in cases.
 Public Function DiffTestCases(ByVal casesText As String, ByRef findings As String, ByRef cases As Long) As Long
+    VLA_Provenance.VlaClosedToCells "DiffTestCases"
     Dim lines() As String, f() As String
     Dim i As Long, n As Long, side As Long, failures As Long, wanted As Long, k As Long
     Dim title As String, why As String, word As String

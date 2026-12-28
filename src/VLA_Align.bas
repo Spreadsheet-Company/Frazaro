@@ -1,6 +1,16 @@
 Attribute VB_Name = "VLA_Align"
 Option Explicit
-Public Const VLA_ALIGN_VERSION As String = "AXM.11"
+Option Private Module
+Public Const VLA_ALIGN_VERSION As String = "SEC.35"
+' SEC.35: a formula in a cell of any open workbook can call a public
+' Function of this module by its name. These are not for cells, and each
+' asks VLA_Provenance.VlaClosedToCells first: AlignNumberHex and
+' AlignStill. The module says Option Private Module, which keeps its
+' functions out of Excel's lists and closes nothing by itself.
+' AlignOldOf is the module's own now. AlignIdOfText, AlignIdOfNumber,
+' AlignIsStill and AlignNewOf stay open, called once a cell or a line by a
+' comparison: VLA_Diff.DiffRun empties their tables as it ends, so they
+' answer nothing about a workbook compared.
 ' AXM.11: WHERE EACH ROW AND COLUMN OF A SHEET WENT, between two versions
 ' of it. This is core/src/reflect/align.rs (PORT.19) written again in VBA,
 ' for the add-in's "what changed" (VLA_Diff.bas): Excel on a managed
@@ -165,6 +175,7 @@ End Function
 
 ' An id's number as sixteen hexadecimal digits, for the tests' vectors.
 Public Function AlignNumberHex(ByVal id As Long) As String
+    VLA_Provenance.VlaClosedToCells "AlignNumberHex"
     Dim high As Long, low As Long
     high = Int(mNumA(id) / 65536#)
     low = mNumA(id) - CDbl(high) * 65536#
@@ -338,6 +349,7 @@ End Sub
 
 ' An axis on which nothing moved.
 Public Function AlignStill(ByVal maxPlace As Long) As Long
+    VLA_Provenance.VlaClosedToCells "AlignStill"
     AlignStill = NewAxis(maxPlace)
     PushRun 1, maxPlace, 1
 End Function
@@ -364,8 +376,10 @@ Public Function AlignNewOf(ByVal axis As Long, ByVal oldPlace As Long) As Long
     If n <= mAxMax(axis) Then AlignNewOf = n
 End Function
 
-' Where a new place stood; 0 where it was put in.
-Public Function AlignOldOf(ByVal axis As Long, ByVal newPlace As Long) As Long
+' Where a new place stood; 0 where it was put in. The module's own since
+' SEC.35: nothing outside calls it, and a public Function is one more a
+' formula in a cell can name.
+Private Function AlignOldOf(ByVal axis As Long, ByVal newPlace As Long) As Long
     Dim low As Long, high As Long, middle As Long, o As Long
     low = mAxFirst(axis)
     high = low + mAxLen(axis)

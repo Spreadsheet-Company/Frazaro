@@ -46,6 +46,17 @@ comment-only lines) - so the two known hits are held at an explicit ceiling
 instead, confirmed by hand on 2026-08-31 and re-confirmable by anyone who
 reads the two AddPhraseRule lines this ceiling covers.
 
+SEC.35's GUARD IS A SECOND SEAM, and this scan does not see it. Since
+2026-12-18 six of the functions scanned below (EnglishToVla, EnglishToVba,
+EnglishLoadVocabularyText, VlaTranspile and VLA_Browser's two) begin with
+VLA_Provenance.VlaClosedToCells, which asks Excel who is calling
+(Application.Caller), so that a formula in a cell of some other workbook
+cannot run them. The line holds none of the tokens below, so no count
+moved; the property this script stands for did, by that one call. A port of
+these entries meets a guard with nothing to ask on a host that has no
+cells, and leaves the line out or answers it "not a cell".
+tools/check_sec35_cell_callers.ps1 holds where the guard stands.
+
 NOT wired into VlaSelfTest, same reasoning F.12/F.14/AS.8 give for their own
 scripts: this is a version-close step a human runs, not a per-run gate.
 

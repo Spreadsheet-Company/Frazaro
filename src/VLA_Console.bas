@@ -1,9 +1,16 @@
 Attribute VB_Name = "VLA_Console"
 Option Explicit
+Option Private Module
 Public Const VLA_CONSOLE_VERSION As String = "SEC.33"
 ' SEC.33: VlaConsoleForgetFile, history.txt deleted for Uninstall Frazaro
 ' (VLA_IDE's UninstallForgetKept), which removes what Frazaro kept for the
 ' person and left this file behind for a copy no installer placed.
+' SEC.35: a formula in a cell of any open workbook can call a public
+' Function of this module by its name. These are not for cells, and each
+' asks VLA_Provenance.VlaClosedToCells first: VlaConsoleRemember,
+' VlaConsoleTranscript, VlaConsoleHistoryCount, VlaConsoleRecall and
+' VlaConsoleAnswer. The module says Option Private Module, which keeps its
+' functions out of Excel's lists and closes nothing by itself.
 ' CLI.5: the transcript and the last three results. Every command, and
 ' what came back - what it printed, what Frazaro said, the value it came
 ' to, the status - is kept for the session and shown under the box. The
@@ -889,6 +896,7 @@ End Function
 ' (VlaHistoryMayKeepOnDisk). Answers "" or, when that write failed, the
 ' note the command's status should carry - never a dialog.
 Public Function VlaConsoleRemember(ByVal text As String) As String
+    VLA_Provenance.VlaClosedToCells "VlaConsoleRemember"
     Dim entries As Collection, isNew As Boolean
     Set entries = SessionHistory()
     isNew = WouldKeep(entries, text)
@@ -923,6 +931,7 @@ End Sub
 ' under the box shows, refilled after every command and when the window
 ' opens again.
 Public Function VlaConsoleTranscript() As String
+    VLA_Provenance.VlaClosedToCells "VlaConsoleTranscript"
     Dim entries As Collection, parts() As String, i As Long
     Set entries = SessionTranscript()
     If entries.Count = 0 Then Exit Function
@@ -965,6 +974,7 @@ End Sub
 ' CLI.5: how many commands are kept - what the Clear History question
 ' names, and nothing when there is nothing to clear.
 Public Function VlaConsoleHistoryCount() As Long
+    VLA_Provenance.VlaClosedToCells "VlaConsoleHistoryCount"
     VlaConsoleHistoryCount = SessionHistory().Count
 End Function
 
@@ -1073,6 +1083,7 @@ End Function
 Public Function VlaConsoleRecall(ByVal older As Boolean, ByRef stepsBack As Long, _
                                  ByRef draft As String, ByVal boxText As String, _
                                  ByRef newText As String) As Boolean
+    VLA_Provenance.VlaClosedToCells "VlaConsoleRecall"
     Dim entryNo As Long
     VlaConsoleRecall = VlaHistoryMove(SessionHistory(), mDropped, stepsBack, draft, boxText, older, newText, entryNo)
 End Function
@@ -1085,6 +1096,7 @@ End Function
 ' it saying what was kept, the way a browser's console says it was
 ' cleared.
 Public Function VlaConsoleAnswer(ByVal text As String, ByRef boxText As String) As Boolean
+    VLA_Provenance.VlaClosedToCells "VlaConsoleAnswer"
     Dim listing As String, d As String, wipes As Boolean, status As String
     On Error GoTo refused
     VlaConsoleAnswer = VlaConsoleWordAnswer(text, SessionHistory(), mDropped, boxText, status, listing, wipes)

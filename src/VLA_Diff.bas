@@ -1,6 +1,19 @@
 Attribute VB_Name = "VLA_Diff"
 Option Explicit
-Public Const VLA_DIFF_VERSION As String = "AXM.11"
+Option Private Module
+Public Const VLA_DIFF_VERSION As String = "SEC.35"
+' SEC.35: a formula in a cell of any open workbook can call a public
+' Function of this module by its name. These are not for cells, and each
+' asks VLA_Provenance.VlaClosedToCells first: DiffSheet, DiffRun,
+' DiffRows, DiffRow, DiffRowKind, DiffRowKey, DiffRowAtRow,
+' DiffRowAtColumn, DiffRowOld, DiffRowNew, DiffTally and DiffText. The
+' module says Option Private Module, which keeps its functions out of
+' Excel's lists and closes nothing by itself.
+' DiffCell stays open, the one entry a reader calls once a cell, and so
+' DiffRun shuts the store before it compares (no sheet is open, so
+' DiffCell keeps nothing) and empties VLA_Align's tables after: what a
+' formula in a cell can still name here answers nothing about a workbook
+' compared.
 ' AXM.11: WHAT CHANGED BETWEEN TWO WORKBOOKS, as rows. This is the
 ' comparison of `frazaro diff` (core/src/reflect/diff.rs, PORT.8 and
 ' PORT.19) written again in VBA, so that the add-in answers inside Excel,
@@ -183,6 +196,7 @@ End Sub
 ' workbook's own order; its state the word visible, hidden or very-hidden.
 ' The cells that follow are this sheet's. False where the side is neither.
 Public Function DiffSheet(ByVal side As Long, ByVal sheetName As String, ByVal stateWord As String) As Boolean
+    VLA_Provenance.VlaClosedToCells "DiffSheet"
     If Not mBegun Then DiffBegin
     mOpen = 0
     If side <> 0 And side <> 1 Then Exit Function
@@ -285,6 +299,7 @@ End Function
 ' comes back. With byAddress every cell is compared with the one at its
 ' own address and no row or column is looked for.
 Public Function DiffRun(ByVal byAddress As Boolean) As Long
+    VLA_Provenance.VlaClosedToCells "DiffRun"
     Dim oldSh() As Long, newSh() As Long, matched() As Long, ownRows() As Long, ownCols() As Long
     Dim taken() As Boolean
     Dim nOld As Long, nNew As Long, i As Long, j As Long, k As Long, slots As Long, n As Long
@@ -292,6 +307,12 @@ Public Function DiffRun(ByVal byAddress As Boolean) As Long
     Dim folded As String, sheetName As String
 
     If Not mBegun Then DiffBegin
+    ' SEC.35: the comparison takes no further cell from here. DiffCell is
+    ' open to whoever can name it, a formula in a cell included, since a
+    ' reader calls it once a cell and the guard's question once a cell
+    ' would be most of a reading; it keeps nothing unless a sheet is open,
+    ' and only DiffSheet, which is closed, opens one.
+    mOpen = 0
     ClearRows
     VLA_Align.AlignBegin
 
@@ -389,6 +410,13 @@ Public Function DiffRun(ByVal byAddress As Boolean) As Long
                          VLA_Refers.RefersQuoteSheet(sheetName))
         End If
     Next j
+    ' SEC.35: the tables of what the cells hold are emptied as the
+    ' comparison ends. VLA_Align's AlignIdOfText and AlignIdOfNumber are
+    ' open for the same reason DiffCell is, and each says whether it has
+    ' met a content before; with the tables empty, that says nothing of
+    ' the two workbooks just compared. The rows are kept: every reader of
+    ' them is closed.
+    VLA_Align.AlignBegin
     DiffRun = mOuts
 End Function
 
@@ -922,12 +950,14 @@ End Sub
 
 ' How many rows the last run kept.
 Public Function DiffRows() As Long
+    VLA_Provenance.VlaClosedToCells "DiffRows"
     DiffRows = mOuts
 End Function
 
 ' One row as the door prints it, without a line break; empty where there
 ' is no such row.
 Public Function DiffRow(ByVal i As Long) As String
+    VLA_Provenance.VlaClosedToCells "DiffRow"
     If i < 1 Or i > mOuts Then Exit Function
     Select Case mOutKind(i)
     Case DIFF_SHEET_REMOVED
@@ -954,36 +984,43 @@ End Function
 ' A row's parts, for a reader that says them in its own words. Its kind,
 ' one of the DIFF_ kinds of row, 0 where there is no such row.
 Public Function DiffRowKind(ByVal i As Long) As Long
+    VLA_Provenance.VlaClosedToCells "DiffRowKind"
     If i >= 1 And i <= mOuts Then DiffRowKind = mOutKind(i)
 End Function
 
 ' The sheet's name; for a changed row its key, Model!B3, Rate or Sales.
 Public Function DiffRowKey(ByVal i As Long) As String
+    VLA_Provenance.VlaClosedToCells "DiffRowKey"
     If i >= 1 And i <= mOuts Then DiffRowKey = mOutKey(i)
 End Function
 
 ' The row of a row taken out or put in, and of a changed cell; 0 otherwise.
 Public Function DiffRowAtRow(ByVal i As Long) As Long
+    VLA_Provenance.VlaClosedToCells "DiffRowAtRow"
     If i >= 1 And i <= mOuts Then DiffRowAtRow = mOutRow(i)
 End Function
 
 ' The column, the same way.
 Public Function DiffRowAtColumn(ByVal i As Long) As Long
+    VLA_Provenance.VlaClosedToCells "DiffRowAtColumn"
     If i >= 1 And i <= mOuts Then DiffRowAtColumn = mOutCol(i)
 End Function
 
 ' A changed row's old side and its new, each as its datum; a sheet's old
 ' state and its new.
 Public Function DiffRowOld(ByVal i As Long) As String
+    VLA_Provenance.VlaClosedToCells "DiffRowOld"
     If i >= 1 And i <= mOuts Then DiffRowOld = mOutOld(i)
 End Function
 
 Public Function DiffRowNew(ByVal i As Long) As String
+    VLA_Provenance.VlaClosedToCells "DiffRowNew"
     If i >= 1 And i <= mOuts Then DiffRowNew = mOutNew(i)
 End Function
 
 ' What the last run counted, as the door's --counts prints it.
 Public Function DiffTally() As String
+    VLA_Provenance.VlaClosedToCells "DiffTally"
     DiffTally = "sheets-removed " & CStr(mSheetsRemoved) & " sheets-added " & CStr(mSheetsAdded) & _
                  " sheets-changed " & CStr(mSheetsChanged) & " names " & CStr(mNamesChanged) & _
                  " tables " & CStr(mTablesChanged) & " rows-removed " & CStr(mRowsRemoved) & _
@@ -994,6 +1031,7 @@ End Function
 
 ' Every row of the last run as one text, each ending in a line feed.
 Public Function DiffText() As String
+    VLA_Provenance.VlaClosedToCells "DiffText"
     Dim lines() As String
     Dim i As Long
     If mOuts = 0 Then Exit Function

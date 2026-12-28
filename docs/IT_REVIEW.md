@@ -81,20 +81,26 @@ computer's approval (SEC.9). The built-in phrasebooks contain no
 `raw` rule and are audited at build time. Older text's "zero-trust
 runtime" means *no trust prompt*, not least privilege (THREAT_MODEL §0).
 
-*Added 2026-12-18 (`SEC.35`, open).* Everything above is what a **program**
-reaches. A **formula** needs no program. Excel lets a cell of any open
-workbook call a public function of a loaded add-in by its name, and
-Frazaro's are not yet closed against that. One reads a text file and returns
-its text to the cell: measured on the development workbook, a formula typed
-into a new workbook showing a file of the Windows folder. By a reading of
-the code, not yet run, others write the list of files Excel opens at every
-start, load a phrasebook from a path the formula names, and evaluate a text
-as an expression. A workbook that holds such a formula holds no macro, so
-Excel's macro settings are not asked about it, and no control in the table
-above stands in the way. Until `SEC.35` closes, open a workbook from anyone
-you would not accept a macro from with Frazaro unticked in Excel's Add-ins
-box: an add-in that is not loaded answers no formula
-([THREAT_MODEL.md](THREAT_MODEL.md) §6).
+*Added 2026-12-18 (`SEC.35`; written again the same day, when its guard was
+built; the item open).* Everything above is what a **program** reaches. A
+**formula** needs no program. Excel lets a cell of any open workbook call a
+public function of a loaded add-in by its name. Until `0.16.0` Frazaro's
+were not closed against that, and one read a text file and returned its text
+to the cell: measured on the development workbook, a formula typed into a
+new workbook showing a file of the Windows folder. A workbook that holds
+such a formula holds no macro, so Excel's macro settings are not asked about
+it, and no control in the table above stands in the way. Since `0.16.0` the
+control is Frazaro's own: every public function a formula could call is one
+of its worksheet functions, or refuses a cell (the cell shows `#VALUE!` and
+nothing is done), or computes from its arguments alone, or is listed with
+the reason it stays open, and a check of the repository fails when a new
+function is none of these (`tools/check_sec35_cell_callers.ps1`). Not yet
+measured: who Excel says is calling when the formula stands in a name, a
+conditional format or a validation rule, and what a button drawn on a sheet
+of a workbook that arrives may run when it is clicked. Until they are, open
+a workbook from anyone you would not accept a macro from with Frazaro
+unticked in Excel's Add-ins box: an add-in that is not loaded answers no
+formula ([THREAT_MODEL.md](THREAT_MODEL.md) §6).
 
 *Added 2026-10-05 (`PORT.8`, slice 8d).* The command-line door reads a
 workbook's file with no Excel on the machine and can be asked where its

@@ -80,7 +80,8 @@ action needed there beyond them being in place at the expected path.
    `VlaSelfTests` does not run. It hands the comparison each pair of
    workbooks in `scripts\reflect\diff_cases.txt`, which the core writes
    with the door's rows under each, and its last line is its verdict:
-   `PASS: N cases, each compared twice, and the numbers' vectors`.
+   `PASS: N cases, each compared twice, the numbers' vectors, and what a
+   comparison leaves`.
    When `VLA_DiffHost.bas` changed, the reader's pass too. Open
    `scripts\reflect\ledger.xlsx` and `ledger_rows.xlsx`, then click
    into a module of `VLA.xlsm`: the Immediate window answers for the
@@ -92,6 +93,39 @@ action needed there beyond them being in place at the expected path.
    `scripts\reflect\ledger_rows_diff.vla` must say `FC: no differences
    encountered`. `ledger_columns.xlsx` against
    `ledger_columns_diff.vla` the same way.
+6. When a public `Function` was added to a module, or the first
+   statement of one or what it calls changed (`SEC.35`):
+   `tools\check_sec35_cell_callers.ps1` decides first, outside Excel.
+   In Excel the host suite's last test, `TestCellCallersHost`, types
+   every closed entry into a cell of a scratch workbook as a formula
+   and requires each to be refused; its pins begin `sec.35:`. **It is
+   out of the suite's list since 2026-12-23,** when its first run ended
+   Excel: the suite prints `sec.35: TestCellCallersHost NOT RUN` in its
+   place. `SEC.35`'s record (`BETA_REARVIEW.md`, *The sitting that
+   tells them apart* and what follows it) holds what is known.
+   Meanwhile the test is run by one command, `VlaCellCallerSteps`,
+   typed alone in the Immediate window after Debug > Compile and
+   before anything else is run in the session: it takes the steps
+   one at a time, the test whole as its last, and writes each to
+   `%TEMP%\frazaro_sec35_steps.txt` before it is taken, so that if
+   Excel ends, the file's last line names the step. Its last line in
+   the Immediate window is its verdict, `SEC.35 STEPS: every step
+   returned`, under the test's eight `PASS` lines (2026-12-28: every
+   step returned, 102 closed entries refused from cells). Until the
+   faults' cause is measured, two rules: `? VlaSelfTests()` is not
+   run while a workbook whose cells call into `VLA.xlsm` is open,
+   which is what ended Excel on 2026-12-28; and `VlaCellCallerSteps
+   True`, which first builds a scratch module as the suite's own
+   tests do, is expected to end Excel and is typed only to ask that.
+   The probes are still unrun, and their eighth and ninth questions
+   ask a name no cell can use (`Fold`, which two modules hold).
+   `VlaCellCallerProbes` is a Sub, so its name is typed alone in the
+   Immediate window: it asks Excel seventeen questions that no reading
+   of the code settles, prints what each cell shows, and leaves its
+   workbook open for the four that need a person. Its last line says
+   which cell to look at and which to type into; click the three
+   shapes too, then click into a module of `VLA.xlsm` and
+   `? VlaWhoCalled()` lists who Excel named as the caller each time.
 
 If anything fails, stop here - don't proceed to later passes until this
 is clean.

@@ -1,6 +1,14 @@
 Attribute VB_Name = "VLA_DiffHost"
 Option Explicit
-Public Const VLA_DIFFHOST_VERSION As String = "AXM.11"
+Option Private Module
+Public Const VLA_DIFFHOST_VERSION As String = "SEC.35"
+' SEC.35: a formula in a cell of any open workbook can call a public
+' Function of this module by its name. These are not for cells, and each
+' asks VLA_Provenance.VlaClosedToCells first: VlaDiffWorkbooks and
+' VlaDiffWhyNot. The module says Option Private Module, which keeps its
+' functions out of Excel's lists and closes nothing by itself.
+' A comparison that compared nothing now empties the store it had begun to
+' fill.
 ' AXM.11: TWO OPEN WORKBOOKS READ FOR THE COMPARISON. VLA_Diff.bas compares
 ' what a reader hands it and touches no workbook; this is the reader for
 ' two workbooks that are open in Excel. It opens nothing, writes to no
@@ -63,20 +71,28 @@ Private mWhyNot As String
 ' was compared, which VlaDiffWhyNot then says.
 Public Function VlaDiffWorkbooks(ByVal oldBook As Object, ByVal newBook As Object, _
                                  Optional ByVal byAddress As Boolean = False) As String
+    VLA_Provenance.VlaClosedToCells "VlaDiffWorkbooks"
     mWhyNot = ""
     VLA_Diff.DiffBegin
     If oldBook Is Nothing Or newBook Is Nothing Then
         mWhyNot = "a workbook to compare is missing"
         Exit Function
     End If
-    If Not ReadBook(0, oldBook) Then Exit Function
-    If Not ReadBook(1, newBook) Then Exit Function
-    VLA_Diff.DiffRun byAddress
-    VlaDiffWorkbooks = VLA_Diff.DiffText()
+    If ReadBook(0, oldBook) Then
+        If ReadBook(1, newBook) Then
+            VLA_Diff.DiffRun byAddress
+            VlaDiffWorkbooks = VLA_Diff.DiffText()
+            Exit Function
+        End If
+    End If
+    ' SEC.35: what was read of the two workbooks is let go, so that a
+    ' comparison that compared nothing leaves none of it in the store.
+    VLA_Diff.DiffBegin
 End Function
 
 ' Why the last VlaDiffWorkbooks compared nothing; empty where it compared.
 Public Function VlaDiffWhyNot() As String
+    VLA_Provenance.VlaClosedToCells "VlaDiffWhyNot"
     VlaDiffWhyNot = mWhyNot
 End Function
 

@@ -4339,6 +4339,15 @@ End Function
 '  machinery BELOW is add-in-side only and never ships into user
 '  workbooks (it references ThisWorkbook, which means the add-in).
 ' =====================================================================
+' SEC.35: the two public Functions below the boundary, VlaHelperManifest
+' and VlaRuntimeInjectText, ask VLA_Provenance.VlaClosedToCells first: a
+' formula in a cell of any open workbook could call them by name, and
+' neither is for a cell. The helpers ABOVE the boundary cannot ask it:
+' that text is a person's own once it is injected, with no such module
+' beside it. tools\check_sec35_cell_callers.ps1 names each of them a cell
+' can call and why it stays open. VLA_RUNTIME_VERSION stays as it was,
+' since it travels above the boundary and this item changed nothing a
+' workbook receives.
 
 ' V5.3: put the runtime helpers into the user's workbook as module
 ' Frazaro_EN_Runtime, so the generated Frazaro_EN_<program> module's helper calls
@@ -4439,6 +4448,7 @@ End Sub
 ' build's VLAr_Source sheet). Machinery, below the inject boundary -
 ' user workbooks never need it.
 Public Function VlaHelperManifest() As String
+    VLA_Provenance.VlaClosedToCells "VlaHelperManifest"
     Dim src As String
     On Error Resume Next
     src = RuntimeSourceText()
@@ -4482,6 +4492,7 @@ End Function
 ' The injectable text, public: the BUILD pours it into the add-in's
 ' VLAr_Source sheet, and the self-test pins its boundary.
 Public Function VlaRuntimeInjectText() As String
+    VLA_Provenance.VlaClosedToCells "VlaRuntimeInjectText"
     VlaRuntimeInjectText = RuntimeSourceText()
 End Function
 

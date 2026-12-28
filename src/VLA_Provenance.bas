@@ -1,6 +1,18 @@
 Attribute VB_Name = "VLA_Provenance"
 Option Explicit
-Public Const VLA_PROVENANCE_VERSION As String = "SEC8.0"
+Option Private Module
+Public Const VLA_PROVENANCE_VERSION As String = "SEC.35"
+' SEC.35: this module gains a second question beside SEC.8's. SEC.8
+' asks where the workbook carrying a program came from; SEC.35 asks
+' whether a CELL is calling, since a formula in any open workbook can
+' name a public Function of the add-in and no program runs when it
+' does. VlaClosedToCells is the guard, at the end of this module with
+' its own account; VlaProvenanceZoneFor asks it first, as every other
+' public Function does that a cell could call and that is not meant
+' for one. VlaACellIsCalling is the same question for the two readers
+' that answer a cell with nothing. The module says Option Private
+' Module, which keeps its functions out of Excel's lists and closes
+' nothing by itself.
 
 ' =====================================================================
 '  VLA_Provenance - SEC.8: does the workbook carrying this program come
@@ -85,6 +97,13 @@ Private mMemoZone As Long
 ' True = refuse. True is the safer end state and the intended one; it is
 ' held False only until a live host pass confirms it breaks nothing.
 Private Const UncapturedRefuses As Boolean = False
+
+' SEC.35: how many times VlaClosedToCells has refused a cell, and the
+' entry it refused last. They stand here, with the module's other state,
+' because Visual Basic takes a module's variables only above its first
+' procedure; the guard and its account are at the end of the module.
+Private mCellRefusals As Long
+Private mLastCellRefusal As String
 
 ' ---------------------------------------------------------------
 '  PURE: parse a Zone.Identifier stream's text.
@@ -262,6 +281,7 @@ Public Sub VlaProvenanceCapture(ByVal fullPath As String)
 End Sub
 
 Public Function VlaProvenanceZoneFor(ByVal fullPath As String) As Long
+    VlaClosedToCells "VlaProvenanceZoneFor"
     If mMemoValid Then
         If mMemoPath = fullPath Then
             VlaProvenanceZoneFor = mMemoZone
@@ -377,4 +397,98 @@ Private Function ZoneReason(ByVal zoneId As Long) As String
         Case Else
             ZoneReason = "this workbook sits where Windows cannot record where a file came from (a network share or a web address), so its origin is unknown"
     End Select
+End Function
+
+' =====================================================================
+'  SEC.35: is a cell the caller?
+'
+'  WHY THIS EXISTS. Excel lets a formula in a cell of any open workbook
+'  call a public Function of a standard module of a loaded add-in by its
+'  name, wherever the function's arguments are values a cell can hand
+'  over. Such a workbook holds no macro, so Excel's macro settings are
+'  not asked about it, and SEC.8's gate above is not asked either: it
+'  stands where a PROGRAM runs, and here no program runs. Measured
+'  2026-12-18 on the development workbook: a formula naming VlaReadFile
+'  showed a file of the reader's disk in its cell.
+'
+'  THE SHAPE. One procedure, VlaClosedToCells, called as the first
+'  statement of every public Function that a cell could call and that
+'  is not meant for one. It asks Excel how Visual Basic was entered
+'  (Application.Caller), which is a Range while a formula of a cell is
+'  being calculated and something else when a ribbon button, a button
+'  on a sheet, an event, the console or a developer began the call. A
+'  cell is refused through the catalogue, and Excel shows #VALUE! in
+'  it; everyone else passes at the cost of the one question. The rule
+'  itself is VlaCallerIsACell, pure, so that the suite can ask it what
+'  each kind of caller gets with no cell at hand.
+'
+'  A SECOND FORM, FOR TWO READERS. VlaACellIsCalling asks the same
+'  question and refuses nothing: an entry that begins
+'      If VLA_Provenance.VlaACellIsCalling() Then Exit Function
+'  leaves with no answer when a cell asks. It is for an entry that the
+'  code a worksheet function runs may reach on its way, where a refusal
+'  would be raised inside that function in place of its own answer:
+'  the catalogue's two readers of the last refusal raised
+'  (VLA_Messages), which PROLOG's recorder reads. A cell that names
+'  one is shown an empty cell and learns nothing.
+'
+'  WHAT HOLDS THE LIST. tools\check_sec35_cell_callers.ps1 reads every
+'  module that ships: a public Function a cell can call is a worksheet
+'  function, or begins with this call, or with the second form and is
+'  named there as silent, or reaches nothing outside and keeps nothing,
+'  or is named there with the reason it stays open. A new public
+'  Function fails that check until it is one of the five.
+'
+'  WHAT IT DOES NOT DO, said so that nobody leans on it for these.
+'  It asks whether a cell is calling and never whose: no cell is meant
+'  to call a closed entry, the person's own included. It stands on the
+'  one answer Microsoft documents, a Range for a formula in a cell or
+'  in an array of cells; a formula Excel evaluates somewhere else (a
+'  name read by a conditional format, a chart or a validation rule) is
+'  refused only if Excel hands a Range there too, which the owner's
+'  pass measures and this comment does not claim. And a button on a
+'  sheet of a workbook that arrives can be assigned a procedure of the
+'  add-in: a click is no cell, and passes (SEC.35's record, Found).
+'
+'  IT KEEPS A COUNT, the refusals made and the entry last refused, so
+'  that a test which writes a formula into a cell can tell this
+'  refusal from any other reason a cell shows an error. The count is
+'  the add-in's own and says nothing of a workbook; its two readers
+'  are closed to cells all the same.
+' =====================================================================
+
+' PURE: what the type of Application.Caller says. Compared exactly, so
+' that no other object's name is taken for a cell's.
+Public Function VlaCallerIsACell(ByVal callerType As String) As Boolean
+    VlaCallerIsACell = (StrComp(callerType, "Range", vbBinaryCompare) = 0)
+End Function
+
+' The second form's question (the account above): whether a cell is
+' calling, asked by an entry that then leaves with no answer. It tells a
+' cell that a cell is calling, which a cell knows, so it stays open.
+Public Function VlaACellIsCalling() As Boolean
+    VlaACellIsCalling = VlaCallerIsACell(TypeName(Application.Caller))
+End Function
+
+' The guard. entryName is the entry's own name, for the refusal's
+' words and for the count. No error handler stands here on purpose: if
+' Excel cannot say who is calling, that error leaves through the
+' closed entry, which then does nothing either.
+Public Sub VlaClosedToCells(ByVal entryName As String)
+    If Not VlaCallerIsACell(TypeName(Application.Caller)) Then Exit Sub
+    mCellRefusals = mCellRefusals + 1
+    mLastCellRefusal = entryName
+    VLA_Messages.RaiseMsg "sec35-closed-to-cells", "name", entryName
+End Sub
+
+' How many times the guard has refused since the project last lost its
+' state, and the entry it refused last. For the suite's own cell.
+Public Function VlaCellRefusals() As Long
+    VlaClosedToCells "VlaCellRefusals"
+    VlaCellRefusals = mCellRefusals
+End Function
+
+Public Function VlaLastCellRefusal() As String
+    VlaClosedToCells "VlaLastCellRefusal"
+    VlaLastCellRefusal = mLastCellRefusal
 End Function

@@ -1,6 +1,13 @@
 Attribute VB_Name = "VLA_Browser"
 Option Explicit
-Public Const VLA_BROWSER_VERSION As String = "PORT.1"
+Option Private Module
+Public Const VLA_BROWSER_VERSION As String = "SEC.35"
+' SEC.35: a formula in a cell of any open workbook can call a public
+' Function of this module by its name. These are not for cells, and each
+' asks VLA_Provenance.VlaClosedToCells first: EnglishTranslateTextToVla
+' and EnglishTranslateTextToVba. The module says Option Private Module,
+' which keeps its functions out of Excel's lists and closes nothing by
+' itself.
 ' PORT.1: the pure, host-free translate contract - the API a non-VBA
 ' port (a browser page, a Tauri/Electron shell, any future substrate
 ' SUBSTRATE.md's watch-list ever needs) targets. Not a new engine: this
@@ -49,6 +56,7 @@ Public Function EnglishTranslateTextToVla(ByVal programText As String, _
                                            ByRef outVla As String, _
                                            ByRef refusal As String, _
                                            ParamArray vocabTexts() As Variant) As Boolean
+    VLA_Provenance.VlaClosedToCells "EnglishTranslateTextToVla"
     On Error GoTo failed
     outVla = ""
     refusal = ""
@@ -83,6 +91,7 @@ Public Function EnglishTranslateTextToVba(ByVal programText As String, _
                                            ByRef outVba As String, _
                                            ByRef refusal As String, _
                                            ParamArray vocabTexts() As Variant) As Boolean
+    VLA_Provenance.VlaClosedToCells "EnglishTranslateTextToVba"
     On Error GoTo failed
     outVba = ""
     refusal = ""

@@ -1,6 +1,12 @@
 Attribute VB_Name = "VLA_Optimize"
 Option Explicit
-Public Const VLA_OPTIMIZE_VERSION As String = "OPTIMIZE.3"
+Public Const VLA_OPTIMIZE_VERSION As String = "SEC.35"
+' SEC.35: a formula in a cell of any open workbook can call a public
+' Function of this module by its name. These are not for cells, and each
+' asks VLA_Provenance.VlaClosedToCells first: VlaOptimizeCell,
+' OptimizeRunCommand, OptimizeMemoRuns and OptimizeMemoCount. The module
+' does not say Option Private Module: OPTIMIZE and its kin are worksheet
+' functions, meant to stand in Excel's lists.
 
 ' =====================================================================
 '  VLA_Optimize - OPTIMIZE.3 (slice 2): choice, grounding over the pool,
@@ -665,6 +671,7 @@ End Function
 '  answer can become a formula (the guard every value Frazaro writes
 '  has). Returns the sheet's name.
 Public Function VlaOptimizeCell(ByVal target As Range, Optional ByVal showSheet As Boolean = False) As String
+    VLA_Provenance.VlaClosedToCells "VlaOptimizeCell"
     If target.Cells.CountLarge <> 1 Then
         VLA_Messages.RaiseMsg "optimize-command-one-cell", "range", CommandCellName(target), _
             "count", OptCountText(CDbl(target.Cells.CountLarge))
@@ -1137,6 +1144,7 @@ End Function
 ' command" and point nowhere further.
 Public Function OptimizeRunCommand(ByVal rulesText As String, Optional ByVal baseRelations As Object, _
                                    Optional ByVal headerMap As Object) As Collection
+    VLA_Provenance.VlaClosedToCells "OptimizeRunCommand"
     Dim relations As Object
     Dim hMap As Object
     PrepareRun baseRelations, headerMap, relations, hMap
@@ -4645,11 +4653,13 @@ End Function
 ' How many searches have actually run in this session. The memo's own
 ' pin: two cells asking the same question must move this by one.
 Public Function OptimizeMemoRuns() As Long
+    VLA_Provenance.VlaClosedToCells "OptimizeMemoRuns"
     OptimizeMemoRuns = mMemoRuns
 End Function
 
 ' How many answers the memo currently holds - never more than the cap.
 Public Function OptimizeMemoCount() As Long
+    VLA_Provenance.VlaClosedToCells "OptimizeMemoCount"
     If mMemo Is Nothing Then Exit Function
     OptimizeMemoCount = VLA_Runtime.VlaDictKeys(mMemo).Count
 End Function

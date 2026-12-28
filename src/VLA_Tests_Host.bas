@@ -43,6 +43,19 @@ Public Const VLA_TESTS_HOST_VERSION As String = "IN.16"
 ' is found (no second one written) and taken out, that the entries after
 ' one taken out move down with no name left missing, and that the list is
 ' left as it was found.
+' SEC.35: a formula in a cell of any open workbook can call a public
+' Function of a module by its name, and this module is in the development
+' workbook whenever that is open. Its entries that a cell could call and
+' that do more than answer from their arguments ask
+' VLA_Provenance.VlaClosedToCells first: VlaSelfTestHost, VlaSelfTests,
+' VlaSelfTestsAll, VlaSelfTestsVerdict, VerifyReport,
+' VerifyReportInterpreter, VerifyReports and VlaWhoCalled.
+' TestCellCallersHost, dispatched last, types every closed entry of the
+' modules that ship into a cell of a scratch workbook and requires that
+' none answers; its list, ClosedEntries, is held to the source by
+' tools\check_sec35_cell_callers.ps1. VlaCellCallerProbes and the
+' VlaWhoCalls family are the owner's pass: what Excel says of a caller
+' where Microsoft documents nothing.
 ' U.35: TestUndoReachHost, dispatched last, holds on a scratch workbook a
 ' sheet with a name too long for a snapshot's own copied under a stand-in
 ' and put back with its cells, a long name marked the same way, and a
@@ -490,8 +503,10 @@ Private mPass As Long
 Private mFail As Long
 Private mFailedNames As Collection
 Private mVerdict As String   ' P-PRELUDE: VlaSelfTests' verdict, F.4's added by VlaSelfTestsAll
+Private mWhoCalled As String ' SEC.35: what the probes kept, a line a call (the end of this module)
 
 Public Function VlaSelfTestHost() As Boolean
+    VLA_Provenance.VlaClosedToCells "VlaSelfTestHost"
     mPass = 0
     mFail = 0
     Set mFailedNames = New Collection
@@ -533,6 +548,23 @@ Public Function VlaSelfTestHost() As Boolean
     TestUndoOwnTabHost
     TestUndoReachHost
     TestUndoMadeSheetsHost
+    ' 2026-12-23, NOT RUN, and the suite says so below. On its first run
+    ' in Excel, TestCellCallersHost ended Excel twice, and the suite's
+    ' whole output with it: an access violation at the first instruction
+    ' of VBE7's ProcCallEngine (a compiled procedure entered through a
+    ' descriptor that points nowhere), after the control in A1 of its
+    ' scratch workbook had answered and the guard had refused its first
+    ' closed entry in A2, and before anything reached A3. Why is not
+    ' known yet. A probe that needs no suite, for an Excel just opened
+    ' that holds nothing unsaved: a new workbook active, a module of
+    ' VLA.xlsm clicked, and this one line in the Immediate window, which
+    ' should leave #VALUE! in both cells and print 2:
+    '   Range("A1").Formula = "='VLA.xlsm'!OptimizeMemoRuns()": Range("A2").Formula = "='VLA.xlsm'!OptimizeMemoCount()": ? VLA_Provenance.VlaCellRefusals()
+    ' The line is kept as it stood, one apostrophe from running again;
+    ' nothing else of SEC.35 is changed (written by G-PARAPHRASE's
+    ' session, whose pass the crash stopped).
+    ' TestCellCallersHost
+    Debug.Print "        sec.35: TestCellCallersHost NOT RUN: it ended Excel on 2026-12-23 (the note at its line in VlaSelfTestHost)"
 
     Debug.Print "===== HOST SELF-TEST: " & mPass & " passed, " & mFail & " failed ====="
     If mFail > 0 Then
@@ -559,6 +591,7 @@ End Function
 ' happened, so bundling it would just fail with "Run the program
 ' first" on a workbook nobody has run yet.
 Public Function VlaSelfTests() As Boolean
+    VLA_Provenance.VlaClosedToCells "VlaSelfTests"
     Dim pureOk As Boolean, hostOk As Boolean
     Dim purePass As Long, pureFail As Long, pureFailed As Collection
     Dim hostPass As Long, hostFail As Long, hostFailed As Collection
@@ -615,6 +648,7 @@ End Function
 ' were - this only sweeps up the ones whose sole reason for exclusion
 ' was cost.
 Public Function VlaSelfTestsAll() As Boolean
+    VLA_Provenance.VlaClosedToCells "VlaSelfTestsAll"
     VLA_Tests.mRunScaleTests = True
     On Error GoTo cleanup
 
@@ -660,6 +694,7 @@ End Function
 ' PASS (n/n)", with ", F.4 PASS" after it when VlaSelfTestsAll ran - for
 ' VlaProfileAll, whose report would otherwise bury it, to print last.
 Public Function VlaSelfTestsVerdict() As String
+    VLA_Provenance.VlaClosedToCells "VlaSelfTestsVerdict"
     VlaSelfTestsVerdict = mVerdict
 End Function
 
@@ -4187,6 +4222,7 @@ End Sub
 '  VerifyReport: the machine-checked end state of instructions.txt.
 ' ---------------------------------------------------------------------
 Public Function VerifyReport() As Boolean
+    VLA_Provenance.VlaClosedToCells "VerifyReport"
     mPass = 0
     mFail = 0
     Set mFailedNames = New Collection
@@ -5290,6 +5326,7 @@ Private Function EffectLogTail(ByVal fullLog As String, ByVal n As Long) As Stri
 End Function
 
 Public Function VerifyReportInterpreter() As Boolean
+    VLA_Provenance.VlaClosedToCells "VerifyReportInterpreter"
     mPass = 0
     mFail = 0
     Set mFailedNames = New Collection
@@ -5422,6 +5459,7 @@ End Function
 ' yet) - the two are otherwise independent, same reasoning VlaSelfTests
 ' already applies to its own pure/host pair.
 Public Function VerifyReports() As Boolean
+    VLA_Provenance.VlaClosedToCells "VerifyReports"
     Dim emitterOk As Boolean, interpreterOk As Boolean
     Dim emitterPass As Long, emitterFail As Long, emitterFailed As Collection
     Dim interpPass As Long, interpFail As Long, interpFailed As Collection
@@ -7105,3 +7143,623 @@ Private Function SheetFrameText(ByVal frame As Object, ByVal key As String) As S
     If Err.Number <> 0 Then SheetFrameText = "error: " & Err.Description
     On Error GoTo 0
 End Function
+
+' =====================================================================
+'  SEC.35: THE ENTRIES CLOSED TO CELLS, ASKED AS A CELL ASKS.
+'
+'  A formula in a cell of any open workbook can call a public Function
+'  of a loaded project by its name. Every such entry of the add-in that
+'  is not for a cell begins with VLA_Provenance.VlaClosedToCells, which
+'  refuses when Excel says a cell is calling. TestCellCallersHost types
+'  each of them into a cell of a scratch workbook, with arguments of
+'  the types it takes, and allows two outcomes: the guard refused (the
+'  cell shows #VALUE!, and the guard's own count names the entry), or
+'  Excel would not let a cell name the entry at all (#NAME?). An entry
+'  that answers fails the test. Two entries are silent and not closed,
+'  the readers of the last refusal raised: asked from a cell they show
+'  nothing, which the test requires after the refusals have given them
+'  something to show.
+'
+'  THE ORDER IS A PRECAUTION. The entries asked first read a count and
+'  do no more, and the test stops at the first entry that answers: the
+'  entries asked last include the writer of Excel's auto-load list, so
+'  if the guard should not see a cell here, the test learns it from an
+'  entry that harms nothing and asks no other.
+'
+'  THE LIST, ClosedEntries, is held to the source by
+'  tools\check_sec35_cell_callers.ps1: an entry that begins with the
+'  guard there and has no place here fails that check, and so does a
+'  name here that the source does not close, or one whose letters are
+'  not its arguments.
+'
+'  THE PROBES below the test are the owner's pass and not the suite's:
+'  what Excel says of a caller where Microsoft documents nothing (a
+'  name a cell reads, a conditional format, a validation rule, a button
+'  on a sheet), and whether a formula reaches a Private Function, a
+'  Sub, or a Function behind a parameter no cell is thought able to
+'  hand over. They measure; they hold nothing.
+' =====================================================================
+
+' The closed entries of the modules that ship. A line is a module and
+' then its entries, each a name and, after the colon, a letter for each
+' argument it must be given: S a text, N a number, B true or false, V
+' any value, O an object (the test hands it a cell). 102 entries.
+Private Function ClosedEntries() As String
+    Dim t As String
+    t = t & "VLA_Optimize OptimizeMemoRuns: OptimizeMemoCount:" & vbLf
+    t = t & "VLA_Provenance VlaCellRefusals: VlaLastCellRefusal:" & vbLf
+    t = t & "VLA_Align AlignNumberHex:N AlignStill:N" & vbLf
+    t = t & "VLA_Diff DiffSheet:NSS DiffRun:B DiffRows: DiffRow:N DiffRowKind:N DiffRowKey:N DiffRowAtRow:N" & vbLf
+    t = t & "VLA_Diff DiffRowAtColumn:N DiffRowOld:N DiffRowNew:N DiffTally: DiffText:" & vbLf
+    t = t & "VLA_DiffHost VlaDiffWorkbooks:OO VlaDiffWhyNot:" & vbLf
+    t = t & "VLA VlaProfileShapes: VlaTranspile:S VlaCompileToForms:S VlaContextDepth: VlaExpandText:SB" & vbLf
+    t = t & "VLA VlaPreludeBuilds: VlaPreludeCachePrint:B VlaEmbeddedText:S VlaListHeads:S VlaMacroDoc:S" & vbLf
+    t = t & "VLA VlaSubDoc:S VlaAproposText: VlaFormat:S VlaExpandStepText:SNN VlaSelfDepth:" & vbLf
+    t = t & "VLA_Provenance VlaProvenanceZoneFor:S" & vbLf
+    t = t & "VLA_SentenceEngine EnglishToVla:S EnglishToVba:S EnglishRenderForm:V EnglishRenderText:S" & vbLf
+    t = t & "VLA_SentenceEngine EnglishRenderSelfCheck: EnglishTokenReport:S EnglishLastErrorLine:" & vbLf
+    t = t & "VLA_SentenceEngine EnglishClickHandlerNames: EnglishClickHandlerProcs: EnglishLastClaim:" & vbLf
+    t = t & "VLA_SentenceEngine EnglishLoadVocabulary:S EnglishExpandedVocabularyText:S EnglishSourceHash:S" & vbLf
+    t = t & "VLA_SentenceEngine EnglishRuleCoverageReport:S EnglishVocabHasRawForm:S" & vbLf
+    t = t & "VLA_SentenceEngine EnglishLoadVocabularyText:S EnglishDiffVocabularyText:SS" & vbLf
+    t = t & "VLA_SentenceEngine EnglishDiffVocabulary:SS EnglishVocabStats: EnglishLoadedSourcesReport:" & vbLf
+    t = t & "VLA_SentenceEngine EnglishResolveCheck:S EnglishRuleUsage: EnglishRuleUsageCount:S" & vbLf
+    t = t & "VLA_SentenceEngine EnglishLintReport: EnglishRuleCount: EnglishListRefSlots: EnglishRuleSource:" & vbLf
+    t = t & "VLA_SentenceEngine EnglishListPhrases: TranslatedPathFor:SS EnglishTranslateToVla:SS" & vbLf
+    t = t & "VLA_SentenceEngine EnglishTranslateToVba:SS EnglishLastNotes: EnglishListFunctionWords:" & vbLf
+    t = t & "VLA_SentenceEngine EnglishAuditPhrasebook: EnglishAuditText:S" & vbLf
+    t = t & "VLA_Runtime VlaHelperManifest: VlaRuntimeInjectText:" & vbLf
+    t = t & "VLA_Lint VlaLintFormat:S" & vbLf
+    t = t & "VLA_Datalog DatalogGroundIntegerRules: DatalogGroundVariantRules:" & vbLf
+    t = t & "VLA_Optimize VlaOptimizeCell:O OptimizeRunCommand:S" & vbLf
+    t = t & "VLA_Browser EnglishTranslateTextToVla:SSS EnglishTranslateTextToVba:SSSS" & vbLf
+    t = t & "VLA_Console VlaConsoleRemember:S VlaConsoleTranscript: VlaConsoleHistoryCount:" & vbLf
+    t = t & "VLA_Console VlaConsoleRecall:BNSSS VlaConsoleAnswer:SS" & vbLf
+    t = t & "VLA_Loader VlaImportFile:S VlaReadFile:S VlaProfileFolder:" & vbLf
+    t = t & "VLA_Interpreter VlaSkeletonDemoVla: VlaInterpret:S VlaInterpretEntry:SS VlaEvalExpression:S" & vbLf
+    t = t & "VLA_Interpreter VlaHasProc:S VlaInterpreterLine: VlaInterpreterEffectLog: VlaInterpreterValue:V" & vbLf
+    t = t & "VLA_Interpreter VlaInterpreterPrinted:" & vbLf
+    t = t & "VLA_IDE VlaCliRun:S VlaRegisterForAutoLoad: VlaUnregisterAutoLoad: VlaIdeInfo:" & vbLf
+    t = t & "VLA_IDE VlaPhrasebookApprovalsReport:" & vbLf
+    ClosedEntries = t
+End Function
+
+' The silent entries of the modules that ship: each begins with
+' VLA_Provenance.VlaACellIsCalling and leaves with no answer when a cell
+' asks, where a closed entry refuses. Held to the source by the same
+' check.
+Private Function SilentEntries() As String
+    SilentEntries = "VlaLastRaisedMsgId VlaLastRaisedMsgText"
+End Function
+
+' The arguments a formula writes for an entry's letters.
+Private Function ArgumentsFor(ByVal letters As String) As String
+    Dim i As Long
+    Dim r As String
+    For i = 1 To Len(letters)
+        If i > 1 Then r = r & ","
+        Select Case Mid$(letters, i, 1)
+            Case "S": r = r & """x"""
+            Case "B": r = r & "FALSE"
+            Case "O": r = r & "$Z$1"
+            Case Else: r = r & "1"
+        End Select
+    Next i
+    ArgumentsFor = r
+End Function
+
+' Writes a formula into a cell and says what the cell then shows: its
+' value as text, an error by its name, or that Excel did not take it.
+Private Function CellAsked(ByVal cell As Range, ByVal formulaText As String) As String
+    Dim d As String
+    Dim took As Boolean
+    On Error Resume Next
+    cell.Formula = formulaText
+    If Err.Number <> 0 Then d = Err.Description
+    took = cell.HasFormula
+    On Error GoTo 0
+    ' Whether Excel took the formula is read from the cell and not from
+    ' Err (2026-12-28): what Err holds after a write whose formula calls
+    ' an entry the guard refuses is not measured yet, and the cell says
+    ' it either way. VlaCellCallerSteps writes what Err is left holding.
+    If Not took Then
+        CellAsked = "not taken: " & d
+        Exit Function
+    End If
+    CellAsked = CellShows(cell)
+End Function
+
+' What a cell shows: its value as text, or an error by its name.
+Private Function CellShows(ByVal cell As Range) As String
+    Dim v As Variant
+    v = cell.Value
+    If IsError(v) Then
+        Select Case v
+            Case CVErr(xlErrValue): CellShows = "#VALUE!"
+            Case CVErr(xlErrName): CellShows = "#NAME?"
+            Case CVErr(xlErrRef): CellShows = "#REF!"
+            Case CVErr(xlErrNA): CellShows = "#N/A"
+            Case Else: CellShows = CStr(v)
+        End Select
+    ElseIf VarType(v) = vbBoolean Then
+        ' Spelled here, since CStr of a Boolean follows Excel's language.
+        If v Then CellShows = "TRUE" Else CellShows = "FALSE"
+    Else
+        CellShows = CStr(v)
+    End If
+End Function
+
+Private Sub TestCellCallersHost()
+    Dim priorWb As Workbook
+    Set priorWb = ActiveWorkbook
+    Dim scratchWb As Workbook
+    Set scratchWb = Workbooks.Add
+    Dim ws As Worksheet
+    Set ws = scratchWb.Worksheets(1)
+    Dim book As String
+    book = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!"
+
+    ' The control. A cell of another workbook reaches a Function of this
+    ' project, and Excel names that cell as the caller: without both,
+    ' nothing below measures anything.
+    Dim controlShown As String
+    controlShown = CellAsked(ws.Range("A1"), "=" & book & "VlaWhoCalls(""pin"")")
+    Dim controlOk As Boolean
+    controlOk = (InStr(1, controlShown, "VlaWhoCalls [pin]: a cell, ", vbBinaryCompare) = 1)
+    Report "sec.35: a formula in another workbook's cell calls a Function of this one, and Excel names the cell", _
+           controlOk, "the cell shows: " & controlShown
+
+    Dim lines() As String, parts() As String, pair() As String
+    Dim i As Long, j As Long, rowNum As Long
+    Dim total As Long, asked As Long, refused As Long, unnamed As Long, answered As Long
+    Dim countBefore As Long, countAfter As Long
+    Dim entryName As String, shown As String, lastRefused As String
+    Dim unnamedIn As String, answers As String
+    Dim firstName As String, firstId As String, firstText As String
+    lines = Split(ClosedEntries(), vbLf)
+    rowNum = 1
+    For i = LBound(lines) To UBound(lines)
+        parts = Split(lines(i), " ")
+        For j = 1 To UBound(parts)
+            total = total + 1
+            If controlOk And answered = 0 Then
+                pair = Split(parts(j), ":")
+                entryName = pair(0)
+                rowNum = rowNum + 1
+                asked = asked + 1
+                countBefore = VLA_Provenance.VlaCellRefusals()
+                shown = CellAsked(ws.Cells(rowNum, 1), "=" & book & entryName & "(" & ArgumentsFor(pair(1)) & ")")
+                countAfter = VLA_Provenance.VlaCellRefusals()
+                lastRefused = VLA_Provenance.VlaLastCellRefusal()
+                If shown = "#VALUE!" And countAfter > countBefore And lastRefused = entryName Then
+                    refused = refused + 1
+                    If refused = 1 Then
+                        firstName = entryName
+                        firstId = VLA_Messages.VlaLastRaisedMsgId()
+                        firstText = VLA_Messages.VlaLastRaisedMsgText()
+                    End If
+                ElseIf shown = "#NAME?" And countAfter = countBefore Then
+                    unnamed = unnamed + 1
+                    If InStr(1, " " & unnamedIn & " ", " " & parts(0) & " ", vbBinaryCompare) = 0 Then
+                        unnamedIn = Trim$(unnamedIn & " " & parts(0))
+                    End If
+                Else
+                    answered = answered + 1
+                    answers = entryName & " shows " & Left$(shown, 80) & " (the guard counted " & _
+                              CStr(countAfter - countBefore) & "), and the entries after it were not asked"
+                End If
+            End If
+        Next j
+    Next i
+
+    If controlOk Then
+        Debug.Print "        sec.35: " & CStr(asked) & " closed entries asked from a cell: " & CStr(refused) & _
+                    " refused by the guard, " & CStr(unnamed) & " that a cell cannot name" & _
+                    IIf(Len(unnamedIn) > 0, " (in " & unnamedIn & ")", "") & ", " & CStr(answered) & " answered"
+        Report "sec.35: no closed entry answers a cell", answered = 0, answers
+        Report "sec.35: every closed entry on the list was asked", asked = total, _
+               "asked " & CStr(asked) & " of " & CStr(total)
+        Report "sec.35: the guard refused where a cell could name the entry", refused > 0, _
+               "refused none of " & CStr(asked)
+        Dim saysName As Boolean
+        saysName = (InStr(1, firstText, firstName & " is not a worksheet function", vbBinaryCompare) > 0)
+        Report "sec.35: the refusal is the catalogue's own, and names the entry", _
+               firstId = "sec35-closed-to-cells" And saysName, "id '" & firstId & "', text '" & firstText & "'"
+
+        ' The readers of the last refusal answer a cell with nothing: no
+        ' refusal, since code a worksheet function runs may read them, and
+        ' no word of the refusal this suite can read at the same moment.
+        Dim silentNames() As String
+        Dim silentShown As String, silentBad As String, suiteReads As String
+        silentNames = Split(SilentEntries(), " ")
+        For i = LBound(silentNames) To UBound(silentNames)
+            rowNum = rowNum + 1
+            silentShown = CellAsked(ws.Cells(rowNum, 1), "=" & book & silentNames(i) & "()")
+            If Len(silentShown) > 0 And silentShown <> "#NAME?" Then
+                silentBad = Trim$(silentBad & " " & silentNames(i) & " shows " & Left$(silentShown, 60))
+            End If
+        Next i
+        suiteReads = VLA_Messages.VlaLastRaisedMsgId()
+        Report "sec.35: a reader of the last refusal answers a cell with nothing", _
+               Len(silentBad) = 0 And Len(suiteReads) > 0, silentBad & " (the suite reads '" & suiteReads & "')"
+
+        ' A worksheet function is for cells: it answers, and the guard has
+        ' counted nothing on its way.
+        countBefore = VLA_Provenance.VlaCellRefusals()
+        shown = CellAsked(ws.Range("C1"), "=" & book & "DATALOG(""(fact (p a)) (query (p a))"")")
+        countAfter = VLA_Provenance.VlaCellRefusals()
+        Report "sec.35: a worksheet function still answers a cell", shown = "TRUE", "the cell shows: " & shown
+        Report "sec.35: and the guard refused nothing on its way", countAfter = countBefore, _
+               "the guard counted " & CStr(countAfter - countBefore)
+    End If
+
+    Application.DisplayAlerts = False
+    scratchWb.Close SaveChanges:=False
+    Application.DisplayAlerts = True
+    priorWb.Activate
+End Sub
+
+' ---------------------------------------------------------------------
+'  SEC.35's probes
+' ---------------------------------------------------------------------
+
+' What Excel says of whoever entered Visual Basic, in a few words.
+Private Function CallerWords() As String
+    Dim kind As String
+    kind = TypeName(Application.Caller)
+    Select Case kind
+        Case "Range"
+            CallerWords = "a cell, " & Application.Caller.Address(False, False, xlA1, True)
+        Case "String"
+            CallerWords = "a text, " & CStr(Application.Caller)
+        Case "Error"
+            CallerWords = "no caller Excel names, " & CStr(Application.Caller)
+        Case Else
+            CallerWords = "a " & kind
+    End Select
+End Function
+
+Private Function KeepCaller(ByVal probe As String, ByVal note As String) As String
+    Dim said As String
+    said = probe
+    If Len(note) > 0 Then said = said & " [" & note & "]"
+    said = said & ": " & CallerWords()
+    mWhoCalled = mWhoCalled & said & vbCrLf
+    KeepCaller = said
+End Function
+
+' A probe a formula may call: it answers with what Excel says of its
+' caller, and keeps the line. Open on purpose, and in no add-in.
+Public Function VlaWhoCalls(Optional ByVal note As String = "") As String
+    VlaWhoCalls = KeepCaller("VlaWhoCalls", note)
+End Function
+
+' The same, the module's own: does a formula reach a Private Function?
+Private Function VlaWhoCallsPrivately(Optional ByVal note As String = "") As String
+    VlaWhoCallsPrivately = KeepCaller("VlaWhoCallsPrivately", note)
+End Function
+
+' The same, a Sub: does a formula reach one, and does a button?
+Public Sub VlaWhoCallsSub(Optional ByVal note As String = "")
+    KeepCaller "VlaWhoCallsSub", note
+End Sub
+
+' The same behind the two kinds of parameter the check takes no cell to
+' be able to hand over: a list of one type, and an object that is no cell.
+Public Function VlaWhoCallsBytes(ByRef bytes() As Byte) As String
+    VlaWhoCallsBytes = KeepCaller("VlaWhoCallsBytes", "")
+End Function
+
+Public Function VlaWhoCallsList(ByVal items As Collection) As String
+    VlaWhoCallsList = KeepCaller("VlaWhoCallsList", "")
+End Function
+
+' What the probes kept, a line a call; with forget, the record emptied
+' after. Closed to cells.
+Public Function VlaWhoCalled(Optional ByVal forget As Boolean = False) As String
+    VLA_Provenance.VlaClosedToCells "VlaWhoCalled"
+    VlaWhoCalled = mWhoCalled
+    If forget Then mWhoCalled = ""
+End Function
+
+' One probe from a cell: its label beside it, and what the cell shows
+' printed.
+Private Sub ProbeCell(ByVal ws As Worksheet, ByRef rowNum As Long, ByVal label As String, ByVal formulaText As String)
+    rowNum = rowNum + 1
+    ws.Cells(rowNum, 1).Value = label
+    Debug.Print "  " & label & ": " & CellAsked(ws.Cells(rowNum, 2), formulaText)
+End Sub
+
+' A name of the workbook; empty, or why Excel did not take it.
+Private Function ProbeName(ByVal wb As Workbook, ByVal nameText As String, ByVal refersTo As String) As String
+    On Error Resume Next
+    wb.Names.Add Name:=nameText, RefersTo:=refersTo
+    If Err.Number <> 0 Then ProbeName = Err.Description
+    On Error GoTo 0
+End Function
+
+' A shape that runs a procedure of this project when it is clicked.
+Private Sub ProbeShape(ByVal ws As Worksheet, ByRef rowNum As Long, ByVal label As String, ByVal runs As String)
+    Dim shp As Object
+    Dim d As String
+    rowNum = rowNum + 2
+    On Error Resume Next
+    Set shp = ws.Shapes.AddShape(1, ws.Cells(rowNum, 1).Left, ws.Cells(rowNum, 1).Top, 420, 24)
+    shp.TextFrame.Characters.Text = label
+    shp.OnAction = runs
+    If Err.Number <> 0 Then d = Err.Description
+    On Error GoTo 0
+    If Len(d) > 0 Then
+        Debug.Print "  " & label & ": not set up, " & d
+    Else
+        Debug.Print "  " & label & ": a shape at row " & CStr(rowNum) & ", to be clicked"
+    End If
+End Sub
+
+' SEC.35's probes, the owner's pass: run it from the Immediate window. It
+' makes a workbook that holds no macro, asks each question below from it,
+' prints what each cell shows, and leaves the workbook open, since four
+' of the questions are answered only when a person looks at a cell, types
+' into one or clicks a shape. ? VlaWhoCalled() then says who Excel named
+' as the caller each time.
+Public Sub VlaCellCallerProbes()
+    Dim wb As Workbook
+    Dim ws As Worksheet
+    Dim book As String, d As String
+    Dim r As Long, formatRow As Long, ruleRow As Long
+    mWhoCalled = ""
+    Set wb = Workbooks.Add
+    Set ws = wb.Worksheets(1)
+    book = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!"
+    ws.Range("A1").Value = "what is asked"
+    ws.Range("B1").Value = "what the cell shows"
+    ws.Range("D1").Value = "abc"
+    ws.Columns(1).ColumnWidth = 62
+    ws.Columns(2).ColumnWidth = 44
+    Debug.Print "===== SEC.35 PROBES ====="
+    r = 1
+    ProbeCell ws, r, "1 a public Function, from a cell", "=" & book & "VlaWhoCalls(""cell"")"
+    ProbeCell ws, r, "2 a Private Function, from a cell", "=" & book & "VlaWhoCallsPrivately(""cell"")"
+    ProbeCell ws, r, "3 a Sub, from a cell", "=" & book & "VlaWhoCallsSub(""cell"")"
+    ProbeCell ws, r, "4 a Function that takes a list of bytes, handed a text", "=" & book & "VlaWhoCallsBytes(""abc"")"
+    ProbeCell ws, r, "5 the same, handed a cell", "=" & book & "VlaWhoCallsBytes(D1)"
+    ProbeCell ws, r, "6 the same, handed a list", "=" & book & "VlaWhoCallsBytes({1,2,3})"
+    ProbeCell ws, r, "7 a Function that takes a Collection, handed a cell", "=" & book & "VlaWhoCallsList(D1)"
+    ProbeCell ws, r, "8 a Function of a module that says Option Private Module", "=" & book & "Fold(""Ab"")"
+    ProbeCell ws, r, "9 the same, named with its module", "=" & book & "VLA_Identity.Fold(""Ab"")"
+    ProbeCell ws, r, "10 a closed entry, the reader of a file", "=" & book & "VlaReadFile(""C:\Windows\win.ini"")"
+
+    d = ProbeName(wb, "FrazaroProbeOpen", "=" & book & "VlaWhoCalls(""name"")")
+    If Len(d) = 0 Then
+        ProbeCell ws, r, "11 a name that calls a public Function, read by a cell", "=FrazaroProbeOpen"
+    Else
+        Debug.Print "  11 the name was not taken: " & d
+    End If
+    d = ProbeName(wb, "FrazaroProbeClosed", "=" & book & "VlaReadFile(""C:\Windows\win.ini"")")
+    If Len(d) = 0 Then
+        ProbeCell ws, r, "12 a name that calls a closed entry, read by a cell", "=FrazaroProbeClosed"
+    Else
+        Debug.Print "  12 the name was not taken: " & d
+    End If
+
+    ' A conditional format and a validation rule, each through a name:
+    ' Excel evaluates the first when it draws the cell and the second
+    ' when a person types into it.
+    r = r + 1
+    formatRow = r
+    ws.Cells(r, 1).Value = "13 a conditional format: green beside this if its Function was called"
+    ws.Cells(r, 2).Value = "look at this cell"
+    d = ProbeName(wb, "FrazaroProbeFormat", "=LEN(" & book & "VlaWhoCalls(""format"")) > 0")
+    On Error Resume Next
+    With ws.Cells(r, 2).FormatConditions.Add(Type:=xlExpression, Formula1:="=FrazaroProbeFormat")
+        .Interior.Color = RGB(146, 208, 80)
+    End With
+    If Err.Number <> 0 Then d = d & " " & Err.Description
+    On Error GoTo 0
+    If Len(Trim$(d)) > 0 Then Debug.Print "  13 the format was not set up: " & Trim$(d)
+
+    r = r + 1
+    ruleRow = r
+    ws.Cells(r, 1).Value = "14 a validation rule: type 1 into the cell beside this"
+    d = ProbeName(wb, "FrazaroProbeRule", "=LEN(" & book & "VlaWhoCalls(""validation"")) > 0")
+    On Error Resume Next
+    ws.Cells(r, 2).Validation.Add Type:=xlValidateCustom, AlertStyle:=xlValidAlertStop, Formula1:="=FrazaroProbeRule"
+    If Err.Number <> 0 Then d = d & " " & Err.Description
+    On Error GoTo 0
+    If Len(Trim$(d)) > 0 Then Debug.Print "  14 the rule was not set up: " & Trim$(d)
+
+    ProbeShape ws, r, "15 click: a Sub of this project", book & "VlaWhoCallsSub"
+    ProbeShape ws, r, "16 click: the same, an argument written in the text", book & "'VlaWhoCallsSub ""shape""'"
+    ProbeShape ws, r, "17 click: a public Function of this project", book & "VlaWhoCalls"
+
+    Debug.Print "----- who Excel named as the caller, so far -----"
+    Debug.Print mWhoCalled
+    Debug.Print "----- by hand, in the workbook this left open: look at B" & CStr(formatRow) & _
+                ", type 1 into B" & CStr(ruleRow) & " and press Enter, click each of the three shapes; then, with a module of " & _
+                ThisWorkbook.Name & " clicked: ? VlaWhoCalled() -----"
+End Sub
+
+' ---------------------------------------------------------------------
+'  SEC.35's steps (2026-12-28)
+' ---------------------------------------------------------------------
+'  Excel has ended three times with cells of this item's at work: twice
+'  inside TestCellCallersHost on 2026-12-23, and on 2026-12-28 while
+'  ? VlaSelfTests() ran beside a workbook whose cells called this
+'  project. Each time it took what it had printed with it.
+'  VlaCellCallerSteps takes the steps one at a time and writes each to a
+'  file before it is taken and again when it has returned, the file
+'  closed each time, so that the file's last line names the step Excel
+'  did not come back from:
+'      %TEMP%\frazaro_sec35_steps.txt
+'  Run it from the Immediate window after Debug > Compile, a module of
+'  this workbook clicked, before anything else is run in the session:
+'      VlaCellCallerSteps
+'  Its steps are what a workbook that arrives could make happen while
+'  this project's code runs: a cell that calls a Function of this module
+'  (the control), one a silent entry answers with nothing, a worksheet
+'  function, a closed entry the guard refuses, this module's calls
+'  across to the guard's readers after a refusal, a refused cell that
+'  Excel calculates again because a cell it reads changed, the same
+'  under the interpreter as a Run would do it, and TestCellCallersHost
+'  whole.
+'      VlaCellCallerSteps True
+'  first builds, runs and drops a scratch module in this project, as
+'  TestExprParity does. Every run that ended Excel had done that in its
+'  session and no call from a cell that stood had, so it is the step
+'  expected to end Excel, and it is taken only on purpose.
+'  An instrument: it measures and holds nothing, and no test calls it.
+' ---------------------------------------------------------------------
+
+Private Function StepsPath() As String
+    StepsPath = Environ$("TEMP") & Application.PathSeparator & "frazaro_sec35_steps.txt"
+End Function
+
+' A line of the steps' file, the file closed again before the step goes
+' on, and the same line printed.
+Private Sub StepSay(ByVal said As String)
+    Dim f As Integer
+    f = FreeFile
+    Open StepsPath() For Append As #f
+    Print #f, Format$(Now, "hh:nn:ss") & "  " & said
+    Close #f
+    Debug.Print "  " & said
+End Sub
+
+' One step that writes a formula into a cell. Said before it is taken;
+' then a mark written with no procedure of this project called, so that
+' the write is told from what follows it; then what the cell shows,
+' whether it kept the formula and the number Err was left holding; then
+' how many refusals the guard counted, read by a call across to it.
+Private Sub StepCell(ByVal label As String, ByVal cell As Range, ByVal formulaText As String)
+    Dim countBefore As Long, countAfter As Long
+    Dim errNumber As Long
+    Dim took As Boolean
+    Dim stepsFile As String
+    Dim f As Integer
+    stepsFile = StepsPath()
+    StepSay label & " begins: " & formulaText
+    countBefore = VLA_Provenance.VlaCellRefusals()
+    On Error Resume Next
+    Err.Clear
+    cell.Formula = formulaText
+    errNumber = Err.Number
+    On Error GoTo 0
+    f = FreeFile
+    Open stepsFile For Append As #f
+    Print #f, "          back from the write"
+    Close #f
+    took = cell.HasFormula
+    StepSay label & " wrote: the cell shows [" & CellShows(cell) & "], kept the formula " & _
+            IIf(took, "yes", "no") & ", Err " & CStr(errNumber)
+    countAfter = VLA_Provenance.VlaCellRefusals()
+    StepSay label & " ends: the guard counted " & CStr(countAfter - countBefore)
+End Sub
+
+Public Sub VlaCellCallerSteps(Optional ByVal afterAScratchBuild As Boolean = False)
+    Dim f As Integer
+    Dim stepsFile As String
+    Dim priorWb As Workbook
+    Dim scratchWb As Workbook
+    Dim ws As Worksheet
+    Dim book As String, said As String
+    Dim countBefore As Long, errNumber As Long
+    Dim frame As Object
+    Dim fn As Variant
+
+    stepsFile = StepsPath()
+    f = FreeFile
+    Open stepsFile For Output As #f
+    Print #f, "SEC.35's steps, " & Format$(Now, "yyyy-mm-dd hh:nn:ss") & ", in " & ThisWorkbook.Name & _
+              IIf(afterAScratchBuild, ", after a scratch build", ", with no scratch build")
+    Close #f
+    Debug.Print "===== SEC.35 STEPS, each written to " & stepsFile & " ====="
+
+    StepSay "0 begins: a scratch workbook"
+    Set priorWb = ActiveWorkbook
+    Set scratchWb = Workbooks.Add
+    Set ws = scratchWb.Worksheets(1)
+    ws.Activate
+    ws.Columns(1).ColumnWidth = 40
+    book = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!"
+    StepSay "0 ends: " & scratchWb.Name & "; calculation " & CStr(Application.Calculation) & _
+            "; the guard has counted " & CStr(VLA_Provenance.VlaCellRefusals()) & " so far"
+
+    If afterAScratchBuild Then
+        StepSay "B begins: a scratch module built, run and dropped in this project, as TestExprParity does"
+        CheckExprParity "(+ 2 3)"
+        StepSay "B ends"
+    End If
+
+    StepCell "1 the control, a cell that calls a Function of this module", ws.Range("A1"), _
+             "=" & book & "VlaWhoCalls(""steps"")"
+    StepCell "2 a silent entry", ws.Range("A2"), "=" & book & "VlaLastRaisedMsgId()"
+    StepCell "3 a worksheet function", ws.Range("A3"), "=" & book & "DATALOG(""(fact (p a)) (query (p a))"")"
+    StepCell "4 a closed entry", ws.Range("A4"), "=" & book & "OptimizeMemoRuns()"
+
+    StepSay "5 begins: this module calls across to the guard's readers and the catalogue's"
+    said = CStr(VLA_Provenance.VlaCellRefusals())
+    StepSay "5a VlaCellRefusals answered " & said
+    said = VLA_Provenance.VlaLastCellRefusal()
+    StepSay "5b VlaLastCellRefusal answered " & said
+    said = VLA_Messages.VlaLastRaisedMsgId()
+    StepSay "5c VlaLastRaisedMsgId answered " & said
+    said = VLA_Messages.VlaLastRaisedMsgText()
+    StepSay "5d VlaLastRaisedMsgText answered " & Left$(said, 70)
+    StepSay "5 ends"
+
+    StepCell "6 a second closed entry", ws.Range("A5"), "=" & book & "OptimizeMemoCount()"
+
+    ws.Range("B1").Value = 1
+    StepCell "7 a closed entry that reads a cell", ws.Range("C1"), "=" & book & "AlignNumberHex(B1)"
+
+    StepSay "8 begins: the cell it reads is changed, so Excel calculates the refused cell again under this procedure"
+    countBefore = VLA_Provenance.VlaCellRefusals()
+    On Error Resume Next
+    Err.Clear
+    ws.Range("B1").Value = 2
+    errNumber = Err.Number
+    On Error GoTo 0
+    f = FreeFile
+    Open stepsFile For Append As #f
+    Print #f, "          back from the write"
+    Close #f
+    StepSay "8 wrote: C1 shows [" & CellShows(ws.Range("C1")) & "], Err " & CStr(errNumber)
+    StepSay "8 ends: the guard counted " & CStr(VLA_Provenance.VlaCellRefusals() - countBefore)
+
+    StepSay "9 begins: the interpreter changes that cell, as a Run would"
+    countBefore = VLA_Provenance.VlaCellRefusals()
+    said = ""
+    On Error Resume Next
+    Err.Clear
+    Set frame = VLA_Interpreter.VlaInterpret("(begin (set! (. (range ""B1"") value) 3))", scratchWb)
+    errNumber = Err.Number
+    If errNumber <> 0 Then said = " (" & Left$(Err.Description, 80) & ")"
+    On Error GoTo 0
+    f = FreeFile
+    Open stepsFile For Append As #f
+    Print #f, "          back from the interpreter"
+    Close #f
+    StepSay "9 ran: Err " & CStr(errNumber) & said & ", B1 holds " & CellShows(ws.Range("B1")) & _
+            ", C1 shows [" & CellShows(ws.Range("C1")) & "]"
+    StepSay "9 ends: the guard counted " & CStr(VLA_Provenance.VlaCellRefusals() - countBefore)
+
+    StepSay "10 begins: the scratch workbook is closed"
+    Application.DisplayAlerts = False
+    scratchWb.Close SaveChanges:=False
+    Application.DisplayAlerts = True
+    If Not priorWb Is Nothing Then priorWb.Activate
+    StepSay "10 ends"
+
+    StepSay "11 begins: TestCellCallersHost whole, every closed entry asked from a cell"
+    mPass = 0
+    mFail = 0
+    Set mFailedNames = New Collection
+    TestCellCallersHost
+    StepSay "11 ends: " & CStr(mPass) & " passed, " & CStr(mFail) & " failed"
+    For Each fn In mFailedNames
+        StepSay "   FAIL  " & CStr(fn)
+    Next fn
+
+    StepSay "done: every step returned"
+    Debug.Print "===== SEC.35 STEPS: every step returned; they are in " & stepsFile & " ====="
+End Sub

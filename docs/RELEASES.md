@@ -335,6 +335,17 @@
   cell and any case, where Excel reused whatever the last Find had set;
   and only a text for a text is offered, not Excel's other Replace options
   (SEC.22).
+- **A formula can no longer call the add-in's inner functions.** While Frazaro
+  was loaded, a formula in any open workbook could call the add-in's own
+  functions by name, and one of them read a text file from your computer into
+  the cell. Such a workbook needs no macro, so Excel gave no warning. Now the
+  functions that read a file, write a setting, load a phrasebook or run a
+  program refuse a formula: the cell shows `#VALUE!`, and nothing is read or
+  changed. Frazaro's worksheet functions, `SQL`, `DATALOG`, `PROLOG`,
+  `OPTIMIZE`, `OPTIMIZE_STATUS` and `OPTIMIZE_VIOLATIONS`, answer as before,
+  and so do the ribbon, the console and your programs. Present in every
+  version before this one, and still open, below, for two ways that are not
+  yet measured (SEC.35).
 - **Git can say what changed in a workbook.** `git diff` of an `.xlsx` says
   only that its bytes differ. With one line in the repository saying which
   files are workbooks and two settings each person types once, the command
@@ -498,10 +509,13 @@ current Excel writes its entry in after you untick and tick the add-in,
 a PC that lists other add-ins, and the standalone copy's uninstall.
 Found on 2026-12-18 while this release was built,
 measured on the development copy, and present in every version before it:
-SEC.35, while Frazaro is loaded a formula in any open workbook can call
-the add-in's own functions by name, and one of them reads a text file into
-the cell. Until it is closed, untick Frazaro in Excel's Add-ins box before
-you open a workbook from someone you would not accept a macro from. The
+SEC.35, while Frazaro was loaded a formula in any open workbook could call
+the add-in's own functions by name, and one of them read a text file into
+the cell. This release closes that way, above. The item stays open for what
+is not yet measured: a formula kept in a name, a conditional format or a
+validation rule, and a button drawn on a sheet. Until it is closed, untick
+Frazaro in Excel's Add-ins box before you open a workbook from someone you
+would not accept a macro from. The
 full list of open items is in `docs/BETA_REARVIEW.md`, in plain words in
 `README.md`.
 

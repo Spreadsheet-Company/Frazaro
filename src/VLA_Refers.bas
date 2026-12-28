@@ -1,6 +1,12 @@
 Attribute VB_Name = "VLA_Refers"
 Option Explicit
-Public Const VLA_REFERS_VERSION As String = "VLA.6"
+Option Private Module
+Public Const VLA_REFERS_VERSION As String = "SEC.35"
+' SEC.35: the module says Option Private Module, which keeps its functions
+' out of Excel's lists and closes nothing by itself. A formula in a cell
+' can still call its public functions by name; each reaches nothing
+' outside its arguments and keeps nothing, which
+' tools\check_sec35_cell_callers.ps1 holds.
 ' VLA.6: RefersR1C1Shaped, IsR1C1Shaped made reachable, so that the
 ' expander's define (VLA.bas) refuses a word Excel refuses as a name since
 ' R1C1 notation reads it as a reference, R, C, RC or R1C1, by this module's

@@ -3757,7 +3757,7 @@ under the owner's standing word for this review.*
   four in the rule's one place and its three copies, with a pin each.
   *If it is not:* closed as measured. `~hours`
 
-- ⬜ **SEC.35 — a formula in any open workbook can call the add-in's public
+- 🟡 **SEC.35 — a formula in any open workbook can call the add-in's public
   functions, and one of them reads a file into the cell.** *Minted
   2026-12-18 at the owner's word ("Yes, commit it and mint SEC.35"), under
   the standing word for this review that what a build finds is an open item.
@@ -3779,7 +3779,8 @@ under the owner's standing word for this review.*
   standard modules, two classes, the event sink and the console's form. The
   27 hold 325 public functions, and a cell can hand over every argument of
   246 of them. `AXM.11`'s three modules are 24 of the 246, and none of the
-  24 reaches a file or a workbook from a cell.
+  24 reaches a file or a workbook from a cell. *(The build's count, the same
+  day: 261, not 246. See "The count, corrected" below.)*
 
   *Measured by the owner, 2026-12-18, on the owner's Excel with the
   development workbook open:* `=VLA.xlsm!VlaReadFile("C:\Windows\win.ini")`,
@@ -3864,6 +3865,461 @@ under the owner's standing word for this review.*
   not loaded answers no cell, so a workbook from someone not trusted is
   opened with Frazaro unticked in Excel's Add-ins box; the README's list
   says so in plain words.
+
+  *Built 2026-12-18, at the owner's word ("Yes, build SEC.35's fix before
+  step 2 (the list and the button), and before anything is pushed").* The
+  inventory, the guard, the statement, the check and the suite below are
+  built. The two entries' new shapes were not built here, each waiting on
+  another item's uncommitted work; the auto-load pair's was built that
+  evening by `SEC.33`'s session (*What the build left*). Nothing here had
+  been compiled or run by Excel as this was written; what Excel has shown
+  since is under *In Excel since the build*.
+
+  *The count, corrected.* The mint's 246 was a first script's count. The
+  check reads every signature again at every run: at the mint's commit a
+  cell can hand over every argument of 261 of the 325 public functions of
+  the 27 standard modules that ship. As built on that source the 27 hold 328
+  (the guard's four added, `AlignOldOf` made private) and a cell can call
+  264. The seven development modules, in no add-in, hold 56 more that a cell
+  could call while the development workbook is open.
+
+  *The inventory, five kinds.* Each of the 264 was read with the procedures
+  it calls, and is one of five things. *Worksheet functions,* 7, meant for
+  cells: `SQL`, `DATALOG`, `PROLOG`, `OPTIMIZE`, `OPTIMISE`,
+  `OPTIMIZE_STATUS` and `OPTIMIZE_VIOLATIONS`. *Closed,* 102, the guard
+  their first statement: `VLA_SentenceEngine` 35 (every entry that
+  translates, renders, loads, audits or reports), `VLA` 15, `VLA_Diff` 12,
+  `VLA_Interpreter` 9, `VLA_IDE` 5, `VLA_Console` 5, `VLA_Optimize` 4,
+  `VLA_Loader` 3 (`VlaReadFile`, `VlaImportFile`, `VlaProfileFolder`),
+  `VLA_Provenance` 3, two each of `VLA_Align`, `VLA_DiffHost`,
+  `VLA_Datalog`, `VLA_Browser` and `VLA_Runtime` (below the inject
+  boundary), and one of `VLA_Lint`; every entry the mint read from the code
+  is among them. *Silent,* 2, below. *Quiet,* 125: along its calls a quiet
+  function reaches nothing outside its arguments and keeps nothing, by the
+  check's scan, which looks for twelve kinds of reach (a file written, a
+  file read, a workbook opened or saved, another program, the registry, the
+  VBA project, a procedure run by a text, a dialog, Excel's own objects, the
+  environment, the processor given away, a form) and for any module-level
+  variable or `Static` named along the way. *Open by a written reason,* 28:
+  the reader `VlaReadForms` and the engines' own runs, `DatalogRun`,
+  `PrologRun` and `OptimizeRun`, which the worksheet functions call and
+  which answer a cell nothing the worksheet function would not; three counts
+  of the last grounding, which `OPTIMIZE` reads at its own run; five of
+  `AXM.11`'s comparison that a reader calls once a cell (`DiffCell` and four
+  of `VLA_Align`), their store shut and their tables emptied as a comparison
+  ends; the silent form's own question; and fifteen helpers of `VLA_Runtime`
+  above the inject boundary (*Found*, 3).
+
+  *The guard* (`VLA_Provenance.bas`). `VlaCallerIsACell(callerType)` is the
+  rule, pure: the type's name is `Range`, compared exactly.
+  `VlaClosedToCells(entryName)` asks it of `TypeName(Application.Caller)`
+  and, where a cell is calling, counts the refusal, keeps the entry's name
+  and raises the catalogue's `sec35-closed-to-cells`: "SEC.35: {name} is not
+  a worksheet function, so a formula in a cell cannot call it. Frazaro's
+  worksheet functions are SQL, DATALOG, PROLOG, OPTIMIZE, OPTIMIZE_STATUS
+  and OPTIMIZE_VIOLATIONS." It holds no error handler, so that if Excel
+  cannot say who is calling, the error leaves the entry and the entry does
+  nothing. It is the first statement of each closed entry, before any `On
+  Error`, and names the entry it stands in; the check holds all three. By
+  Microsoft's page for `Application.Caller` (read, not measured here) the
+  caller is a range for a function entered in a cell, a text for a shape or
+  a control and for an `Auto_Open`, a list for a command of a menu, and the
+  error `#REF!` for the Macro dialog and every caller the page does not
+  list, which is where the ribbon, a key, an event and the Immediate window
+  fall. So the guard refuses a cell and lets every door of Frazaro's own
+  through. `VlaCellRefusals()` and `VlaLastCellRefusal()` read its count and
+  the last entry refused, closed themselves. The mint's second step foresaw
+  a private body under any closed entry that a worksheet function reaches;
+  none was needed, the check's second rule finding no such entry but the two
+  below.
+
+  *The silent form.* `VlaACellIsCalling()` asks the same question and raises
+  nothing: an entry that begins `If VLA_Provenance.VlaACellIsCalling() Then
+  Exit Function` leaves with no answer when a cell asks. Two entries take
+  it, the catalogue's readers of the last refusal raised,
+  `VlaLastRaisedMsgId` and `VlaLastRaisedMsgText`. A refusal's words can
+  quote what a person typed, so no cell may read them; and `PORT.18`'s
+  recorder, uncommitted beside this build, reads both inside a run that the
+  worksheet function `PROLOG` began, where the guard's own refusal would
+  have been raised in place of the run's and would have left the recorder
+  unset. The check's second rule found it on its first run over the two
+  builds together.
+
+  *The statement.* `Option Private Module` stands in 20 of the 27:
+  `VLA_Identity`, `VLA_Digest`, `VLA_Messages`, `VLA_Refers`, `VLA_Align`,
+  `VLA_Diff`, `VLA_DiffHost`, `VLA_HeadTable`, `VLA`, `VLA_Loader`,
+  `VLA_Provenance`, `VLA_English`, `VLA_SentenceEngine`, `VLA_Interpreter`,
+  `VLA_Lint`, `VLA_Unify`, `VLA_Relation`, `VLA_OptimizeSearch`,
+  `VLA_Browser` and `VLA_Console`. It keeps their functions out of Excel's
+  lists and, by note 199200, closes nothing. It does not stand in the four
+  modules that hold a worksheet function, nor in three whose procedures
+  Excel runs by a name in a text: `VLA_Runtime` (`Application.Run`),
+  `VLA_IDE` (the ribbon's callback, the console's key, the uninstall's timer
+  and the menu's macros) and `VLA_Events` (a sheet button's `OnAction`).
+
+  *The check,* `tools/check_sec35_cell_callers.ps1`. It reads every module
+  of `src/`, takes what ships from `VLA_Build.bas`'s list, and holds five
+  rules. One: a public function a cell can call in a module that ships is
+  one of the five kinds, and a name on a list that no longer needs to be
+  there fails too. Two: no worksheet function, quiet function or open
+  function reaches a closed entry along its calls. Three: the guard keeps
+  its shape, and a function that calls it anywhere calls it first. Four:
+  `Option Private Module` stands where it should. Five: the suite's two
+  lists hold exactly the closed and the silent entries, each closed one with
+  a letter for each argument it must be given. What a cell can hand over is
+  the check's own rule, a required parameter being a text, a number, a
+  Boolean, a `Variant`, a range or an `Object`, and never a list of one type
+  handed by reference or an object that is no cell's; probes 4 to 7 measure
+  that rule. The development modules are read and reported, and fail only
+  under `-Strict`. `-Control` breaks a copy of `src/` eleven ways, one at a
+  time, and requires each to fail by name.
+
+  *The suite.* `TestCellCallerRule`, pure: the rule over each name of a type
+  Excel gives, the catalogue's words, and no cell calling the suite.
+  `TestCellCallersHost`, last in the host suite. A control first: the probe
+  `VlaWhoCalls`, typed into a cell, must answer that a cell called it, or
+  the test proves nothing. Then each of the 102, typed into a cell of a
+  scratch workbook as a formula with an argument of the right kind for each
+  letter, must show `#VALUE!` with the guard's count risen by one and the
+  entry named, or `#NAME?` with the count unmoved; anything else is an
+  answer, and stops the test. The two silent entries must show nothing while
+  the suite itself reads the refusal just raised. And `=DATALOG("(fact (p
+  a)) (query (p a))")` must show `TRUE`, the guard having refused nothing on
+  its way. `VlaCellCallerProbes` is the owner's seventeen questions
+  (*Unmeasured*).
+
+  *Beside it, `AXM.11`'s store.* `DiffRun` shuts the store, so that
+  `DiffCell` keeps nothing after, and empties the alignment's tables as it
+  ends; `VlaDiffWorkbooks` empties the store when a read fails; `AlignOldOf`
+  is private. The self-test gained a pin for what a comparison leaves, and
+  its last line is now `PASS: 91 cases, each compared twice, the numbers'
+  vectors, and what a comparison leaves`.
+
+  *What the build ran, outside Excel.* The check, `OK` on the working tree
+  with `SEC.33`'s and `PORT.18`'s uncommitted work beside this build (there
+  267 of 332: 7, 102, 2, 128 and 28), and its `-Control`, eleven of eleven.
+  `run_checks.ps1`, 63 of 63 there. `cargo test --workspace` on the mint's
+  source with the catalogue's new line, green. The comparison's modules
+  replayed under VBScript, the 91 cases and the new pin, the pin's two
+  mutants caught. A second inventory written apart from the check, in
+  Python, agreeing with it on each of the 316 functions both read. Not run:
+  Excel.
+
+  *What the build left, against the mint.* The mint's last clause, the two
+  entries that should not have their shape whoever calls, was not built
+  here, and half of it is built since. `VlaReadFile(path)` keeps its
+  signature, behind the guard: `PORT.18`'s uncommitted `VLA_Tests_Query.bas`
+  calls it at four places, and a new shape would have had to be written
+  into that file. Its new shape is about ten call sites (`VLA.bas`,
+  `VLA_IDE.bas`, three in `VLA_Build.bas`, `VLA_Tests_Diff.bas` and those
+  four), either a `Sub` that hands the text back through a parameter, which
+  answers no cell, or a witness parameter that no cell can make: `~hours`
+  once that item is committed. `VlaRegisterForAutoLoad` and
+  `VlaUnregisterAutoLoad` kept their optional path in this build, behind
+  the guard: `SEC.33`'s fix, built the same day and uncommitted, had
+  rewritten both bodies, and its tests handed them a path. This build had
+  written the two with no parameter and set that writing aside whole,
+  offering the shape to that item's session. *Taken up the same evening:*
+  `SEC.33`'s build gave the pair that shape (its record, "Built at
+  `SEC.35`'s offer"). `VlaRegisterForAutoLoad()` and
+  `VlaUnregisterAutoLoad()` take no parameter and act on
+  `ThisWorkbook.FullName`, this build's guard still the first statement of
+  each; the work stands in two public `Sub`s of `VLA_IDE`,
+  `VlaIdeAutoLoadRegisterIn` and `VlaIdeAutoLoadUnregisterIn`, each handed
+  the registry as an object, a path and its answer, which the host test
+  calls with paths of no file. They are `Sub`s because this item's check
+  counts `As Object` among what a cell can hand over, so a `Function` of
+  that shape would have needed its lists; the check passed unchanged, its
+  counts as they were, and `ClosedEntries`' line for `VLA_IDE` stands, the
+  pair having no required argument before or after.
+  `tools/check_autoload_twin.ps1` holds the shape: an entry that takes a
+  parameter or hands its `Sub` anything but the add-in's own file fails it,
+  and so does a `Sub` named on any other line of the module. *What that
+  leaves:* a click on a shape can still run either entry, on the add-in's
+  own file alone (*Found*, 1); the `Sub`s are public in a module that does
+  not say `Option Private Module`, so a click can name one, and no text is
+  thought able to hand it a registry (read, not measured). The reshape is
+  that item's uncommitted work and lands with its commit.
+
+  *Unmeasured, and the probes that measure it.* `VlaCellCallerProbes`, run
+  from the Immediate window, makes a workbook that holds no macro, asks each
+  question from it and prints what each cell shows. 1, a public function
+  from a cell, the control. 2 and 3, whether a cell can name a `Private
+  Function` or a `Sub`. 4 to 7, whether a cell can hand over a list of bytes
+  or a `Collection`. 8 and 9, whether `Option Private Module` changes what a
+  cell can name. 10, the closed reader of a file. 11 and 12, a formula
+  inside a defined name that a cell reads, an open function and a closed
+  one: who Excel says is calling. 13, the same in a conditional format; 14,
+  in a validation rule. 15 to 17, a shape's click: a `Sub`, a `Sub` with an
+  argument written in the text, a function. If a formula in a name, a format
+  or a rule is called with a caller that is no range, the guard does not
+  refuse there and the reader of a file answers it. Left to the hand test
+  beside the probes: the built add-in by a bare name; what Excel does as a
+  saved workbook that holds such a formula opens; Protected View.
+
+  *Found by the build, unminted, each with its cost.* (1) *A click.* By
+  Microsoft's page a shape or a control arrives with a text as its caller,
+  and a shape of any workbook can be given a procedure of a loaded add-in to
+  run, a `Sub` as well as a function, with an argument written into the
+  text. A click is no cell, so no guard here refuses it, and Frazaro's own
+  sheet buttons arrive the same way. It needs its reader's click, and
+  whether the assignment survives in a workbook that holds no macro is
+  unmeasured; probes 15 to 17 measure the caller alone. Closing it, and a
+  name or a format should the probes find them open, is one design: each
+  door of Frazaro's own marks itself as it enters (the ribbon's callback,
+  the key, the menu, the form, the button's dispatch, the event sink) and
+  every closed entry asks for the mark where it now asks who is calling.
+  `~days`, every door touched and the suites given the mark. (2) *The guard
+  is not visible.* It counts what it refuses, and nothing a person sees
+  reads the count: a line in *Copy Diagnostic Report* saying how many
+  formulas were refused and which entry last is `~an hour` in `VLA_IDE.bas`,
+  which `SEC.33`'s uncommitted work holds today. (3) *Fifteen helpers of
+  `VLA_Runtime` stay open,* above the inject boundary, where their text is
+  copied into a person's workbook as written and no `VLA_Provenance` stands
+  beside it. Ten read a sheet or would change one: what they read a formula
+  can read already, and a change Excel refuses a function that a cell calls
+  (Microsoft's note on a function's limits, read and not measured here).
+  Five keep something: a cell can read the trace of the last traced run, a
+  step's sentence a line (`VlaTraceReport`, after a developer or a harness
+  turned tracing on), the messages a harness captured
+  (`VlaCapturedMessages`), the step a compiled run last stopped at, with its
+  sentence (`VlaStopReport`), the add-in's own run tag
+  (`VlaReadRunProvenance`) and whether tracing is on (`VlaTraceOn`). Closing
+  them is the guard's rule written out inside each, since they can call no
+  other module: `~hours`, and every compiled golden moves, the injected text
+  being part of each. (4) *Two functions of the development modules stay
+  unguarded,* `VLA_Tests_Query.TestDSLs` and `PORT.18`'s
+  `VlaWritePrologProofs`, in a file that item holds uncommitted: a line each
+  once it lands, and the check's `-Strict` can then be the rule for those
+  modules. (5) *The guard has no switch,* by design: a person who wanted a
+  closed entry in a cell has no way to it, and no document told anyone to
+  call one so.
+
+  *In Excel since the build, 2026-12-23: the owner's runs, during
+  `G-PARAPHRASE`'s pass.* The project compiled clean after a reload, the
+  first compile of this build. On its first run, last of the host suite
+  under `VlaProfileAll`, `TestCellCallersHost` ended Excel, and again 104
+  seconds later: Windows' Application log has `EXCEL.EXE` 16.0.20625.20232
+  faulting in `VBE7.DLL` with `0xc0000005` at offset `0x38a9ba`, at
+  18:03:55 and at 18:05:39, in two processes (read again 2026-12-25).
+  `G-PARAPHRASE`'s session read that offset, by Microsoft's public symbols
+  for the build, as the first instruction of `ProcCallEngine`, a compiled
+  procedure entered through a descriptor that points nowhere; and it read
+  the scratch workbook Excel recovered: the control in `A1` had answered
+  (`VlaWhoCalls [pin]: a cell, ...`), `A2` showed `#VALUE!`, the guard
+  having refused the first closed entry, `OptimizeMemoRuns`, and `A3` held
+  nothing. Every other host test had run. Why is not known. That session
+  took the test's line out of `VlaSelfTestHost`'s list under a dated note,
+  the suite printing `sec.35: TestCellCallersHost NOT RUN` in its place,
+  and changed nothing else of this item; with the line out, the pure suite
+  and the host suite passed. By hand the same day, with nothing running,
+  `=VLA.xlsm!OptimizeMemoRuns()` typed into `A1` of a blank workbook showed
+  `#VALUE!` and Excel stood (that item's record). So the guard refuses a
+  cell safely in ordinary use: the first measurement of the fix in Excel,
+  one entry of the 102, in a module that does not say `Option Private
+  Module`.
+
+  *What is not known, and why it is not the test's alone.* Between `A2` and
+  `A3` the test reads the guard's count and the entry last refused, and
+  types the next formula, all under the statement that began the suite,
+  just after a refusal raised inside a cell's call which that statement
+  had itself caused. Three readings fit what Excel left. (a) A refusal
+  raised there is what ends Excel, at the next procedure entered. That
+  state needs no test: a formula of an open workbook that calls a closed
+  entry and is calculated again while a Run, or any macro, writes cells is
+  in it. The guard may then not raise under a running statement, and the
+  silent form is what is left. (b) The refusal's number stayed in `Err`
+  for the statement that wrote the cell, so that `CellAsked` took the
+  formula for one Excel had not taken; the test then counts the entry as
+  having answered, asks no other, and goes on to the silent readers, the
+  next cell being `A3` and its function `VlaLastRaisedMsgId`, of a module
+  that says `Option Private Module`. If a cell that names a function of
+  such a module is what ends Excel, the statement is a fault this build
+  put into twenty modules, and it is measured before anything else: probes
+  8 and 9 would have asked it, and the lines below ask it by hand first.
+  (c) It is the session's state: a project imported in that session and
+  not yet saved, or what the 433 tests before it leave behind. The two
+  faults came in two Excel processes; what stood in the second is not
+  recorded.
+
+  *The sitting that tells them apart, designed whole before its first
+  line; run 2026-12-28, as told below.* One round. Every other workbook is closed,
+  Excel is opened anew, `VLA.xlsm` is opened as it was last saved, and a
+  new blank workbook is added and left showing. The first step that ends
+  Excel ends the sitting, and its label is the finding. *By hand, nothing
+  running,* a cell each of the blank workbook:
+  `H1` `=VLA.xlsm!OptimizeMemoRuns()`, the control, measured 2026-12-23: `#VALUE!`;
+  `H2` `=VLA.xlsm!Fold("Ab")`, a quiet function of a module that says `Option Private Module`: `ab` or `#NAME?`;
+  `H3` `=VLA.xlsm!VlaLastRaisedMsgId()`, a silent one of such a module: an empty cell or `#NAME?`;
+  `H4` `=VLA.xlsm!VlaCellRefusals()`, a closed one of such a module: `#VALUE!` or `#NAME?`.
+  *From the Immediate window,* a module of `VLA.xlsm` clicked, each line a
+  running statement:
+  `I0` `? ActiveWorkbook.Name`, which must name the blank workbook;
+  `I1` `Range("B1").Formula = "='VLA.xlsm'!OptimizeMemoRuns()": ? Range("B1").Text`, one refusal under a statement: `#VALUE!`;
+  `I2` `? VLA_Provenance.VlaCellRefusals()`, the guard's count read after it: a number;
+  `I3` `On Error Resume Next: Range("B2").Formula = "='VLA.xlsm'!OptimizeMemoRuns()": ? Err.Number`, as `CellAsked` writes: 0, unless the refusal's number stays with the statement;
+  `I4` `Range("B3").Formula = "='VLA.xlsm'!OptimizeMemoRuns()": Range("B4").Formula = "='VLA.xlsm'!OptimizeMemoCount()": ? VLA_Provenance.VlaCellRefusals()`, the line of `G-PARAPHRASE`'s note in other cells, two refusals and the count under one statement: three more than `I2` printed;
+  `I5` `Range("B5").Formula = "='VLA.xlsm'!VlaLastRaisedMsgId()": ? "[" & Range("B5").Text & "]"`: `[]` or `[#NAME?]`;
+  `I6` `Range("B6").Formula = "='VLA.xlsm'!Fold(""Ab"")": ? Range("B6").Text`: `ab` or `#NAME?`.
+  *The test alone:* `T1`, the module `VLA_Tests_Host` clicked and
+  `TestCellCallersHost` typed alone, its `sec.35:` lines kept; then `T2`,
+  `? VlaSelfTests()` and `T1` once more, the state the faults came in.
+  *What each says.* `H2`, `H3` or `H4` ending Excel is the statement's
+  fault with nothing running, and `Option Private Module` comes out of the
+  modules that ship before anything else is done; `I5` or `I6` alone, the
+  same under a statement. `I1`, `I2` or `I4` ending it is reading (a), and
+  the guard is given the silent form. `I3` printing a number other than 0
+  is reading (b)'s first half, and `CellAsked` is mended. Only `T2` ending
+  it is reading (c). Every step standing puts the test back into the list.
+  `VlaCellCallerProbes` raises under a running statement at its tenth and
+  twelfth questions and asks a private module's function at its eighth and
+  ninth, so it waits for these lines, and the build's hand test of
+  2026-12-18 is superseded to that extent. No line of the VBA is changed by
+  this note.
+
+  *The sitting as the owner ran it, 2026-12-28, in an Excel opened at
+  11:56:06 on `VLA.xlsm` as it was last saved.* By hand `H1` showed
+  `#VALUE!`, `H3` an empty cell and `H4` `#VALUE!`, and Excel stood. So a
+  cell does reach a function of a module that says `Option Private Module`
+  (the silent one answered with nothing and the closed one was refused,
+  neither `#NAME?`), and neither ends Excel: the statement this build put
+  into twenty modules is cleared with nothing running, and reading (b)'s
+  second half with it. `H2` did not measure what it asked. Excel put up
+  Visual Basic's own box, "Ambiguous name detected: Fold", and took no
+  formula: the name is a public Function of `VLA_Identity` and a Private one
+  of `VLA_Runtime`, and a cell's lookup counts both (Found 6, below). From
+  the Immediate window `I0` said `Book1`, `I1` showed `#VALUE!`, `I5` `[]`
+  and `I6` `#NAME?`, the same two-module name, quiet under a statement; `I4`
+  wrote its two cells. A refusal raised inside a cell's call that an
+  Immediate statement began does not end Excel. Three lines measured
+  nothing, none of them by Excel's doing. `I2`, and `I4` at its last part,
+  stopped at run-time error 424, "Object required", before the guard was
+  reached: read as the Immediate window speaking to the blank workbook's
+  project, where `VLA_Provenance` is no module and an empty variable (every
+  line that names no module ran, and `? VlaSelfTests()` ran later, the
+  module `VLA_Tests_Host` clicked), so the count was not read. `I3` is no
+  line the Immediate window takes, "Invalid in Immediate pane", `On Error`
+  being no statement there: this note's own mistake, and what `Err` holds
+  after a refused cell's write is still unmeasured. `T1` was not run: the
+  name went in a letter short, and Visual Basic said "Sub or Function not
+  defined", so whether the Immediate window reaches a Private Sub of the
+  module clicked is not known either. Five of the sitting's thirteen steps
+  did not ask what they were written to ask.
+
+  *`T2`: `? VlaSelfTests()` ended Excel,* at 12:03:27 by Windows'
+  Application log: `EXCEL.EXE` 16.0.20625.20254, the same `VBE7.DLL` as on
+  2026-12-23 by its time stamp (`0x6af606c1`), `0xc0000005`, fault offset
+  `0x3925d9`. By Microsoft's public symbols for that file that is
+  `lblEX_ImpAdCallBasic + 0x51`, the engine fetching the next instruction of
+  a procedure after a call it had made into another module returned (`movzx
+  rax, word ptr [rsi]`), from memory that was no longer there. The two
+  faults of 2026-12-23 stand at `ProcCallEngine + 0`, a procedure of another
+  module entered through a descriptor that was no longer there.
+  `TestCellCallersHost` is not what ran: the saved workbook has held it out
+  of the list since it first held the guard. What differed from the
+  morning's run of the same suite, which passed (pure 3,286 of 3,286, host
+  512 of 512), is the blank workbook the sitting had left open, its cells
+  still calling this project: `A1`, `A4`, `B1`, `B3` and `B4` closed entries
+  showing `#VALUE!`, `A3` and `B5` a silent one, `B6` the name two modules
+  hold. The suite takes under a minute (`VLAt_ProfTotal`, 55 s), and what it
+  had printed went with Excel.
+
+  *What the three faults have in common, read from the code and from the two
+  addresses; not yet measured.* The host suite changes the project it runs
+  in. `TestExprParity` and `TestStmtParity`, third and fourth in its list,
+  build a scratch module into `ThisWorkbook`'s own project, run it and drop
+  it, case after case (`VLA.VlaCompileToModule`, `DropParityScratch`). Both
+  runs of 2026-12-23 had done that before the test's cells called into the
+  project, and the run of 2026-12-28 did it with another workbook's cells
+  calling into it. Every call from a cell that stood, by hand on both days,
+  under Immediate statements, and in the built add-in on 2026-12-28
+  (`SEC.33`'s three formulas), was made into a project that nothing had
+  changed since it was compiled. And both addresses are the engine using
+  compiled code of this project that was given up underneath a procedure
+  still running. Two readings are left, and they differ on whether the guard
+  is at fault. *M:* a cell's call into a project changed at run time makes
+  the engine compile under the code that is running, whatever the cell's
+  function then does. The fault is the development workbook's alone, since
+  nothing changes the add-in's own project once it is built (`VLA_Runtime`'s
+  injection writes into the person's workbook), and the guard is sound as
+  built. *R:* a refusal that leaves a cell's call unhandled, while
+  procedures of the same project are suspended above it, is what gives the
+  code up. Then a formula of a workbook that arrives, calculated again
+  during a Run, ends Excel, and the guard takes the silent form before it
+  ships. Readings (a) and (c) above are R and M.
+
+  *The instrument, built 2026-12-28, since three faults took their evidence
+  with them and typed lines went wrong five times.*
+  `VLA_Tests_Host.VlaCellCallerSteps`, a Sub of the development workbook and
+  in no add-in: the steps as compiled statements, each written to
+  `%TEMP%\frazaro_sec35_steps.txt` before it is taken and again when it has
+  returned, the file closed each time, and after each write of a cell a mark
+  written with no procedure of the project called, so that the file's last
+  line names the step Excel did not come back from, and tells the write from
+  the call after it. With no argument, in a project nothing has changed
+  since Debug > Compile: (1) the control, (2) a silent entry, (3) a
+  worksheet function, (4) a closed entry, (5) the module's calls across to
+  the guard's readers and the catalogue's, where the faults of 2026-12-23
+  are read to stand, (6) a second closed entry, (7) a closed entry that
+  reads a cell, (8) that cell changed, so that Excel calculates the refused
+  cell again under the procedure, (9) the same by the interpreter, as a Run
+  would do it, and (11) `TestCellCallersHost` whole, its scratch workbook
+  closed at (10). R says Excel ends at 4, 5, 8 or 9. If every step returns,
+  R is refused by measurement and the guard is sound under running code as
+  built. `VlaCellCallerSteps True` first builds, runs and drops a scratch
+  module as `TestExprParity` does: M says that run ends Excel, so it is
+  taken only on purpose. `CellAsked` now reads whether Excel took a formula
+  from the cell (`HasFormula`) and no longer from `Err`, so that reading
+  (b)'s first half cannot mislead the test whichever way `Err` is left; the
+  steps write what `Err` holds. The test stays out of the suite's list until
+  the file is read. No guard, no entry and no module that ships is changed
+  by this.
+
+  *The instrument's run, by the owner, 2026-12-28 at 12:48:58: every step
+  returned,* with no scratch build, after the hand test's reload and Debug >
+  Compile; the file was read by this session, 46 lines within two seconds.
+  The control answered, the silent entry showed nothing and `DATALOG` showed
+  `TRUE`, the guard counting none. Each of the three closed entries showed
+  `#VALUE!` and kept its formula, the guard counting one apiece, and the
+  calls across modules that followed the first answered (the count 1, the
+  entry's name, the refusal's id and its words), which is where the faults
+  of 2026-12-23 are read to stand. The refused cell calculated again under
+  the procedure was refused again, and again when the interpreter changed
+  the cell it reads, as a Run would: the interpreter's write went on with no
+  error. `TestCellCallersHost` then ran whole and passed its eight pins: 102
+  closed entries asked from cells, 102 refused by the guard, none that a
+  cell cannot name, none answered. That is 107 refusals raised inside a
+  cell's call under suspended procedures of the same project, and Excel
+  stood at each. **R is refused by measurement.** The guard is sound under
+  running code as built, and no line of it is changed. *What `Err` holds,*
+  which `I3` was written to ask: 40040 after each write under `On Error
+  Resume Next` that made a refused cell calculate, the formula taken all the
+  same, and 0 after the interpreter's write under a handler, so the number
+  is left in `Err` and raised nowhere. The test's own reader of a cell took
+  a number there for a formula Excel had not taken, until it was mended that
+  morning: reading (b)'s first half, now measured. Whether a procedure that
+  ships reads `Err` after a cell's write in that way is not yet read from
+  the code. *What is left.* M is the one reading left for the three faults
+  and is still unmeasured: `VlaCellCallerSteps True` asks it and is expected
+  to end Excel. Until it is asked the test stays out of the suite's list,
+  where it would run after the scratch builds, and is run by the instrument;
+  and the suite is not run while a workbook whose cells call this project is
+  open, which is what ended it on 2026-12-28. The seventeen probes are still
+  unrun. Committed with the build that day, at the owner's word ("Commit
+  before suggesting next steps"). `SEC.33`'s work, the auto-load pair's new
+  shape with it, was committed an hour before (`b34d7f1`), so what this
+  record says above of that work as uncommitted is past; `PORT.18`'s is
+  uncommitted still, and the reader of a file keeps its shape until it lands.
+
+  *Found 6, the sitting's own (unminted).* A name that two modules of the
+  project hold is one no cell can ask for, a Private one counting:
+  `=VLA.xlsm!Fold("Ab")` typed by hand puts up Visual Basic's box and is not
+  taken, and written by a statement it shows `#NAME?`. Probes 8 and 9 ask
+  that name, so they would have said a cell cannot name a function of a
+  private module, which `H3` and `H4` show it can; they are given another
+  name before the probes are run. Whether a cell can call a Private Function
+  that only one module holds is still probe 2's to say, and
+  `tools\check_sec35_cell_callers.ps1` counts public ones alone.
 
 ---
 
