@@ -1,6 +1,18 @@
 Attribute VB_Name = "VLA_IDE"
 Option Explicit
 Public Const VLA_IDE_VERSION As String = "AXM.2"
+' AXM.2 (Found 21): the first row Check refuses in a workbook leaves the
+' sheet in view where it was. That refusal makes the feedback log's
+' sheet, after the workbook's last, and hides it (LogParseFailure); Excel
+' shows a sheet it adds and then, that one hidden, the tab beside it. So
+' a first Validate Instructions that refused a row could end on the
+' workbook's last tab, and no later one did, the log standing by then
+' (the owner saw it at slice 2's pass). The sheet in view is remembered
+' before the add and shown again after the hide, the screen held still
+' between, as a Run's end does for its markers (MarkMadeSheets).
+' VlaIdeMarkRefused is the door by which the host suite marks a row as
+' Check marks one it refuses (TestRefusedRowKeepsViewHost).
+'
 ' AXM.2 (slice 2): a control's result, beside its sentence. A row that
 ' says must or should is checked by the Run and reports; it changes
 ' nothing a program does. Check marks a control's row "Not run yet." on
@@ -4280,6 +4292,14 @@ Private Sub MarkErr(ws As Worksheet, ByVal r As Long, ByVal msg As String)
     LogParseFailure ws, r, msg
 End Sub
 
+' AXM.2 (Found 21): a row marked as Check marks one it refuses, its
+' words in red and the refusal logged, for the host suite
+' (TestRefusedRowKeepsViewHost). Check's own wiring is reached only by
+' clicking Check.
+Public Sub VlaIdeMarkRefused(ws As Worksheet, ByVal r As Long, ByVal msg As String)
+    MarkErr ws, r, msg
+End Sub
+
 ' LX.14 (call 2): a note on a row that checked, in yellow, in place of its
 ' OK - the one the translation leaves when a program's own "To <word> of
 ' ...:" masks a phrasebook's word. Nothing is refused and nothing is
@@ -4335,6 +4355,8 @@ End Sub
 ' workbook. Local only; nothing is sent anywhere. Best-effort by
 ' doctrine: a logging problem must never break a Check. SEC.21: the
 ' sentence and the message are what VlaIdeLogKept says may be kept.
+' AXM.2 (Found 21): the log's sheet is made at a workbook's first
+' refusal, and making it leaves the sheet in view where it was.
 Private Sub LogParseFailure(ws As Worksheet, ByVal r As Long, ByVal msg As String)
     On Error Resume Next
     Dim keptSentence As String
@@ -4348,6 +4370,17 @@ Private Sub LogParseFailure(ws As Worksheet, ByVal r As Long, ByVal msg As Strin
     Set lg = Nothing
     Set lg = hb.Worksheets(LOG_SHEET)
     If lg Is Nothing Then
+        ' AXM.2 (Found 21): Excel shows a sheet it adds, and once that
+        ' sheet is hidden it shows the tab beside it, the workbook's
+        ' last. The sheet in view is remembered before the add and
+        ' shown again after the hide, the screen held still between,
+        ' so the first refusal in a workbook leaves a person looking at
+        ' what they were looking at.
+        Dim shownWas As String
+        Dim scr As Boolean
+        shownWas = ActiveSheetNameOf(hb)
+        scr = Application.ScreenUpdating
+        Application.ScreenUpdating = False
         Set lg = hb.Worksheets.Add(After:=hb.Worksheets(hb.Worksheets.Count))
         lg.Name = LOG_SHEET
         lg.Cells(1, 1).Value = "when"
@@ -4356,6 +4389,9 @@ Private Sub LogParseFailure(ws As Worksheet, ByVal r As Long, ByVal msg As Strin
         lg.Cells(1, 4).Value = "problem"
         lg.Rows(1).Font.Bold = True
         lg.Columns(3).NumberFormat = "@"
+        lg.Visible = xlSheetVeryHidden
+        ActivateQuietly hb, shownWas
+        Application.ScreenUpdating = scr
     End If
     lg.Visible = xlSheetVeryHidden
     Dim nr As Long

@@ -1,6 +1,12 @@
 Attribute VB_Name = "VLA_Tests_Host"
 Option Explicit
 Public Const VLA_TESTS_HOST_VERSION As String = "AXM.2"
+' AXM.2 (Found 21): TestRefusedRowKeepsViewHost, dispatched after
+' TestControlsHost, holds on a scratch workbook of three tabs that the
+' first row Check refuses leaves the sheet in view where it was, though
+' that refusal makes the feedback log's sheet after the last tab and
+' hides it, and that a later refusal adds a row to the log and moves
+' nothing.
 ' AXM.2 (slice 2): TestControlsHost, dispatched after TestLx14MarkNote,
 ' runs a row that goes to a sheet and eight controls over a scratch
 ' workbook's cells, through the interpreter: each control is a row of the
@@ -504,6 +510,7 @@ Public Function VlaSelfTestHost() As Boolean
     TestGFormulaCalculation
     TestLx14MarkNote
     TestControlsHost
+    TestRefusedRowKeepsViewHost
     TestSheetHelpersHost
     TestUndoRosterHost
     TestSheetSentencesHost
@@ -6618,6 +6625,66 @@ failed:
     On Error Resume Next
     VLA_Runtime.VlaArmControlReport False
     VLA_Runtime.VlaMessageCapture False
+    SheetCloseAll wb, Nothing, Nothing, priorWb
+    On Error GoTo 0
+End Sub
+
+' ---------------------------------------------------------------------
+'  AXM.2 (Found 21): the first row Check refuses in a workbook leaves
+'  the sheet in view where it was. That refusal makes the feedback log's
+'  sheet, after the workbook's last and very hidden; Excel shows a sheet
+'  it adds and then, that one hidden, the tab beside it, so a first
+'  Validate Instructions could end on the workbook's last tab, and no
+'  later one did. A scratch workbook of three tabs with the middle one
+'  in view, and a row marked through the door Check's refusals go
+'  through (VlaIdeMarkRefused): the view, the log's sheet and its row,
+'  the mark and its red, and Excel's screen updating as it was found.
+'  Then a second refusal with another tab in view, which adds a row to
+'  the log and moves nothing. Check's own wiring is reached only by a
+'  click, which the hand-off's step witnesses. AS.6-guarded, as
+'  TestSheetHelpersHost is.
+' ---------------------------------------------------------------------
+Private Sub TestRefusedRowKeepsViewHost()
+    Dim priorWb As Workbook
+    Set priorWb = ActiveWorkbook
+    Dim wb As Workbook
+    Dim d As String
+    Dim said As String
+    Dim scrWas As Boolean
+    On Error GoTo failed
+
+    Set wb = SheetScratchWorkbook()
+    wb.Worksheets("Beta").Range("B4").Value = "Frobnicate the ledger."
+    wb.Worksheets("Beta").Range("B5").Value = "Frobnicate it again."
+    wb.Worksheets("Beta").Activate
+    said = "Don't understand this sentence."
+    scrWas = Application.ScreenUpdating
+
+    ' --- the first refusal in the workbook: the log's sheet is made ------
+    VLA_IDE.VlaIdeMarkRefused wb.Worksheets("Beta"), 4, said
+    CheckV "refused row: the first in a workbook leaves the sheet in view where it was", SheetActiveName(wb), "Beta"
+    CheckV "refused row: the log's sheet is made after the last tab, very hidden", _
+           SheetOrder(wb), "Alpha,Beta,Gamma,VLA_Log(very hidden)"
+    CheckV "refused row: the log holds the row, its sentence and what was said", _
+           SheetCellText(wb, "VLA_Log", "B2") & "|" & SheetCellText(wb, "VLA_Log", "C2") & "|" & SheetCellText(wb, "VLA_Log", "D2"), _
+           "4|Frobnicate the ledger.|" & said
+    CheckV "refused row: the row says why", SheetCellText(wb, "Beta", "C4"), said
+    CheckV "refused row: in red", wb.Worksheets("Beta").Range("C4").Interior.Color, RGB(247, 215, 215)
+    CheckV "refused row: Excel's screen updating is as it was found", Application.ScreenUpdating, scrWas
+
+    ' --- a later refusal: the log stands, and nothing moves --------------
+    wb.Worksheets("Alpha").Activate
+    VLA_IDE.VlaIdeMarkRefused wb.Worksheets("Beta"), 5, said
+    CheckV "refused row: a later one adds a row to the log and moves nothing", _
+           SheetActiveName(wb) & "|" & SheetOrder(wb) & "|" & SheetCellText(wb, "VLA_Log", "B3"), _
+           "Alpha|Alpha,Beta,Gamma,VLA_Log(very hidden)|5"
+
+    SheetCloseAll wb, Nothing, Nothing, priorWb
+    Exit Sub
+failed:
+    d = Err.Description
+    Report "refused row: unexpected error", False, d
+    On Error Resume Next
     SheetCloseAll wb, Nothing, Nothing, priorWb
     On Error GoTo 0
 End Sub

@@ -279,6 +279,11 @@
   that a sentence failed on that row and says why it is not shown. A
   sentence an earlier version logged is still in that workbook's log
   (SEC.21).
+- **The first sentence *Validate Instructions* refuses in a workbook
+  leaves you on the sheet you were on.** That refusal makes the hidden
+  sheet the feedback log is kept on, and making it left the workbook's
+  last tab showing: once, since a later refusal found the sheet already
+  made. The sheet in view now stays in view (`AXM.2`).
 - ***Copy Diagnostic Report* names files, not folders.** The report listed
   every phrasebook this computer has answered for, and a program's imported
   file, each by its whole path: your Windows user name and where you keep

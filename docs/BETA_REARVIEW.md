@@ -26620,9 +26620,30 @@ moved and what was built.
   falls back to, so the move shows only where other tabs stand after it.
   Older than this item (the log's code is the first import's) and any
   refused row's, a sentence Check does not understand among them. Read
-  from the code and not run again. The fix is the sheet in view
-  remembered before the add and shown again after the hide, with a host
-  test that a first refusal leaves the view where it was.
+  from the code and not run again. *Fixed 2026-12-28 at the owner's word
+  ("Yes, fix the tab switch"), owner-tested in Excel that day and committed
+  at his word.* `LogParseFailure` remembers the sheet in view before it makes
+  the log's sheet and shows it again after the hide, the screen held
+  still between, by the two helpers a Run's end uses for its markers
+  (`ActiveSheetNameOf`, `ActivateQuietly`), and gives Excel's screen
+  updating back as it found it. `VlaIdeMarkRefused` is the door by which
+  the host suite marks a row as Check marks one it refuses, a `Sub`, so
+  on none of SEC.35's lists. `TestRefusedRowKeepsViewHost`, dispatched
+  after `TestControlsHost`, holds it on a scratch workbook of three tabs
+  with the middle one in view: the view where it was, the log made after
+  the last tab and very hidden, its row, the mark and its red, the
+  screen updating as found, and a later refusal with another tab in view
+  adding a row to the log and moving nothing, seven assertions. The
+  IDE's other adds were read and left as they are: a Run's snapshot and
+  its markers give the active sheet back already (`U.32`, `U.36`), and
+  each caller of `GetOrCreateSheet` shows the sheet it makes on purpose.
+  *The owner's Excel pass, 2026-12-28:* pure 3,228 of 3,228 and host 499
+  of 499, the seven assertions among them; then, in a new workbook with a
+  tab after the Frazaro sheet and no log yet, *Validate Instructions*
+  refused a control that names no sheet, its row red, and the Frazaro
+  sheet stayed in view, at a second click too. *Not verified:* the move
+  itself was read from the code and seen once, at slice 2's pass; it was
+  not reproduced on the code as it stood before the fix.
 - ⬜ **AXM.3 — answers as rendered forms: `G-RENDER`'s first user-facing
   job.** An engine returns a form, `(unmatched-rows Bank Ledger (rows 41 42
   97))`, and the phrasebook turns it into a sentence; no engine builds its
