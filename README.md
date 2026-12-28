@@ -60,13 +60,13 @@ Microsoft Excel:
 
 1. Download
    [Frazaro_English.xlam](https://github.com/Spreadsheet-Company/Frazaro/releases/latest/download/Frazaro_English.xlam), right-click > Properties > Unblock > OK.
-2. Open [`examples/Frazaro Sample Data.xlsx`](examples/).
+2. Open [`examples/Frazaro Sample Data.xlsx`](https://github.com/Spreadsheet-Company/Frazaro/raw/main/examples/Frazaro%20Sample%20Data.xlsx).
 3. Double-click the downloaded add-in. Excel asks once whether to trust the publisher; 
    then a **Frazaro** tab appears on the ribbon. (Click **Register for
    Auto-Load** if you want it there every time Excel opens; 
    the [Install](#install) section has the longer story.)
 3. Click Frazaro > **Load Instructions** and pick
-   `00 Weekly Expense Reimbursement.docx` (or the `.txt` version, if your
+   [`00 Weekly Expense Reimbursement.docx`](https://github.com/Spreadsheet-Company/Frazaro/raw/main/examples/00%20Weekly%20Expense%20Reimbursement.docx) (or the [`.txt` version](https://github.com/Spreadsheet-Company/Frazaro/raw/main/examples/00%20Weekly%20Expense%20Reimbursement.txt), if your
    computer does not have Microsoft Word). The procedure appears on a new *Frazaro*
    sheet, one line per row of text.
 4. Click Frazaro > **Validate Instructions**. Every line gets a green OK, or a
