@@ -1,5 +1,5 @@
 //! The macro system: VLA.bas's `DefineMacro`, `ExpandMacros`, `ExpandOne`,
-//! `Substitute` with the QUASIQUOTE bundle, the twenty-nine LISTOPS
+//! `Substitute` with the QUASIQUOTE bundle, the thirty LISTOPS
 //! primitives, `ExpandOnePass`, and `VlaExpandText` (PORT.5, slice 5d; the
 //! expand-time object model's ten, VLA.3; `assoc-expand`, VLA.5; `list?`, a
 //! word told from a list, VLA.15); and the
@@ -202,6 +202,8 @@ const RESERVED: &[(&str, &str)] = &[
     // of the walk.
     ("parameter", "expand-time naming form a door may give a value"),
     ("call-expand", "expand-time calling form"),
+    // VLA.22: a refusal a source raises in its own words.
+    ("refuse-expand", "expand-time refusing primitive"),
 ];
 
 /// VLA.8: the most calls of functions one working-out nests, a call in a
@@ -217,10 +219,10 @@ pub const FUNCTION_DEPTH_LIMIT: u32 = 14;
 /// (`VLA_FUNCTION_FUEL`).
 pub const FUNCTION_FUEL: u32 = 5000;
 
-/// The twenty-nine LISTOPS primitives `Substitute` and `ExpandMacros` both
+/// The thirty LISTOPS primitives `Substitute` and `ExpandMacros` both
 /// recognise at a form's head: the original nine, LISTOPS-EXPAND's seven,
 /// `cond`, the expand-time object model's ten (VLA.3), `assoc-expand`
-/// (VLA.5) and `list?` (VLA.15).
+/// (VLA.5), `list?` (VLA.15) and `refuse-expand` (VLA.22).
 const LISTOPS: &[&str] = &[
     "car",
     "cdr",
@@ -251,6 +253,7 @@ const LISTOPS: &[&str] = &[
     "column-letters-expand",
     "assoc-expand",
     "list?",
+    "refuse-expand",
 ];
 
 fn is_listops(head_fold: &str) -> bool {
@@ -658,11 +661,13 @@ pub struct Expander {
     /// taken, so that a define's word read in its own form keeps that
     /// refusal's sentence.
     formula_free: Option<(String, String, String)>,
-    /// VLA.10, `mSelfStack`: the places `bind-expand` holds open, innermost
-    /// last, each a form the walk has finished with. Empty at every entry and
-    /// exit of [`Expander::expand`], a refusal's exit among them, since each
-    /// is popped before the `?` that would leave it.
-    self_stack: Vec<Node>,
+    /// VLA.10, `mSelfStack`: the bindings `bind-expand` holds open, innermost
+    /// last, each the words its form binds, folded, with the place each
+    /// stands for, a form the walk has finished with (VLA.21: `self` alone
+    /// before it, one place a binding). Empty at every entry and exit of
+    /// [`Expander::expand`], a refusal's exit among them, since each is
+    /// popped before the `?` that would leave it.
+    self_stack: Vec<HashMap<String, Node>>,
     /// VLA.8, `mFunctions`: the functions a source defines, by the folded
     /// name, taken before any form expands as the macros are.
     functions: HashMap<String, Arc<Function>>,
@@ -1050,17 +1055,18 @@ impl Expander {
                         continue;
                     }
                 }
-                // VLA.10: the word self inside a binding, the place it holds
-                // put where the word stands and looked at again, one link of
-                // the chain, as a define's word is. With no binding open the
-                // word stays the word it is in a program.
-                if is_self_word(s) {
-                    if let Some(v) = self.self_stack.last() {
+                // VLA.10: a word a binding holds open, self or since VLA.21
+                // any word its form names, the place it stands for put where
+                // the word stands and looked at again, one link of the chain,
+                // as a define's word is. With no binding open the word stays
+                // the word it is in a program, and nothing is folded.
+                if !self.self_stack.is_empty() {
+                    if let Some(v) = self.bound_place(s) {
                         chain_len += 1;
                         if chain_len > 5000 {
                             return Err(raise("vla-macro-self-expansion-limit", &[]));
                         }
-                        cur = v.clone();
+                        cur = v;
                         continue;
                     }
                 }
@@ -1136,7 +1142,7 @@ impl Expander {
                     &[("head", &head_fold)],
                 ));
             }
-            // LISTOPS: the twenty-eight primitives, standalone.
+            // LISTOPS: the thirty primitives, standalone.
             if is_listops(&head_fold) {
                 let result = eval_listops_prim(&head_fold, items, &self.bare_env())?.form();
                 self.define_note_chosen(&result)?;
@@ -1487,12 +1493,17 @@ impl Expander {
             };
             let what = if is_self_word(word) {
                 "the place a verb writes"
-            } else if !self.defines.contains_key(&fold(word)) {
-                continue;
-            } else if self.parameters.contains(&fold(word)) {
-                "a parameter's word in this source"
+            } else if self.defines.contains_key(&fold(word)) {
+                if self.parameters.contains(&fold(word)) {
+                    "a parameter's word in this source"
+                } else {
+                    "a define's word in this source"
+                }
+            } else if self.bound_place(word).is_some() {
+                // VLA.21: a word a binding around the formula holds open.
+                "a word a bind-expand binds here"
             } else {
-                "a define's word in this source"
+                continue;
             };
             return Err(raise(
                 "vla-formula-name-taken",
@@ -1502,27 +1513,93 @@ impl Expander {
         Ok(())
     }
 
-    /// VLA.10, VBA `ExpandBindCall`: `(bind-expand ((self reference)) form
-    /// ...)`, the place a verb writes, bound for every form the walk meets in
-    /// its body. One order, so that the first fault a form holds is the one
-    /// named: its shape and its word ([`bind_value`]); its value, expanded to
-    /// its fixpoint under the binding outside it, `let`'s rule, so that no read
-    /// can loop; at a spent budget the form stands ([`bind_standing`]); its
-    /// value read as one cell on a sheet ([`formula_syntax::bound_cell`]). Then
-    /// the body to its fixpoint inside the binding, and never handed back to
-    /// the trampoline, whose set-aside forms would expand after the pop. The
-    /// stack is restored before the `?` that would leave it, on every way out.
+    /// VLA.10, VBA `ExpandBindCall`: `(bind-expand ((word reference) ...) form
+    /// ...)`, a place bound to a word for every form the walk meets in its
+    /// body: `self`, the place a verb writes, and since VLA.21 any word of the
+    /// source's own, as many as the form names. One order, so that the first
+    /// fault a form holds is the one named: its shape ([`bind_shape`]); its
+    /// words, in written order ([`Expander::bind_words`]); its values, each
+    /// expanded to its fixpoint under the bindings outside the form, `let`'s
+    /// rule, so that no read can loop and no binding of the form reads
+    /// another; at a spent budget the form stands ([`bind_standing`]); each
+    /// value read as one cell on a sheet ([`formula_syntax::bound_cell`]).
+    /// Then the body to its fixpoint inside the binding, and never handed back
+    /// to the trampoline, whose set-aside forms would expand after the pop.
+    /// The stack is restored before the `?` that would leave it, on every way
+    /// out.
     fn bind_expand(&mut self, items: &[Node], depth: u32, walk: u32) -> Result<Form, Refusal> {
-        let value = bind_value(items)?;
-        let bound = self.expand_at(value, depth, walk + 1)?;
-        if self.budget_spent() {
-            return Ok(bind_standing(items, bound));
+        let bindings = bind_shape(items)?;
+        self.bind_words(bindings)?;
+        let mut values = Vec::with_capacity(bindings.len());
+        for binding in bindings {
+            values.push(self.expand_at(bind_part(binding, 1), depth, walk + 1)?);
         }
-        formula_syntax::bound_cell(&bound)?;
-        self.self_stack.push(Node::of(&bound));
+        if self.budget_spent() {
+            return Ok(bind_standing(items, values));
+        }
+        self.self_stack.push(bind_places(bindings, &values)?);
         let body = self.bind_body(&items[2..], depth, walk);
         self.self_stack.pop();
         body
+    }
+
+    /// VLA.21, VBA `BoundPlaceInto`: the place a word stands for inside the
+    /// bindings open here, the innermost that names it, or `None` for a word
+    /// none names. Asked of every word the walk meets inside a binding, and of
+    /// none outside one.
+    #[inline(never)]
+    fn bound_place(&self, word: &str) -> Option<Node> {
+        let word_fold = fold(word);
+        self.self_stack
+            .iter()
+            .rev()
+            .find_map(|binding| binding.get(&word_fold))
+            .cloned()
+    }
+
+    /// VLA.21, VBA `BindCheckWords`: the words a `bind-expand` names, in
+    /// written order, each refused by name when it is no word the form may
+    /// bind: one the reference scanner reads as a reference, one the language
+    /// has taken, a macro's name or a function's, a define's word or a
+    /// parameter's, or a word the form binds twice. `self` is the one reserved
+    /// word it binds, the place a verb writes.
+    #[inline(never)]
+    fn bind_words(&self, bindings: &[Node]) -> Result<(), Refusal> {
+        let mut seen = HashSet::with_capacity(bindings.len());
+        for binding in bindings {
+            let Node::Sym(word) = bind_part(binding, 0) else {
+                unreachable!("bind_shape read a word")
+            };
+            let word_fold = fold(word);
+            let what = if !seen.insert(word_fold.clone()) {
+                Some("is bound twice in this form".to_string())
+            } else if is_self_word(word) {
+                None
+            } else if let Some(read) = define_reads_as(word) {
+                Some(format!("reads as {read}"))
+            } else if let Some(desc) = define_reserved_desc(word) {
+                Some(format!("is {desc}"))
+            } else if self.get_macro(word).is_some() {
+                Some("is a macro's name".to_string())
+            } else if self.functions.contains_key(&word_fold) {
+                Some("is a function's name".to_string())
+            } else if self.defines.contains_key(&word_fold) {
+                if self.parameters.contains(&word_fold) {
+                    Some("is a parameter's word in this source".to_string())
+                } else {
+                    Some("is a define's word in this source".to_string())
+                }
+            } else {
+                None
+            };
+            if let Some(what) = what {
+                return Err(raise(
+                    "vla-bind-expand-word",
+                    &[("word", word), ("what", &what)],
+                ));
+            }
+        }
+        Ok(())
     }
 
     /// VLA.10, VBA `ExpandBindBody`: a binding's body, each form to its
@@ -2334,11 +2411,11 @@ fn refuse_self_text(op: &str, v: &Node) -> Result<(), Refusal> {
     }
 }
 
-/// VLA.10, VBA `BindValueForm`: a binding's shape and its word, and the form it
-/// binds. A list of bindings, so that a later item can open a declared word
-/// with no source read again, each `(word form)`; every word but `self`
-/// refused by name; then one binding, and at least one form after it.
-fn bind_value(items: &[Node]) -> Result<&Node, Refusal> {
+/// VLA.10, VBA `BindShape`: a `bind-expand`'s shape, and its bindings. A list
+/// of bindings, at least one, each `(word form)`, its word a word and no text
+/// or list; and at least one form after the list. Since VLA.21 the list holds
+/// as many bindings as the form names, where it held one.
+fn bind_shape(items: &[Node]) -> Result<&[Node], Refusal> {
     let shape = || {
         raise(
             "vla-bind-expand-shape",
@@ -2355,34 +2432,54 @@ fn bind_value(items: &[Node]) -> Result<&Node, Refusal> {
         let Node::List(binding) = binding else {
             return Err(shape());
         };
-        let [Node::Sym(word), _] = binding.items() else {
+        let [Node::Sym(_), _] = binding.items() else {
             return Err(shape());
         };
-        if !is_self_word(word) {
-            return Err(raise("vla-bind-expand-word", &[("word", word)]));
-        }
     }
-    let [Node::List(binding)] = bindings.items() else {
-        return Err(shape());
-    };
-    Ok(&binding.items()[1])
+    Ok(bindings.items())
 }
 
-/// VLA.10, VBA `BindStanding`: a `bind-expand` standing at a spent budget: its
-/// word as written, its value as far as the budget took it, and its body as
-/// written. [`bind_value`] has read its shape.
-fn bind_standing(items: &[Node], bound: Form) -> Form {
-    let word = match &items[1] {
-        Node::List(bindings) => match &bindings.items()[0] {
-            Node::List(binding) => binding.items()[0].form(),
-            other => other.form(),
-        },
-        other => other.form(),
+/// VLA.21: a binding's word (0) or its value (1), of a binding [`bind_shape`]
+/// has read.
+fn bind_part(binding: &Node, k: usize) -> &Node {
+    match binding {
+        Node::List(binding) => &binding.items()[k],
+        _ => unreachable!("bind_shape read a list"),
+    }
+}
+
+/// VLA.21, VBA `BindPlaces`: the words of a `bind-expand`, folded, each with
+/// the place it stands for: its value as the walk left it, read as one cell on
+/// a sheet, in written order, so that the first value that is none is the one
+/// named. A frame of its own, so that the walk's recursive frames gain no
+/// table.
+#[inline(never)]
+fn bind_places(bindings: &[Node], values: &[Form]) -> Result<HashMap<String, Node>, Refusal> {
+    let mut places = HashMap::with_capacity(bindings.len());
+    for (binding, value) in bindings.iter().zip(values) {
+        let word = bind_part(binding, 0).atom_text().unwrap_or_default();
+        formula_syntax::bound_cell(value, &word)?;
+        places.insert(fold(&word), Node::of(value));
+    }
+    Ok(places)
+}
+
+/// VLA.10, VBA `BindStanding`: a `bind-expand` standing at a spent budget: each
+/// word as written, each value as far as the budget took it, and its body as
+/// written. [`bind_shape`] has read its shape.
+fn bind_standing(items: &[Node], values: Vec<Form>) -> Form {
+    let words: &[Node] = match &items[1] {
+        Node::List(bindings) => bindings.items(),
+        _ => &[],
     };
-    let binding = Form::list(vec![word, bound]);
+    let bindings = words
+        .iter()
+        .zip(values)
+        .map(|(binding, value)| Form::list(vec![bind_part(binding, 0).form(), value]))
+        .collect();
     let mut out = Vec::with_capacity(items.len());
     out.push(items[0].form());
-    out.push(Form::list(vec![binding]));
+    out.push(Form::list(bindings));
     out.extend(items[2..].iter().map(Node::form));
     Form::list(out)
 }
@@ -3989,6 +4086,7 @@ fn eval_listops_prim(head_fold: &str, lst: &[Node], env: &Env) -> Result<Node, R
         "column-letters-expand" => eval_column_letters_expand(lst, env),
         "assoc-expand" => eval_assoc_expand(lst, env),
         "list?" => eval_listq(lst, env),
+        "refuse-expand" => eval_refuse_expand(lst, env),
         _ => eval_arith_expand(head_fold, lst, env),
     }
 }
@@ -4343,6 +4441,38 @@ fn eval_concat_expand(lst: &[Node], env: &Env) -> Result<Node, Refusal> {
         joined.push_str(&atom_text_expand(&piece));
     }
     Ok(Node::Str(Arc::from(joined.as_str())))
+}
+
+/// VLA.22, VBA `EvalRefuseExpand`: `(refuse-expand piece ...)`, a refusal a
+/// source raises in its own words: each piece resolved as every LISTOPS
+/// argument is and written into one text, an atom's text as `&expand` joins it
+/// and a list as data, the way a refusal shows a form. Never a value: reached,
+/// it refuses, and a conditional's branch that is not chosen never reaches it
+/// (`quote-if`, and a `cond` whose tests fold). At least one piece, and words
+/// in them: pieces that come to the empty text are refused in the language's
+/// own words, since a refusal with none says nothing, and the reference's
+/// `Err.Raise` would put a sentence of VBA's in an empty description's place.
+/// The word `self` among the pieces is refused as every primitive that reads a
+/// word's text refuses it.
+fn eval_refuse_expand(lst: &[Node], env: &Env) -> Result<Node, Refusal> {
+    const OP: &str = "refuse-expand";
+    if lst.len() < 2 {
+        return Err(raise("vla-refuse-expand-arity", &[]));
+    }
+    let mut words = String::new();
+    for k in 2..=lst.len() {
+        let piece = resolve_listops_arg(nth(lst, k)?, env)?;
+        if piece.is_list() {
+            words.push_str(&write_datum(&piece.form()));
+        } else {
+            refuse_self_text(OP, &piece)?;
+            words.push_str(&atom_text_expand(&piece));
+        }
+    }
+    if words.is_empty() {
+        return Err(raise("vla-refuse-expand-empty", &[]));
+    }
+    Err(raise("vla-refuse-expand", &[("words", &words)]))
 }
 
 /// VLA.3: `(characters-expand text)`, the text split into one-character
@@ -4997,7 +5127,7 @@ mod tests {
                 "{name} is reserved but not recognised"
             );
         }
-        assert_eq!(LISTOPS.len(), 29);
+        assert_eq!(LISTOPS.len(), 30);
         assert_eq!(one("(formula-expand (+ 1 2))"), "\"=1+2\"");
     }
 
@@ -6910,6 +7040,244 @@ mod tests {
         )
         .unwrap();
         assert!(ex.self_stack.is_empty());
+        // VLA.21: and after a form of several words, refused or not.
+        for refused in [
+            "(bind-expand ((rate A!B2) (depth A!B3)) (formula-expand (no-such-function-name rate)))",
+            "(bind-expand ((rate A!B2) (depth A!B2:B3)) (formula-expand rate))",
+            "(bind-expand ((rate A!B2)) (bind-expand ((depth A!B3) (depth A!B4)) 1))",
+        ] {
+            assert!(ex.expand(&form(refused), 0).is_err(), "{refused}");
+            assert!(ex.self_stack.is_empty(), "{refused}");
+        }
+        assert_eq!(
+            ex.expand(&form("(f rate)"), 0).unwrap(),
+            form("(f rate)"),
+            "a word stays a word once its binding has closed"
+        );
+    }
+
+    #[test]
+    fn a_binding_names_the_words_its_form_says() {
+        // VLA.21: any word of the source's own, as many as the form names,
+        // each read by the walk where it stands as a value.
+        let patch = "(bind-expand ((rate Patch!$B$4) (depth Patch!$B$5))";
+        let bound = |form: &str| one(&format!("{patch} {form})"));
+        assert_eq!(
+            bound("(formula-expand (* rate depth))"),
+            "\"=Patch!$B$4*Patch!$B$5\""
+        );
+        assert_eq!(
+            bound("(formula-expand (+ rate (last depth)))"),
+            "\"=Patch!$B$4+Patch.last!$B$5\""
+        );
+        assert_eq!(bound("(f RATE Depth)"), "(f Patch!$B$4 Patch!$B$5)");
+        assert_eq!(bound("(range-expand depth)"), "\"$B$5\"");
+        assert_eq!(
+            bound("(offset-expand rate 1 0)"),
+            "(ref \"Patch\" \"$B$5\")"
+        );
+        // A head, a text and a quote are no places the walk reads a word.
+        assert_eq!(bound("(rate depth)"), "(rate Patch!$B$5)");
+        assert_eq!(
+            bound("(f \"rate\" (quote rate))"),
+            "(f \"rate\" (quote rate))"
+        );
+        // A value is read under the bindings outside its form, never beside
+        // it: `let`'s rule, so two bindings of one form never read each other.
+        assert_eq!(
+            one("(bind-expand ((rate A!B2)) (bind-expand ((depth (offset-expand rate 1 0)) (rate C!D4)) (f rate depth)))"),
+            "(f C!D4 (ref \"A\" \"B3\"))"
+        );
+        // The innermost binding of a word wins, and one that names other
+        // words hides none: self is a word among them.
+        assert_eq!(
+            one(
+                "(bind-expand ((self A!B2) (rate A!B3)) (bind-expand ((rate C!D4)) (f self rate)))"
+            ),
+            "(f A!B2 C!D4)"
+        );
+        // A macro's call inside the body reads the words as the body does.
+        assert_eq!(
+            one("(defmacro (was word) (last word)) (bind-expand ((rate Patch!B4)) (formula-expand (- rate (was rate))))"),
+            "\"=Patch!B4-Patch.last!B4\""
+        );
+        // A read is a link of the chain and no application.
+        let (_, fired) = expand_text(
+            "(bind-expand ((rate A!B2) (depth A!B3)) (f rate depth rate))",
+            PRELUDE,
+            true,
+        )
+        .unwrap();
+        assert_eq!(fired, 0);
+    }
+
+    #[test]
+    fn a_macro_binds_the_words_its_caller_names() {
+        // What the item is for: a module said as its rows, each row's word
+        // its cell in every expression of the module, the cells counted by a
+        // function and bound by the macro, with no walker in the library.
+        let module = "\
+(defexpand (places-from rows at) (quote-if (null? rows) (quote ()) (cons (list (car (car rows)) (ref \"Patch\" (&expand \"$B$\" at))) (places-from (cdr rows) (+expand at 1)))))
+(defmacro (circuit at & rows) (bind-expand (places-from rows at) (each-index (k row rows 0) (formula \"Patch\" (&expand \"B\" (+expand at k)) (formula-expand (car (cdr row)))))))
+(circuit 4 (rate 2) (depth (* rate 3)) (out (+ rate depth (last out))))";
+        assert_eq!(
+            one(module),
+            "(begin\n    (formula \"Patch\" \"B4\" \"=2\")\n    (formula \"Patch\" \"B5\" \"=Patch!$B$4*3\")\n    (formula \"Patch\" \"B6\" \"=Patch!$B$4+Patch!$B$5+Patch.last!$B$6\"))"
+        );
+    }
+
+    #[test]
+    fn a_binding_refuses_a_word_that_names_something_else() {
+        let what = |bindings: &str| {
+            let refused = expand_err(&format!("(bind-expand ({bindings}) (f 1))"));
+            assert_eq!(refused.id, "vla-bind-expand-word", "{bindings}");
+            refused.text
+        };
+        let lead = |word: &str, what: &str| {
+            format!("bind-expand: '{word}' {what} - a word names one thing, so give the place a word of its own")
+        };
+        assert_eq!(what("(B4 A!B2)"), lead("B4", "reads as a cell"));
+        assert_eq!(what("(Data!B4 A!B2)"), lead("Data!B4", "reads as a cell"));
+        assert_eq!(what("(12 A!B2)"), lead("12", "is a number"));
+        assert_eq!(what("(true A!B2)"), lead("true", "is a truth value"));
+        assert_eq!(
+            what("(each A!B2)"),
+            lead("each", "is the expand-time loop form")
+        );
+        assert_eq!(
+            what("(last A!B2)"),
+            lead("last", "is a form of the formula syntax's own")
+        );
+        assert_eq!(
+            what("(rate A!B2) (depth A!B3) (Rate A!B4)"),
+            lead("Rate", "is bound twice in this form")
+        );
+        assert_eq!(
+            what("(self A!B2) (self C!D4)"),
+            lead("self", "is bound twice in this form")
+        );
+        let with = |before: &str| {
+            expand_err(&format!("{before} (bind-expand ((rate A!B2)) (f rate))")).text
+        };
+        assert_eq!(
+            with("(defmacro (rate x) x)"),
+            lead("rate", "is a macro's name")
+        );
+        assert_eq!(
+            with("(defexpand (rate x) x)"),
+            lead("rate", "is a function's name")
+        );
+        assert_eq!(
+            with("(define rate A!B9)"),
+            lead("rate", "is a define's word in this source")
+        );
+        assert_eq!(
+            with("(parameter rate 3)"),
+            lead("rate", "is a parameter's word in this source")
+        );
+        // The first word at fault is the one named, before any value is read.
+        assert_eq!(
+            what("(rate (no-sheet B7)) (12 A!B2)"),
+            lead("12", "is a number")
+        );
+        // A value that is no cell names its word.
+        let range = expand_err("(bind-expand ((rate A!B2) (depth A!B2:C3)) (f 1))");
+        assert_eq!(range.id, "vla-bind-expand-not-a-cell");
+        assert_eq!(
+            range.text,
+            "bind-expand: depth is one cell on a sheet, and 'A!B2:C3' is a range - a fill binds its first cell, (first-cell-expand reference)"
+        );
+        // A formula's own name is never a word bound around it.
+        let taken =
+            expand_err("(bind-expand ((rate A!B2)) (formula-expand (let rate 1 (+ rate 1))))");
+        assert_eq!(taken.id, "vla-formula-name-taken");
+        assert!(
+            taken.text.contains("a word a bind-expand binds here"),
+            "{}",
+            taken.text
+        );
+        // And a word of the body that no binding names stays what it was: in
+        // a formula, a free word, refused as every free word is.
+        assert_eq!(
+            expand_err("(bind-expand ((rate A!B2)) (formula-expand (+ rate depth)))").id,
+            "vla-formula-word-free"
+        );
+    }
+
+    #[test]
+    fn a_define_of_the_form_may_take_a_word_the_form_bound() {
+        // A module's jack: bound for its own module's rows, and defined for
+        // the forms after it, in one form of the source.
+        assert_eq!(
+            one("(bind-expand ((out Patch!$B$6)) (formula \"Patch\" \"B6\" (formula-expand (+ 1 (last out)))) (define out (ref \"Patch\" \"$B$6\")))\n(formula \"Mix\" \"B2\" (formula-expand (* 2 out)))"),
+            "(begin (formula \"Patch\" \"B6\" \"=1+Patch.last!$B$6\"))\n(formula \"Mix\" \"B2\" \"=2*Patch!$B$6\")"
+        );
+    }
+
+    #[test]
+    fn a_source_refuses_in_its_own_words() {
+        // VLA.22: reached, it refuses with the words it was given, an atom's
+        // text as &expand joins it and a list as data.
+        let refused = expand_err("(refuse-expand \"a row is a knob, a keep, or a jack, and \" (quote (dial rate \"Rate\")) \" is none of the \" 3)");
+        assert_eq!(refused.id, "vla-refuse-expand");
+        assert_eq!(
+            refused.text,
+            "a row is a knob, a keep, or a jack, and (dial rate \"Rate\") is none of the 3"
+        );
+        // A branch that is not chosen never reaches it, in a template, in a
+        // function and standing alone.
+        let kinds = "(defexpand (kind-of row) (cond ((eq? (car row) (quote knob)) \"a knob\") ((eq? (car row) (quote jack)) \"a jack\") (else (refuse-expand \"a row is a knob or a jack, and \" row \" is neither\")))) ";
+        assert_eq!(
+            one(&format!("{kinds}(f (kind-of (quote (jack out))))")),
+            "(f \"a jack\")"
+        );
+        let neither = expand_err(&format!("{kinds}(f (kind-of (quote (dial out))))"));
+        assert_eq!(neither.id, "vla-refuse-expand");
+        // Inside a function the working-out says what it was computing, as
+        // it does for every refusal raised there.
+        assert_eq!(
+            neither.text,
+            "a row is a knob or a jack, and (dial out) is neither (computing (kind-of (dial out)))"
+        );
+        assert_eq!(
+            one("(defmacro (at-least n) (quote-if (<expand n 1) (refuse-expand \"at-least: \" n \" is under 1\") (f n))) (at-least 2)"),
+            "(f 2)"
+        );
+        assert_eq!(
+            expand_err("(defmacro (at-least n) (quote-if (<expand n 1) (refuse-expand \"at-least: \" n \" is under 1\") (f n))) (at-least 0)").text,
+            "at-least: 0 is under 1"
+        );
+        assert_eq!(
+            one("(quote-if false (refuse-expand \"never\") (f 1))"),
+            "(f 1)"
+        );
+        // Data is data: a quote holds the form and refuses nothing.
+        assert_eq!(
+            one("(quote (refuse-expand \"kept\"))"),
+            "(quote (refuse-expand \"kept\"))"
+        );
+        // Its own three refusals: no piece, pieces that come to no words,
+        // and the word self among them.
+        assert_eq!(expand_err("(refuse-expand)").id, "vla-refuse-expand-arity");
+        assert_eq!(
+            expand_err("(refuse-expand \"\" \"\")").id,
+            "vla-refuse-expand-empty"
+        );
+        // A brace in the words is the source's own: the catalogue fills its
+        // one slot and reads nothing the slot was given.
+        assert_eq!(
+            expand_err("(refuse-expand \"a {slot} stays\")").text,
+            "a {slot} stays"
+        );
+        assert_eq!(
+            expand_err("(bind-expand ((self A!B2)) (refuse-expand \"at \" self))").id,
+            "vla-self-in-a-primitive"
+        );
+        // And its name is the language's.
+        assert_eq!(
+            expand_err("(defmacro (refuse-expand x) x)").id,
+            "vla-defmacro-reserved-name"
+        );
     }
 
     #[test]

@@ -7,7 +7,7 @@
 //! (`VLA_Tests.bas`) writes of them: each case's header, then
 //! `EXPANDED<TAB><applications fired>` and the text `VlaExpandText` prints,
 //! or `REFUSED<TAB><id><TAB><text>`. This writes the same records from the
-//! port and holds them to that file whole, so that the twenty-nine
+//! port and holds them to that file whole, so that the thirty
 //! expand-time primitives, the walk's forms and the macro system around
 //! them answer one text the same way in both implementations (SD-18: the
 //! reference's file is the one that decides). And it holds the loop's
@@ -276,10 +276,23 @@ fn two_sibling_verbs_each_keep_their_own_place_in_either_order() {
     assert_eq!(forward, reversed);
 }
 
+/// The port's own report of the fixture, written where `VLA_EXPAND_OUT` names
+/// a file, CRLF as the reference writes the golden: the prediction a new
+/// writing of the golden is compared with (`git diff --no-index`), since the
+/// reference's file is the one that decides and the port's is its witness.
+/// Unset, nothing is written.
+fn write_the_port_s_report(got: &str) {
+    if let Some(out) = std::env::var_os("VLA_EXPAND_OUT") {
+        std::fs::write(&out, got.replace('\n', "\r\n"))
+            .unwrap_or_else(|e| panic!("{}: {e}", out.to_string_lossy()));
+    }
+}
+
 #[test]
 fn the_expand_golden_is_reproduced() {
     let want = GOLDEN.replace("\r\n", "\n");
     let (got, count) = report(&CASES.replace("\r\n", "\n"));
+    write_the_port_s_report(&got);
     assert!(count >= 761, "only {count} cases in the expand fixture");
     if got != want {
         let (g, w): (Vec<&str>, Vec<&str>) = (got.lines().collect(), want.lines().collect());

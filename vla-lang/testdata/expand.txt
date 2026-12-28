@@ -8,7 +8,7 @@ applications that fired>" and the text VlaExpandText prints, or
 "REFUSED<TAB><the catalogue's id><TAB><the refusal's text>". vla-lang is
 held to that file by tests/expand_golden.rs, and
 tools/check_expand_golden.ps1 holds the pair's shape and every one of the
-twenty-nine expand-time primitives reached, with the walk's forms,
+thirty expand-time primitives reached, with the walk's forms,
 formula-expand and the loop, each and each-index (VLA.5), an entry's parts
 named by a loop's list of names (VLA.16), and define and
 a reference's two parts, sheet-expand and range-expand, beside the
@@ -27,7 +27,9 @@ each of their refusals among them (VLA.11), a line of a case that begins
 list's head refused where it binds, a piece's word there kept, a quote's
 datum data, and call-expand, the call through a word (its second slice), and
 a free word in a formula refused and a formula's own names never the expander's
-words (its third slice). A case is named for what it means to reach; the golden records what the reference does. A refusal that names a
+words (its third slice), and bind-expand binding the words its form names, each
+of their refusals among them (VLA.21), and a refusal a source raises in its own
+words, refuse-expand, the thirtieth primitive (VLA.22). A case is named for what it means to reach; the golden records what the reference does. A refusal that names a
 line names the case's own, counted from the case's first line, so an edit
 of the prelude moves nothing here.
 === car
@@ -2584,11 +2586,11 @@ broken
 (bind-expand (("self" A!B2)) (formula-expand 1))
 === a-binding-whose-word-is-a-list-refused
 (bind-expand (((self) A!B2)) (formula-expand 1))
-=== a-binding-of-another-word-refused
+=== a-binding-of-another-word
 (bind-expand ((stop A!B2)) (formula-expand (last stop)))
 === a-binding-of-two-places-refused
 (bind-expand ((self A!B2) (self C!D4)) (formula-expand (last self)))
-=== a-binding-s-other-word-before-its-count-refused
+=== a-binding-of-self-and-another-word
 (bind-expand ((self A!B2) (stop C!D4)) (formula-expand (last self)))
 === a-binding-of-a-range-refused
 (bind-expand ((self A!B2:C3)) (formula-expand (last self)))
@@ -3131,3 +3133,143 @@ lines
 === a-lambda-s-parameter-beside-a-define-reads
 (define rate 5)
 (formula-expand (lambda (x) (* x rate)))
+=== a-binding-of-two-words
+(bind-expand ((rate Patch!$B$4) (depth Patch!$B$5))
+  (formula-expand (* rate depth)))
+=== a-binding-s-word-read-under-last
+(bind-expand ((rate Patch!$B$4) (depth Patch!$B$5))
+  (formula-expand (+ rate (last depth))))
+=== a-binding-s-words-read-without-case
+(bind-expand ((rate A!B2) (depth A!B3)) (f RATE Depth rate))
+=== a-binding-s-word-at-a-head-in-a-text-and-in-a-quote-kept
+(bind-expand ((rate A!B2)) (rate rate "rate" (quote rate)))
+=== a-binding-s-values-read-outside-the-form
+(bind-expand ((rate A!B2))
+  (bind-expand ((depth (offset-expand rate 1 0)) (rate C!D4))
+    (f rate depth)))
+=== a-binding-inside-hides-one-word-and-no-other
+(bind-expand ((self A!B2) (rate A!B3))
+  (bind-expand ((rate C!D4))
+    (f self rate)))
+=== a-binding-s-word-read-by-the-walk-s-forms
+(bind-expand ((rate (ref "Q 1" "$B$4")))
+  (f (sheet-expand rate) (range-expand rate) (first-cell-expand rate) (offset-expand rate 2 1)))
+=== a-binding-s-word-read-through-a-macro
+(defmacro (was word)
+  "a cell as the frame before left it"
+  (last word))
+(bind-expand ((rate Patch!B4))
+  (formula-expand (- rate (was rate))))
+=== a-binding-s-word-in-a-primitive-is-data
+(bind-expand ((rate A!B2)) (f (&expand "x-" rate) (symbol rate "-before")))
+=== a-binding-s-word-after-its-form-is-a-word-again
+(bind-expand ((rate A!B2)) (f rate))
+(f rate)
+=== a-macro-binds-the-words-its-caller-names
+(defexpand (places-from rows at)
+  "each row's word with its cell, counted down a column from a row"
+  (quote-if (null? rows)
+    (quote ())
+    (cons (list (car (car rows)) (ref "Patch" (&expand "$B$" at)))
+          (places-from (cdr rows) (+expand at 1)))))
+(defmacro (circuit at & rows)
+  "a module said as its rows, each row's word its cell in every expression"
+  (bind-expand (places-from rows at)
+    (each-index (k row rows 0)
+      (formula "Patch" (&expand "B" (+expand at k)) (formula-expand (car (cdr row)))))))
+(circuit 4 (rate 2) (depth (* rate 3)) (out (+ rate depth (last out))))
+=== a-define-of-the-form-takes-a-word-the-form-bound
+(bind-expand ((out Patch!$B$6))
+  (formula "Patch" "B6" (formula-expand (+ 1 (last out))))
+  (define out (ref "Patch" "$B$6")))
+(formula "Mix" "B2" (formula-expand (* 2 out)))
+=== a-binding-of-a-word-that-reads-as-a-cell-refused
+(bind-expand ((B4 A!B2)) (f 1))
+=== a-binding-of-a-word-in-r1c1-notation-refused
+(bind-expand ((R1C1 A!B2)) (f 1))
+=== a-binding-of-a-number-refused
+(bind-expand ((12 A!B2)) (f 1))
+=== a-binding-of-a-truth-value-refused
+(bind-expand ((true A!B2)) (f 1))
+=== a-binding-of-a-keyword-refused
+(bind-expand ((:rate A!B2)) (f 1))
+=== a-binding-of-a-form-of-the-language-refused
+(bind-expand ((if A!B2)) (f 1))
+=== a-binding-of-an-expand-time-name-refused
+(bind-expand ((each A!B2)) (f 1))
+=== a-binding-of-a-formula-syntax-form-refused
+(bind-expand ((last A!B2)) (f 1))
+=== a-binding-of-a-macro-s-name-refused
+(defmacro (rate x) x)
+(bind-expand ((rate A!B2)) (f rate))
+=== a-binding-of-a-function-s-name-refused
+(defexpand (rate x) x)
+(bind-expand ((rate A!B2)) (f rate))
+=== a-binding-of-a-define-s-word-refused
+(define rate A!B9)
+(bind-expand ((rate A!B2)) (f rate))
+=== a-binding-of-a-parameter-s-word-refused
+(parameter rate 3)
+(bind-expand ((rate A!B2)) (f rate))
+=== a-binding-of-one-word-twice-refused
+(bind-expand ((rate A!B2) (depth A!B3) (Rate A!B4)) (f rate))
+=== a-binding-s-word-at-fault-named-before-a-value-is-read-refused
+(bind-expand ((rate (no-sheet-here B7)) (12 A!B2)) (f 1))
+=== a-binding-s-second-word-of-a-range-refused
+(bind-expand ((rate A!B2) (depth A!B2:C3)) (f 1))
+=== a-binding-s-word-of-no-sheet-refused
+(bind-expand ((rate B2)) (f rate))
+=== a-let-s-name-spelled-as-a-bound-word-refused
+(bind-expand ((rate A!B2))
+  (formula-expand (let rate 1 (+ rate 1))))
+=== a-lambda-s-later-parameter-spelled-as-a-bound-word-refused
+(bind-expand ((rate A!B2))
+  (formula-expand (lambda (x rate) (+ x rate))))
+=== a-word-no-binding-names-left-free-in-a-formula-refused
+(bind-expand ((rate A!B2))
+  (formula-expand (+ rate depth)))
+=== a-refusal-in-the-source-s-words-refused
+(refuse-expand "a row is a knob, a keep, or a jack, and " (quote (dial rate "Rate")) " is none of the " 3)
+=== a-refusal-s-pieces-a-text-a-word-a-number-and-a-list-refused
+(refuse-expand "text " word " " 1.5 " " (quote ("a" b (c 2))))
+=== a-refusal-in-a-function-s-chosen-branch-refused
+(defexpand (kind-of row)
+  "a row's kind as a text, or a refusal that shows the row"
+  (cond ((eq? (car row) (quote knob)) "a knob")
+        ((eq? (car row) (quote jack)) "a jack")
+        (else (refuse-expand "a row is a knob or a jack, and " row " is neither"))))
+(f (kind-of (quote (dial out))))
+=== a-refusal-in-a-function-s-branch-not-chosen
+(defexpand (kind-of row)
+  "a row's kind as a text, or a refusal that shows the row"
+  (cond ((eq? (car row) (quote knob)) "a knob")
+        ((eq? (car row) (quote jack)) "a jack")
+        (else (refuse-expand "a row is a knob or a jack, and " row " is neither"))))
+(f (kind-of (quote (jack out))))
+=== a-refusal-in-a-macro-s-chosen-branch-refused
+(defmacro (at-least n)
+  "a count that is at least one"
+  (quote-if (<expand n 1) (refuse-expand "at-least: " n " is under 1") (f n)))
+(at-least 0)
+=== a-refusal-in-a-macro-s-branch-not-chosen
+(defmacro (at-least n)
+  "a count that is at least one"
+  (quote-if (<expand n 1) (refuse-expand "at-least: " n " is under 1") (f n)))
+(at-least 2)
+=== a-refusal-standing-alone-in-a-branch-not-chosen
+(quote-if false (refuse-expand "never") (f 1))
+=== a-refusal-under-a-test-left-to-run-time-refused
+(cond ((> x 1) (refuse-expand "a test left to run time reaches its branch"))
+      (else 1))
+=== a-refusal-quoted-is-data
+(quote (refuse-expand "kept"))
+=== a-refusal-of-no-piece-refused
+(refuse-expand)
+=== a-refusal-of-no-words-refused
+(refuse-expand "" "")
+=== a-refusal-s-braces-are-the-source-s-own-refused
+(refuse-expand "a {slot} in a refusal's words is the source's own")
+=== a-refusal-reading-self-refused
+(bind-expand ((self A!B2)) (refuse-expand "at " self))
+=== a-macro-named-refuse-expand-refused
+(defmacro (refuse-expand x) x)

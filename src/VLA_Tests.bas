@@ -1,6 +1,14 @@
 Attribute VB_Name = "VLA_Tests"
 Option Explicit
-Public Const VLA_TESTS_VERSION As String = "G-PARAPHRASE"
+Public Const VLA_TESTS_VERSION As String = "VLA.22"
+' VLA.22: TestRefuseExpand, dispatched after TestBoundWords, holds a refusal
+' a source raises in its own words, (refuse-expand piece ...): its words, a
+' branch not chosen never reaching it, and its own three refusals.
+' VLA.21: TestBoundWords, dispatched after TestFormulaNames, holds
+' bind-expand binding the words its form names; and four pins of
+' TestSelfForms move with their meaning: the shape's words, another word
+' bound where it was refused, self bound twice refused by the word's id
+' where the shape's refused it, and self beside another word.
 ' G-PARAPHRASE: TestSheetMacros holds the phrasebook's activate-sheet to
 ' two lines of VBA, the runtime's VlaCheckSheetPresent and then the act
 ' as it was, so that a sheet that is not there is refused in words; and
@@ -788,6 +796,8 @@ Public Function VlaSelfTest() As Boolean
     TestHygiene
     TestHeads
     TestFormulaNames
+    TestBoundWords
+    TestRefuseExpand
     TestAntonymSweep
     TestListopsStdlib
     TestTablespecDepthSafety
@@ -9460,7 +9470,7 @@ Private Sub TestSelfForms()
 
     ' --- a binding's shape, its word and its value, in one order.
     CheckV "shape: no form, by its text", _
-        ExpandTrimmed("(bind-expand ((self A!B2)))"), "refused: bind-expand: write (bind-expand ((self reference)) form ...), one binding and at least one form after it - got (bind-expand ((self A!B2)))"
+        ExpandTrimmed("(bind-expand ((self A!B2)))"), "refused: bind-expand: write (bind-expand ((word reference) ...) form ...), a list of bindings, each a word and the one cell it stands for, and at least one form after it - got (bind-expand ((self A!B2)))"
     CheckSelfRefused "shape: an atom", _
         "(bind-expand self (formula-expand 1))", "vla-bind-expand-shape"
     CheckSelfRefused "shape: no binding", _
@@ -9475,12 +9485,12 @@ Private Sub TestSelfForms()
         "(bind-expand ((""self"" A!B2)) (formula-expand 1))", "vla-bind-expand-shape"
     CheckSelfRefused "shape: a list for a word", _
         "(bind-expand (((self) A!B2)) (formula-expand 1))", "vla-bind-expand-shape"
-    CheckV "word: another word, by its text", _
-        ExpandTrimmed("(bind-expand ((stop A!B2)) (formula-expand (last stop)))"), "refused: bind-expand: 'stop' is no word it binds - it binds self alone, and a define gives any other word its form"
-    CheckSelfRefused "shape: two places", _
-        "(bind-expand ((self A!B2) (self C!D4)) (formula-expand (last self)))", "vla-bind-expand-shape"
-    CheckSelfRefused "word: before the count", _
-        "(bind-expand ((self A!B2) (stop C!D4)) (formula-expand (last self)))", "vla-bind-expand-word"
+    CheckV "word: another word is bound (VLA.21)", _
+        ExpandTrimmed("(bind-expand ((stop A!B2)) (formula-expand (last stop)))"), """=A.last!B2"""
+    CheckSelfRefused "word: self bound twice (VLA.21)", _
+        "(bind-expand ((self A!B2) (self C!D4)) (formula-expand (last self)))", "vla-bind-expand-word"
+    CheckV "word: self beside another word (VLA.21)", _
+        ExpandTrimmed("(bind-expand ((self A!B2) (stop C!D4)) (formula-expand (last self)))"), """=A.last!B2"""
     CheckV "value: a range, by its text", _
         ExpandTrimmed("(bind-expand ((self A!B2:C3)) (formula-expand (last self)))"), "refused: bind-expand: self is one cell on a sheet, and 'A!B2:C3' is a range - a fill binds its first cell, (first-cell-expand reference)"
     CheckV "value: a whole column, by its text", _
@@ -10534,6 +10544,162 @@ Private Sub TestFormulaNames()
         ExpandTrimmed("(define rate 5) (formula-expand (let x rate (* x 2)))"), "(begin)" & vbCrLf & """=LET(x,5,x*2)"""
     CheckV "formula: a lambda outside a formula is a program's", _
         ExpandTrimmed("(define x 5) (cell ""S"" ""A1"" (lambda (x) x))"), "(begin)" & vbCrLf & "(cell ""S"" ""A1"" (lambda (x) 5))"
+End Sub
+
+' VLA.21: TestBoundWords - bind-expand binds the words its form names, 39 pins:
+' any word of the source's own, as many as the form names, each read by the
+' fold where it stands as a value and never at a head, in a text or in a quote;
+' a value read under the bindings outside its form, the innermost binding of a
+' word winning and one of other words hiding none, self a word among them; a
+' macro's call reading the words, a primitive taking one as data, and a word a
+' word again after its form; a module said as its rows, each row's word bound
+' by the macro to the cell a function counted, and a define of the form taking
+' a word the form bound; a word that names something else refused by what it
+' already is, the first at fault before any value is read; a value that is no
+' cell naming its word; a formula's own name never a word bound around it;
+' and VlaSelfDepth 0 after every refusal. Each expected value is the port's
+' record of the pin's source. scripts/expand_golden.txt holds the same
+' meanings' whole records to vla-lang's. Wired after TestFormulaNames.
+Private Sub TestBoundWords()
+    ' --- any word of the source's own, as many as the form names.
+    CheckV "bound: two words in a formula", _
+        ExpandTrimmed("(bind-expand ((rate Patch!$B$4) (depth Patch!$B$5)) (formula-expand (* rate depth)))"), """=Patch!$B$4*Patch!$B$5"""
+    CheckV "bound: a word under last", _
+        ExpandTrimmed("(bind-expand ((rate Patch!$B$4) (depth Patch!$B$5)) (formula-expand (+ rate (last depth))))"), """=Patch!$B$4+Patch.last!$B$5"""
+    CheckV "bound: read without case", _
+        ExpandTrimmed("(bind-expand ((rate Patch!$B$4) (depth Patch!$B$5)) (f RATE Depth))"), "(f Patch!$B$4 Patch!$B$5)"
+    CheckV "bound: a part of a word's place", _
+        ExpandTrimmed("(bind-expand ((rate Patch!$B$4) (depth Patch!$B$5)) (range-expand depth))"), """$B$5"""
+    CheckV "bound: a word's place moved", _
+        ExpandTrimmed("(bind-expand ((rate Patch!$B$4) (depth Patch!$B$5)) (offset-expand rate 1 0))"), "(ref ""Patch"" ""$B$5"")"
+
+    ' --- a head, a text and a quote are no places the walk reads a word.
+    CheckV "bound: a head is no place", _
+        ExpandTrimmed("(bind-expand ((rate Patch!$B$4) (depth Patch!$B$5)) (rate depth))"), "(rate Patch!$B$5)"
+    CheckV "bound: a text and a quote are none", _
+        ExpandTrimmed("(bind-expand ((rate Patch!$B$4) (depth Patch!$B$5)) (f ""rate"" (quote rate)))"), "(f ""rate"" (quote rate))"
+
+    ' --- a value is read under the bindings outside its form, the innermost binding of a word wins,
+    ' and a binding of other words hides none.
+    CheckV "bound: a value is read outside its form", _
+        ExpandTrimmed("(bind-expand ((rate A!B2)) (bind-expand ((depth (offset-expand rate 1 0)) (rate C!D4)) (f rate depth)))"), "(f C!D4 (ref ""A"" ""B3""))"
+    CheckV "bound: the innermost wins and hides no other word", _
+        ExpandTrimmed("(bind-expand ((self A!B2) (rate A!B3)) (bind-expand ((rate C!D4)) (f self rate)))"), "(f A!B2 C!D4)"
+    CheckV "bound: self beside a word, as VLA.10 bound it", _
+        ExpandTrimmed("(bind-expand ((self A!B2) (stop C!D4)) (formula-expand (+ (last self) stop)))"), """=A.last!B2+'C'!D4"""
+
+    ' --- a macro's call reads the words, a primitive takes one as data, and a word is a word again after its form.
+    CheckV "bound: a macro's call reads the words", _
+        ExpandTrimmed("(defmacro (was word) (last word)) (bind-expand ((rate Patch!B4)) (formula-expand (- rate (was rate))))"), """=Patch!B4-Patch.last!B4"""
+    CheckV "bound: a primitive takes a word as data", _
+        ExpandTrimmed("(bind-expand ((rate A!B2)) (f (&expand ""x-"" rate) (symbol rate ""-before"")))"), "(f ""x-rate"" rate-before)"
+    CheckV "bound: a word is a word again after its form", _
+        ExpandTrimmed("(bind-expand ((rate A!B2)) (f rate)) (f rate)"), "(f A!B2)" & vbCrLf & "(f rate)"
+
+    ' --- what the item is for: a module said as its rows, each row's word its cell, and a jack defined for the forms after.
+    CheckV "bound: a macro binds the words its caller names", _
+        ExpandTrimmed("(defexpand (places-from rows at) (quote-if (null? rows) (quote ()) (cons (list (car (car rows)) (ref ""Patch"" (&expand ""$B$"" at))) (places-from (cdr rows) (+expand at 1))))) (defmacro (circuit at & rows) (bind-expand (places-from rows at) (each-index (k row rows 0) (formula ""Patch"" (&expand ""B"" (+expand at k)) (formula-expand (car (cdr row))))))) (circuit 4 (rate 2) (depth (* rate 3)) (out (+ rate depth (last out))))"), "(begin" & vbCrLf & "    (formula ""Patch"" ""B4"" ""=2"")" & vbCrLf & "    (formula ""Patch"" ""B5"" ""=Patch!$B$4*3"")" & vbCrLf & "    (formula ""Patch"" ""B6"" ""=Patch!$B$4+Patch!$B$5+Patch.last!$B$6""))"
+    CheckV "bound: a define of the form takes a word the form bound", _
+        ExpandTrimmed("(bind-expand ((out Patch!$B$6)) (formula ""Patch"" ""B6"" (formula-expand (+ 1 (last out)))) (define out (ref ""Patch"" ""$B$6""))) (formula ""Mix"" ""B2"" (formula-expand (* 2 out)))"), "(begin (formula ""Patch"" ""B6"" ""=1+Patch.last!$B$6""))" & vbCrLf & "(formula ""Mix"" ""B2"" ""=2*Patch!$B$6"")"
+
+    ' --- a word that names something else, each by what it already is.
+    CheckV "word: one that reads as a cell", _
+        ExpandTrimmed("(bind-expand ((B4 A!B2)) (f 1))"), "refused: bind-expand: 'B4' reads as a cell - a word names one thing, so give the place a word of its own"
+    CheckV "word: one that reads as a cell on a sheet", _
+        ExpandTrimmed("(bind-expand ((Data!B4 A!B2)) (f 1))"), "refused: bind-expand: 'Data!B4' reads as a cell - a word names one thing, so give the place a word of its own"
+    CheckV "word: a number", _
+        ExpandTrimmed("(bind-expand ((12 A!B2)) (f 1))"), "refused: bind-expand: '12' is a number - a word names one thing, so give the place a word of its own"
+    CheckV "word: a truth value", _
+        ExpandTrimmed("(bind-expand ((true A!B2)) (f 1))"), "refused: bind-expand: 'true' is a truth value - a word names one thing, so give the place a word of its own"
+    CheckV "word: a keyword", _
+        ExpandTrimmed("(bind-expand ((:rate A!B2)) (f 1))"), "refused: bind-expand: ':rate' is a keyword argument - a word names one thing, so give the place a word of its own"
+    CheckV "word: a form of the language", _
+        ExpandTrimmed("(bind-expand ((if A!B2)) (f 1))"), "refused: bind-expand: 'if' is a form of the language - a word names one thing, so give the place a word of its own"
+    CheckV "word: an expand-time name", _
+        ExpandTrimmed("(bind-expand ((each A!B2)) (f 1))"), "refused: bind-expand: 'each' is the expand-time loop form - a word names one thing, so give the place a word of its own"
+    CheckV "word: a form of the formula syntax's own", _
+        ExpandTrimmed("(bind-expand ((last A!B2)) (f 1))"), "refused: bind-expand: 'last' is a form of the formula syntax's own - a word names one thing, so give the place a word of its own"
+    CheckV "word: a macro's name", _
+        ExpandTrimmed("(defmacro (rate x) x) (bind-expand ((rate A!B2)) (f rate))"), "refused: bind-expand: 'rate' is a macro's name - a word names one thing, so give the place a word of its own"
+    CheckV "word: a function's name", _
+        ExpandTrimmed("(defexpand (rate x) x) (bind-expand ((rate A!B2)) (f rate))"), "refused: bind-expand: 'rate' is a function's name - a word names one thing, so give the place a word of its own"
+    CheckV "word: a define's word", _
+        ExpandTrimmed("(define rate A!B9) (bind-expand ((rate A!B2)) (f rate))"), "refused: bind-expand: 'rate' is a define's word in this source - a word names one thing, so give the place a word of its own"
+    CheckV "word: a parameter's word", _
+        ExpandTrimmed("(parameter rate 3) (bind-expand ((rate A!B2)) (f rate))"), "refused: bind-expand: 'rate' is a parameter's word in this source - a word names one thing, so give the place a word of its own"
+    CheckV "word: bound twice in one form", _
+        ExpandTrimmed("(bind-expand ((rate A!B2) (depth A!B3) (Rate A!B4)) (f rate))"), "refused: bind-expand: 'Rate' is bound twice in this form - a word names one thing, so give the place a word of its own"
+    CheckV "word: self bound twice", _
+        ExpandTrimmed("(bind-expand ((self A!B2) (self C!D4)) (formula-expand (last self)))"), "refused: bind-expand: 'self' is bound twice in this form - a word names one thing, so give the place a word of its own"
+    CheckSelfRefused "word: the first at fault, before a value is read", _
+        "(bind-expand ((rate (no-sheet-here B7)) (12 A!B2)) (f 1))", "vla-bind-expand-word"
+
+    ' --- a value that is no cell names its word, and a formula's own name is never a word bound around it.
+    CheckV "value: a range names its word", _
+        ExpandTrimmed("(bind-expand ((rate A!B2) (depth A!B2:C3)) (f 1))"), "refused: bind-expand: depth is one cell on a sheet, and 'A!B2:C3' is a range - a fill binds its first cell, (first-cell-expand reference)"
+    CheckSelfRefused "value: a word of no sheet", _
+        "(bind-expand ((rate B2)) (f rate))", "vla-reference-no-sheet"
+    CheckV "formula: a let's name spelled as a bound word", _
+        ExpandTrimmed("(bind-expand ((rate A!B2)) (formula-expand (let rate 1 (+ rate 1))))"), "refused: formula: a let's name 'rate' is a word a bind-expand binds here - a word names one thing, so the formula's own name needs another"
+    CheckV "formula: a lambda's later parameter spelled as one", _
+        ExpandTrimmed("(bind-expand ((rate A!B2)) (formula-expand (lambda (x rate) (+ x rate))))"), "refused: formula: a lambda's parameter 'rate' is a word a bind-expand binds here - a word names one thing, so the formula's own name needs another"
+    CheckSelfRefused "formula: a word no binding names is left free", _
+        "(bind-expand ((rate A!B2)) (formula-expand (+ rate depth)))", "vla-formula-word-free"
+
+    ' --- the wall's condition: a refusal leaves no word bound, at any depth.
+    CheckSelfRefused "depth: a refusal in a body of two words", _
+        "(bind-expand ((rate A!B2) (depth A!B3)) (formula-expand (no-such-function-name rate)))", "vla-formula-head-not-a-function"
+    CheckSelfRefused "depth: a second value that is no cell", _
+        "(bind-expand ((rate A!B2) (depth A!B2:B3)) (formula-expand rate))", "vla-bind-expand-not-a-cell"
+    CheckSelfRefused "depth: an inner form's word at fault, one open", _
+        "(bind-expand ((rate A!B2)) (bind-expand ((depth A!B3) (depth A!B4)) 1))", "vla-bind-expand-word"
+    CheckV "depth: and a word is a word once its binding has closed", _
+        ExpandTrimmed("(f rate)"), "(f rate)"
+End Sub
+
+' VLA.22: TestRefuseExpand - a refusal a source raises in its own words, 14 pins:
+' reached, (refuse-expand piece ...) refuses with the words it was given, an
+' atom's text as &expand joins it and a list as data, a brace in them the
+' source's own; a branch that is not chosen never reaches it, in a function,
+' in a template and standing alone, and a test left to run time reaches both;
+' quoted, it is data; its own three refusals, no piece, pieces that come to
+' no words and the word self among them; and its name the language's. Each
+' expected value is the port's record of the pin's source. Wired after
+' TestBoundWords.
+Private Sub TestRefuseExpand()
+    ' --- reached, it refuses with the words it was given: an atom's text as &expand joins it, a list as data.
+    CheckV "refuse: its words, a list among them", _
+        ExpandTrimmed("(refuse-expand ""a row is a knob, a keep, or a jack, and "" (quote (dial rate ""Rate"")) "" is none of the "" 3)"), "refused: a row is a knob, a keep, or a jack, and (dial rate ""Rate"") is none of the 3"
+    CheckV "refuse: a text, a word, a number and a list", _
+        ExpandTrimmed("(refuse-expand ""text "" word "" "" 1.5 "" "" (quote (""a"" b (c 2))))"), "refused: text word 1.5 (""a"" b (c 2))"
+    CheckV "refuse: a brace is the source's own", _
+        ExpandTrimmed("(refuse-expand ""a {slot} in a refusal's words is the source's own"")"), "refused: a {slot} in a refusal's words is the source's own"
+
+    ' --- a branch that is not chosen never reaches it: in a function, in a template and standing alone.
+    CheckV "refuse: a function's chosen branch, with what it was computing", _
+        ExpandTrimmed("(defexpand (kind-of row) (cond ((eq? (car row) (quote knob)) ""a knob"") ((eq? (car row) (quote jack)) ""a jack"") (else (refuse-expand ""a row is a knob or a jack, and "" row "" is neither"")))) (f (kind-of (quote (dial out))))"), "refused: a row is a knob or a jack, and (dial out) is neither (computing (kind-of (dial out)))"
+    CheckV "refuse: a function's branch not chosen", _
+        ExpandTrimmed("(defexpand (kind-of row) (cond ((eq? (car row) (quote knob)) ""a knob"") ((eq? (car row) (quote jack)) ""a jack"") (else (refuse-expand ""a row is a knob or a jack, and "" row "" is neither"")))) (f (kind-of (quote (jack out))))"), "(f ""a jack"")"
+    CheckV "refuse: a macro's chosen branch", _
+        ExpandTrimmed("(defmacro (at-least n) (quote-if (<expand n 1) (refuse-expand ""at-least: "" n "" is under 1"") (f n))) (at-least 0)"), "refused: at-least: 0 is under 1"
+    CheckV "refuse: a macro's branch not chosen", _
+        ExpandTrimmed("(defmacro (at-least n) (quote-if (<expand n 1) (refuse-expand ""at-least: "" n "" is under 1"") (f n))) (at-least 2)"), "(f 2)"
+    CheckV "refuse: standing alone in a branch not chosen", _
+        ExpandTrimmed("(quote-if false (refuse-expand ""never"") (f 1))"), "(f 1)"
+    CheckSelfRefused "refuse: under a test left to run time, reached", _
+        "(cond ((> x 1) (refuse-expand ""a test left to run time reaches its branch"")) (else 1))", "vla-refuse-expand"
+    CheckV "refuse: quoted, it is data", _
+        ExpandTrimmed("(quote (refuse-expand ""kept""))"), "(quote (refuse-expand ""kept""))"
+
+    ' --- its own three refusals, and its name the language's.
+    CheckV "refuse: no piece", _
+        ExpandTrimmed("(refuse-expand)"), "refused: refuse-expand expects at least 1 argument, got 0"
+    CheckV "refuse: pieces that come to no words", _
+        ExpandTrimmed("(refuse-expand """" """")"), "refused: refuse-expand: its pieces come to no words - a refusal says what is wrong, so give it a text that does"
+    CheckSelfRefused "refuse: the word self among the pieces", _
+        "(bind-expand ((self A!B2)) (refuse-expand ""at "" self))", "vla-self-in-a-primitive"
+    CheckSelfRefused "refuse: its name is no macro's", _
+        "(defmacro (refuse-expand x) x)", "vla-defmacro-reserved-name"
 End Sub
 
 ' VLA.8: the reference's stack, measured for a function's nested calls where a

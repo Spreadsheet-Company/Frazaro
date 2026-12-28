@@ -139,6 +139,18 @@ refused in the same words.
   wherever one reference is read, and is left alone everywhere else, so a
   running program's variable of that name is a variable.
 
+  `bind-expand` binds any words its form names, `self` one among them:
+  `(bind-expand ((rate Patch!$B$4) (depth Patch!$B$5)) (formula-expand (* rate
+  (last depth))))` writes `=Patch!$B$4*Patch.last!$B$5`. Each word is one cell
+  on a sheet, worked out under the bindings outside the form, and a word that
+  already names something, a macro, a define's word, a form of the language
+  or a reference, is refused by what it is. So a macro can lay out a block of
+  rows and bind each row's word to its cell before a formula is written.
+  `(refuse-expand piece ...)` stops the expansion with the pieces as the
+  refusal's words, a list among them written as data, where a library has to
+  say what is wrong with its caller's form; a branch that is not chosen never
+  reaches it.
+
   A function computes a value while a program expands, as a primitive does,
   so that a helper that walks a list answers what it found:
 

@@ -226,9 +226,17 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 # their records the same bytes, and the case of a lambda's parameter named
 # self renamed for the refusal that now meets it first; every other record
 # unmoved.
-$caseFloor = 855
-$expandedFloor = 439
-$idFloor = 100
+# 2026-12-28, VLA.21 and VLA.22: 900 cases, 457 expanded, 103 distinct ids,
+# the bound words' 31 and refuse-expand's 14 written by the port ahead of the
+# reference's run, vla-refuse-expand, vla-refuse-expand-arity and
+# vla-refuse-expand-empty the three ids more; two cases renamed for their
+# meaning, a binding of another word and of
+# self beside one, which now write, the binding of self twice refused by the
+# word's id where the shape's refused it, and the shape's and the word's
+# records moved with their words; every other record unmoved.
+$caseFloor = 900
+$expandedFloor = 457
+$idFloor = 103
 
 # VLA.3's ten primitives and eight ids, which rule 4 holds to the fixture.
 $newPrimitives = @('-expand', '*expand', 'quotient-expand', 'mod-expand', '&expand',

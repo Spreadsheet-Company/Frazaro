@@ -20,7 +20,32 @@ Option Explicit
 ' and a deliberate homage to John McCarthy's LISP 1.5 Programmer's Manual,
 ' this project's own most direct ancestor in spirit.
 Public Const VLA_RELEASE_VERSION As String = "0.15.0"
-Public Const VLA_CORE_VERSION As String = "P-PRELUDE"
+Public Const VLA_CORE_VERSION As String = "VLA.22"
+' VLA.22: A REFUSAL A SOURCE RAISES. (refuse-expand piece ...), the thirtieth
+' primitive: each piece resolved as every primitive's argument is and written
+' into one text, an atom's text as &expand joins it and a list as data
+' (RefusalPieceText), and that text raised as vla-refuse-expand, whose words
+' are the source's own (EvalRefuseExpand). Never a value: reached, it refuses,
+' and a conditional's branch that is not chosen never reaches it. It joins the
+' three recognition Selects, EvalListopsPrim's Cases and ExpandReservedDesc.
+'
+' VLA.21: BIND-EXPAND BINDS THE WORDS ITS FORM NAMES. (bind-expand ((word
+' reference) ...) form ...): self, as VLA.10 bound it, and any word of the
+' source's own, as many as the form names, each one cell on a sheet. One
+' order (ExpandBindCall): the shape (BindShape); the words, in written order
+' (BindCheckWords, BindWordTaken: a word bound twice in the form, one the
+' scanner reads as a reference, one the language has taken, a macro's name, a
+' function's, a define's word or a parameter's, each refused by name); the
+' values, each to its fixpoint under the bindings outside the form, so that
+' two bindings of one form never read each other (BindValues); at a spent
+' budget the form standing with every value (BindStanding); each value one
+' cell (BindPlaces, FsBoundCell, which names the word). mSelfStack holds a
+' Scripting.Dictionary a form, the folded words with their places, where it
+' held one place; the walk's atom case asks it by BoundPlaceInto, the
+' innermost binding that names a word answering, and RefuseFormulaNames
+' refuses a formula's own name spelled as a word bound around it
+' (BoundNames). A head, a text and a quote stay no places the walk reads.
+'
 ' P-PRELUDE, ITS SECOND SLICE: THE DEFINITIONS KEPT. The prelude is tokenized,
 ' parsed and put through Pass 1 once a text (PreludeTables, in a pushed context,
 ' under the line offset every entry point gives it, so that each record's line,
@@ -1137,13 +1162,17 @@ Private mFormulaExpandOpen As Boolean ' VLA.4: the walk stands inside a
                                    ' formula-expand's argument, where
                                    ' another one is refused; cleared by
                                    ' ExpandFormulaCall on every way out
-Private mSelfStack As Collection   ' VLA.10: the places bind-expand holds open,
-                                   ' innermost last, each a form the walk has
-                                   ' finished with; Nothing with none open, which
-                                   ' the walk's atom case asks first. Restored by
-                                   ' ExpandBindCall on every way out, so empty at
-                                   ' every entry and exit, and no VlaFrame field,
-                                   ' as mFormulaExpandOpen is none
+Private mSelfStack As Collection   ' VLA.10: the bindings bind-expand holds open,
+                                   ' innermost last, each a Scripting.Dictionary
+                                   ' of the words its form binds, folded, each
+                                   ' the place it stands for, a form the walk
+                                   ' has finished with (VLA.21: self alone
+                                   ' before it, one place a binding); Nothing
+                                   ' with none open, which the walk's atom case
+                                   ' asks first. Restored by ExpandBindCall on
+                                   ' every way out, so empty at every entry and
+                                   ' exit, and no VlaFrame field, as
+                                   ' mFormulaExpandOpen is none
 Private mDefines As Object         ' VLA.6: the words a source's defines
                                    ' bind, a late-bound Scripting.Dictionary
                                    ' keyed by the folded word, each its form
@@ -3788,7 +3817,7 @@ End Function
 ' name: the one table DefineMacro refuses a macro's name by and a loop
 ' refuses a name it binds by, vla-lang's RESERVED in its order. The walks
 ' recognize each name as a form of their own (P.L5's quote, QUASIQUOTE's
-' bundle, the twenty-nine primitives, VLA.4's formula-expand, VLA.5's
+' bundle, the thirty primitives, VLA.4's formula-expand, VLA.5's
 ' loop, VLA.6's define and the reference's two parts, VLA.15's list? and
 ' the reference's first cell, VLA.10's two forms), so a macro of the
 ' name could never fire, and a loop's name so spelled would stand where the
@@ -3899,6 +3928,9 @@ Private Function ExpandReservedDesc(ByVal wordFold As String) As String
             ExpandReservedDesc = "expand-time naming form a door may give a value"
         Case "call-expand"
             ExpandReservedDesc = "expand-time calling form"
+        ' VLA.22: a refusal a source raises in its own words.
+        Case "refuse-expand"
+            ExpandReservedDesc = "expand-time refusing primitive"
     End Select
 End Function
 
@@ -4428,15 +4460,15 @@ Private Function ExpandMacros(d As Variant, ByVal depth As Long, Optional ByVal 
                     GoTo nextLink
                 End If
             End If
-            ' VLA.10: the word self inside a binding, the place it holds put where
-            ' the word stands and looked at again, one link of the chain, as a
+            ' VLA.10: a word a binding holds open, self or since VLA.21 any word
+            ' its form names, the place it stands for put where the word stands
+            ' (BoundPlaceInto) and looked at again, one link of the chain, as a
             ' define's word is. With no binding open the walk pays the one Is
             ' Nothing, and the word stays the word it is in a program.
             If Not mSelfStack Is Nothing Then
-                If IsSelfWord(cur) Then
+                If BoundPlaceInto(cur) Then
                     chainLen = chainLen + 1
                     If chainLen > 5000 Then VLA_Messages.RaiseMsg "vla-macro-self-expansion-limit"
-                    AssignVar cur, mSelfStack.Item(mSelfStack.Count)
                     GoTo nextLink
                 End If
             End If
@@ -4533,9 +4565,10 @@ Private Function ExpandMacros(d As Variant, ByVal depth As Long, Optional ByVal 
             Case "quasiquote", "unquote", "unquote-splicing"
                 VLA_Messages.RaiseMsg "vla-quasiquote-outside-template", "head", headFold
         End Select
-        ' LISTOPS: the twenty-nine list/arithmetic/conditional primitives
+        ' LISTOPS: the thirty list/arithmetic/conditional primitives
         ' (the original nine, LISTOPS-EXPAND's own seven, cond, VLA.3's ten,
-        ' VLA.5's assoc-expand and VLA.15's list?) are recognized standalone
+        ' VLA.5's assoc-expand, VLA.15's list? and VLA.22's refuse-expand) are
+        ' recognized standalone
         ' too, same treatment symbol gets - none need Substitute's ambient
         ' bindings table intrinsically, since a bound-name reference inside an
         ' argument can't exist outside an enclosing macro in the first place
@@ -4544,7 +4577,8 @@ Private Function ExpandMacros(d As Variant, ByVal depth As Long, Optional ByVal 
             Case "car", "cdr", "cddr", "cons", "list", "null?", "eq?", "equal?", "quote-if", "cond", _
                  "+expand", "=expand", "<>expand", ">expand", "<expand", ">=expand", "<=expand", _
                  "-expand", "*expand", "quotient-expand", "mod-expand", "&expand", "characters-expand", _
-                 "address-expand", "row-expand", "column-expand", "column-letters-expand", "assoc-expand", "list?"
+                 "address-expand", "row-expand", "column-expand", "column-letters-expand", "assoc-expand", "list?", _
+                 "refuse-expand"
                 AssignVar lprimTop, EvalListopsPrim(headFold, lst, New Collection, "", New Collection)
                 DefineNoteChosen lprimTop   ' VLA.6
                 GoTo finish
@@ -4772,10 +4806,11 @@ failed:
 End Function
 
 ' VLA.11: inside a formula's expression, a lambda's parameter or a let's name
-' spelled as a define's word, a parameter's or self, refused by name where the
-' walk meets the form, before it replaces a word of it, since a word names one
-' thing. A form of another head, or one outside a formula, passes. A helper of
-' its own, so that ExpandMacros' frame gains no local (trap 8). vla-lang's
+' spelled as a define's word, a parameter's, self or since VLA.21 a word a
+' binding around the formula holds open, refused by name where the walk meets
+' the form, before it replaces a word of it, since a word names one thing. A
+' form of another head, or one outside a formula, passes. A helper of its own,
+' so that ExpandMacros' frame gains no local (trap 8). vla-lang's
 ' refuse_formula_names.
 Private Sub RefuseFormulaNames(lst As Object, ByVal headFold As String)
     If Not mFormulaExpandOpen Then Exit Sub
@@ -4814,6 +4849,10 @@ Private Sub RefuseFormulaNames(lst As Object, ByVal headFold As String)
                         If mParameters.Exists(VLA_Identity.Fold(word)) Then what = "a parameter's word in this source"
                     End If
                 End If
+            End If
+            ' VLA.21: a word a binding around the formula holds open.
+            If Len(what) = 0 Then
+                If BoundNames(word) Then what = "a word a bind-expand binds here"
             End If
             If Len(what) > 0 Then VLA_Messages.RaiseMsg "vla-formula-name-taken", "binder", binder, "word", word, "what", what
         End If
@@ -4884,27 +4923,34 @@ Private Sub RefuseSelfText(ByVal op As String, v As Variant)
     If IsSelfWord(v) Then VLA_Messages.RaiseMsg "vla-self-in-a-primitive", "op", op
 End Sub
 
-' VLA.10: (bind-expand ((self reference)) form ...): the place a verb writes,
-' bound for every form the walk meets in its body. One order, so that the first
-' fault a form holds is the one named: its shape and its word (BindValueForm);
-' its value, expanded to its fixpoint under the binding outside it, let's rule,
-' so that no read can loop; at a spent budget the form stands (BindStanding); its
-' value read as one cell on a sheet (FsBoundCell). Then the body to its fixpoint
-' inside the binding, and never handed back to the trampoline, whose set-aside
-' forms would expand after the pop. mSelfStack is restored on every way out, a
-' refusal's included, and a refusal raised again from locals (trap 1).
+' VLA.10: (bind-expand ((word reference) ...) form ...): a place bound to a word
+' for every form the walk meets in its body: self, the place a verb writes, and
+' since VLA.21 any word of the source's own, as many as the form names. One
+' order, so that the first fault a form holds is the one named: its shape
+' (BindShape); its words, in written order (BindCheckWords); its values, each
+' expanded to its fixpoint under the bindings outside the form, let's rule, so
+' that no read can loop and no binding of the form reads another (BindValues);
+' at a spent budget the form stands (BindStanding); each value read as one cell
+' on a sheet (BindPlaces, FsBoundCell). Then the body to its fixpoint inside the
+' binding, and never handed back to the trampoline, whose set-aside forms would
+' expand after the pop. mSelfStack is restored on every way out, a refusal's
+' included, and a refusal raised again from locals (trap 1). vla-lang's
+' bind_expand.
 Private Function ExpandBindCall(lst As Object, ByVal depth As Long, ByVal walkDepth As Long) As Variant
-    Dim boundForm As Variant
-    AssignVar boundForm, ExpandMacros(BindValueForm(lst), depth, walkDepth + 1)
+    BindShape lst
+    BindCheckWords lst.Item(2)
+    Dim boundForms As Collection
+    Set boundForms = BindValues(lst, depth, walkDepth)
     If ExpandBudgetSpent() Then
-        Set ExpandBindCall = BindStanding(lst, boundForm)
+        Set ExpandBindCall = BindStanding(lst, boundForms)
         Exit Function
     End If
-    FsBoundCell boundForm
+    Dim places As Object
+    Set places = BindPlaces(lst.Item(2), boundForms)
     Dim errNum As Long, errSrc As String, errDesc As String
     Dim bodyDone As Variant
     If mSelfStack Is Nothing Then Set mSelfStack = New Collection
-    mSelfStack.Add boundForm
+    mSelfStack.Add places
     On Error GoTo failed
     AssignVar bodyDone, ExpandBindBody(lst, depth, walkDepth)
     PopSelf
@@ -4920,24 +4966,145 @@ failed:
     Err.Raise errNum, errSrc, errDesc
 End Function
 
-' VLA.10: the binding's end: the innermost place taken off, and Nothing again
+' VLA.10: the binding's end: the innermost binding taken off, and Nothing again
 ' when none stands, which the walk's atom case asks first.
 Private Sub PopSelf()
     mSelfStack.Remove mSelfStack.Count
     If mSelfStack.Count = 0 Then Set mSelfStack = Nothing
 End Sub
 
-' VLA.10: how many places stand bound, for the tests: 0 at every entry and exit
+' VLA.10: how many bindings stand open, for the tests: 0 at every entry and exit
 ' of a public expansion, a refusal's exit among them (the wall's one condition).
 Public Function VlaSelfDepth() As Long
     If Not mSelfStack Is Nothing Then VlaSelfDepth = mSelfStack.Count
 End Function
 
-' VLA.10: a binding's shape and its word, and the form it binds. A list of
-' bindings, so that a later item can open a declared word with no source read
-' again, each (word form); every word but self refused by name; then one
-' binding, and at least one form after it. A list may be a VlaSlice.
-Private Function BindValueForm(lst As Object) As Variant
+' VLA.21: the place a word stands for inside the bindings open here, the
+' innermost that names it, put where the word stood, and True; False, and the
+' atom left, for a word none names and for a text. The caller has seen that a
+' binding is open. Asked of every atom the walk meets inside a binding, so the
+' fold is its one cost. vla-lang's bound_place.
+Private Function BoundPlaceInto(v As Variant) As Boolean
+    If IsObject(v) Then Exit Function
+    Dim s As String
+    s = CStr(v)
+    If Len(s) = 0 Then Exit Function
+    If Left$(s, 1) = Chr$(34) Then Exit Function
+    s = VLA_Identity.Fold(s)
+    Dim k As Long
+    Dim oneFrame As Object
+    For k = mSelfStack.Count To 1 Step -1
+        Set oneFrame = mSelfStack.Item(k)
+        If oneFrame.Exists(s) Then
+            AssignVar v, oneFrame.Item(s)
+            BoundPlaceInto = True
+            Exit Function
+        End If
+    Next
+End Function
+
+' VLA.21: whether a word is one a binding open here names.
+Private Function BoundNames(ByVal word As String) As Boolean
+    If mSelfStack Is Nothing Then Exit Function
+    Dim place As Variant
+    place = word
+    BoundNames = BoundPlaceInto(place)
+End Function
+
+' VLA.21: the words a bind-expand names, in written order, each refused by name
+' when it is no word the form may bind: one the form binds twice, or what
+' BindWordTaken finds it to be already. self is the one reserved word it binds,
+' the place a verb writes. BindShape has read the shape. vla-lang's bind_words.
+Private Sub BindCheckWords(bound As Object)
+    Dim seen As Object
+    Set seen = CreateObject("Scripting.Dictionary")
+    Dim k As Long
+    Dim oneBinding As Object
+    Dim word As String, wordFold As String, what As String
+    For k = 1 To bound.Count
+        Set oneBinding = bound.Item(k)
+        word = CStr(oneBinding.Item(1))
+        wordFold = VLA_Identity.Fold(word)
+        what = ""
+        If seen.Exists(wordFold) Then
+            what = "is bound twice in this form"
+        ElseIf Not IsSelfWord(word) Then
+            what = BindWordTaken(word, wordFold)
+        End If
+        If Len(what) > 0 Then VLA_Messages.RaiseMsg "vla-bind-expand-word", "word", word, "what", what
+        seen.Add wordFold, True
+    Next
+End Sub
+
+' VLA.21: what a word other than self already is, as its refusal says it, and
+' "" for a word of the source's own, which a bind-expand may bind; in a
+' define's order (DefineCheckName): a reference as the scanner reads it, a word
+' of the language, a macro's name, a function's, then a define's word, a
+' parameter's said as one.
+Private Function BindWordTaken(ByVal word As String, ByVal wordFold As String) As String
+    Dim what As String
+    what = DefineReadsAs(word)
+    If Len(what) > 0 Then
+        BindWordTaken = "reads as " & what
+        Exit Function
+    End If
+    what = DefineReservedDesc(word)
+    If Len(what) > 0 Then
+        BindWordTaken = "is " & what
+        Exit Function
+    End If
+    If Not GetMacro(word) Is Nothing Then
+        BindWordTaken = "is a macro's name"
+    ElseIf FunctionNamed(wordFold) Then
+        BindWordTaken = "is a function's name"
+    ElseIf Not mDefines Is Nothing Then
+        If mDefines.Exists(wordFold) Then
+            BindWordTaken = "is a define's word in this source"
+            If Not mParameters Is Nothing Then
+                If mParameters.Exists(wordFold) Then BindWordTaken = "is a parameter's word in this source"
+            End If
+        End If
+    End If
+End Function
+
+' VLA.21: a bind-expand's values, each expanded to its fixpoint in written
+' order, under the bindings outside the form, since none of the form's own is
+' open yet. A new list of them, one a binding. BindShape has read the shape.
+Private Function BindValues(lst As Object, ByVal depth As Long, ByVal walkDepth As Long) As Collection
+    Dim bound As Object, oneBinding As Object
+    Set bound = lst.Item(2)
+    Dim outc As New Collection
+    Dim k As Long
+    For k = 1 To bound.Count
+        Set oneBinding = bound.Item(k)
+        outc.Add ExpandMacros(oneBinding.Item(2), depth, walkDepth + 1)
+    Next
+    Set BindValues = outc
+End Function
+
+' VLA.21: the words of a bind-expand, folded, each with the place it stands
+' for: its value as the walk left it, read as one cell on a sheet (FsBoundCell),
+' in written order, so that the first value that is none is the one named. A
+' Scripting.Dictionary, one a form, which mSelfStack holds while the form's
+' body expands. vla-lang's bind_places.
+Private Function BindPlaces(bound As Object, boundForms As Collection) As Object
+    Dim places As Object
+    Set places = CreateObject("Scripting.Dictionary")
+    Dim k As Long
+    Dim oneBinding As Object
+    For k = 1 To bound.Count
+        Set oneBinding = bound.Item(k)
+        FsBoundCell boundForms.Item(k), CStr(oneBinding.Item(1))
+        places.Add VLA_Identity.Fold(CStr(oneBinding.Item(1))), boundForms.Item(k)
+    Next
+    Set BindPlaces = places
+End Function
+
+' VLA.10: a bind-expand's shape: a list of bindings, at least one, each (word
+' form), its word a word and no text or list; and at least one form after the
+' list. Since VLA.21 the list holds as many bindings as the form names, where
+' it held one. A list may be a VlaSlice. vla-lang's bind_shape.
+Private Sub BindShape(lst As Object)
     If lst.Count < 3 Then VLA_Messages.RaiseMsg "vla-bind-expand-shape", "form", WriteDatum(lst)
     If Not IsList(lst.Item(2)) Then VLA_Messages.RaiseMsg "vla-bind-expand-shape", "form", WriteDatum(lst)
     Dim bound As Object
@@ -4950,33 +5117,30 @@ Private Function BindValueForm(lst As Object) As Variant
         Set oneBinding = bound.Item(k)
         If oneBinding.Count <> 2 Then VLA_Messages.RaiseMsg "vla-bind-expand-shape", "form", WriteDatum(lst)
         If Not IsSym(oneBinding.Item(1)) Then VLA_Messages.RaiseMsg "vla-bind-expand-shape", "form", WriteDatum(lst)
-        If Not IsSelfWord(oneBinding.Item(1)) Then VLA_Messages.RaiseMsg "vla-bind-expand-word", "word", CStr(oneBinding.Item(1))
     Next
-    If bound.Count <> 1 Then VLA_Messages.RaiseMsg "vla-bind-expand-shape", "form", WriteDatum(lst)
-    Set oneBinding = bound.Item(1)
-    Dim v As Variant
-    AssignVar v, oneBinding.Item(2)
-    If IsObject(v) Then Set BindValueForm = v Else BindValueForm = v
-End Function
+End Sub
 
-' VLA.10: a bind-expand standing at a spent budget: its word as written, its
+' VLA.10: a bind-expand standing at a spent budget: each word as written, each
 ' value as far as the budget took it, and its body as written. New lists, each
 ' tagged 0 (S3.1).
-Private Function BindStanding(lst As Object, boundForm As Variant) As Collection
+Private Function BindStanding(lst As Object, boundForms As Collection) As Collection
     Dim bound As Object, oneBinding As Object
     Set bound = lst.Item(2)
-    Set oneBinding = bound.Item(1)
-    Dim wordAndValue As New Collection
-    wordAndValue.Add oneBinding.Item(1)
-    wordAndValue.Add boundForm
-    TagLine wordAndValue, 0
     Dim bindingList As New Collection
-    bindingList.Add wordAndValue
+    Dim wordAndValue As Collection
+    Dim k As Long
+    For k = 1 To bound.Count
+        Set oneBinding = bound.Item(k)
+        Set wordAndValue = New Collection
+        wordAndValue.Add oneBinding.Item(1)
+        wordAndValue.Add boundForms.Item(k)
+        TagLine wordAndValue, 0
+        bindingList.Add wordAndValue
+    Next
     TagLine bindingList, 0
     Dim outc As New Collection
     outc.Add lst.Item(1)
     outc.Add bindingList
-    Dim k As Long
     For k = 3 To lst.Count
         outc.Add lst.Item(k)
     Next
@@ -5281,7 +5445,8 @@ Private Function Substitute(t As Variant, bindings As Collection, ByVal restName
                 Case "car", "cdr", "cddr", "cons", "list", "null?", "eq?", "equal?", "quote-if", "cond", _
                      "+expand", "=expand", "<>expand", ">expand", "<expand", ">=expand", "<=expand", _
                      "-expand", "*expand", "quotient-expand", "mod-expand", "&expand", "characters-expand", _
-                     "address-expand", "row-expand", "column-expand", "column-letters-expand", "assoc-expand", "list?"
+                     "address-expand", "row-expand", "column-expand", "column-letters-expand", "assoc-expand", "list?", _
+                     "refuse-expand"
                     ' LISTOPS: unlike symbol, NOT recognized while
                     ' inQuasi is True - a shielded (car x) stays ordinary
                     ' shielded list data, same as everything else under
@@ -6528,14 +6693,15 @@ fail:
     Err.Raise errNum, errSrc, errDesc
 End Function
 
-' VLA.8: whether a folded head is one of the twenty-nine primitives, the
+' VLA.8: whether a folded head is one of the thirty primitives, the
 ' table Substitute's and ExpandMacros' Selects hold.
 Private Function IsListopsName(ByVal hf As String) As Boolean
     Select Case hf
         Case "car", "cdr", "cddr", "cons", "list", "null?", "eq?", "equal?", "quote-if", "cond", _
              "+expand", "=expand", "<>expand", ">expand", "<expand", ">=expand", "<=expand", _
              "-expand", "*expand", "quotient-expand", "mod-expand", "&expand", "characters-expand", _
-             "address-expand", "row-expand", "column-expand", "column-letters-expand", "assoc-expand", "list?"
+             "address-expand", "row-expand", "column-expand", "column-letters-expand", "assoc-expand", "list?", _
+             "refuse-expand"
             IsListopsName = True
     End Select
 End Function
@@ -7098,13 +7264,14 @@ Private Function ExpandReferencePart(ByVal op As String, lst As Object, ByVal de
     ExpandReferencePart = Chr$(34) & FsReferencePartText(v, op)
 End Function
 
-' LISTOPS.0: shared dispatcher for the twenty-nine expand-time list/
+' LISTOPS.0: shared dispatcher for the thirty expand-time list/
 ' arithmetic/conditional primitives (the original nine, LISTOPS-EXPAND's
-' own seven, cond, VLA.3's ten, VLA.5's assoc-expand and VLA.15's list?),
+' own seven, cond, VLA.3's ten, VLA.5's assoc-expand, VLA.15's list? and
+' VLA.22's refuse-expand),
 ' called from both recognition sites (Substitute's per-template walk and
 ' ExpandMacros's standalone walk) exactly the way FuseSymbol already serves
 ' `symbol` from both. Caller has already confirmed headFold is one of the
-' twenty-nine.
+' thirty.
 ' PNTH.0: lst widened Collection -> Object, same reason as FuseSymbol
 ' just above - passed straight through to whichever Eval* this
 ' dispatches to, all of which accept Object on this same parameter now.
@@ -7151,6 +7318,9 @@ Private Function EvalListopsPrim(ByVal headFold As String, lst As Object, bindin
         ' VLA.15: a word told from a list.
         Case "list?"
             result = EvalListQ(lst, bindings, restName, restItems)
+        ' VLA.22: a refusal a source raises, which answers nothing.
+        Case "refuse-expand"
+            EvalRefuseExpand lst, bindings, restName, restItems
     End Select
     If IsObject(result) Then Set EvalListopsPrim = result Else EvalListopsPrim = result
 End Function
@@ -7587,6 +7757,39 @@ Private Function EvalConcatExpand(lst As Object, bindings As Collection, ByVal r
         joined = joined & AtomTextExpand(piece)
     Next
     EvalConcatExpand = Chr$(34) & joined
+End Function
+
+' VLA.22: (refuse-expand piece ...) - a refusal a source raises in its own
+' words: each piece resolved as every LISTOPS argument is (ResolveListopsArg)
+' and written into one text (RefusalPieceText), and the text raised whole.
+' Never a value: reached, it refuses, and a conditional's branch that is not
+' chosen never reaches it (quote-if, and a cond whose tests fold). At least
+' one piece, and words in them: pieces that come to the empty text are
+' refused in the language's own words, since Err.Raise puts a sentence of
+' VBA's in an empty description's place. vla-lang's eval_refuse_expand.
+Private Sub EvalRefuseExpand(lst As Object, bindings As Collection, ByVal restName As String, restItems As Collection)
+    If lst.Count < 2 Then VLA_Messages.RaiseMsg "vla-refuse-expand-arity"
+    Dim said As String
+    Dim k As Long
+    For k = 2 To lst.Count
+        said = said & RefusalPieceText(ResolveListopsArg(Nth(lst, k), bindings, restName, restItems))
+    Next
+    If Len(said) = 0 Then VLA_Messages.RaiseMsg "vla-refuse-expand-empty"
+    VLA_Messages.RaiseMsg "vla-refuse-expand", "words", said
+End Sub
+
+' VLA.22: one piece of a refusal's words: an atom's text as &expand joins it, a
+' string literal's content or a word's or a number's own text, and a list as
+' data (WriteDatum), the way a refusal shows a form. The word self is refused
+' as every primitive that reads a word's text refuses it. A function of its
+' own, so that no Variant of the loop holds a list and then a text (trap 26).
+Private Function RefusalPieceText(piece As Variant) As String
+    If IsObject(piece) Then
+        RefusalPieceText = WriteDatum(piece)
+    Else
+        RefuseSelfText "refuse-expand", piece
+        RefusalPieceText = AtomTextExpand(piece)
+    End If
 End Function
 
 ' VLA.3: (characters-expand text) - the text split into one-character
@@ -9838,9 +10041,10 @@ Private Function FsFirstCellText(ByRef fr As FormulaRef, v As Variant, ByVal op 
     FsFirstCellText = FsCellText(colNum, colAbs, rowNum, rowAbs)
 End Function
 
-' VLA.10: what bind-expand binds: one reference on a sheet, as FsOneReference
-' reads it, and one cell, the place a verb writes.
-Private Sub FsBoundCell(v As Variant)
+' VLA.10: what bind-expand binds to a word: one reference on a sheet, as
+' FsOneReference reads it, and one cell, the place a verb writes. word is the
+' word as written (VLA.21), which the refusal names.
+Private Sub FsBoundCell(v As Variant, ByVal word As String)
     Dim fr As FormulaRef
     FsOneReference v, "bind-expand", True, fr
     Dim what As String
@@ -9856,7 +10060,7 @@ Private Sub FsBoundCell(v As Variant)
         Case Else
             what = "no cell"
     End Select
-    VLA_Messages.RaiseMsg "vla-bind-expand-not-a-cell", "value", WriteDatum(v), "what", what
+    VLA_Messages.RaiseMsg "vla-bind-expand-not-a-cell", "word", word, "value", WriteDatum(v), "what", what
 End Sub
 
 ' VLA.10: a reference moved, Excel's OFFSET at expand time: v one reference, its

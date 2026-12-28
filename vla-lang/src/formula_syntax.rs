@@ -861,9 +861,11 @@ pub(crate) fn first_cell_text(r: &FormulaRef, f: &Form, op: &str) -> Result<Stri
     }
 }
 
-/// VLA.10, VBA `FsBoundCell`: what `bind-expand` binds: one reference on a
-/// sheet, as [`one_reference`] reads it, and one cell, the place a verb writes.
-pub(crate) fn bound_cell(f: &Form) -> Result<(), Refusal> {
+/// VLA.10, VBA `FsBoundCell`: what `bind-expand` binds to a word: one
+/// reference on a sheet, as [`one_reference`] reads it, and one cell, the place
+/// a verb writes. `word` is the word as written (VLA.21), which the refusal
+/// names.
+pub(crate) fn bound_cell(f: &Form, word: &str) -> Result<(), Refusal> {
     let r = one_reference(f, "bind-expand", true)?;
     let what = match r.shape {
         Shape::Cell => return Ok(()),
@@ -874,7 +876,7 @@ pub(crate) fn bound_cell(f: &Form) -> Result<(), Refusal> {
     };
     Err(raise(
         "vla-bind-expand-not-a-cell",
-        &[("value", &write_datum(f)), ("what", what)],
+        &[("word", word), ("value", &write_datum(f)), ("what", what)],
     ))
 }
 

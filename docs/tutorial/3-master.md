@@ -654,9 +654,10 @@ parameters.
 ## 14. Data at expansion time
 
 A macro receives forms. Sometimes it helps to treat a form as a list and
-walk it. VLA has twenty-nine primitives for that, counting the arithmetic,
-the text and the addresses a walk tends to need, a lookup and a test that
-tells a word from a list, a loop that writes a form for each element, a
+walk it. VLA has thirty primitives for that, counting the arithmetic,
+the text and the addresses a walk tends to need, a lookup, a test that
+tells a word from a list and a refusal in the file's own words, a loop that
+writes a form for each element, a
 word for a form, `define`, and one for the place a verb writes, `self`; and a
 file may define functions of its own, `defexpand`, that compute beside them.
 They work on **quoted data in the source text**, while the program is being expanded.
@@ -692,7 +693,8 @@ program runs.
 | `(formula-expand expression)` | The expression as a formula's text; see *A formula from an expression* below. |
 | `(sheet-expand reference)` `(range-expand reference)` | A reference's sheet, and its cell or range, as texts. |
 | `(first-cell-expand reference)` | A reference's first cell, as a text: `"B1"` for `Tally!B1:E10`. |
-| `(bind-expand ((self reference)) form ...)` | The forms, with the word `self` standing for one cell on a sheet; see *The place a verb writes* below. |
+| `(bind-expand ((word reference) ...) form ...)` | The forms, with each word standing for one cell on a sheet: `self`, which a verb binds, and any words of the file's own; see *The place a verb writes* and *Words for the rows of a block* below. |
+| `(refuse-expand piece ...)` | No value: it stops the expansion, and the pieces are the refusal's words; see *A refusal in your own words* below. |
 | `(offset-expand reference rows columns)` `(offset-expand reference rows columns height width)` | A reference moved, as Excel's `OFFSET` moves it. |
 | `(defexpand (name parameter ...) form)` | A function, whose call computes a value while the file expands; see *A function* below. |
 | `(let-expand ((name value) ...) form ...)` | The forms, each name standing for its value; see *A function* below. |
@@ -1136,7 +1138,7 @@ outer `self` and moves it a row down. The forms are expanded completely inside
 the binding, each in the order written: one form gives its own result, and
 several give one `begin`. A binding inside another hides it for its own forms,
 and the outer stands again after them. Two verbs beside each other each have
-their own, in whichever order they expand. A word other than `self`, a text, a
+their own, in whichever order they expand. A text where the word goes, a
 reference with no sheet, and a range are refused:
 
 > bind-expand: self is one cell on a sheet, and 'A!B2:C3' is a range - a fill
@@ -1251,6 +1253,91 @@ be an expression, with `rule` around it, and such expressions compose:
 ```
 
 writes `(formula "Tally" "B16" "=Tally.last!B16+IF(AND(Input!B1=1,Input.last!B1=0),1,0)")`.
+
+### Words for the rows of a block
+
+`bind-expand` binds `self` for a verb. It binds any other words the same way,
+as many as its form names, and that is how a macro lays out a block of rows
+whose formulas name each other:
+
+```lisp
+(defexpand
+    (places-from rows at)
+    "each row's word with its cell, counted down column B from a row"
+    (quote-if (null? rows)
+        (quote ())
+        (cons (list (car (car rows)) (ref "Patch" (&expand "$B$" at)))
+            (places-from (cdr rows) (+expand at 1)))))
+
+(defmacro
+    (circuit at & rows)
+    "a block said as its rows, each row's word its cell in every expression"
+    (bind-expand (places-from rows at)
+        (each-index (k row rows 0)
+            (formula "Patch" (&expand "B" (+expand at k))
+                (formula-expand (car (cdr row)))))))
+
+(circuit 4
+    (rate 2)
+    (depth (* rate 3))
+    (out (+ rate depth (last out))))
+```
+
+The call writes three rows: `=2` in `B4`, `=Patch!$B$4*3` in `B5`, and
+`=Patch!$B$4+Patch!$B$5+Patch.last!$B$6` in `B6`. The caller never wrote an
+address. The function counted one for each row, and the macro bound each
+row's word to it before any expression was written.
+
+**What a word may be.** A word names one thing. A form may not bind a word
+twice, nor a word that already means something: a reference, a number, a form
+of the language, a macro's or a function's name, a define's word. Each is
+refused by what it already is:
+
+> bind-expand: 'rate' is a define's word in this source - a word names one
+> thing, so give the place a word of its own
+
+**What it stands for.** One cell on a sheet, as `self` does. Each reference is
+worked out under the bindings outside the form, never beside it, so two words
+of one form cannot read each other and their order changes nothing.
+
+**Where it is read.** Where `self` is: wherever the word stands as a value,
+under `last`, in a macro's call and inside the forms that read a reference;
+never at a list's head, in a text or inside a quote. The binding nearest a
+word answers for it, and a binding of other words hides none, so a verb that
+binds `self` for its own row may stand inside the block and still read the
+block's words. Unlike `self`, a primitive takes such a word as the data it
+is: `(&expand rate)` is the text `"rate"`, which is how a block writes a
+row's own name beside it.
+
+**After the form.** The word is a word again. A `define` written inside the
+form may take a word the form bound, so one word can stand for a cell in the
+block's own rows and go on standing for it in every form after.
+
+### A refusal in your own words
+
+A macro that takes rows can be handed a row it does not know. Left alone, it
+writes something a later step refuses in words about that step. Say it where
+it happens:
+
+```lisp
+(defexpand
+    (kind-of row)
+    "a row's kind as a text"
+    (cond ((eq? (car row) (quote knob)) "a knob")
+          ((eq? (car row) (quote jack)) "a jack")
+          (else (refuse-expand "a row is a knob or a jack, and " row " is neither"))))
+```
+
+`(kind-of (quote (dial out)))` stops the expansion:
+
+> a row is a knob or a jack, and (dial out) is neither (computing (kind-of
+> (dial out)))
+
+The pieces are joined as `&expand` joins them, and a list among them is
+written as it stands. The words are yours, whole; the part in parentheses is
+what every refusal inside a function adds. It refuses only when it is
+reached: the branch of a `quote-if` or of a `cond` that is not chosen never
+runs it. Give it at least one piece that is not the empty text.
 
 ### A function
 

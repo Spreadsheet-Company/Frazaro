@@ -1,6 +1,19 @@
 Attribute VB_Name = "VLA_Messages"
 Option Explicit
-Public Const VLA_MESSAGES_VERSION As String = "AXM.2"
+Public Const VLA_MESSAGES_VERSION As String = "VLA.22"
+' VLA.22: a refusal a source raises, three under VLA. vla-refuse-expand - the
+' words (refuse-expand piece ...) was given, whole and nothing more, since
+' the sentence is the source's own; vla-refuse-expand-arity - the primitive
+' with no piece; vla-refuse-expand-empty - pieces that come to the empty
+' text, since Err.Raise puts a sentence of VBA's in an empty description's
+' place.
+' VLA.21: bind-expand binds the words its form names, three of VLA.10's
+' reworded and none more. vla-bind-expand-shape - a list of bindings, each a
+' word and the one cell it stands for; vla-bind-expand-word - a word the
+' form may not bind, with what it already is, a slot the more; and
+' vla-bind-expand-not-a-cell - the word named where self was written, its
+' text for self as it was.
+'
 ' AXM.2 (slice 2), a control's row: two entries under VLA-IDE, each said
 ' beside a row and never raised to stop anything. ide-control-not-run -
 ' what Check writes on a control it has read and no Run has checked;
@@ -1066,11 +1079,16 @@ Private Sub AddEntries(ByVal m As Collection)
     ' VLA.10 - the fill's own place as a word, and a reference moved.
     AddMsg m, "vla-self-free", 5, "VLA", "self: nothing reads it here - self is the place a verb writes, and it stands only inside (bind-expand ((self reference)) form ...), which a verb writes around its row"
     AddMsg m, "vla-self-in-a-primitive", 5, "VLA", "{op} takes its arguments as data, and self is read only where a form stands as an expression - write the words over it, such as (offset-expand self rows columns), or (range-expand self) where a row's field wants its address"
-    AddMsg m, "vla-bind-expand-shape", 5, "VLA", "bind-expand: write (bind-expand ((self reference)) form ...), one binding and at least one form after it - got {form}"
-    AddMsg m, "vla-bind-expand-word", 5, "VLA", "bind-expand: '{word}' is no word it binds - it binds self alone, and a define gives any other word its form"
-    AddMsg m, "vla-bind-expand-not-a-cell", 5, "VLA", "bind-expand: self is one cell on a sheet, and '{value}' is {what} - a fill binds its first cell, (first-cell-expand reference)"
+    AddMsg m, "vla-bind-expand-shape", 5, "VLA", "bind-expand: write (bind-expand ((word reference) ...) form ...), a list of bindings, each a word and the one cell it stands for, and at least one form after it - got {form}"
+    AddMsg m, "vla-bind-expand-word", 5, "VLA", "bind-expand: '{word}' {what} - a word names one thing, so give the place a word of its own"
+    AddMsg m, "vla-bind-expand-not-a-cell", 5, "VLA", "bind-expand: {word} is one cell on a sheet, and '{value}' is {what} - a fill binds its first cell, (first-cell-expand reference)"
     AddMsg m, "vla-offset-expand-arity", 5, "VLA", "offset-expand: write (offset-expand reference rows columns), or (offset-expand reference rows columns height width) - got {n} argument(s)"
     AddMsg m, "vla-offset-expand-size", 5, "VLA", "offset-expand: a height and a width are whole numbers from 1, got '{value}'"
+    ' VLA.22 - a refusal a source raises: its own words, whole; the
+    ' primitive given no piece; and pieces that come to no words.
+    AddMsg m, "vla-refuse-expand", 5, "VLA", "{words}"
+    AddMsg m, "vla-refuse-expand-arity", 5, "VLA", "refuse-expand expects at least 1 argument, got 0"
+    AddMsg m, "vla-refuse-expand-empty", 5, "VLA", "refuse-expand: its pieces come to no words - a refusal says what is wrong, so give it a text that does"
 
     ' CO.4 - the one refusal grammar semantic versioning needs. A
     ' version that cannot be read is never treated as satisfied AND

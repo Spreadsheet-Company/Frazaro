@@ -107,7 +107,7 @@ output:
 | SIG | SIG.8 | SIG.9 (SIG.6, SIG.7 reserved — see below) |
 | U | U.36 | U.37 |
 | V | V8 (bare) | V9 |
-| VLA | VLA.20 | VLA.21 |
+| VLA | VLA.22 | VLA.23 |
 
 Word-suffix families in use (next member follows the same pattern, not a
 number): `G-` (FILES/FORMAT/FORMULA/PARAPHRASE/PATH/PIVOT/RENDER/ROWLOOP/
@@ -653,7 +653,16 @@ third of its asks of the language; `KERNEL.75`'s paragraph above): a word
 read before its form, a source's defines bound for the whole source, where
 a `define` binds from the next form on and Cycles' Mind keeps its names
 three hundred lines above its own section; held to the determinism wall at
-its scoping, a declaration the smaller door. `VLA.21` is next free.
+its scoping, a declaration the smaller door. `VLA.21` and `VLA.22` were
+minted 2026-12-28 at the owner's word ("we should prioritize adding
+language features to Frazaro to reduce code bloat downstream in Alonzo. If
+there's anything that can be added to Frazaro's 0.16.0, do so"), from
+Alonzo's `CART.5`, whose rack said a module as its rows over stand-ins for
+what the language lacked: `VLA.21`, `bind-expand` binding the words its form
+names where it bound `self` alone, so that a macro gives each row of a block
+a word for its cell; and `VLA.22`, `refuse-expand`, a refusal a source raises
+in its own words, where a library wrote a form no load takes. `VLA.23` is
+next free.
 
 `SEC.19`, `SEC.20` and `SEC.21` were minted 2026-11-24 at the owner's word
 ("Go ahead with B4, B1 with B2, and B6"), the freeze fixes of the Microsoft

@@ -1795,27 +1795,29 @@ false
 true
 true
 === a-binding-of-no-forms-refused
-REFUSED	vla-bind-expand-shape	bind-expand: write (bind-expand ((self reference)) form ...), one binding and at least one form after it - got (bind-expand ((self A!B2)))
+REFUSED	vla-bind-expand-shape	bind-expand: write (bind-expand ((word reference) ...) form ...), a list of bindings, each a word and the one cell it stands for, and at least one form after it - got (bind-expand ((self A!B2)))
 === a-binding-of-an-atom-refused
-REFUSED	vla-bind-expand-shape	bind-expand: write (bind-expand ((self reference)) form ...), one binding and at least one form after it - got (bind-expand self (formula-expand 1))
+REFUSED	vla-bind-expand-shape	bind-expand: write (bind-expand ((word reference) ...) form ...), a list of bindings, each a word and the one cell it stands for, and at least one form after it - got (bind-expand self (formula-expand 1))
 === a-binding-of-no-binding-refused
-REFUSED	vla-bind-expand-shape	bind-expand: write (bind-expand ((self reference)) form ...), one binding and at least one form after it - got (bind-expand () (formula-expand 1))
+REFUSED	vla-bind-expand-shape	bind-expand: write (bind-expand ((word reference) ...) form ...), a list of bindings, each a word and the one cell it stands for, and at least one form after it - got (bind-expand () (formula-expand 1))
 === a-binding-whose-entry-is-an-atom-refused
-REFUSED	vla-bind-expand-shape	bind-expand: write (bind-expand ((self reference)) form ...), one binding and at least one form after it - got (bind-expand (self) (formula-expand 1))
+REFUSED	vla-bind-expand-shape	bind-expand: write (bind-expand ((word reference) ...) form ...), a list of bindings, each a word and the one cell it stands for, and at least one form after it - got (bind-expand (self) (formula-expand 1))
 === a-binding-whose-entry-holds-one-form-refused
-REFUSED	vla-bind-expand-shape	bind-expand: write (bind-expand ((self reference)) form ...), one binding and at least one form after it - got (bind-expand ((self)) (formula-expand 1))
+REFUSED	vla-bind-expand-shape	bind-expand: write (bind-expand ((word reference) ...) form ...), a list of bindings, each a word and the one cell it stands for, and at least one form after it - got (bind-expand ((self)) (formula-expand 1))
 === a-binding-whose-entry-holds-three-forms-refused
-REFUSED	vla-bind-expand-shape	bind-expand: write (bind-expand ((self reference)) form ...), one binding and at least one form after it - got (bind-expand ((self A!B2 A!B3)) (formula-expand 1))
+REFUSED	vla-bind-expand-shape	bind-expand: write (bind-expand ((word reference) ...) form ...), a list of bindings, each a word and the one cell it stands for, and at least one form after it - got (bind-expand ((self A!B2 A!B3)) (formula-expand 1))
 === a-binding-whose-word-is-a-text-refused
-REFUSED	vla-bind-expand-shape	bind-expand: write (bind-expand ((self reference)) form ...), one binding and at least one form after it - got (bind-expand (("self" A!B2)) (formula-expand 1))
+REFUSED	vla-bind-expand-shape	bind-expand: write (bind-expand ((word reference) ...) form ...), a list of bindings, each a word and the one cell it stands for, and at least one form after it - got (bind-expand (("self" A!B2)) (formula-expand 1))
 === a-binding-whose-word-is-a-list-refused
-REFUSED	vla-bind-expand-shape	bind-expand: write (bind-expand ((self reference)) form ...), one binding and at least one form after it - got (bind-expand (((self) A!B2)) (formula-expand 1))
-=== a-binding-of-another-word-refused
-REFUSED	vla-bind-expand-word	bind-expand: 'stop' is no word it binds - it binds self alone, and a define gives any other word its form
+REFUSED	vla-bind-expand-shape	bind-expand: write (bind-expand ((word reference) ...) form ...), a list of bindings, each a word and the one cell it stands for, and at least one form after it - got (bind-expand (((self) A!B2)) (formula-expand 1))
+=== a-binding-of-another-word
+EXPANDED	0
+"=A.last!B2"
 === a-binding-of-two-places-refused
-REFUSED	vla-bind-expand-shape	bind-expand: write (bind-expand ((self reference)) form ...), one binding and at least one form after it - got (bind-expand ((self A!B2) (self C!D4)) (formula-expand (last self)))
-=== a-binding-s-other-word-before-its-count-refused
-REFUSED	vla-bind-expand-word	bind-expand: 'stop' is no word it binds - it binds self alone, and a define gives any other word its form
+REFUSED	vla-bind-expand-word	bind-expand: 'self' is bound twice in this form - a word names one thing, so give the place a word of its own
+=== a-binding-of-self-and-another-word
+EXPANDED	0
+"=A.last!B2"
 === a-binding-of-a-range-refused
 REFUSED	vla-bind-expand-not-a-cell	bind-expand: self is one cell on a sheet, and 'A!B2:C3' is a range - a fill binds its first cell, (first-cell-expand reference)
 === a-binding-of-a-whole-column-refused
@@ -2267,3 +2269,114 @@ REFUSED	vla-formula-name-taken	formula: a let's name 'self' is the place a verb 
 EXPANDED	0
 (begin)
 "=LAMBDA(x,x*5)"
+=== a-binding-of-two-words
+EXPANDED	0
+"=Patch!$B$4*Patch!$B$5"
+=== a-binding-s-word-read-under-last
+EXPANDED	0
+"=Patch!$B$4+Patch.last!$B$5"
+=== a-binding-s-words-read-without-case
+EXPANDED	0
+(f A!B2 A!B3 A!B2)
+=== a-binding-s-word-at-a-head-in-a-text-and-in-a-quote-kept
+EXPANDED	0
+(rate A!B2 "rate" (quote rate))
+=== a-binding-s-values-read-outside-the-form
+EXPANDED	0
+(f C!D4 (ref "A" "B3"))
+=== a-binding-inside-hides-one-word-and-no-other
+EXPANDED	0
+(f A!B2 C!D4)
+=== a-binding-s-word-read-by-the-walk-s-forms
+EXPANDED	0
+(f "Q 1" "$B$4" "$B$4" (ref "Q 1" "$C$6"))
+=== a-binding-s-word-read-through-a-macro
+EXPANDED	1
+"=Patch!B4-Patch.last!B4"
+=== a-binding-s-word-in-a-primitive-is-data
+EXPANDED	0
+(f "x-rate" rate-before)
+=== a-binding-s-word-after-its-form-is-a-word-again
+EXPANDED	0
+(f A!B2)
+(f rate)
+=== a-macro-binds-the-words-its-caller-names
+EXPANDED	1
+(begin
+    (formula "Patch" "B4" "=2")
+    (formula "Patch" "B5" "=Patch!$B$4*3")
+    (formula "Patch" "B6" "=Patch!$B$4+Patch!$B$5+Patch.last!$B$6"))
+=== a-define-of-the-form-takes-a-word-the-form-bound
+EXPANDED	0
+(begin (formula "Patch" "B6" "=1+Patch.last!$B$6"))
+(formula "Mix" "B2" "=2*Patch!$B$6")
+=== a-binding-of-a-word-that-reads-as-a-cell-refused
+REFUSED	vla-bind-expand-word	bind-expand: 'B4' reads as a cell - a word names one thing, so give the place a word of its own
+=== a-binding-of-a-word-in-r1c1-notation-refused
+REFUSED	vla-bind-expand-word	bind-expand: 'R1C1' reads as a reference in R1C1 notation - a word names one thing, so give the place a word of its own
+=== a-binding-of-a-number-refused
+REFUSED	vla-bind-expand-word	bind-expand: '12' is a number - a word names one thing, so give the place a word of its own
+=== a-binding-of-a-truth-value-refused
+REFUSED	vla-bind-expand-word	bind-expand: 'true' is a truth value - a word names one thing, so give the place a word of its own
+=== a-binding-of-a-keyword-refused
+REFUSED	vla-bind-expand-word	bind-expand: ':rate' is a keyword argument - a word names one thing, so give the place a word of its own
+=== a-binding-of-a-form-of-the-language-refused
+REFUSED	vla-bind-expand-word	bind-expand: 'if' is a form of the language - a word names one thing, so give the place a word of its own
+=== a-binding-of-an-expand-time-name-refused
+REFUSED	vla-bind-expand-word	bind-expand: 'each' is the expand-time loop form - a word names one thing, so give the place a word of its own
+=== a-binding-of-a-formula-syntax-form-refused
+REFUSED	vla-bind-expand-word	bind-expand: 'last' is a form of the formula syntax's own - a word names one thing, so give the place a word of its own
+=== a-binding-of-a-macro-s-name-refused
+REFUSED	vla-bind-expand-word	bind-expand: 'rate' is a macro's name - a word names one thing, so give the place a word of its own
+=== a-binding-of-a-function-s-name-refused
+REFUSED	vla-bind-expand-word	bind-expand: 'rate' is a function's name - a word names one thing, so give the place a word of its own
+=== a-binding-of-a-define-s-word-refused
+REFUSED	vla-bind-expand-word	bind-expand: 'rate' is a define's word in this source - a word names one thing, so give the place a word of its own
+=== a-binding-of-a-parameter-s-word-refused
+REFUSED	vla-bind-expand-word	bind-expand: 'rate' is a parameter's word in this source - a word names one thing, so give the place a word of its own
+=== a-binding-of-one-word-twice-refused
+REFUSED	vla-bind-expand-word	bind-expand: 'Rate' is bound twice in this form - a word names one thing, so give the place a word of its own
+=== a-binding-s-word-at-fault-named-before-a-value-is-read-refused
+REFUSED	vla-bind-expand-word	bind-expand: '12' is a number - a word names one thing, so give the place a word of its own
+=== a-binding-s-second-word-of-a-range-refused
+REFUSED	vla-bind-expand-not-a-cell	bind-expand: depth is one cell on a sheet, and 'A!B2:C3' is a range - a fill binds its first cell, (first-cell-expand reference)
+=== a-binding-s-word-of-no-sheet-refused
+REFUSED	vla-reference-no-sheet	bind-expand: 'B2' names no sheet, and a formula does not know the sheet it will stand on - write the reference with its sheet, such as Input!B5
+=== a-let-s-name-spelled-as-a-bound-word-refused
+REFUSED	vla-formula-name-taken	formula: a let's name 'rate' is a word a bind-expand binds here - a word names one thing, so the formula's own name needs another
+=== a-lambda-s-later-parameter-spelled-as-a-bound-word-refused
+REFUSED	vla-formula-name-taken	formula: a lambda's parameter 'rate' is a word a bind-expand binds here - a word names one thing, so the formula's own name needs another
+=== a-word-no-binding-names-left-free-in-a-formula-refused
+REFUSED	vla-formula-word-free	formula: 'depth' in =A!B2+depth is no reference, and no lambda or let around it names it - write the reference it stands for, or (ref "depth") for one of Excel's names
+=== a-refusal-in-the-source-s-words-refused
+REFUSED	vla-refuse-expand	a row is a knob, a keep, or a jack, and (dial rate "Rate") is none of the 3
+=== a-refusal-s-pieces-a-text-a-word-a-number-and-a-list-refused
+REFUSED	vla-refuse-expand	text word 1.5 ("a" b (c 2))
+=== a-refusal-in-a-function-s-chosen-branch-refused
+REFUSED	vla-refuse-expand	a row is a knob or a jack, and (dial out) is neither (computing (kind-of (dial out)))
+=== a-refusal-in-a-function-s-branch-not-chosen
+EXPANDED	1
+(f "a jack")
+=== a-refusal-in-a-macro-s-chosen-branch-refused
+REFUSED	vla-refuse-expand	at-least: 0 is under 1
+=== a-refusal-in-a-macro-s-branch-not-chosen
+EXPANDED	1
+(f 2)
+=== a-refusal-standing-alone-in-a-branch-not-chosen
+EXPANDED	0
+(f 1)
+=== a-refusal-under-a-test-left-to-run-time-refused
+REFUSED	vla-refuse-expand	a test left to run time reaches its branch
+=== a-refusal-quoted-is-data
+EXPANDED	0
+(quote (refuse-expand "kept"))
+=== a-refusal-of-no-piece-refused
+REFUSED	vla-refuse-expand-arity	refuse-expand expects at least 1 argument, got 0
+=== a-refusal-of-no-words-refused
+REFUSED	vla-refuse-expand-empty	refuse-expand: its pieces come to no words - a refusal says what is wrong, so give it a text that does
+=== a-refusal-s-braces-are-the-source-s-own-refused
+REFUSED	vla-refuse-expand	a {slot} in a refusal's words is the source's own
+=== a-refusal-reading-self-refused
+REFUSED	vla-self-in-a-primitive	refuse-expand takes its arguments as data, and self is read only where a form stands as an expression - write the words over it, such as (offset-expand self rows columns), or (range-expand self) where a row's field wants its address
+=== a-macro-named-refuse-expand-refused
+REFUSED	vla-defmacro-reserved-name	defmacro 'refuse-expand': 'refuse-expand' is the expand-time refusing primitive and cannot be a macro name

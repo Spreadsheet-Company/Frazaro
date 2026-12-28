@@ -402,6 +402,23 @@
   the crate's tests compare its own with, so the crate's license reads
   `Apache-2.0 AND MIT` (KERNEL.77).
 
+- **A macro can give the rows of a block words of their own, and a library
+  can refuse in its own words.** For a source written in the language
+  (`vla-lang`), a cartridge's or a kit's. `bind-expand` bound one word,
+  `self`, the place a verb writes. It now binds any words its form names,
+  `(bind-expand ((rate Patch!$B$4) (depth Patch!$B$5)) form ...)`, each
+  standing for one cell wherever it is written as a value in the forms, so a
+  macro can lay out a block of rows and let each row's formula name the
+  others by their words: `(* rate depth)` writes `=Patch!$B$4*Patch!$B$5`,
+  and `(last depth)` the cell as the frame before left it. A word names one
+  thing, so a word that is already a macro's name, a define's word, a form of
+  the language or a reference is refused by what it already is. And
+  `(refuse-expand "a row is a knob, a keep, or a jack, and " row " is none of
+  the three")` stops the expansion with exactly those words, a list among
+  them written as it stands, so a library says what is wrong with its
+  caller's form. Every source that expanded before expands to the same text.
+  Three of `bind-expand`'s refusals read differently, and a form that bound a
+  second word, refused before, now binds it (VLA.21, VLA.22).
 ### Known open security items
 
 **Closed this release:** SEC.19, SEC.20, SEC.21, SEC.22, SEC.24, SEC.25 and
