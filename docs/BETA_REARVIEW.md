@@ -13711,22 +13711,149 @@ before-contact item behind the gate.
     way past is an edit to the script. A file of the changes the owner
     accepts, a sentence with its old reading and its new, is what a
     retirement under `CO.1` will need as well. Unminted. `~a day`
+    **Built the same day, below.**
   - **What a macro written again does is named and not compared.** The
     compiled VBA of the tag's program against the tag's VBA golden shows it,
     as the measure above did; printed as a note it would need no
-    acceptance. Unminted. `~hours`
+    acceptance. Unminted. `~hours` **Built the same day, below.**
   - **The corpus's rule is asked at a release alone.** A line of
     `scripts/instructions.txt` reworded is found weeks after the edit. The
     second way needs git and no door, so it could be a `check_*.ps1`.
-    Unminted. `~hours`
+    Unminted. `~hours` **Built the same day, below.**
   - **The door writes no readings file.** The add-in does, in Excel, and
     the port's test writes its own where `FRAZARO_READINGS_OUT` names a
     file; no dialect has one. Unminted.
   - **A prelude's macros are in no translation.** A note says where the
     prelude is not the tag's, and names none of them. It has changed once in
     26 tags, at v0.15.0.
-  - **`CO.1`'s refusal has no id**, no spelling being retired; the script
-    learns it when one is.
+  - **`CO.1`'s refusal has no id**, no spelling being retired. The file
+    of changes, below, accepts a `lost` row whatever refusal it names, so
+    the script has no id to learn.
+
+  *After the close, 2026-12-28: the first three founds built.* At the
+  owner's word the same day ("scope and implement the three founds"). No
+  item is minted: each is a part of this check.
+
+  - **The changes that are meant: `scripts/spellings_changed.txt`.**
+    *Scope.* The file is made of the rows the check prints, pasted as
+    printed, each under `since <tag>`, the release it is a comparison
+    with, and under a `because` line, its reason: a `(changed ...)` or
+    `(lost ...)` row of a phrasebook or of the readings; an `at
+    "<sentence> [line N]"` line with the `then:` and `now:` rows of the
+    translation under it; and `line N: <the line>` for a line gone from
+    the program. Two designs were weighed. A list of sentences excused
+    by name is the least to write and the wrong promise: a sentence
+    accepted to write one thing and writing another by the release would
+    pass. The row itself, compared character for character by its kind,
+    its place and its text, accepts exactly what was seen and nothing
+    else, and a person makes the file by pasting. *What holds the file.*
+    A row with no reason, a row under no release, a second section for
+    one release and a line that is no row are refused by their numbers,
+    and the check is then NOT CHECKED. A row the comparisons did not find
+    fails as a sentence changed does, so the file says what changed and
+    nothing more; a row whose comparison could not be made, the release's
+    program translated no longer, is not called unfound. Only the section
+    of the release compared counts: an older section stays, the record of
+    what its release changed on purpose, and is named where something is
+    not kept. *A retirement.* A line written as gone is left out of the
+    tag's program before the door translates it, its line left empty so
+    that every other keeps its number; its step is taken out of the tag's
+    translation with its row of `vla-step-text`; and since a step counts
+    the sentences before it, both translations then say each step by its
+    line (`Remove-Steps`, `Set-StepLines`). The `(lost ...)` rows of the
+    sentences retired are accepted beside it. *The scaffold.* What 0.8.0
+    did, 144 rows gone and nearly all of one shape, a comment over each
+    step, is written once a shape: `at any place, 144 times` over a row
+    with `<any>` where the rows differ, accepted that many times and no
+    other number. *Said.*
+    Each row accepted is printed after the comparisons under its reason,
+    and the verdict counts them: `K rows accepted as changed on purpose,
+    and no other sentence the release read is read differently or
+    refused`. `-AllRows` prints every row where twelve are shown, which
+    is what the file is made of. *Not built.* `CO.1`'s refusal: a
+    spelling retired today is `lost` to the refusal the engine gives any
+    sentence it does not know. And the last sentence of a block, retired,
+    takes the block's closing rows with it, which are then rows new under
+    the step before, printed and accepted as any other.
+  - **The program compiled, as a note.** Where the tag holds
+    `scripts/instructions_golden.vba`, the door compiles the tag's
+    program under the tree's prelude and `english.vla`
+    (`translate-vba`), and the lines of the two that hold anything are
+    paired as the rows are, each trimmed, the tags the emitter ends a
+    line on apart (`' vla:N src:M`, which say where a line came from and
+    would move with every row above). The note says the lines gone and
+    the lines new, each text once with how often, the most frequent
+    first, twelve of them. It is no part of the verdict: a release may
+    mend what its sentences compile to. *Measured:* of the 7,284 lines
+    v0.15.0 recorded none is gone and 15 are new, each a `Call
+    vlachecksheetpresent("<sheet>")`, three of them `"output"`'s and two
+    `"demo"`'s: the hand's measure of the entry above, now printed at
+    every run.
+  - **The lines on every push: `tools/check_corpus_grows.ps1`.** The
+    sixty-fourth check. The rule is written once,
+    `tools/spellings_lib.ps1`'s `Compare-CorpusLines`, which this check
+    and the release's both call: `git describe` for the last release's
+    tag that HEAD descends from, `git cat-file` for the program at it,
+    and a line that is gone named by its number and in the words the
+    release shipped, unless the file above says it is gone on purpose.
+    The file's shape is held here too, and each section's tag. It needs
+    no door. A clone that holds no release's tag says `SKIPPED` and
+    passes, as the checks that need the door do with none, so CI's
+    `ratchets` job now checks out the whole history (`fetch-depth: 0`;
+    the repository's pack is 26 MiB). **That change has run on GitHub
+    nowhere yet:** the first push shows whether the job says `ok` or
+    `SKIPPED`, and neither fails it. *Measured:* the 884 lines v0.15.0
+    shipped are each in the tree's, with 4 more.
+
+  *The controls.* `spellings_kept.ps1 -Control` goes from 23 runs to 32,
+  in about a minute. The nine new are the file's: a tree changed in
+  every way at once with nothing written down, three problems; the rows
+  that run printed, pasted under a reason, after which the line gone on
+  purpose is left out and the step after it still held; the rows the
+  second run printed pasted too, and the check kept, seven rows accepted
+  and said; a row no comparison found; a row taken out again; a row at
+  any place, accepted as often as the file says and failing at another
+  number; a section under another release; and a row with no reason.
+  The control makes the file as a person does, of a run's own output, so
+  a row printed in a shape the reader does not read fails it.
+  `check_corpus_grows.ps1 -Control` is 21 runs over a scratch
+  repository, a shallow clone of it and a folder that is no repository.
+  Five copies of the release check, each broken in the new logic
+  (nothing accepted; the file held to nothing; a line gone on purpose
+  keeping its step; a compiled line keeping its tags; rows that could
+  not be compared called unfound), were each caught by the control, by
+  seven, two, six, one and one of its runs.
+
+  *What is the owner's to overrule.* The file's name and its words
+  (`since`, `because`, `at`, `then:`, `now:`, `line N:`), which are the
+  builder's; a row of the file not found failing the release as NOT KEPT,
+  where it might only be noted; and the checkout's depth in CI. No door
+  closes behind any of them while the file holds no row, since it is read
+  from the tree and never from a tag. A row, once a release ships under
+  it, is that release's record.
+
+  *Found, after the close.*
+  - **`spellings_kept.ps1 -Control` is in no list.** `run_checks.ps1
+    -WithExtras` runs every check's control and not this script's, which
+    needs the door and exits 2 with none. Unminted. `~minutes`
+  - **The compiled note after a retirement lists the step's scaffold
+    too**, seven lines beside the one that matters. It says the line was
+    left out; it could take the step out of the tag's VBA as the
+    translation's is taken out. Unminted. `~hours`
+  - **A retirement names no successor.** `CO.1` promises "write X
+    instead", and the file's reason is one free line. Unminted, and
+    `CO.1`'s to settle with its refusal.
+
+  *Pins:* none. *Floors:* `run_checks.ps1`'s 63 to 64; the release
+  check's control, 23 runs to 32; the new check's control, 21. *Docs:*
+  this record, `DEPLOY.md`'s two paragraphs, `RELEASES.md`'s note, the
+  headers of the three scripts and of `release.ps1`, and the file's own
+  header. Built 2026-12-28. The owner's hand test passed the same day:
+  the 64 checks, a row for a change that never happened failing the
+  check on the tree and the file put back passing it, the controls' 21
+  and 32 runs, and the release check's ten comparisons with the
+  compiled program's note. The three were committed at his word
+  ("commit the three founds").
 
   *Stands on* `F.4`'s audit as a test of the core and at the door
   (`6a43b98`, `b23ae3c`) and `AS.1`'s coverage as a test of the port
@@ -72164,7 +72291,7 @@ numbers. **Quoting a correction is not applying it.**
 
 ## 🗣 LANGUAGE · COMPATIBILITY
 
-- ✅ **CO.2 — the frozen compatibility corpus.** *SD-4 is the promise and is in force now; the file is bookkeeping.* **Closed 2026-12-28 with no file of its own:** every release's tag already holds the record (its phrasebooks, from 0.16.0 the add-in's readings of every sentence they can make, and `scripts/instructions.txt` with its translation), and `tools/spellings_kept.ps1` asks all three of the tree as `tools/release.ps1`'s tenth check. Every sentence the last release's phrasebooks could be asked is read the same way (`frazaro diff-phrasebook --kept`, and `--readings` from the first tag that holds them); the program that release shipped is translated by the tree's door row for row as the tag recorded it, a row that differs given under its sentence; and no line of that program is gone from the tree's, the corpus only growing, as it has through 26 tags, so that the last release's holds every sentence ever shipped. A macro written again is named and not judged. For 0.16.0 against v0.15.0: ten comparisons kept, 3,339 sentences of English and 3,395 to 3,405 under each dialect, 4,538 rows of 862 steps, 884 lines, six macros named. Found, unminted: no change can be accepted, so a template mended on purpose or a scaffold changed stops a release; what a macro written again does is not compared. Closed at the owner's word to the builder's recommendation, and his to reopen. *(more: the full entry, earlier in this file)* `~days`
+- ✅ **CO.2 — the frozen compatibility corpus.** *SD-4 is the promise and is in force now; the file is bookkeeping.* **Closed 2026-12-28 with no file of its own:** every release's tag already holds the record (its phrasebooks, from 0.16.0 the add-in's readings of every sentence they can make, and `scripts/instructions.txt` with its translation), and `tools/spellings_kept.ps1` asks all three of the tree as `tools/release.ps1`'s tenth check. Every sentence the last release's phrasebooks could be asked is read the same way (`frazaro diff-phrasebook --kept`, and `--readings` from the first tag that holds them); the program that release shipped is translated by the tree's door row for row as the tag recorded it, a row that differs given under its sentence; and no line of that program is gone from the tree's, the corpus only growing, as it has through 26 tags, so that the last release's holds every sentence ever shipped. A macro written again is named and not judged. For 0.16.0 against v0.15.0: ten comparisons kept, 3,339 sentences of English and 3,395 to 3,405 under each dialect, 4,538 rows of 862 steps, 884 lines, six macros named. Its first three founds were built the same day, after the close: a change that is meant is written in `scripts/spellings_changed.txt`, the row the check prints under its release and a reason, and is then accepted, said, and counted; what the program compiles to is shown in a note beside the tag's VBA, and not judged; and the rule of the lines runs on every push as `tools/check_corpus_grows.ps1`, the sixty-fourth check. Closed at the owner's word to the builder's recommendation, and his to reopen. *(more: the full entry, earlier in this file)* `~days`
 
 - ✅ **CO.4 — grammar semantic versioning.** **Decided (owner, 2026-09-07): the grammar's compatibility version IS `VLA_RELEASE_VERSION` under SD-14's triggers — no second axis** (a census of 25 `VLA_*_VERSION` constants showed they are per-module item tags, not versions). Built `VlaVersionParse`/`VlaVersionCompare`/`VlaVersionAtLeast` in `VLA.bas`, plain numeric MAJOR.MINOR.PATCH, 26 pins led by "0.9.0 < 0.10.0". Owner-verified live. Left open on purpose: a version alone is a loose gate — CO.6 is the per-form record. *(more: the full entry, earlier in this file)* `~hours`
 

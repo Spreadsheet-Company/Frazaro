@@ -45,6 +45,11 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The whole history, with its tags: check_corpus_grows holds the
+          # program to the last release's, and says SKIPPED where a clone
+          # holds no release's tag (CO.2).
+          fetch-depth: 0
       - name: run every tools/check_*.ps1, side by side, their count held to its floor (AS.10)
         shell: pwsh
         run: |

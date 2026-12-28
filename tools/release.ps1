@@ -64,7 +64,13 @@ What it verifies before touching the remote, in order:
      recorded it (scripts/instructions_golden.vla), which sees a change to
      the engine at the first release that makes one; and no line of it
      gone from this tree's, since the corpus only grows. A macro written
-     again is named and fails nothing. Added 2026-12-28: the proofs held
+     again is named and fails nothing, and what the program compiles to
+     is shown beside what the tag recorded
+     (scripts/instructions_golden.vba), shown and not judged. A change
+     that is meant is written in scripts/spellings_changed.txt, the rows
+     the script prints under the release compared and a reason; such a
+     row fails nothing and is counted in the verdict, which this script
+     prints, and no other is excused. Added 2026-12-28: the proofs held
      the sentences somebody wrote down, and nothing at a release asked
      the rest. It needs the door built after the last edit to the crates
      (cargo build -p frazaro), and says so where it is not.

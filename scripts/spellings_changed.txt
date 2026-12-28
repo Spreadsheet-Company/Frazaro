@@ -1,0 +1,38 @@
+# spellings_changed.txt - the changes of meaning that are meant.
+#
+# SD-4: a shipped spelling keeps its meaning. tools\spellings_kept.ps1 holds
+# a release to the one before it, and fails on every sentence that is read
+# differently or refused, on every row of the shipped program that is
+# translated otherwise, and on every line gone from that program. A change
+# that is meant is written here, under the release it is a change from and
+# under its reason. Then it fails nothing: the check prints it as accepted,
+# with its reason, and the release's notes say it to the people it reaches.
+#
+# The rows are the check's own, pasted as it prints them
+# (powershell -File tools\spellings_kept.ps1 -AllRows prints every one):
+#
+#   since v0.15.0
+#   because <why, on one line; it stands over every row down to the next>
+#   (changed "<sentence>" (read "<rule>" <then>) (read "<rule>" <now>))
+#   (lost "<sentence>" (read "<rule>" <then>) (refused <id>))
+#   at "<sentence> [line N]"
+#     then: <a row the release wrote that is written no longer>
+#     now:  <a row that is new>
+#   at any place, 144 times
+#     then: <a row, with <any> for any run of characters>
+#   line 199: <a line of scripts\instructions.txt gone from it>
+#
+# A row is accepted only as it is written: the same sentence writing
+# something else is not accepted. A row here that the check does not find
+# fails it, so this file says what changed and nothing more. A line written
+# as gone is how a spelling retired (CO.1) leaves the program: the check
+# then leaves it out of the release's program before it translates it.
+#
+# A section stays when its release is past. It is the record of what that
+# release changed on purpose, and it accepts nothing at a later one.
+#
+# tools\check_corpus_grows.ps1 holds this file's shape on every push, and
+# its `line` rows to the program. tools\spellings_lib.ps1 reads it.
+#
+# The file begins with 0.16.0, whose comparison with v0.15.0 needs no row:
+# no meaning was changed on purpose, and no spelling has been retired.

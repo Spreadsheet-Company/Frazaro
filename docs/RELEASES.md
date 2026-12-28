@@ -466,9 +466,21 @@
   does not judge is a macro written again, since it compares what a
   sentence writes before its macros are expanded. In 0.16.0 there are
   six: `activate-sheet`, `copy-range-to-sheet`, `open-workbook`,
-  `put-into-cell-of-sheet`, `set-tab-color`, and `sheet-count`. What it
-  does not see is a sentence whose reading turns on a value that no
-  rule's shape, no proof, and no line of that file tried (CO.2).
+  `put-into-cell-of-sheet`, `set-tab-color`, and `sheet-count`. It shows
+  what they changed all the same. It compiles 0.15.0's program to VBA as
+  this release does and lists the lines that differ from the 7,284 that
+  0.15.0 recorded: none is gone, and 15 are new, each a check that the
+  sheet a sentence names exists, made before the sentence acts on it. A
+  change of meaning that is meant has one way through. It is written in
+  `scripts/spellings_changed.txt`, as the row the script prints, under a
+  line that gives the reason, and the script then prints it as accepted
+  and counts it instead of stopping. A spelling retired would leave the
+  program the same way. That file holds no row for 0.16.0. The rule
+  about the program's lines also runs with the other checks on every
+  push now (`tools/check_corpus_grows.ps1`), so a line reworded is
+  caught on the day and not at the release. What the script does not
+  see is a sentence whose reading turns on a value that no rule's
+  shape, no proof, and no line of that file tried (CO.2).
 - **The installer says who publishes it, and its uninstaller is signed.**
   Windows lists Frazaro under *Installed apps* with the publisher
   `Spreadsheet Company LLC`, where it read `Frazaro`. The uninstaller the

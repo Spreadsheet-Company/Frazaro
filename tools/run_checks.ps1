@@ -160,7 +160,11 @@ $selfName = Split-Path -Leaf $PSCommandPath
 # function, begins with the guard, is quiet by the scan or is listed with
 # its reason; no open one reaches a closed one; the host suite's list of
 # the closed entries is the source's).
-$expectedAtLeast = 63
+# 2026-12-28, CO.2: 64 - check_corpus_grows.ps1 (every line of the program
+# the last release shipped is in scripts\instructions.txt still, a line gone
+# on purpose written in scripts\spellings_changed.txt, whose shape it holds;
+# the rule tools\spellings_kept.ps1 asks at a release, here on every push).
+$expectedAtLeast = 64
 if ($Floor -gt 0) { $expectedAtLeast = $Floor }
 
 # --- The other verifiers, each with the arguments it needs. ---
@@ -186,6 +190,7 @@ $extras = @(
     @{ Script = 'check_looks_golden.ps1'; Args = @('-Control');     What = 'KERNEL.57 looks golden: the real golden passes; a misspelt kind, a dropped case, a word of none, a default said, an unheld word of none and a source of none each fail' },
     @{ Script = 'check_git_reader.ps1'; Args = @('-Control');       What = 'PORT.19 git reader: the built door passes every case; a door that exits 1, one silent where a look changed, one printing a control character, one naming a temporary copy and one leaving a rename unsaid each fail' },
     @{ Script = 'check_sec35_cell_callers.ps1'; Args = @('-Control'); What = 'SEC.35 cell callers: the source passes; a guard taken out, moved below a handler or naming another entry, a new public Function that reads a file, one that keeps a value, one that reads what the guard keeps, an open function that reaches a closed one, a module without its Option Private Module, an entry the suite does not ask and a handler in the guard each fail' },
+    @{ Script = 'check_corpus_grows.ps1'; Args = @('-Control');     What = 'CO.2 the corpus only grows: a program that only grew passes; a line dropped, reworded or said once less, the program gone, a line written down as gone in other words, under another release, with no reason or still there, and a section under no tag each fail; a clone with no history says SKIPPED' },
     @{ Script = 'run_checks.ps1';         Args = @('-Control');    What = 'AS.10 this runner: fake checks side by side and one at a time report in the order of their names; a failure and a floor not met each fail' }
 )
 
