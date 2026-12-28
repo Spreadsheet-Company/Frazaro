@@ -291,6 +291,9 @@ line closes every open block. `Done.` closes just the innermost one.
 **Compile.** Turn a program into a VBA module and run that. For the auditor
 who wants the artefact.
 
+**Control.** A row that says `must` or `should`. A run checks it and writes
+whether it holds beside the sentence. It changes nothing. From `0.16.0`.
+
 **Edition.** A build of the add-in with its phrasebooks embedded: English,
 or Spanish layered on English.
 

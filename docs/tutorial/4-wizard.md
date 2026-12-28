@@ -156,6 +156,10 @@ everything in quotation marks, and each of these rules freed one kind of
 reference. What is left fits in half a sentence. *Quote it only if it has
 a space in it.*
 
+A fifth mark has one job. From `0.16.0` a `?` is a token of its own and
+ends a question, which Section 5 turns away by name. Until then it was
+folded into the period, and `Show cell A1?` ran.
+
 A character outside the alphabet is refused, with a hint for the ones
 people type by habit:
 
@@ -183,7 +187,23 @@ its articles, and its `+`.
 
 ## 5. Dispatch
 
-The first word chooses the path.
+**The act is read first** (from `0.16.0`). Before a word of a row is
+parsed, its tokens are scanned once, as far as its period, for what the row
+*is*.
+
+| The row | Is | And then |
+|---|---|---|
+| ends with `?` | a question | It is refused by name, until a question can stand alone. |
+| says `must` or `should` outside quotes | a control | The engine reads it (Section 12). |
+| ends with a colon and begins with none of the engine's openers | a topic line | It is refused by name. |
+| anything else | a directive | It goes on as below. |
+
+The scan knows no phrasebook and reads no grammar. So no rule can make a
+directive of a control, and a control is found the same way whatever its
+subject turns out to be. Every later kind of sentence is one more row of
+this table, never a second front door.
+
+For a directive, the first word chooses the path.
 
 **Structural sentences** are built into the engine: `If`, `Otherwise`,
 `When`, `Try`, `Repeat`, `While`, `Count`, `For each`, `To`, `Give back`,
@@ -538,6 +558,42 @@ The headings of an answer are the question's own words: *Who*, *What*, or
 the noun after `which`. They are never the rules' variable names. It was
 measured that a direct query takes its headings from whichever rule cell
 happens to come first.
+
+### A fourth kind of row: the control
+
+From `0.16.0` there is a sentence that is not a command, even
+grammatically.
+
+```text
+Cell B9 must equal cell C4.
+Column G should not contain "Unpaid".
+```
+
+It has no verb of doing. `must` and `should` are modals, and what they
+mark is not a mood but an obligation: this is what has to be so. A run
+checks the row and writes what it found beside it. Nothing in a control's
+translation stops or branches, so a procedure with its controls taken out
+does exactly what it did with them in. That is the one rule about
+controls, and the reason a control may not stand inside an `If`: a control
+that steered would be a second, weaker way to write a condition.
+
+Three decisions, with their reasons.
+
+- **The two words are reserved.** A bare `must` or `should` outside quotes
+  makes its row a control, whatever else the row says. The alternative, a
+  control known by its shape, would make the kind of a sentence depend on
+  the phrasebook loaded, and a new rule could then change what an old row
+  is. A reserved word is permanent (Section 20), which is why there are
+  two of them and not ten.
+- **One table of comparisons.** `If` and a control read the same twenty
+  phrases from the same table, and the form after a modal is made from the
+  form after a subject by one rule: `is` to `be`, `equals` to `equal`,
+  `does not contain` to `not contain`. A comparison granted to one is
+  granted to the other.
+- **An error is not a failure.** A cell that shows `#N/A` cannot be
+  compared, and its row says *Could not be checked*, in the color of its
+  modal. It does not say *Does not hold*, which would be a guess (Section
+  11).
 
 ## 13. Nouns as variables
 

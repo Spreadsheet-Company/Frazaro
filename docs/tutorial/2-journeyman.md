@@ -467,6 +467,10 @@ before yours. If a base rule already fits your sentence, yours never runs.
 that actually came back. If an earlier rule claimed the sentence, the proof
 fails at load, showing the translation it got instead.
 
+From `0.16.0` two words are the engine's before any rule is tried. A
+sentence that says `must` or `should` outside quotes is a control (Level
+1, Lesson 22), so a pattern that says either word is never reached.
+
 ### Specific before general
 
 Within your own file, a rule with a fixed word must come before a rule with

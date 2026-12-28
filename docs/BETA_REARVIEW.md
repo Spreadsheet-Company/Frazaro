@@ -26644,6 +26644,54 @@ moved and what was built.
   sheet stayed in view, at a second click too. *Not verified:* the move
   itself was read from the code and seen once, at slice 2's pass; it was
   not reproduced on the code as it stood before the fix.
+  **Slice 3, the documents, written 2026-12-28 at the owner's word ("Yes,
+  fix the tab switch, then slice 3"); no code; read by the owner that day
+  and committed at his word.**
+  *The lesson.* `docs/tutorial/1-apprentice.md` gains Lesson 22, *Controls:
+  what must be true*, the last of Part IV, after *Running for real*, a
+  control's result being a run's, and last so that no lesson is renumbered.
+  It says what a control is, column C's four states and their grounds,
+  `must` against `should` with the run's message as it is shown, what an
+  `If` says beside what a control says, a search of a range or a column,
+  where a control reads and why a program of controls alone must say, a
+  control among sentences that do things, what a stopped run and an Undo
+  leave, the five shapes withheld with what to write for now, the two
+  reserved words, and the question mark. With it: the contents' row, a rule
+  of Lesson 3 (a question mark does not end a sentence), two rows of Lesson
+  18's field guide, exercise 10 and its answer, a line of the checklist and
+  four of the card.
+  *The reference.* `5-reference.md`: R4 gains *Checking*, the six forms, the
+  tests after a modal, six rules, what the person sees and what is not yet;
+  R2's marks say `!` and `?`, and its names that `must` and `should` are
+  none; R5 and R2's references say `Data!B2` read as a value; R6 points to
+  the control; R11 gains eleven rows a model is tempted to write; R14's
+  sheet and runs, R15's list and R16's two rows say the rest.
+  *The other levels.* The Wizard's Section 3 names the fifth mark, Section 5
+  opens on the act, a row a kind of sentence, and Section 12 gains *A fourth
+  kind of row: the control*, three decisions with their reasons; the
+  Journeyman's Section 11 says that a pattern which says either word is
+  never reached; the Introduction's glossary gains *Control*.
+  *Held to the door.* While the pages were drafted, 55 programs were asked
+  of the built door, 38 read and 17 refused, and every refusal the pages
+  quote is the door's own words. Then the pages as written:
+  `target/axm2/slice3/check_examples.py` asks every fenced block of the four
+  parts as a program and every phrase of the two tables as a sentence, and
+  each is read. The words of a result are the runtime's entries
+  (`rt-control-*`) and the message's are `VlaIdeControlsMessage`'s, both
+  read from the source.
+  *The owner's run, 2026-12-28.* Exercise 10's program on `Frazaro Sample
+  Data.xlsx`, exercise 2's five sentences and the two controls: *Validate
+  Instructions* marked the five `OK` and the controls `Not run yet.`, and
+  *Interpret and Run* showed the one message in the lesson's layout, 2
+  controls checked and 1 needing a look, the run counted as failed, with
+  `Does not hold: 7060.84 against 7000.` in red on the `must` and `Holds.`
+  in green on the `should`, each as the answer says it.
+  *Not verified.* The reference engine was not asked about the pages' other
+  sentences: they are the port's readings, and the two engines are held to
+  each other only for the shapes the goldens hold. Of the pages' results
+  and messages, only exercise 10's were run in Excel for this slice; the
+  others are the runtime's entries read from the source and the owner's
+  pictures of slice 2's pass.
 - ⬜ **AXM.3 — answers as rendered forms: `G-RENDER`'s first user-facing
   job.** An engine returns a form, `(unmatched-rows Bank Ledger (rows 41 42
   97))`, and the phrasebook turns it into a sentence; no engine builds its

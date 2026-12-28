@@ -33,7 +33,7 @@ back when the result is not what you wanted.
 | **I. The bench** | 1 The bench · 2 The first run · 3 Anatomy of a sentence · 4 A program of your own |
 | **II. Saying things** | 5 Values and names · 6 Arithmetic and text, in words · 7 Reading your data · 8 Making it look right · 9 Rows, columns, sheets and files · 10 Sorting, filtering, tables and pivots · 11 Tidying text |
 | **III. Deciding and repeating** | 12 Deciding · 13 Repeating · 14 Lists and lookups · 15 Steps of your own · 16 Talking to the person at the keyboard · 17 When something might go wrong |
-| **IV. The real thing** | 18 Reading a refusal · 19 Your SOP, as written · 20 Questions of your tables · 21 Running for real |
+| **IV. The real thing** | 18 Reading a refusal · 19 Your SOP, as written · 20 Questions of your tables · 21 Running for real · 22 Controls |
 | **V. Practice** | Exercises · Answers · What an Apprentice can do · The one-page card |
 
 ---
@@ -131,6 +131,7 @@ the steps of a procedure are.
 | The rule | In practice |
 |---|---|
 | **A sentence ends with a period.** | One sentence, one instruction, one row. |
+| **A question mark does not end one.** | From `0.16.0` a row that ends with `?` is a question, and Frazaro does not answer questions yet (Lesson 22). |
 | **Capitals do not matter**, except inside quotes. | `put 5 into cell b2.` is the same sentence. |
 | **"the" and "please" are ignored.** "a" and "an" are skipped wherever a grammar word is expected. | `Please make the cell A1 bold.` is `Make cell A1 bold.` |
 | **References are written bare**, as a formula writes them. | `cell B2`, `range A1:C50`, `column C`, `sheet Data` |
@@ -1395,6 +1396,8 @@ again, and the next one, if there is one, will show itself.
 | `Stop the loop.` outside a loop | 'Stop the loop.' only makes sense inside a loop … | `Stop.` ends the program. |
 | `Create a button called "Go" at cell D3.` | a button isn't created with 'Create ... called ...' - use 'Make a button "<caption>" at cell <cell>.' instead | `Make a button "Go" at cell D3.` |
 | `If that fails:` with no `Try` before it | 'If that fails:' must start its own paragraph right after the Try block it rescues … | Put a `Try:` block above it. |
+| `Show cell A1?` | … ends with a question mark, and Frazaro does not answer questions yet … | `Show cell A1.` |
+| `Set must to 5.` | … says 'must', so it is a control … The words must and should are never names. | `Set must-have to 5.` |
 
 ### When the refusal is wrong
 
@@ -1602,6 +1605,199 @@ Undo. A button acts on the program whose sheet you are looking at.
 A `While` whose condition never becomes false will run until you stop it.
 **Ctrl+Break** stops a running program.
 
+## Lesson 22. Controls: what must be true
+
+Every procedure has lines that do nothing. *The summary agrees with the
+ledger. No claim is left unpaid.* Somebody reads the line, looks, and ticks
+a box. From `0.16.0` that line is a sentence too, and the run does the
+looking.
+
+```text
+Go to sheet Summary.
+Cell B9 must equal cell C4.
+Cell D2 should not be empty.
+Column G should not contain "Unpaid".
+```
+
+A row that says `must` or `should` is a **control**. It changes nothing in
+the workbook. A run checks it on the way past and goes on, and when the run
+has finished, column C says what it found, beside the sentence.
+
+| Column C says | On | It means |
+|---|---|---|
+| `Not run yet.` | gray | **Validate Instructions** has read the control. Only a run can say whether it holds, so a control is never marked `OK`. |
+| `Holds.` | green | It was true when the run reached it. |
+| `Does not hold: 1240 against 1250.` | red for a `must`, yellow for a `should` | It was not true, and this is what the run found. |
+| `Could not be checked: the value before 'must' is an error value, #N/A.` | red for a `must`, yellow for a `should` | A cell it compares shows an error, and an error cannot be compared. The run goes on. |
+
+### Must and should
+
+`must` is for what has to be true. When it is not, the row is red and the
+run counts as failed. `should` is for what ought to be true. Its row is
+yellow, and the run does not count as failed for it.
+
+Neither word stops a run, and neither changes what the next sentence does.
+A control reports. When the run has finished and any control needs a look,
+one message lists them, the `must` rows first:
+
+```text
+The run finished. It checked 3 controls, and 2 of them need a look. At least one says 'must', so the run counts as failed.
+
+Must:
+Line 2: Cell B9 must equal cell C4.
+    Does not hold: 1240 against 1250.
+
+Should:
+Line 3: Cell D2 should not be empty.
+    Does not hold: it is empty.
+
+Column C says each control's result beside its sentence.
+```
+
+When every control holds there is no message. The green rows are the
+report.
+
+### What a control can say
+
+A control makes one comparison, and it takes every comparison an `If`
+takes (Lesson 12). After `must` or `should` the words change as English
+changes them: `is` becomes `be`, and `equals` becomes `equal`.
+
+| An `If` says | A control says |
+|---|---|
+| `is` · `equals` · `is equal to` | `must be` · `must equal` · `must be equal to` |
+| `is not` · `does not equal` · `is not equal to` | `must not be` · `must not equal` · `must not be equal to` |
+| `is greater than` · `is more than` · `is less than` | `must be greater than` · `must be more than` · `must be less than` |
+| `is at least` · `is at most` | `must be at least` · `must be at most` |
+| `is greater than or equal to` · `is less than or equal to` | `must be greater than or equal to` · `must be less than or equal to` |
+| `is empty` · `is not empty` | `must be empty` · `must not be empty` |
+| `contains` · `does not contain` | `must contain` · `must not contain` |
+| `starts with` · `ends with` | `must start with` · `must end with` |
+| `is divisible by` | `must be divisible by` |
+
+`should` goes wherever `must` does. What stands before the word is a value,
+and so is what stands after the comparison: a cell, a number, a text in
+quotes, a name, or a figure such as `the sum of range B2:B8`.
+
+```text
+Cell B9 must not be 0.
+The sum of range B2:B8 must equal cell B9.
+Cell A1 should start with "Summary".
+Total must be at most 7000.
+```
+
+A whole range or a whole column can be searched for a text, with `contain`
+and `not contain`:
+
+```text
+Range A1:D50 must contain "Total".
+Column G should not contain "Unpaid".
+```
+
+Column C then says where: `Does not hold: found in row 14.`, or `Does not
+hold: "Total" was not found.`
+
+### Saying where
+
+A control reads the sheet the program is on, as every sentence does. Say
+which sheet with `Go to sheet Summary.` above the controls, or put the
+sheet beside the cell, as Excel writes it:
+
+```text
+Summary!B9 must equal GL!C4.
+```
+
+A program of controls alone writes nothing, so it gets no *Output* sheet,
+and when it has run, its own *Frazaro* sheet comes back into view with the
+results. Each of its controls has to say where it reads, in one of those
+two ways. One that says neither is refused by **Validate Instructions**,
+because the only sheet left for it to read would be the program's own.
+`Work on sheet` does not count there: it makes a sheet that is missing, and
+a control would then hold on an empty sheet.
+
+A sheet whose name needs quotes cannot stand beside the cell in a control.
+Go to it first:
+
+```text
+Go to sheet "Q1 Data".
+Cell B9 must equal GL!C4.
+```
+
+### Controls in a procedure that does things
+
+A control is checked where it stands. Put it after the sentences whose
+work it checks:
+
+```text
+Work on sheet Expenses.
+Set total to the sum of range D2:D26.
+Put total into cell I12.
+Total must be at most 7000.
+```
+
+Three things follow from the rule that a control only reports.
+
+- **A control stands on a row of its own.** Not inside an `If`, a loop, a
+  `Try` or a step of your own. Acting on a condition is what `If` is for.
+- **One control makes one check.** For `and`, write two controls on two
+  rows. A control cannot say `or` yet.
+- **A run that stops leaves no results.** When a sentence fails and the run
+  stops (Lesson 17), the sheets are put back as they were, and every
+  control is left marked `Not run yet.` A result would describe a state
+  that is gone.
+
+A control stops a run only where any sentence would: when it names a sheet
+that is not there, or works out a figure, such as `the sum of range B2:B8`,
+over a cell that shows an error.
+
+### What Undo does with a result
+
+**Undo Last Run** puts the sheets back and never touches the *Frazaro*
+sheet (Lesson 21). So a control's result stays beside it after an Undo,
+though the cells it speaks of have changed back. A result belongs to its
+run. **Validate Instructions** marks every control `Not run yet.` again.
+
+### Not yet
+
+Each of these is refused, in words that say what to write for now.
+
+| You wrote | Write for now |
+|---|---|
+| `Cell B9 must equal cell C4 and cell D2 must not be empty.` | Two controls, on two rows. |
+| `If cell A1 is "June", cell B9 must equal cell C4.` | The control on a row of its own. |
+| `Cell B9 must be within 5 of cell C4.` | The difference worked out under a name, as below, or two bounds as two controls. |
+| `Every cell in column G must not be empty.` | One control for one cell, or a search of the column for a text. |
+| `Cell B9 of sheet Summary must equal cell C4.` | `Summary!B9 must equal cell C4.` |
+
+```text
+Set gap to cell B9 minus cell C4.
+Set gap to absolute of gap.
+Gap must be at most 5.
+```
+
+### Two words that are no longer names
+
+`must` and `should` are reserved from `0.16.0`. A row that says either
+outside quotes is a control, so neither can name a value or a step of your
+own: `Set must to 5.` is refused, in words that say why, and `Set must-have
+to 5.` is fine. Inside quotes they are text like any other. `Show "It must
+balance".` is an instruction.
+
+### A question mark
+
+A row that ends with a question mark is a question, and Frazaro does not
+answer questions yet. It says so:
+
+> 'show cell a1?' ends with a question mark, and Frazaro does not answer
+> questions yet. To have something done, end the sentence with a period:
+> 'Show cell A1.' To say what must be true, write a control: 'Cell A1 must
+> not be empty.'
+
+Before `0.16.0` the question mark was read as a period, and `Show cell A1?`
+ran. An exclamation mark still ends an instruction, as a period does. The
+questions of Lesson 20 are instructions that carry a question, and each
+ends with a period.
+
 ---
 
 # Part V. Practice
@@ -1650,6 +1846,10 @@ Set next to 5.
 **9. An SOP.** Take a procedure of your own, a real one. Put the two tags
 around the three steps you most dislike doing by hand, write those steps as
 sentences, and get every row green. You need not run it today.
+
+**10. A control.** Extend exercise 2 once more. Say that the total in cell
+I12 must be at most 7,000, and that the label in cell H12 should not be
+empty. Run it, and read column C.
 
 ## Answers
 
@@ -1749,6 +1949,19 @@ If that fails:
 **9.** There is no answer in the back of the book for this one. If a
 sentence you needed is missing, **Copy Diagnostic Report** and send it.
 
+**10.** Add:
+
+```text
+Cell I12 must be at most 7,000.
+Cell H12 should not be empty.
+```
+
+The first row turns red and says what the run found: `Does not hold:
+7060.84 against 7000.` The second turns green: `Holds.` One message says
+that the run checked 2 controls, that 1 of them needs a look, and that the
+run counts as failed, since that one says `must`. Nothing in the workbook
+is different for it. The total is still in I12.
+
 ## What an Apprentice can do
 
 You have finished this level when you can do each of these without looking
@@ -1766,6 +1979,8 @@ anything up.
       outer one.
 - [ ] Define a step and use it.
 - [ ] Guard a sentence that might fail.
+- [ ] Write a control, run it, and say what each color in column C
+      means.
 - [ ] Read a refusal, find the word it stopped at, and mend the sentence.
 - [ ] Put two tags around the working part of a real SOP.
 - [ ] Find a sentence you do not know with **What can I say?**, and report
@@ -1809,6 +2024,10 @@ STEPS               To tidy-up:                    Tidy-up.
                     To tax of amount:  Give back amount times 0.08.
 TALKING             Show ...   Log ...   Ask "..." and put answer into who.
 TROUBLE             Try:       If that fails:       the problem
+CONTROLS            Cell B9 must equal cell C4.   Summary!B9 must be GL!C4.
+                    Column G should not contain "Unpaid".
+                    A run checks each and stops at none. In column C:
+                    green, holds    red, a must    yellow, a should
 
 BUTTONS             Load Instructions  ->  Validate Instructions
                     ->  Interpret and Run  ->  Undo Last Run

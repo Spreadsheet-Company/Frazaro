@@ -111,7 +111,7 @@ Quoted text keeps its capitals and spaces exactly.
 | Kind | Write | Not |
 |---|---|---|
 | Cell | `cell B2` | `$B$2` |
-| Cell on another sheet | `cell Data!B2` · `cell 'Q1 Data'!B2` | |
+| Cell on another sheet | `cell Data!B2` · `cell 'Q1 Data'!B2` · where a value is read, `Data!B2` alone (from `0.16.0`) | |
 | Range | `range A1:C50` · `range A:C` · `range 1:5` · `range Data!A1:B10` | |
 | Named range | `range "Q1 Totals"` | a bare name with a space |
 | Column | `column C` · `column AA` | `column 3`, except in the few shapes of R7 whose column hole is an `expr` |
@@ -166,6 +166,11 @@ reads with `of` (`sum`, `average`, `largest`, `smallest`, from `0.8.0`):
 `To sum of amounts:` makes `sum of …` mean the program's own step,
 in that program only, and Check marks the step's row in yellow to say so.
 
+**`must` and `should` are never names** (from `0.16.0`). A row that says
+either word outside quotes is a control (R4, *Checking*), so `Set must to
+5.` is refused. `must-have` is an ordinary name, and inside quotes both
+words are text.
+
 **A hyphenated name always works.** `date` is refused; `invoice-date` is
 fine. When in doubt, hyphenate.
 
@@ -196,6 +201,8 @@ pivot may still be called `Q1`.
 | Mark | Use |
 |---|---|
 | `.` | Ends every sentence. |
+| `!` | Ends a sentence as a period does. After a sheet's name it is part of a reference: `Data!B2`. |
+| `?` | Ends a question, which is **refused**: Frazaro answers no question yet (from `0.16.0`; an earlier release read it as a period). |
 | `:` | At the end of a row, opens a block. |
 | `,` | Separates the items of a list, and the two halves of a one-line form. |
 | `#` | Begins a note. The rest of the row is for people. |
@@ -431,6 +438,97 @@ The first sentence under `Try` that fails ends the attempt. Inside
 `If that fails:`, `the problem` is what went wrong, in words.
 `If that fails:` may be left out.
 
+### Checking
+
+`(0.16.0)` A row that says `must` or `should` is a **control**. A run
+checks it and reports whether it holds. It changes nothing in the workbook
+and stops nothing.
+
+```text
+<value> must <test> <value>.
+<value> should <test> <value>.
+<value> must be empty.
+<value> should not be empty.
+<range or column> must contain <text>.
+<range or column> should not contain <text>.
+```
+
+`<test>` is any test of R6, said as English says it after `must` or
+`should`:
+
+| R6 | After `must` or `should` |
+|---|---|
+| `is` · `equals` · `is equal to` | `be` · `equal` · `be equal to` |
+| `is not` · `does not equal` · `is not equal to` | `not be` · `not equal` · `not be equal to` |
+| `is greater than` · `is more than` · `is less than` | `be greater than` · `be more than` · `be less than` |
+| `is at least` · `is at most` | `be at least` · `be at most` |
+| `is greater than or equal to` · `is less than or equal to` | `be greater than or equal to` · `be less than or equal to` |
+| `is empty` · `is not empty` | `be empty` · `not be empty` |
+| `contains` · `does not contain` · `starts with` · `ends with` | `contain` · `not contain` · `start with` · `end with` |
+| `is divisible by` | `be divisible by` |
+
+```text
+Go to sheet Summary.
+Cell B9 must equal cell C4.
+The sum of range B2:B8 must equal cell B9.
+Cell D2 should not be empty.
+Total must be at most 7000.
+Range A1:D50 must contain "Total".
+Column G should not contain "Unpaid".
+Summary!B9 must equal GL!C4.
+```
+
+**Rules.**
+
+1. **A control stands on a row of its own, at the top level.** Never
+   inside `If`, a loop, `Try`, a step, or a button's block. To act on a
+   condition, use `If`.
+2. **One control, one check.** No `and`, no `or`. Write two controls.
+3. **A range or a column takes only `contain` and `not contain`,** with a
+   text. Every other test compares one value with one value.
+4. **Say where it reads.** A control reads the sheet the program is on.
+   Put `Go to sheet <name>.` above it, or name the sheet beside each cell
+   as Excel does, `Summary!B9`. A sheet whose name needs quotes cannot
+   stand beside the cell in a control: go to that sheet first.
+5. **A program of controls alone,** controls and `Go to sheet` rows and
+   nothing else, gets no *Output* sheet, and **Validate Instructions**
+   refuses in it a control that names no sheet and stands under no `Go to
+   sheet`. `Work on sheet`, `Switch to sheet`, and `Use sheet` do not count
+   there: each makes a sheet that is missing, and a control would then
+   hold on an empty sheet.
+6. **`must` and `should` are never names.** Inside quotes they are text.
+
+**What the person sees.** Say this when you hand over a program that
+holds a control.
+
+| Column C | Ground | When |
+|---|---|---|
+| `Not run yet.` | gray | After **Validate Instructions**. A control is never marked `OK`. |
+| `Holds.` | green | After a run that reached its end. |
+| `Does not hold: 1240 against 1250.` · `Does not hold: it is empty.` · `Does not hold: it holds 12.` · `Does not hold: found in row 14.` · `Does not hold: "Total" was not found.` | red for `must`, yellow for `should` | The same. The words say what was found. |
+| `Could not be checked: the value before 'must' is an error value, #N/A.` | red for `must`, yellow for `should` | A cell it compares shows an error. The run goes on. |
+
+One message at the end of the run lists the controls that need a look,
+the `must` rows first, and says that the run counts as failed when a
+`must` is among them. When every control holds there is no message. A run
+that stops at a sentence puts its sheets back and leaves every control
+`Not run yet.`
+
+A control stops a run only where any sentence would: it names a sheet
+that is not there, or it works out a figure, such as `the sum of range
+B2:B8`, over a cell that shows an error.
+
+**Not yet,** each refused by name: `and` and `or` in a control; a control
+inside a block; a tolerance, `within 5 of`; many cells at once, `Every
+cell in column G must …`; and `cell B9 of sheet Summary`. For a tolerance,
+work the difference out under a name:
+
+```text
+Set gap to cell B9 minus cell C4.
+Set gap to absolute of gap.
+Gap must be at most 5.
+```
+
 ### Talking
 
 ```text
@@ -498,7 +596,7 @@ Set total to subtotal times quantity.
 |---|---|
 | `5` · `"text"` · a name | |
 | `today` · `now` | the date; the date and time |
-| `cell B2` · `value in cell B2` · `B2` | what the cell holds (the bare `B2` from `0.16.0`) |
+| `cell B2` · `value in cell B2` · `B2` · `Data!B2` | what the cell holds (the bare `B2`, and `Data!B2` for a cell on another sheet, from `0.16.0`) |
 | `cell in column D row r` | the same, with the row computed |
 | `cell in column number 3 row 2` | the same, with the column as a number |
 | `length of <value>` | the number of characters |
@@ -566,6 +664,9 @@ spaces as empty.
 `(0.7.1)` A condition may also ask a whole range:
 `If range A1:D50 contains "x", …` and
 `If column C does not contain "x", …`
+
+`(0.16.0)` A control (R4, *Checking*) makes the same tests after `must`
+or `should`, and the same two of a range or a column.
 
 ### Joining
 
@@ -1580,6 +1681,17 @@ A model's habits from other languages are the usual cause.
 | `Put a 5 into cell B2.` | `Put 5 into cell B2.` |
 | A blank line inside a loop | A `#` note |
 | Two sentences on one row | One row each |
+| `Is cell B9 equal to cell C4?` | `Cell B9 must equal cell C4.` to have it checked, or `If cell B9 is cell C4, …` to act on it. A row that ends with `?` is refused. |
+| `Verify that B9 equals C4.` · `Cell B9 shall equal cell C4.` | `Cell B9 must equal cell C4.` |
+| `Cell B9 must equal cell C4 and cell D2 must not be empty.` | Two controls, on two rows. |
+| `If cell A1 is "June", cell B9 must equal cell C4.` | The control on a row of its own. A control never stands inside a block. |
+| `Cell B9 must be within 5 of cell C4.` | The difference under a name, then `Gap must be at most 5.` (R4, *Checking*). |
+| `Every cell in column G must not be empty.` | One control for one cell, or `Column G must not contain "…".` |
+| `Range B2:B8 must not be empty.` | A range takes only `contain` and `not contain`. Name one cell: `Cell B2 must not be empty.` |
+| `Cell B9 of sheet Summary must equal cell C4.` | `Summary!B9 must equal cell C4.` |
+| `'Q1 Data'!B9 must equal GL!C4.` | `Go to sheet "Q1 Data".` then `Cell B9 must equal GL!C4.` |
+| `Set must to 5.` | `Set must-have to 5.` |
+| `Checks:` as a heading | `# Checks`. A row that ends with a colon must open a block. |
 
 And five that are accepted and mean something else:
 
@@ -1760,7 +1872,7 @@ Use these labels exactly when telling a person what to press.
 | Column | Holds |
 |---|---|
 | B | The sentences, one to a row. |
-| C | The verdicts: `OK`, or a refusal. |
+| C | The verdicts: `OK`, or a refusal. Beside a control, `Not run yet.`, and after a run its result (R4, *Checking*). |
 
 ### What is true of every run
 
@@ -1777,6 +1889,10 @@ Use these labels exactly when telling a person what to press.
 - Undo does not reach a file saved, an email drafted, or another
   workbook.
 - A run that stops puts the sheets back and names the row.
+- A control changes nothing and stops nothing. Its result is written
+  beside it when the run has reached its end, and a run that stops
+  leaves it `Not run yet.` (`0.16.0`). Undo does not take a result away,
+  since the program's own sheet is never put back.
 - Excel's own settings a program changes (automatic calculation, the
   status bar, screen updating) are put back as the run found them when
   it ends, finished or stopped. They never outlast the run, so Undo has
@@ -1825,6 +1941,8 @@ Use these labels exactly when telling a person what to press.
 - [ ] No parentheses. No `a` or `an` before a value.
 - [ ] Every list has its commas.
 - [ ] The program says which sheet it works on.
+- [ ] Every control stands on a row of its own, makes one check, and
+      reads a sheet the program has gone to or the cell names.
 - [ ] Every sort says whether there is a header row.
 - [ ] Nothing was invented.
 
@@ -1846,12 +1964,12 @@ Use these labels exactly when telling a person what to press.
 | **Release described** | `0.7.0`: 223 sentence shapes, of which 220 are written out in the phrasebook and three are written by a generator. |
 | **Marked `(0.7.1)`** | Sixteen shapes, and the two range conditions of R6. With them R7 lists 239, which is the number **Load Phrasebook** reports as *built-in vocabulary* in a copy that has them. |
 | **Marked `(0.8.0)`** | Seven shapes: an average over the rows that match, and a sum or an average over them put into a cell; a formula put into a cell and filled down to the last filled row of a named column; automatic calculation turned off and on; and recalculating this sheet or all open workbooks. And fourteen shapes left R7 for R5, as values that fit into any sentence: a range's sum, average, largest, smallest, median and standard deviation, set and put, and a column's last filled row. Every sentence they read still reads, the same way. With them R7 lists 240. |
-| **Marked `(0.16.0)`** | Thirteen shapes, all in R7, part M: a sheet renamed, copied, copied under a name, moved after or before another, added after or before another, hidden, shown (two spellings, `show sheet` and `unhide sheet`) and cleared, and the number of sheets and the name of this sheet, each read into a name. With them R7 lists 253. And one more, `switch to`, which makes 254; and 58 more, which make 312: a sheet's name said before its word, and the verbs a person tries first, `select`, `use`, `duplicate`, `remove`, `create`, `write`, `set` a cell or a range, `let`, `bold`, `italicize`, `color`, `highlight`, `fill`, `erase`, `insert`, `autofit`, `resize`, `freeze` and `save workbook`. From this release 124 of the older shapes take more wordings, by the five freedoms R7 opens with: `cell` or `range` left out, a cell read as a value without its word, `tab` or `worksheet` for `sheet`, the sheet's word left out, and the sheet's name before its word. |
+| **Marked `(0.16.0)`** | Thirteen shapes, all in R7, part M: a sheet renamed, copied, copied under a name, moved after or before another, added after or before another, hidden, shown (two spellings, `show sheet` and `unhide sheet`) and cleared, and the number of sheets and the name of this sheet, each read into a name. With them R7 lists 253. And one more, `switch to`, which makes 254; and 58 more, which make 312: a sheet's name said before its word, and the verbs a person tries first, `select`, `use`, `duplicate`, `remove`, `create`, `write`, `set` a cell or a range, `let`, `bold`, `italicize`, `color`, `highlight`, `fill`, `erase`, `insert`, `autofit`, `resize`, `freeze` and `save workbook`. From this release 124 of the older shapes take more wordings, by the five freedoms R7 opens with: `cell` or `range` left out, a cell read as a value without its word, `tab` or `worksheet` for `sheet`, the sheet's word left out, and the sheet's name before its word. And outside R7: the control of R4, a row that says `must` or `should`; the question mark of R2, which now ends a question; and `Data!B2` read as a value without the word `cell` (R5). |
 | **Source of R7** | The project's own dated ledger of every shape, [GRAMMAR_SINCE.md](../GRAMMAR_SINCE.md), including three shapes that a generator writes and no file spells out. |
 | **Source of R4, R5, R6, R8** | The engine's source, and the proofs the phrasebook runs every time it loads. |
 | **Source of R12** | The shipped sample procedures. Every sentence is a sample's own. |
 | **The authority** | **What can I say?**, in the copy of Frazaro at hand. It is generated from the grammar loaded at that moment and cannot be out of date. Where this page and that list disagree, the list is right. |
-| **A shipped sentence keeps its meaning.** | A page like this one goes out of date by being incomplete. It does not go out of date by being wrong about a sentence it lists, with the one narrowing recorded under R7, part D, and one retirement recorded under R2: from `0.7.1` a name may not be shaped like a cell. |
+| **A shipped sentence keeps its meaning.** | A page like this one goes out of date by being incomplete. It does not go out of date by being wrong about a sentence it lists, with the one narrowing recorded under R7, part D, and three retirements recorded under R2: from `0.7.1` a name may not be shaped like a cell, and from `0.16.0` neither `must` nor `should` may be a name and a question mark no longer ends an instruction. |
 | **Licence** | CC-BY-4.0, as for every document in this folder. |
 | **Where to write** | `english@spreadsheet.company` |
 
