@@ -11,6 +11,10 @@ document is right.*
 
 ## If you are using Frazaro
 
+- **[FRAZARO_Q_AND_A.md](FRAZARO_Q_AND_A.md)** — Questions and brief
+  answers on how Frazaro works under the hood, the plain ones first and the
+  particular ones last, each ending with where to read more; it begins with
+  this reader and ends with the other two.
 - **[DEPLOY.md](DEPLOY.md)** — Which of the two downloads to take, how to
   install it, and how to remove it again.
 - **[SUPPORT.md](SUPPORT.md)** — Where to report something broken,
