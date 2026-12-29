@@ -1357,8 +1357,9 @@ name and a `let-expand`'s are held to the same rule. One binding of a
 parameter's own name stands: the name bound to itself alone, `((rate rate))`.
 It binds the word `rate` to the place the caller handed over, so a form the
 caller wrote with that word reads the place. It is called Kierkegaard's
-Dilemma, after his definition of the self: a relation which relates itself
-to itself.
+Trilemma, after his definition of the self as a relation which relates itself
+to itself: the parameter that defines, the word it defines and the binding
+between them are three that name one place.
 
 **What it stands for.** One cell on a sheet, as `self` does. Each reference is
 worked out under the bindings outside the form, never beside it, so two words

@@ -39,8 +39,9 @@ Public Const VLA_CORE_VERSION As String = "VLA.24"
 ' definition for a macro's parameter or a function's and where a loop or a
 ' let-expand is computed (RefuseNameAsBoundWord, vla-bind-expand-word-a-name),
 ' but where the word is bound to the binder's own value, (self self), one
-' place under one word (Kierkegaard's Dilemma, a self that relates itself
-' to itself); and bindings that are computed, a call
+' place under one word (Kierkegaard's Trilemma: the parameter that defines,
+' the word it defines and the binding between them are three that name one
+' place); and bindings that are computed, a call
 ' (BindingsAreACall), are read as any form is, a binder's name at a head among
 ' them refused as VLA.11 refuses it.
 '
@@ -5806,8 +5807,9 @@ End Function
 ' being a value's place. One binding passes, the word bound to the binder's
 ' own value, (self self): the place a parameter holds under the word that
 ' names it, one place whoever reads the word (VLA.10's parameter named self).
-' It is called Kierkegaard's Dilemma, the self being, in his definition, a
-' relation which relates itself to itself.
+' It is called Kierkegaard's Trilemma, after his definition of the self as a
+' relation which relates itself to itself: the parameter that defines, the
+' word it defines and the binding between them are three that name one place.
 ' vla-lang's refuse_name_as_bound_word.
 Private Sub RefuseNameAsBoundWord(binding As Variant, words As Collection, ByVal formText As String)
     If Not IsObject(binding) Then Exit Sub

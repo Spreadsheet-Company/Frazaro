@@ -639,8 +639,9 @@
   and which binds `self` to anything other than that parameter alone, and a
   macro or a define named `word?`, the name being the language's now. A
   word bound to itself, `(self self)`, stands as before, and has a name,
-  Kierkegaard's Dilemma: the self as a relation which relates itself to
-  itself.
+  Kierkegaard's Trilemma, after his definition of the self as a relation
+  which relates itself to itself: the parameter that defines, the word it
+  defines and the binding between them are three that name one place.
   Three of `bind-expand`'s refusals read differently, and a form that bound a
   second word, refused before, now binds it (VLA.21, VLA.22).
 - **For the crates' users**, what joins the public surface. `frazaro-core`

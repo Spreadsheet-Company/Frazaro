@@ -3230,9 +3230,11 @@ fn bindings_are_a_call(bindings: Option<&Node>) -> bool {
 /// function's argument being a value's place. One binding passes, the word
 /// bound to the binder's own value, `(self self)`: the place a parameter holds
 /// under the word that names it, one place whoever reads the word (VLA.10's
-/// parameter named self). It is called Kierkegaard's Dilemma, the self being,
-/// in his definition, a relation which relates itself to itself. A frame of
-/// its own, off the walk's recursive path.
+/// parameter named self). It is called Kierkegaard's Trilemma, after his
+/// definition of the self as a relation which relates itself to itself: the
+/// parameter that defines, the word it defines and the binding between them
+/// are three that name one place. A frame of its own, off the walk's
+/// recursive path.
 #[inline(never)]
 fn refuse_name_as_bound_word(
     binding: &Node,
