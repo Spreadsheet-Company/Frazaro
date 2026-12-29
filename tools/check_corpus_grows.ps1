@@ -16,12 +16,14 @@ as it was, and the new spelling goes in beside it.
 
 A spelling retired on purpose is the exception, and it is written down:
 scripts\spellings_changed.txt, a `line N: <the line>` row under the release
-and under its reason (tools\spellings_lib.ps1 has the file's shape). Such a
-line passes here, and a row of that file that names a line still in the
-program fails here, as do a line of the file that is no row and a section
-under a release that is no tag of the repository: the file's shape is held
-on every push too. Its rows of other kinds are the release check's to find,
-and are not judged here.
+and under its reason (tools\spellings_lib.ps1 has the file's shape), and
+under the row what to write instead, `write: <a sentence>` (CO.1). Such a
+line passes here. A row of that file that names a line still in the program
+fails here, and so do a row with nothing to write instead, one whose
+sentence to write instead is no line of the program as it stands, a line of
+the file that is no row and a section under a release that is no tag of the
+repository: the file's shape is held on every push too. Its rows of other
+kinds are the release check's to find, and are not judged here.
 
 WHAT IT RUNS: git, to find the last release's tag that HEAD descends from
 (git describe --tags --abbrev=0 --match v[0-9]*) and to read the program at
@@ -148,16 +150,24 @@ if ($Control) {
         Test-Run 'the program gone whole fails once' $repo @() 1 @('FAIL: 1 problem(s)', 'this tree has no scripts/instructions.txt') ''
 
         # The changes that are meant: a line gone on purpose, written down
-        # under its release and its reason.
-        Write-Scratch $repo $program ($shipped.Replace("Stamp cell B2.`n", ''))
-        Write-Scratch $repo $changed ($reason + 'line 3: Stamp cell B2.')
-        Test-Run 'a line gone on purpose, written down with its reason, passes' $repo @() 0 @('3 are still there and 1 gone on purpose') 'FAIL'
-        Write-Scratch $repo $changed ($reason.Replace('v0.1.0', 'v0.0.1') + 'line 3: Stamp cell B2.')
+        # under its release and its reason, with what to write instead, which
+        # the program holds in its place.
+        $gone = "line 3: Stamp cell B2.`n  write: Zap cell B2."
+        Write-Scratch $repo $program ($shipped.Replace('Stamp cell B2.', 'Zap cell B2.'))
+        Write-Scratch $repo $changed ($reason + $gone)
+        Test-Run 'a line gone on purpose, written down with its reason and what to write instead, passes' $repo @() 0 @('3 are still there and 1 gone on purpose', 'with 1 more') 'FAIL'
+        Write-Scratch $repo $changed ($reason.Replace('v0.1.0', 'v0.0.1') + $gone)
         Test-Run 'a line written down under another release is not accepted' $repo @() 1 @('line 3 of the program v0.1.0 shipped is gone') ''
-        Write-Scratch $repo $changed ($reason + 'line 3: Stamp cell B3.')
+        Write-Scratch $repo $changed ($reason + $gone.Replace('Stamp cell B2.', 'Stamp cell B3.'))
         Test-Run 'a line written down in other words is not accepted, and the row is held too' $repo @() 1 @('FAIL: 2 problem(s)', 'line 3 of the program v0.1.0 shipped is gone', 'scripts/spellings_changed.txt, line 3 accepts a change that is not there: line 3: Stamp cell B3.') ''
-        Write-Scratch $repo $program $shipped
         Write-Scratch $repo $changed ($reason + 'line 3: Stamp cell B2.')
+        Test-Run 'a line gone with nothing to write instead fails' $repo @() 1 @('FAIL: 1 problem(s)', 'scripts/spellings_changed.txt, line 3: a line gone with nothing to write instead') ''
+        Write-Scratch $repo $changed ($reason + '  write: Zap cell B2.')
+        Test-Run 'what to write instead, under no line gone, fails' $repo @() 1 @('scripts/spellings_changed.txt, line 3: a ''write:'' line under no line gone') ''
+        Write-Scratch $repo $program ($shipped.Replace("Stamp cell B2.`n", ''))
+        Write-Scratch $repo $changed ($reason + $gone)
+        Test-Run 'what to write instead is a line of the program as it stands, or the row fails' $repo @() 1 @('FAIL: 1 problem(s)', 'scripts/spellings_changed.txt, line 4 names what to write instead, and scripts/instructions.txt holds no such line: Zap cell B2.') ''
+        Write-Scratch $repo $program ($shipped + "`nZap cell B2.")
         Test-Run 'a line written down as gone and still there fails' $repo @() 1 @('FAIL: 1 problem(s)', 'line 3 accepts a change that is not there: line 3: Stamp cell B2.') ''
         Write-Scratch $repo $changed "since v0.1.0`nline 3: Stamp cell B2."
         Test-Run 'a row written down with no reason fails' $repo @() 1 @('scripts/spellings_changed.txt, line 2: a row with no reason') ''
@@ -165,7 +175,7 @@ if ($Control) {
         Test-Run 'a line of the file that is no row fails, by its number' $repo @() 1 @('scripts/spellings_changed.txt, line 3 is no row the check prints: the house says so') ''
         Write-Scratch $repo $changed ("# the changes that are meant`n`n" + $reason + "(changed `"zap a1.`" (read `"zap {r:cell}`" (a)) (read `"zap {r:cell}`" (b)))`nat `"Zap cell A1. [line 2]`"`n  then: (a)`n  now:  (b)`nat any place, 4 times`n  then: (raw `"<any>`")")
         Test-Run 'rows of the other kinds are the release check''s to find, and pass here' $repo @() 0 @('OK: the corpus only grows: the 4 lines v0.1.0 shipped') 'FAIL'
-        Write-Scratch $repo $changed ($reason.Replace('v0.1.0', 'v0.7.7') + 'line 3: Stamp cell B2.')
+        Write-Scratch $repo $changed ($reason.Replace('v0.1.0', 'v0.7.7') + $gone)
         Test-Run 'a section under a release that is no tag fails' $repo @() 1 @('FAIL: 1 problem(s)', 'has a section ''since v0.7.7'', and v0.7.7 is no release''s tag in this repository') ''
         Remove-Item -LiteralPath (Join-Path $repo $changed)
 
@@ -212,7 +222,7 @@ function Complete-Check([string]$passed) {
     Write-Host "FAIL: $($failures.Count) problem(s)"
     foreach ($failure in $failures) { Write-Host "  - $failure" }
     Write-Host '  The corpus only grows (CO.2): a line reworded or dropped goes back as it was, and the new spelling goes in beside it.'
-    Write-Host "  A spelling retired on purpose is written in $changed, under its release and its reason; tools\spellings_lib.ps1 has the shape."
+    Write-Host "  A spelling retired on purpose is written in $changed, under its release and its reason, with what to write instead; tools\spellings_lib.ps1 has the shape."
     exit 1
 }
 
@@ -281,6 +291,9 @@ for ($i = 0; $i -lt $found.Open.Count -and $i -lt $linesShown; $i++) {
 }
 if ($found.Open.Count -gt $linesShown) { $failures.Add("... and $($found.Open.Count - $linesShown) more lines of it are gone") }
 foreach ($unfound in (Get-Unfound $entries @('line'))) { $failures.Add("$changed, $unfound") }
+# A line gone names what to write instead (CO.1), and that is a line of the
+# program as it stands.
+foreach ($unwritten in (Get-Unwritten $entries ([System.IO.File]::ReadAllText($here)) $program)) { $failures.Add("$changed, $unwritten") }
 
 $kept = $found.Then - $found.Gone.Count
 $words = "the $($found.Then) lines $Since shipped in $program are each still there"

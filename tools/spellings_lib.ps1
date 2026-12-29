@@ -14,12 +14,14 @@ Each line is paired with one of the same text, character for character, so
 a sentence said twice is there twice. The rule is written here once, and
 both scripts say what it found in their own words.
 
-THE CHANGES THAT ARE MEANT (Read-Changed, Find-Accepted, Get-Unfound).
+THE CHANGES THAT ARE MEANT (Read-Changed, Find-Accepted, Get-Unfound,
+Get-Unwritten, Format-Section).
 SD-4 promises that a shipped spelling keeps its meaning, and
 tools\spellings_kept.ps1 fails on every row that says one did not. A change
 that is meant is written in scripts\spellings_changed.txt, and then it fails
 nothing and is printed as accepted, with its reason. The file is made of the
-rows the script prints, pasted as printed:
+rows the script prints, which it writes out whole into a file named for them
+(-RowsTo), a section for a person to finish:
 
   since v0.15.0                    the release the rows below are a
                                    comparison with; a section a release
@@ -33,7 +35,9 @@ rows the script prints, pasted as printed:
   at any place, 144 times          a row at any place, that many times and
     then: <row with <any> in it>   no other number; <any> stands for any
                                    run of characters
-  line 199: <the line>             a line of the program gone from it
+  line 199: <the line>             a line of the program gone from it, and
+    write: <a sentence>            under it what to write instead: a line of
+                                   the program as it stands
 
 A row is accepted where a row of the file under the release compared is the
 same row, character for character: the same kind, the same place, the same
@@ -45,8 +49,20 @@ what changed and nothing more. Only the section of the release compared
 counts: a section stays when its release is past, as the record of what that
 release changed on purpose.
 
+A line gone names what takes its place. CO.1 promises that a spelling
+retired is refused with what to write instead, and this row is where a
+release writes that down: a `line` row with no `write:` under it is refused,
+and so is a `write:` whose sentence is no line of the program as it stands.
+The corpus only grows, so the spelling that takes a retired one's place goes
+into it, and the treaty's first oracle then holds what it translates to.
+And tools\spellings_kept.ps1 reads the release's program with that sentence
+in the line's place, which is the promise itself: write this instead, and
+the program says what it said.
+
 An empty line and a line that starts with # are no rows. Every other line
-that is none of the above is refused by its number.
+that is none of the above is refused by its number, and so are a `because`
+with no reason after it and a `write:` with no sentence, which is how the
+section -RowsTo writes stands until a person has finished it.
 #>
 
 # --- a program run: its exit code, what it printed and what it complained of --
@@ -133,8 +149,10 @@ function Get-SaidLines([string]$text) {
 # rows in the order written, each @{ Kind; Text; Place; Any; Times; Pattern;
 # Reason; Line; Hits }. Kind is `sentence`, `then`, `now` or `line`; Place is
 # the place a `then` or a `now` stands under, and Any says it stands under
-# `at any place`, Times how often, Pattern its text as a pattern. A problem
-# is a line that is no row, by its number.
+# `at any place`, Times how often, Pattern its text as a pattern. A `line`
+# row also holds what its `write:` line says to write instead, and that
+# line's number: Write, WriteLine. A problem is a line that is no row, or a
+# row with something missing, by its number.
 function Read-Changed([string]$text) {
     $read = @{
         Sections = (New-Object 'System.Collections.Generic.Dictionary[string,object]')
@@ -142,7 +160,12 @@ function Read-Changed([string]$text) {
     }
     $tag = ''
     $reason = ''
+    # A `because` with no reason after it is one problem, its own, and not one
+    # more for every row under it.
+    $unreasoned = $false
     $place = $null
+    # The row a `write:` line would stand under.
+    $last = $null
     $number = 0
     foreach ($raw in (Get-Lines ($text.TrimStart([char]0xFEFF)))) {
         $number++
@@ -151,28 +174,56 @@ function Read-Changed([string]$text) {
         if ($line -cmatch '^since\s+(\S+)$') {
             $tag = $Matches[1]
             $reason = ''
+            $unreasoned = $false
             $place = $null
+            $last = $null
             if ($read.Sections.ContainsKey($tag)) { $read.Problems.Add("line ${number}: a second section for $tag, where a release has one") }
             else { $read.Sections[$tag] = New-Object System.Collections.ArrayList }
             continue
         }
+        if ($line -ceq 'because') {
+            $reason = ''
+            $unreasoned = $true
+            $place = $null
+            $last = $null
+            $read.Problems.Add("line ${number}: a 'because' line gives no reason - say after it why the rows under it changed")
+            continue
+        }
         if ($line -cmatch '^because\s+(\S.*)$') {
             $reason = $Matches[1]
+            $unreasoned = $false
             $place = $null
+            $last = $null
             continue
         }
         if ($line -cmatch '^at any place, (\d+) times?$') {
             $place = @{ Any = $true; Text = ''; Times = [int]$Matches[1] }
+            $last = $null
             if ($place.Times -lt 1) { $read.Problems.Add("line ${number}: a row accepted no times is no row") }
             continue
         }
         if ($line -cmatch '^at\s+(\S.*)$') {
             $place = @{ Any = $false; Text = $Matches[1]; Times = 0 }
+            $last = $null
+            continue
+        }
+        if ($line -cmatch '^write:\s*(.*)$') {
+            $instead = $Matches[1]
+            if ($null -eq $last -or $last.Kind -cne 'line') {
+                $read.Problems.Add("line ${number}: a 'write:' line under no line gone - it stands under a 'line N:' row and says what to write instead")
+            } elseif ($last.WriteLine -gt 0) {
+                $read.Problems.Add("line ${number}: a second 'write:' line under one line gone")
+            } else {
+                $last.WriteLine = $number
+                $last.Write = $instead
+                if ($instead -eq '') { $read.Problems.Add("line ${number}: a 'write:' line names no sentence - say after it what to write instead of the line gone") }
+            }
             continue
         }
         $entry = $null
         if ($line -cmatch '^(then|now):\s*(\S.*)$') {
             if ($null -eq $place) {
+                $last = $null
                 $read.Problems.Add("line ${number}: a row with no place over it - an 'at' line says where it stands")
                 continue
             }
@@ -182,26 +233,37 @@ function Read-Changed([string]$text) {
                 $entry.Pattern = New-Object System.Text.RegularExpressions.Regex ('^' + ($parts -join '.*') + '$')
             }
         } elseif ($line -cmatch '^line (\d+):\s*(\S.*)$') {
-            $entry = @{ Kind = 'line'; Text = "line $([int]$Matches[1]): $($Matches[2])"; Place = ''; Any = $false; Times = 0; Pattern = $null; Number = [int]$Matches[1]; Said = $Matches[2] }
+            $entry = @{ Kind = 'line'; Text = "line $([int]$Matches[1]): $($Matches[2])"; Place = ''; Any = $false; Times = 0; Pattern = $null; Number = [int]$Matches[1]; Said = $Matches[2]; Write = ''; WriteLine = 0 }
         } elseif ($line.StartsWith('(changed ') -or $line.StartsWith('(lost ')) {
             $entry = @{ Kind = 'sentence'; Text = $line; Place = ''; Any = $false; Times = 0; Pattern = $null }
         } else {
+            $last = $null
             $shown = if ($line.Length -gt 60) { $line.Substring(0, 60) + ' ...' } else { $line }
             $read.Problems.Add("line ${number} is no row the check prints: $shown")
             continue
         }
+        # A `write:` line stands under this row, kept or not.
+        $last = $entry
+        $entry.Line = $number
         if ($tag -eq '') {
             $read.Problems.Add("line ${number}: a row under no release - a 'since <tag>' line says which it is compared with")
             continue
         }
         if ($reason -eq '') {
-            $read.Problems.Add("line ${number}: a row with no reason - a 'because' line stands over every row accepted")
+            if (-not $unreasoned) { $read.Problems.Add("line ${number}: a row with no reason - a 'because' line stands over every row accepted") }
             continue
         }
         $entry.Reason = $reason
-        $entry.Line = $number
         $entry.Hits = 0
         $null = $read.Sections[$tag].Add($entry)
+    }
+    # A line gone names what takes its place (CO.1: "write X instead").
+    foreach ($section in $read.Sections.Values) {
+        foreach ($entry in $section) {
+            if ($entry.Kind -ceq 'line' -and $entry.WriteLine -eq 0) {
+                $read.Problems.Add("line $($entry.Line): a line gone with nothing to write instead - a 'write:' line under it names the sentence that takes its place")
+            }
+        }
     }
     return $read
 }
@@ -242,6 +304,8 @@ function Format-Entry($entry) {
         $said = "at $where, $($entry.Kind): $($entry.Text)"
     }
     if ($said.Length -gt 140) { $said = $said.Substring(0, 140) + ' ...' }
+    # A line gone, with what to write instead.
+    if ($entry.Kind -ceq 'line' -and $entry.Write -ne '') { $said += " Write instead: $($entry.Write)" }
     return $said
 }
 
@@ -262,6 +326,43 @@ function Get-Unfound($entries, [string[]]$kinds) {
         }
     }
     return ,$unfound
+}
+
+# What each line gone on purpose says to write instead, held to the program as
+# it stands: a line of it that says something, character for character. One
+# problem a sentence that is none, by the number of its `write:` line.
+function Get-Unwritten($entries, [string]$nowText, [string]$program) {
+    $unwritten = New-Object System.Collections.Generic.List[string]
+    if ($null -eq $entries) { return ,$unwritten }
+    $said = New-Object 'System.Collections.Generic.Dictionary[string,bool]'
+    foreach ($line in (Get-SaidLines $nowText)) { $said[$line.Text] = $true }
+    foreach ($entry in $entries) {
+        if ($entry.Kind -cne 'line' -or $entry.Write -eq '') { continue }
+        if (-not $said.ContainsKey($entry.Write)) { $unwritten.Add("line $($entry.WriteLine) names what to write instead, and $program holds no such line: $($entry.Write)") }
+    }
+    return ,$unwritten
+}
+
+# A section of the file written for a person to finish: the rows a run left
+# open, in the shapes Read-Changed reads. The sentences as the door printed
+# them; the rows of a translation under their places, each `then: <row>` or
+# `now:  <row>`; and the lines gone, each @{ Line; Text }. The reason is left
+# for the person, and what to write instead of each line gone: the reader
+# refuses the section until both are given.
+function Format-Section([string]$tag, $sentences, $places, $rowsAt, $gone) {
+    $lines = New-Object System.Collections.Generic.List[string]
+    $lines.Add("since $tag")
+    $lines.Add('because')
+    foreach ($row in $sentences) { $lines.Add($row) }
+    foreach ($place in $places) {
+        $lines.Add("at $place")
+        foreach ($row in $rowsAt[$place]) { $lines.Add("  $row") }
+    }
+    foreach ($line in $gone) {
+        $lines.Add("line $($line.Line): $($line.Text)")
+        $lines.Add('  write:')
+    }
+    return ,$lines
 }
 
 # The lines rule: @{ Then; Now; Gone; Open; Accepted }. Gone is every line of

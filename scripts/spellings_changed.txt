@@ -8,8 +8,9 @@
 # under its reason. Then it fails nothing: the check prints it as accepted,
 # with its reason, and the release's notes say it to the people it reaches.
 #
-# The rows are the check's own, pasted as it prints them
-# (powershell -File tools\spellings_kept.ps1 -AllRows prints every one):
+# The rows are the check's own, as it finds them. A run with -RowsTo writes
+# every row that is not kept into a file, as a section to finish here
+# (powershell -File tools\spellings_kept.ps1 -RowsTo rows.txt):
 #
 #   since v0.15.0
 #   because <why, on one line; it stands over every row down to the next>
@@ -21,12 +22,15 @@
 #   at any place, 144 times
 #     then: <a row, with <any> for any run of characters>
 #   line 199: <a line of scripts\instructions.txt gone from it>
+#     write: <the sentence to write instead, a line of that file>
 #
 # A row is accepted only as it is written: the same sentence writing
 # something else is not accepted. A row here that the check does not find
 # fails it, so this file says what changed and nothing more. A line written
-# as gone is how a spelling retired (CO.1) leaves the program: the check
-# then leaves it out of the release's program before it translates it.
+# as gone is how a spelling retired (CO.1) leaves the program, and it names
+# what to write instead: the check then reads the release's program with
+# that sentence in the line's place, and holds what it writes to what the
+# line wrote. A line gone with nothing to write instead is refused.
 #
 # A section stays when its release is past. It is the record of what that
 # release changed on purpose, and it accepts nothing at a later one.

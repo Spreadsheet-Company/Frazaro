@@ -492,10 +492,12 @@
   0.15.0 recorded: none is gone, and 15 are new, each a check that the
   sheet a sentence names exists, made before the sentence acts on it. A
   change of meaning that is meant has one way through. It is written in
-  `scripts/spellings_changed.txt`, as the row the script prints, under a
+  `scripts/spellings_changed.txt`, as the row the script finds, under a
   line that gives the reason, and the script then prints it as accepted
   and counts it instead of stopping. A spelling retired would leave the
-  program the same way. That file holds no row for 0.16.0. The rule
+  program the same way, with the sentence to write instead beside it,
+  and the script would then read the last release's program with that
+  sentence in the line's place. That file holds no row for 0.16.0. The rule
   about the program's lines also runs with the other checks on every
   push now (`tools/check_corpus_grows.ps1`), so a line reworded is
   caught on the day and not at the release. What the script does not

@@ -69,13 +69,20 @@ and the note is where the owner sees that it did.
 The changes that are meant. A release may change what a sentence means on
 purpose, and may retire a spelling (CO.1). Such a change is written down,
 in scripts/spellings_changed.txt, under the release it is a change from and
-under its reason, as the very rows this script prints, pasted as printed
-(tools\spellings_lib.ps1 has the file's shape, and -AllRows prints every
-row where twelve are shown). A row a comparison finds that the file holds
-is no failure: it is said after the comparisons, under its reason, and
-counted in the verdict. A line of the program written there as gone is
-taken out of the tag's program before it is translated, and its step out
-of the tag's translation, every later step then said by its line. Nothing
+under its reason, as the very rows this script finds
+(tools\spellings_lib.ps1 has the file's shape). -RowsTo <file> writes them
+out: every row that is not kept and not yet accepted, where a run shows
+twelve of a comparison and counts the rest, as a section of that file with
+the reason left for a person to give, and under each line gone what to
+write instead. A row a comparison finds that the file holds is no failure:
+it is said after the comparisons, under its reason, and counted in the
+verdict. A line of the program written there as gone names what to write
+instead (CO.1), a sentence that is a line of the program as it stands, or
+it fails; and the tag's program is read with that sentence in the line's
+place. So what is held of a spelling retired is CO.1's promise itself:
+write this instead, and the program says what it said. Where it says
+something else, the rows that differ stand under the sentence written
+instead, and are mended or accepted like any others. Nothing
 else is excused, and the file is held to what was found: a row it accepts
 that no comparison found fails as a sentence changed does, so the file
 says what changed and nothing more. Only the rows under the release
@@ -90,9 +97,12 @@ corpus tried. And, for a book with no readings at the tag, an engine's
 change to a sentence the corpus does not say; a note names those books.
 
 It needs the built door, and a door it finds that is older than a source of
-the three crates is refused by name: cargo build -p frazaro. It writes
-nothing in the repository: the tag's files go to a temporary folder, which
-is removed at the end unless -Keep was given.
+the three crates is refused by name: cargo build -p frazaro. The control
+asks such a door all the same, and says so: it is this script that a
+control proves, and a run of every verifier beside other work is not failed
+by a file's time. With no door built the control does not run, and fails.
+It writes nothing in the repository: the tag's files go to a temporary
+folder, which is removed at the end unless -Keep was given.
 
 tools\release.ps1 runs it as its tenth check. It is no check_*.ps1: it
 needs the door and a release's tag, and a release is where it is owed. The
@@ -101,21 +111,23 @@ tools\check_corpus_grows.ps1, which calls the same rule.
 
 Exit 0 every sentence kept, or changed only as the file of changes says; 1
 a sentence changed or lost, a row of the corpus translated otherwise, a
-line of the corpus gone, a book the last release shipped gone, or a row of
-the file of changes that no comparison found; 2 it could not be checked,
-the file of changes unreadable among the reasons. The verdict is the last
-line.
+line of the corpus gone, a book the last release shipped gone, a row of the
+file of changes that no comparison found, or a line gone whose sentence to
+write instead the program does not hold; 2 it could not be checked, the
+file of changes unreadable among the reasons, or the file -RowsTo names
+not written. The verdict is the last line.
 
 -Control proves it can fail: a scratch repository with a distro and a corpus
 of its own, tagged, then changed in each way this script exists to catch,
 and the script run over each; and a file of changes made as a person makes
-one, of the rows a run printed, then broken in each way it can be wrong.
+one, of the rows a run wrote out (-RowsTo), finished and then broken in
+each way it can be wrong.
 
 Usage:  powershell -File tools\spellings_kept.ps1
         powershell -File tools\spellings_kept.ps1 -Since v0.15.0
         powershell -File tools\spellings_kept.ps1 -Door C:\path\to\frazaro.exe
         powershell -File tools\spellings_kept.ps1 -Keep
-        powershell -File tools\spellings_kept.ps1 -AllRows
+        powershell -File tools\spellings_kept.ps1 -RowsTo rows.txt
         powershell -File tools\spellings_kept.ps1 -Control
 #>
 param(
@@ -123,16 +135,18 @@ param(
     # release that HEAD descends from.
     [string]$Since = '',
     # The door to ask. With none, the newer of target\debug\frazaro.exe and
-    # target\release\frazaro.exe, which must be newer than its sources.
+    # target\release\frazaro.exe, which must be newer than its sources for the
+    # check, and need not be for the control.
     [string]$Door = '',
     # The repository. With none, the one this script is in.
     [string]$Root = '',
     # Keep the tag's files, and print the command that shows every row.
     [switch]$Keep,
-    # Print every row of a comparison that is not kept, where twelve are
-    # shown and the rest counted: the rows scripts\spellings_changed.txt is
-    # made of.
-    [switch]$AllRows,
+    # Write every row that is not kept into this file, where twelve of a
+    # comparison are shown and the rest counted: a section of
+    # scripts\spellings_changed.txt for a person to finish. A path from where
+    # the script is called.
+    [string]$RowsTo = '',
     [switch]$Control
 )
 
@@ -146,8 +160,9 @@ $exeSuffix = if ($env:OS -eq 'Windows_NT') { '.exe' } else { '' }
 # meant: what this script and tools\check_corpus_grows.ps1 share.
 . (Join-Path $PSScriptRoot 'spellings_lib.ps1')
 
-# How many rows of one comparison are shown; the rest are counted.
-$rowsShown = if ($AllRows) { [int]::MaxValue } else { 12 }
+# How many rows of one comparison are shown; the rest are counted, and
+# -RowsTo writes every one.
+$rowsShown = 12
 
 # The file of the changes that are meant.
 $changed = 'scripts/spellings_changed.txt'
@@ -161,40 +176,47 @@ function Invoke-Git([string[]]$words, [string]$saveTo) {
 
 # --- the door ------------------------------------------------------------------
 
-# The newest door built under the root, or ''.
-function Find-Door() {
-    $found = @(@('target/debug', 'target/release') | ForEach-Object { Join-Path $Root "$_/frazaro$exeSuffix" } | Where-Object { Test-Path -LiteralPath $_ } | ForEach-Object { Get-Item -LiteralPath $_ } | Sort-Object LastWriteTimeUtc -Descending)
+# The newest door built under a root, or ''.
+function Find-Door([string]$beneath = $Root) {
+    $found = @(@('target/debug', 'target/release') | ForEach-Object { Join-Path $beneath "$_/frazaro$exeSuffix" } | Where-Object { Test-Path -LiteralPath $_ } | ForEach-Object { Get-Item -LiteralPath $_ } | Sort-Object LastWriteTimeUtc -Descending)
     if ($found.Count -eq 0) { return '' }
     return $found[0].FullName
 }
 
 # The newest of the door's sources where it is newer than the door, its path
 # from the root; else ''.
-function Get-StaleSource([string]$exe) {
+function Get-StaleSource([string]$exe, [string]$beneath = $Root) {
     $built = (Get-Item -LiteralPath $exe).LastWriteTimeUtc
     $newest = $null
     foreach ($source in $doorSources) {
-        $path = Join-Path $Root $source
+        $path = Join-Path $beneath $source
         if (-not (Test-Path -LiteralPath $path)) { continue }
         foreach ($file in @(Get-ChildItem -LiteralPath $path -Recurse -File -ErrorAction SilentlyContinue)) {
             if ($null -eq $newest -or $file.LastWriteTimeUtc -gt $newest.LastWriteTimeUtc) { $newest = $file }
         }
     }
-    if ($null -ne $newest -and $newest.LastWriteTimeUtc -gt $built) { return $newest.FullName.Substring($Root.Length).TrimStart('\', '/').Replace('\', '/') }
+    if ($null -ne $newest -and $newest.LastWriteTimeUtc -gt $built) { return $newest.FullName.Substring($beneath.Length).TrimStart('\', '/').Replace('\', '/') }
     return ''
 }
 
-# The door to ask, or why there is none: @{ Door; Why }.
-function Resolve-Door() {
-    if ($Door -ne '') {
-        if (Test-Path -LiteralPath $Door) { return @{ Door = (Resolve-Path -LiteralPath $Door).Path; Why = '' } }
-        return @{ Door = ''; Why = "no door at $Door" }
+# The door to ask, or why there is none: @{ Door; Why }. A door handed over is
+# the caller's word. A door found that a source is newer than is not this
+# tree's: the check refuses it by name, and the control ($older) asks it all
+# the same, Why then being what it says of it. It is the script that a
+# control proves, and a run of every verifier beside other work is not failed
+# by a file's time.
+function Resolve-Door([bool]$older = $false, [string]$beneath = $Root, [string]$handed = $Door) {
+    if ($handed -ne '') {
+        if (Test-Path -LiteralPath $handed) { return @{ Door = (Resolve-Path -LiteralPath $handed).Path; Why = '' } }
+        return @{ Door = ''; Why = "no door at $handed" }
     }
-    $found = Find-Door
+    $found = Find-Door $beneath
     if ($found -eq '') { return @{ Door = ''; Why = "no built door at target\debug\frazaro$exeSuffix or target\release\frazaro$exeSuffix - run: cargo build -p frazaro" } }
-    $stale = Get-StaleSource $found
-    if ($stale -ne '') { return @{ Door = ''; Why = "the door at $($found.Substring($Root.Length).TrimStart('\', '/')) is older than $stale, so it is not this tree's - run: cargo build -p frazaro" } }
-    return @{ Door = $found; Why = '' }
+    $stale = Get-StaleSource $found $beneath
+    if ($stale -eq '') { return @{ Door = $found; Why = '' } }
+    $doorAt = $found.Substring($beneath.Length).TrimStart('\', '/')
+    if ($older) { return @{ Door = $found; Why = "the door at $doorAt is older than $stale, and the control asks it all the same: it is the script that is proven here. Where a run is wrong, first run: cargo build -p frazaro" } }
+    return @{ Door = ''; Why = "the door at $doorAt is older than $stale, so it is not this tree's - run: cargo build -p frazaro" }
 }
 
 # --- the manifests -------------------------------------------------------------
@@ -234,12 +256,15 @@ function Read-Manifest([string]$folder, [string]$text) {
 
 if ($Control) {
     Write-Output '=== CONTROL: a scratch repository tagged, then changed in each way the script exists to catch ==='
-    $asked = Resolve-Door
+    $asked = Resolve-Door $true
     if ($asked.Door -eq '') {
         Write-Output "  $($asked.Why)"
         Write-Output '=== CONTROL NOT RUN: there is no door to ask ==='
         exit 2
     }
+    # A door older than a source is asked, and said: here, and again above
+    # the verdict where a run was wrong, since a reader may see the end alone.
+    if ($asked.Why -ne '') { Write-Output "  $($asked.Why)" }
     $shell = (Get-Process -Id $PID).Path
     $scratch = Join-Path ([System.IO.Path]::GetTempPath()) ("frazaro_spellings_control_{0}_{1}" -f $PID, [DateTime]::UtcNow.Ticks)
     $null = New-Item -ItemType Directory -Force -Path $scratch
@@ -281,6 +306,34 @@ if ($Control) {
                 if ($ran.Err.Trim() -ne '') { Write-Output "          ! $($ran.Err.Trim())" }
                 $wrong.Add($name)
             }
+        }
+        # One thing the control looked at itself.
+        function Test-That([string]$name, [bool]$held) {
+            if ($held) { Write-Output "  ok    $name" }
+            else {
+                Write-Output "  WRONG $name"
+                $wrong.Add($name)
+            }
+        }
+        # The number of the first line of a text that starts so.
+        function Get-LineOf([string]$text, [string]$starts) {
+            $number = 0
+            foreach ($line in (Get-Lines $text)) {
+                $number++
+                if ($line.Trim().StartsWith($starts, [System.StringComparison]::Ordinal)) { return $number }
+            }
+            return 0
+        }
+        # The program of the scratch repository translated and compiled by the
+        # door, each written beside it as the reference writes a release's.
+        function Write-Goldens() {
+            $place = @((Join-Path $scratch 'scripts/instructions.txt'), '--prelude', (Join-Path $scratch 'scripts/prelude.vla'), '--phrasebook', (Join-Path $scratch 'scripts/polyglotta/english.vla'))
+            $translated = Invoke-Tool $asked.Door (@('translate-vla') + $place) ''
+            if ($translated.ExitCode -ne 0) { throw "the door did not translate the control's program: $($translated.Err.Trim())" }
+            Write-Scratch 'scripts/instructions_golden.vla' ("; GENERATED by the control, as the reference stamps what it writes`n" + $translated.Out)
+            $built = Invoke-Tool $asked.Door (@('translate-vba') + $place) ''
+            if ($built.ExitCode -ne 0) { throw "the door did not compile the control's program: $($built.Err.Trim())" }
+            Write-Scratch 'scripts/instructions_golden.vba' $built.Out
         }
 
         $base = '(english-vla "zap [cell] {r:cell}" (debug-print (range {r})))'
@@ -347,12 +400,7 @@ if ($Control) {
         Write-Scratch 'scripts/prelude.vla' ([System.IO.File]::ReadAllText((Join-Path $Root 'scripts/prelude.vla')))
         Write-Scratch 'scripts/polyglotta/english.vla' $house
         Write-Scratch 'scripts/instructions.txt' $sentences
-        $written = Invoke-Tool $asked.Door @('translate-vla', (Join-Path $scratch 'scripts/instructions.txt'), '--prelude', (Join-Path $scratch 'scripts/prelude.vla'), '--phrasebook', (Join-Path $scratch 'scripts/polyglotta/english.vla')) ''
-        if ($written.ExitCode -ne 0) { throw "the door did not translate the control's program: $($written.Err.Trim())" }
-        Write-Scratch 'scripts/instructions_golden.vla' ("; GENERATED by the control, as the reference stamps what it writes`n" + $written.Out)
-        $compiled = Invoke-Tool $asked.Door @('translate-vba', (Join-Path $scratch 'scripts/instructions.txt'), '--prelude', (Join-Path $scratch 'scripts/prelude.vla'), '--phrasebook', (Join-Path $scratch 'scripts/polyglotta/english.vla')) ''
-        if ($compiled.ExitCode -ne 0) { throw "the door did not compile the control's program: $($compiled.Err.Trim())" }
-        Write-Scratch 'scripts/instructions_golden.vba' $compiled.Out
+        Write-Goldens
         Save-Scratch 'v0.5.0'
         $corpus = $asking + @('-Since', 'v0.5.0')
         Test-Run 'the corpus as its release left it is kept' $corpus 0 @('base, by its readings at v0.5.0: KEPT', 'instructions.txt, by its translation at v0.5.0: KEPT (', 'instructions.txt, by its lines at v0.5.0: KEPT (3 lines', 'compiled to VBA, the program v0.5.0 shipped is line for line what v0.5.0 recorded (', '=== SPELLINGS KEPT since v0.5.0: 5 comparisons') 'NOT KEPT'
@@ -380,53 +428,139 @@ if ($Control) {
 
         # The changes that are meant. Everything changes at once: a template
         # of the base book and the same template of the house's phrasebook,
-        # and a rule of the house's taken out with its line of the program,
-        # as a spelling retired would be. The file is then made as a person
-        # makes it, of the rows a run printed, pasted as printed.
-        function Get-Rows([string[]]$words) {
-            $ran = Invoke-Tool $shell (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $PSCommandPath, '-Root', $scratch, '-AllRows') + $words) ''
+        # and a rule of the house's taken out, its line of the program
+        # written in the spelling that takes its place, as a spelling retired
+        # would be. The file is then made as a person makes it: of the rows
+        # a run wrote out (-RowsTo), with the reason given after `because`
+        # and what to write instead after each `write:`.
+        $rowsTo = Join-Path $scratch 'rows.txt'
+        # The file a run writes its open rows into, line by line.
+        function Get-Written([string[]]$words) {
+            $ran = Invoke-Tool $shell (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $PSCommandPath, '-Root', $scratch, '-RowsTo', $rowsTo) + $words) ''
+            if (-not (Test-Path -LiteralPath $rowsTo -PathType Leaf)) { throw "a run with -RowsTo wrote no file: $($ran.Out) $($ran.Err)" }
+            $lines = Get-Lines ([System.IO.File]::ReadAllText($rowsTo))
+            Remove-Item -LiteralPath $rowsTo
+            return ,$lines
+        }
+        # Those lines finished as a person finishes them. With -Under, they
+        # go under a section that stands already, their `since` line left
+        # out.
+        function Complete-Rows($lines, [string]$reason, $instead, [switch]$Under) {
             $rows = New-Object System.Collections.Generic.List[string]
-            foreach ($line in (Get-Lines $ran.Out)) {
+            $gone = ''
+            foreach ($line in $lines) {
                 $said = $line.Trim()
-                # The comparisons end where what is accepted, the notes or
-                # the problems begin.
-                if ($said -eq '' -or $said.StartsWith('accepted since ') -or $said.StartsWith('note: ')) { break }
-                if ($said.StartsWith('(changed ') -or $said.StartsWith('(lost ') -or $said.StartsWith('at ') -or $said.StartsWith('then:') -or $said.StartsWith('now:') -or $said -cmatch '^line \d+: ') { $rows.Add($line) }
+                if ($Under -and $said.StartsWith('since ')) { continue }
+                if ($said -cmatch '^line \d+: (.*)$') { $gone = $Matches[1] }
+                if ($said -ceq 'because') { $rows.Add("because $reason") }
+                elseif ($said -ceq 'write:') { $rows.Add("  write: $($instead[$gone])") }
+                else { $rows.Add($line) }
             }
             return ,$rows
         }
-        $why = "# what the house changed on purpose`n`nsince v0.5.0`nbecause The house says so.`n"
+        $head = "# what the house changed on purpose`n`n"
+        $instead = @{ 'Stamp cell B2.' = 'Zap cell B2.' }
         Write-Scratch 'books/base.vla' '(english-vla "zap [cell] {r:cell}" (msgbox (range {r})))'
         Write-Scratch 'scripts/polyglotta/english.vla' ($house.Replace('debug-print', 'msgbox').Replace("`n" + '(english-vla "stamp [cell] {r:cell}" (stamp-it (range {r})))', ''))
-        Write-Scratch 'scripts/instructions.txt' ($sentences.Replace("Stamp cell B2.`n", ''))
+        Write-Scratch 'scripts/instructions.txt' ($sentences.Replace('Stamp cell B2.', 'Zap cell B2.'))
         Test-Run 'changes that are written nowhere are not kept, each in its own way' $corpus 1 @('base, by its phrasebook at v0.5.0: NOT KEPT (', 'instructions.txt, by its translation at v0.5.0: NOT KEPT - the release''s program is translated no longer', 'instructions.txt, by its lines at v0.5.0: NOT KEPT (1 of the release''s 3 lines gone', '=== SPELLINGS NOT KEPT since v0.5.0: 3 problem(s)') 'accepted'
-        $first = Get-Rows $corpus
-        Write-Scratch $changed ($why + ($first.ToArray() -join "`n"))
-        # The line gone on purpose is out of the release's program now, so it
-        # is translated, and the step after the one taken out is held though
-        # its number is another.
-        Test-Run 'a line gone on purpose is left out of the program, and the steps after it are still held' $corpus 1 @('base, by its phrasebook at v0.5.0: KEPT (', 'each changed or lost is accepted', 'instructions.txt, by its lines at v0.5.0: KEPT (3 lines; 1 gone and accepted', 'instructions.txt, by its translation at v0.5.0: NOT KEPT (1 of the release''s 23 rows gone, 1 new; the 1 line gone on purpose left out)', 'at "Zap cell A1. [line 2]"', 'then: (debug-print (range "a1")))', 'now:  (msgbox (range "a1")))', '=== SPELLINGS NOT KEPT since v0.5.0: 1 problem(s)') ''
-        $second = Get-Rows $corpus
-        $meant = $why + ($first.ToArray() -join "`n") + "`n" + ($second.ToArray() -join "`n")
+        $raw = Get-Written $corpus
+        Write-Scratch $changed ($head + ($raw.ToArray() -join "`n"))
+        Test-Run 'a section as -RowsTo wrote it is refused until a person has finished it' $corpus 2 @('a ''because'' line gives no reason', 'a ''write:'' line names no sentence', '=== SPELLINGS NOT CHECKED since v0.5.0: 2 problem(s)') 'KEPT ('
+        $first = Complete-Rows $raw 'The house says so.' $instead
+        Write-Scratch $changed ($head + ($first.ToArray() -join "`n"))
+        # The line gone on purpose is read as what is written instead, so
+        # the release's program is translated again, and what the two
+        # sentences write is held row for row under the sentence written
+        # instead. The house's `zap` is no `stamp`, which is said.
+        Test-Run 'a line gone on purpose is read as what is written instead, and what that writes is held to what the line wrote' $corpus 1 @('base, by its phrasebook at v0.5.0: KEPT (', 'each changed or lost is accepted', 'instructions.txt, by its lines at v0.5.0: KEPT (3 lines; 1 gone and accepted', 'instructions.txt, by its translation at v0.5.0: NOT KEPT (2 of the release''s 28 rows gone, 2 new; the 1 line gone on purpose read as what is written instead)', 'at "Zap cell A1. [line 2]"', 'then: (debug-print (range "a1")))', 'now:  (msgbox (range "a1")))', 'at "Zap cell B2. [line 3]"', 'then: (stamp-it (range "b2")))', 'now:  (msgbox (range "b2")))', '=== SPELLINGS NOT KEPT since v0.5.0: 1 problem(s)') 'at "Stamp cell B2. [line 3]"'
+        # What is written instead may be two sentences on its line, which
+        # is two steps where the line gone was one: every step after it has
+        # another number then, and is held by its line all the same.
+        Write-Scratch 'scripts/instructions.txt' ($sentences.Replace('Stamp cell B2.', 'Zap cell B2. Zap cell C3.'))
+        Write-Scratch $changed ($head + (($first.ToArray() -join "`n").Replace('write: Zap cell B2.', 'write: Zap cell B2. Zap cell C3.')))
+        Test-Run 'what is written instead may be two steps, and the steps after it are still held' $corpus 1 @('instructions.txt, by its lines at v0.5.0: KEPT (3 lines; 1 gone and accepted', 'instructions.txt, by its translation at v0.5.0: NOT KEPT (2 of the release''s 28 rows gone, 7 new; the 1 line gone on purpose read as what is written instead)', 'at "Zap cell B2. Zap cell C3. [line 3]"', 'now:  (msgbox (range "c3")))', '=== SPELLINGS NOT KEPT since v0.5.0: 1 problem(s)') 'Set total to 5.'
+        Write-Scratch 'scripts/instructions.txt' ($sentences.Replace('Stamp cell B2.', 'Zap cell B2.'))
+        Write-Scratch $changed ($head + ($first.ToArray() -join "`n"))
+        $second = Complete-Rows (Get-Written $corpus) 'The house says so.' $instead -Under
+        $meant = $head + ($first.ToArray() -join "`n") + "`n" + ($second.ToArray() -join "`n")
         Write-Scratch $changed $meant
-        Test-Run 'the rows a run printed, pasted under a reason, are accepted and said' $corpus 0 @('instructions.txt, by its translation at v0.5.0: KEPT (23 rows of 2 steps, the 1 line gone on purpose left out; 1 gone and 1 new, each accepted)', 'accepted since v0.5.0, by scripts/spellings_changed.txt:', 'because The house says so.', 'at "Zap cell A1. [line 2]", then: (debug-print (range "a1")))', 'compiled to VBA, the program v0.5.0 shipped, the 1 line gone on purpose left out, has 9 of the 43 lines', '=== SPELLINGS KEPT since v0.5.0: 5 comparisons, 7 rows accepted as changed on purpose, and no other sentence') 'holds rows under other releases'
+        # The program compiled is the one translated, with what is written
+        # instead in the line's place: what is listed is the one line the
+        # changed template compiles to otherwise, and the table of sentences
+        # is no part of it.
+        Test-Run 'the rows a run wrote out, finished by a person, are accepted and said' $corpus 0 @('instructions.txt, by its translation at v0.5.0: KEPT (28 rows of 3 steps, the 1 line gone on purpose read as what is written instead; 2 gone and 2 new, each accepted)', 'accepted since v0.5.0, by scripts/spellings_changed.txt:', 'because The house says so.', 'at "Zap cell A1. [line 2]", then: (debug-print (range "a1")))', 'at "Zap cell B2. [line 3]", then: (stamp-it (range "b2")))', 'line 3: Stamp cell B2. Write instead: Zap cell B2.', 'compiled to VBA, the program v0.5.0 shipped, the 1 line gone on purpose read as what is written instead, has 1 of the 43 lines v0.5.0 recorded gone and 1 new', 'gone, once: Debug.Print range("a1")', 'new, once: Call msgbox(range("a1"))', '=== SPELLINGS KEPT since v0.5.0: 5 comparisons, 9 rows accepted as changed on purpose, and no other sentence') 'holds rows under other releases'
 
-        Write-Scratch $changed ($meant + "`n" + '(lost "zap nothing." (read "zap [cell] {r:cell}" (debug-print (range "nothing"))) (refused english-parse-error))')
-        Test-Run 'a row accepted that no comparison found is a problem of its own' $corpus 1 @('NOT KEPT: scripts/spellings_changed.txt, line 13 accepts a change that is not there: (lost "zap nothing."', '=== SPELLINGS NOT KEPT since v0.5.0: 1 problem(s)') ''
-        Write-Scratch $changed ($why + (@($first.ToArray() | Where-Object { $_.Trim() -cnotmatch '^line \d+: ' }) -join "`n") + "`n" + ($second.ToArray() -join "`n"))
+        $unfound = $meant + "`n" + '(lost "zap nothing." (read "zap [cell] {r:cell}" (debug-print (range "nothing"))) (refused english-parse-error))'
+        Write-Scratch $changed $unfound
+        $unfoundAt = (Get-Lines $unfound).Count
+        Test-Run 'a row accepted that no comparison found is a problem of its own' $corpus 1 @("NOT KEPT: scripts/spellings_changed.txt, line $unfoundAt accepts a change that is not there: (lost `"zap nothing.`"", '=== SPELLINGS NOT KEPT since v0.5.0: 1 problem(s)') ''
+        Write-Scratch $changed ($head + (@($first.ToArray() | Where-Object { $_.Trim() -cnotmatch '^(line \d+: |write:)' }) -join "`n") + "`n" + ($second.ToArray() -join "`n"))
         # The program is translated no longer, so its rows were compared
-        # nowhere: the two rows of them the file accepts are not called
-        # unfound, and the problems are the two that are there.
+        # nowhere: the rows of them the file accepts are not called unfound,
+        # and the problems are the two that are there.
         Test-Run 'a row taken out of the file is not kept again, and rows that could not be compared are not called unfound' $corpus 1 @('instructions.txt, by its lines at v0.5.0: NOT KEPT (1 of the release''s 3 lines gone', 'line 3: Stamp cell B2.', '1 of the lines the release shipped is in scripts/instructions.txt no longer', '=== SPELLINGS NOT KEPT since v0.5.0: 2 problem(s)') 'accepts a change that is not there'
-        $like = $why + ($first.ToArray() -join "`n") + "`nat any place, 1 time`n  then: (debug-print <any>)`n  now:  (msgbox (range <any>)))"
+        $like = $head + ($first.ToArray() -join "`n") + "`nat any place, 1 time`n  then: (debug-print <any>)`nat any place, 2 times`n  now:  (msgbox (range <any>)))`nat `"Zap cell B2. [line 3]`"`n  then: (stamp-it (range `"b2`")))"
         Write-Scratch $changed $like
-        Test-Run 'a row at any place is accepted as often as the file says' $corpus 0 @('at any place, 1 time, then: (debug-print <any>)', '7 rows accepted as changed on purpose') 'NOT KEPT'
+        Test-Run 'a row at any place is accepted as often as the file says' $corpus 0 @('at any place, 1 time, then: (debug-print <any>)', 'at any place, 2 times, now: (msgbox (range <any>)))', '9 rows accepted as changed on purpose') 'NOT KEPT'
         Write-Scratch $changed ($like.Replace('at any place, 1 time', 'at any place, 2 times'))
-        Test-Run 'a row at any place found another number of times is a problem' $corpus 1 @('accepts a row 2 times and it was found once', '=== SPELLINGS NOT KEPT since v0.5.0: 2 problem(s)') ''
+        Test-Run 'a row at any place found another number of times is a problem' $corpus 1 @('accepts a row 2 times and it was found once', '=== SPELLINGS NOT KEPT since v0.5.0: 1 problem(s)') ''
         Write-Scratch $changed ($meant.Replace('since v0.5.0', 'since v0.4.0'))
-        Test-Run 'rows under another release accept nothing of this one' $corpus 1 @('holds rows under other releases, which are no part of this comparison: v0.4.0 (7)', 'base, by its phrasebook at v0.5.0: NOT KEPT (', '=== SPELLINGS NOT KEPT since v0.5.0') 'accepted since'
-        Write-Scratch $changed ($meant.Replace("because The house says so.`n", ''))
-        Test-Run 'a row with no reason is not checked, by its line' $corpus 2 @('scripts/spellings_changed.txt, line 4: a row with no reason', '=== SPELLINGS NOT CHECKED since v0.5.0') 'KEPT ('
+        Test-Run 'rows under another release accept nothing of this one' $corpus 1 @('holds rows under other releases, which are no part of this comparison: v0.4.0 (9)', 'base, by its phrasebook at v0.5.0: NOT KEPT (', '=== SPELLINGS NOT KEPT since v0.5.0') 'accepted since'
+        $unreasoned = $meant.Replace("because The house says so.`n", '')
+        Write-Scratch $changed $unreasoned
+        $unreasonedAt = Get-LineOf $unreasoned '(changed '
+        Test-Run 'a row with no reason is not checked, by its line' $corpus 2 @("scripts/spellings_changed.txt, line ${unreasonedAt}: a row with no reason", '=== SPELLINGS NOT CHECKED since v0.5.0') 'KEPT ('
+
+        # A line gone names what takes its place (CO.1: "write X instead"),
+        # and what it names is a line of the program as it stands.
+        Write-Scratch $changed ($meant.Replace("`n  write: Zap cell B2.", ''))
+        Test-Run 'a line gone with nothing to write instead is not checked' $corpus 2 @('a line gone with nothing to write instead', '=== SPELLINGS NOT CHECKED since v0.5.0: 1 problem(s)') 'KEPT ('
+        Write-Scratch $changed $meant
+        Write-Scratch 'scripts/instructions.txt' ($sentences.Replace("Stamp cell B2.`n", ''))
+        Test-Run 'what to write instead is a line of the program as it stands, or the line is not kept' $corpus 1 @('names what to write instead, and scripts/instructions.txt holds no such line: Zap cell B2.', '=== SPELLINGS NOT KEPT since v0.5.0: 1 problem(s)') ''
+        Write-Scratch 'scripts/instructions.txt' ($sentences.Replace('Stamp cell B2.', 'Zap cell B2.'))
+
+        # -RowsTo writes a file of its own, and says so where nothing is open.
+        Write-Scratch $changed $meant
+        $asWritten = [System.IO.File]::ReadAllText((Join-Path $scratch $changed))
+        Test-Run 'the file of changes is no file to write the rows into' ($corpus + @('-RowsTo', (Join-Path $scratch $changed))) 2 @('-RowsTo names scripts/spellings_changed.txt itself', '=== SPELLINGS NOT CHECKED since v0.5.0: 1 problem(s)') 'KEPT ('
+        Test-That 'and it stands as a person wrote it' ([string]::Equals($asWritten, [System.IO.File]::ReadAllText((Join-Path $scratch $changed)), [System.StringComparison]::Ordinal))
+        Test-Run 'with no row open, -RowsTo says so' ($corpus + @('-RowsTo', $rowsTo)) 0 @('the rows: none is open', '=== SPELLINGS KEPT since v0.5.0: 5 comparisons, 9 rows accepted') 'NOT KEPT'
+        $none = if (Test-Path -LiteralPath $rowsTo -PathType Leaf) { Get-Lines ([System.IO.File]::ReadAllText($rowsTo)) } else { @('no file') }
+        Test-That 'and the file it writes says so, and holds no section' (@($none | Where-Object { -not $_.StartsWith('#') }).Count -eq 0 -and @($none | Where-Object { $_.StartsWith('# No row is open since v0.5.0') }).Count -eq 1)
+        Remove-Item -LiteralPath $rowsTo -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath (Join-Path $scratch $changed)
+        Write-Scratch 'books/base.vla' $base
+        Write-Scratch 'scripts/polyglotta/english.vla' $house
+        Write-Scratch 'scripts/instructions.txt' $sentences
+
+        # A later release with more to keep: a base book of four rules, whose
+        # sentences are more than a run shows, and a program with blocks,
+        # where a spelling is retired for one that writes the same, the
+        # house's `stamp` for `press`, and the line that opens a block is
+        # said in other words. What is written instead stands in each line's
+        # place, so a block keeps its lines whether the line gone is one of
+        # them, the last of them, the only one or the line that opens it;
+        # and the one statement tried and the program's last line are lines
+        # gone too.
+        $four = (@('zap', 'wipe', 'mark', 'tidy') | ForEach-Object { "(english-vla `"$_ [cell] {r:cell}`" (debug-print (range {r})))" }) -join "`n"
+        $blocked = "# what the house ships`nZap cell A1.`nStamp cell B2.`n`nSet total to 5.`nIf total is greater than 3:`n    Zap cell C3.`n    Stamp cell D4.`n    Zap cell E5.`n    Stamp cell F6.`n`nIf total is greater than 4:`n    Stamp cell G7.`n`nTry:`n    Stamp cell H8.`n`nIf that fails:`n    Zap cell I9.`n`nZap cell J10.`nStamp cell K11."
+        Write-Scratch 'books/base.vla' $four
+        Write-Scratch 'scripts/instructions.txt' $blocked
+        Write-Goldens
+        Save-Scratch 'v0.6.0'
+        $later = $asking + @('-Since', 'v0.6.0')
+        Test-Run 'a later release as it was left is kept' $later 0 @('base, by its phrasebook at v0.6.0: KEPT', 'instructions.txt, by its translation at v0.6.0: KEPT (', 'instructions.txt, by its lines at v0.6.0: KEPT (16 lines', '=== SPELLINGS KEPT since v0.6.0: 5 comparisons') 'NOT KEPT'
+        Write-Scratch 'books/base.vla' ($four.Replace('debug-print', 'msgbox'))
+        Write-Scratch 'scripts/polyglotta/english.vla' ($house.Replace('"stamp [cell] {r:cell}"', '"press [cell] {r:cell}"'))
+        Write-Scratch 'scripts/instructions.txt' ($blocked.Replace('Stamp cell', 'Press cell').Replace('If total is greater than 3:', 'If total is more than 3:'))
+        Test-Run 'twelve rows of a comparison are shown and the rest are counted' $later 1 @('base, by its phrasebook at v0.6.0: NOT KEPT (', 'changed 16, lost 0', '... and 4 more', 'instructions.txt, by its lines at v0.6.0: NOT KEPT (7 of the release''s 16 lines gone', '-RowsTo <file> writes every row', '=== SPELLINGS NOT KEPT since v0.6.0: 3 problem(s)') 'accepted'
+        $pressed = @{ 'Stamp cell B2.' = 'Press cell B2.'; 'Stamp cell D4.' = 'Press cell D4.'; 'Stamp cell F6.' = 'Press cell F6.'; 'Stamp cell G7.' = 'Press cell G7.'; 'Stamp cell H8.' = 'Press cell H8.'; 'Stamp cell K11.' = 'Press cell K11.'; 'If total is greater than 3:' = 'If total is more than 3:' }
+        $every = Complete-Rows (Get-Written $later) 'The house presses now.' $pressed
+        Test-That 'and the file -RowsTo writes holds every one of them' (@($every | Where-Object { $_.StartsWith('(changed ') }).Count -eq 16 -and @($every | Where-Object { $_ -cmatch '^line \d+: ' }).Count -eq 7)
+        Write-Scratch $changed ($every.ToArray() -join "`n")
+        Test-Run 'every row a run wrote out is accepted, and what is written instead keeps each block whole' $later 0 @('base, by its phrasebook at v0.6.0: KEPT (', 'the 7 lines gone on purpose read as what is written instead, each written as the release wrote it)', 'instructions.txt, by its lines at v0.6.0: KEPT (16 lines; 7 gone and accepted', 'compiled to VBA, the program v0.6.0 shipped, the 7 lines gone on purpose read as what is written instead, is line for line what v0.6.0 recorded (', '=== SPELLINGS KEPT since v0.6.0: 5 comparisons, 23 rows accepted as changed on purpose, and no other sentence') 'NOT KEPT'
         Remove-Item -LiteralPath (Join-Path $scratch $changed)
         Write-Scratch 'books/base.vla' $base
         Write-Scratch 'scripts/polyglotta/english.vla' $house
@@ -435,9 +569,12 @@ if ($Control) {
         Test-Run 'a release that is no tag is not checked' ($asking + @('-Since', 'v9.9.9')) 2 @('v9.9.9 names no commit', '=== SPELLINGS NOT CHECKED') ''
         Test-Run 'no door is not checked' @('-Door', (Join-Path $scratch 'nowhere.exe'), '-Since', 'v0.1.0') 2 @('no door at', '=== SPELLINGS NOT CHECKED') ''
         Test-Run 'no door built is not checked, and the command is named' @('-Since', 'v0.1.0') 2 @('cargo build -p frazaro', '=== SPELLINGS NOT CHECKED') ''
+        Test-That 'and a control has no door to ask there either' ((Resolve-Door $true $scratch '').Door -eq '')
 
         # A door the script finds is held to its sources; one it is handed is
-        # the caller's word.
+        # the caller's word. A control asks a door older than a source all the
+        # same, and says which source: what it is asked here is what this
+        # control was asked at its start.
         $built = Join-Path $scratch "target/debug/frazaro$exeSuffix"
         $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $built)
         Copy-Item -LiteralPath $asked.Door -Destination $built
@@ -445,8 +582,12 @@ if ($Control) {
         (Get-Item -LiteralPath $built).LastWriteTimeUtc = [DateTime]::UtcNow.AddHours(-2)
         (Get-Item -LiteralPath (Join-Path $scratch 'cli/src/main.rs')).LastWriteTimeUtc = [DateTime]::UtcNow.AddHours(-1)
         Test-Run 'a door older than a source is not asked' @('-Since', 'v0.1.0') 2 @('is older than cli/src/main.rs', 'cargo build -p frazaro', '=== SPELLINGS NOT CHECKED') ''
+        $olderDoor = Resolve-Door $true $scratch ''
+        Test-That 'a control asks such a door all the same, and says which source is newer' ($olderDoor.Door -ne '' -and $olderDoor.Why.Contains('is older than cli/src/main.rs, and the control asks it all the same') -and $olderDoor.Why.Contains('cargo build -p frazaro'))
         (Get-Item -LiteralPath $built).LastWriteTimeUtc = [DateTime]::UtcNow
         Test-Run 'a door newer than its sources is asked' @('-Since', 'v0.1.0') 0 @('=== SPELLINGS KEPT since v0.1.0: 2 comparisons') 'NOT KEPT'
+        $newerDoor = Resolve-Door $true $scratch ''
+        Test-That 'and a control says nothing of a door newer than its sources' ($newerDoor.Door -ne '' -and $newerDoor.Why -eq '')
 
         Remove-Item -LiteralPath (Join-Path $scratch 'books/dialect.vla')
         Test-Run 'a book the manifest names and the tree lacks is not checked' ($asking + @('-Since', 'v0.1.0')) 2 @('books/dialect.vla', '=== SPELLINGS NOT CHECKED since v0.1.0') ''
@@ -460,6 +601,7 @@ if ($Control) {
         Write-Output '=== CONTROL OK: the script passes what is kept and fails each way a spelling is not ==='
         exit 0
     }
+    if ($asked.Why -ne '') { Write-Output "  $($asked.Why)" }
     Write-Output "=== CONTROL FAILED: $($wrong.Count) of its runs did not behave as its header says ==="
     exit 1
 }
@@ -477,6 +619,14 @@ $entries = $null
 $uncompared = New-Object System.Collections.Generic.List[string]
 # Its rows under other releases, said where something is not kept.
 $elsewhereSaid = ''
+# -RowsTo: the file every row that is not kept is written into, or none; and
+# the rows as the comparisons leave them open, the sentences, the rows of the
+# corpus's translation under their places, and the lines gone.
+$rowsFile = ''
+$openSentences = New-Object System.Collections.Generic.List[string]
+$openPlaces = New-Object System.Collections.Generic.List[string]
+$openRowsAt = New-Object 'System.Collections.Generic.Dictionary[string,object]'
+$openLines = New-Object System.Collections.ArrayList
 
 # The last line, and the exit.
 function Complete-Check([int]$comparisons) {
@@ -520,6 +670,45 @@ function Complete-Check([int]$comparisons) {
         if ($Keep) { Write-Output "  the files of $Since are kept at $thenRoot" }
         else { Remove-Item -LiteralPath $thenRoot -Recurse -Force -ErrorAction SilentlyContinue }
     }
+    # -RowsTo: every row that is not kept and that the file of changes does
+    # not accept, written as a section of that file for a person to finish.
+    if ($rowsFile -ne '') {
+        if ($comparisons -eq 0) {
+            Write-Output "  the rows: no comparison was made, so nothing is written to $rowsFile"
+        } else {
+            $open = $openSentences.Count + $openLines.Count
+            foreach ($place in $openPlaces) { $open += $openRowsAt[$place].Count }
+            $text = New-Object System.Collections.Generic.List[string]
+            if ($open -eq 0) {
+                $text.Add("# No row is open since ${Since}: tools\spellings_kept.ps1 found every comparison kept,")
+                $text.Add("# or changed only as $changed says already.")
+            } else {
+                $text.Add("# The rows tools\spellings_kept.ps1 found not kept since $Since, as a section of")
+                $text.Add("# $changed for a person to finish:")
+                $text.Add('#   - after `because`, say why, on one line;')
+                $text.Add('#   - after each `write:`, say what to write instead of the line gone, a')
+                $text.Add('#     sentence that is a line of scripts\instructions.txt;')
+                $text.Add("#   - where that file holds a section 'since $Since' already, leave the")
+                $text.Add('#     `since` line out and put the rest under that section.')
+                $text.Add('# A row that is not meant is taken out of this section, and mended.')
+            }
+            if ($notChecked.Count -gt 0) { $text.Add('# A comparison could not be checked in that run, so there may be rows that are not here.') }
+            if ($open -gt 0) {
+                $text.Add('')
+                foreach ($line in (Format-Section $Since $openSentences $openPlaces $openRowsAt $openLines)) { $text.Add($line) }
+            }
+            try {
+                [System.IO.File]::WriteAllText($rowsFile, (($text.ToArray() -join "`r`n") + "`r`n"), $utf8)
+                if ($open -eq 0) { Write-Output "  the rows: none is open, and $rowsFile says so" }
+                else {
+                    $rowsSaid = if ($open -eq 1) { 'the 1 row that is not kept is' } else { "the $open rows that are not kept are" }
+                    Write-Output "  the rows: $rowsSaid written to $rowsFile, a section of $changed to finish"
+                }
+            } catch {
+                $notChecked.Add("-RowsTo: $rowsFile could not be written - $($_.Exception.Message)")
+            }
+        }
+    }
     $from = if ($Since -ne '') { " since $Since" } else { '' }
     if ($notKept.Count -eq 0 -and $notChecked.Count -eq 0) {
         if ($meant.Count -eq 0) {
@@ -536,6 +725,7 @@ function Complete-Check([int]$comparisons) {
     if ($notKept.Count -gt 0) {
         if ($elsewhereSaid -ne '') { Write-Output "  $elsewhereSaid" }
         if (-not $Keep) { Write-Output '  -Keep keeps the release''s files and prints the command that shows every row' }
+        if ($RowsTo -eq '') { Write-Output '  -RowsTo <file> writes every row that is not kept into a file, where twelve of a comparison are shown' }
         Write-Output "=== SPELLINGS NOT KEPT${from}: $($notKept.Count + $notChecked.Count) problem(s), named above (SD-4: a shipped spelling keeps its meaning) ==="
         exit 1
     }
@@ -564,6 +754,16 @@ if ($commit.ExitCode -ne 0) {
 # this release. A file that cannot be read accepts nothing, and nothing is
 # checked by it.
 $accepts = Join-Path $Root ($changed.Replace('/', [System.IO.Path]::DirectorySeparatorChar))
+# -RowsTo names a file of its own, from where the script was called: never
+# the file of changes itself, which a person writes.
+if ($RowsTo -ne '') {
+    $named = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($RowsTo)
+    if ([string]::Equals([System.IO.Path]::GetFullPath($named), [System.IO.Path]::GetFullPath($accepts), [System.StringComparison]::OrdinalIgnoreCase)) {
+        $notChecked.Add("-RowsTo names $changed itself - the rows go into a file of their own, and a person puts into $changed what is meant")
+        Complete-Check 0
+    }
+    $rowsFile = $named
+}
 if (Test-Path -LiteralPath $accepts -PathType Leaf) {
     $read = Read-Changed ([System.IO.File]::ReadAllText($accepts))
     if ($read.Problems.Count -gt 0) {
@@ -772,7 +972,10 @@ function Write-Compared([string]$label, [string]$way, [string[]]$words, [int]$ro
     }
     if ($meant -gt 0) { $counts = "$counts; $meant of them accepted" }
     $own = @($open | Where-Object { -not $given.ContainsKey($_) })
-    foreach ($row in $own) { $given[$row] = $true }
+    foreach ($row in $own) {
+        $given[$row] = $true
+        $openSentences.Add($row)
+    }
     $above = $open.Count - $own.Count
     if ($own.Count -eq 0) {
         Write-Output "  ${label}, ${way}: NOT KEPT, by the $above given above and none of its own ($counts)"
@@ -905,38 +1108,37 @@ function Get-StepLines($read) {
     return ,$lineOf
 }
 
-# A translation with the steps of some lines of its program taken out: the
-# rows that stand under each, and its row of the table of sentences. This is
-# what a line gone on purpose takes with it.
-function Remove-Steps($read, $lines) {
-    $lineOf = Get-StepLines $read
-    $less = @{
-        Rows = (New-Object System.Collections.Generic.List[string])
-        Places = (New-Object System.Collections.Generic.List[string])
-        Steps = $read.Steps
-        Macros = $read.Macros
-        StepCount = $read.StepCount
+# The release's translation with each line gone on purpose said as this one
+# says it. The program was translated with what is written instead in the
+# line's place, so its table of sentences says that line by the new words
+# where the release's says it by the old: the release's row is given this
+# one's words, and so is the sentence its rows are placed under. What the
+# two sentences write is left as it is, and is held row for row.
+function Set-Written($was, $is, $lines) {
+    $shape = '^(\s+\(case \((\d+)\) \(return ")(.*)( \[line (\d+)\]"\)\)\s*)$'
+    $saidNow = New-Object 'System.Collections.Generic.Dictionary[string,string]'
+    for ($i = 0; $i -lt $is.Rows.Count; $i++) {
+        if (-not $is.Places[$i].StartsWith('form:(function vla-step-text ')) { continue }
+        $at = [regex]::Match($is.Rows[$i], $shape)
+        if ($at.Success) { $saidNow[$at.Groups[5].Value] = $at.Groups[3].Value }
     }
-    for ($i = 0; $i -lt $read.Rows.Count; $i++) {
-        $place = $read.Places[$i]
-        $number = ''
-        if ($place.StartsWith('step:')) { $number = $place.Substring(5) }
-        elseif ($place.StartsWith('form:(function vla-step-text ') -and $read.Rows[$i] -cmatch '^\s+\(case \((\d+)\) \(return ') { $number = $Matches[1] }
-        if ($number -ne '' -and $lineOf.ContainsKey($number) -and $lines.ContainsKey([int]$lineOf[$number])) {
-            if ($read.Rows[$i] -cmatch '^\s+\(set! vla-step \d+\)\s*$') { $less.StepCount = $less.StepCount - 1 }
-            continue
-        }
-        $less.Rows.Add($read.Rows[$i])
-        $less.Places.Add($place)
+    for ($i = 0; $i -lt $was.Rows.Count; $i++) {
+        if (-not $was.Places[$i].StartsWith('form:(function vla-step-text ')) { continue }
+        $at = [regex]::Match($was.Rows[$i], $shape)
+        if (-not $at.Success) { continue }
+        $line = $at.Groups[5].Value
+        if (-not $lines.ContainsKey([int]$line) -or -not $saidNow.ContainsKey($line)) { continue }
+        $was.Rows[$i] = $at.Groups[1].Value + $saidNow[$line] + $at.Groups[4].Value
+        $was.Steps[$at.Groups[2].Value] = ($saidNow[$line] -replace '\\(.)', '$1') + " [line $line]"
     }
-    return $less
 }
 
 # A translation's steps said by the lines they stand for, where they are said
 # by their numbers: the three rows that carry a step's number, each given its
-# line's with an @ before it. A step counts the sentences before it, so with a
-# line taken out of the program every later step has another number and the
-# same line.
+# line's with an @ before it. A step counts the sentences before it, and a
+# line of two sentences is two steps: where what is written instead of a line
+# gone is a sentence more than the line was, every later step has another
+# number and the same line.
 function Set-StepLines($read) {
     $lineOf = Get-StepLines $read
     $shapes = @(
@@ -1032,22 +1234,25 @@ if (-not $shipped) {
         [System.IO.File]::WriteAllText($nothing, '', $utf8)
         $loads = Invoke-Tool $Door @('translate-vla', $nothing, '--prelude', $files[0], '--phrasebook', $files[1]) ''
         if ($loads.ExitCode -ne 0) { throw "$($under[1]) does not load - $(Get-Complaint $loads.Err)" }
-        # A line the file of changes says is gone on purpose is taken out of
-        # the release's program before it is translated, its line left empty
-        # so that every other line keeps its number: a spelling retired is
-        # read no longer, and the door stops at the first sentence it
-        # refuses.
+        # A line the file of changes says is gone on purpose is read as what
+        # the file says to write instead: the release's program is
+        # translated with that sentence in the line's place, so that every
+        # line keeps its number and a block keeps its lines. A spelling
+        # retired is read no longer, and the door stops at the first
+        # sentence it refuses; and what CO.1 promises of one is this very
+        # thing, that the sentence written instead says what the line said.
+        # The door reads a line by its words, wherever it is indented.
         $programAsked = $wasProgram
-        $retired = New-Object 'System.Collections.Generic.Dictionary[int,bool]'
+        $retired = New-Object 'System.Collections.Generic.Dictionary[int,string]'
         if ($null -ne $entries) {
             $programLines = Get-Lines ([System.IO.File]::ReadAllText($wasProgram))
             foreach ($entry in $entries) {
                 if ($entry.Kind -cne 'line' -or $entry.Number -lt 1 -or $entry.Number -gt $programLines.Count) { continue }
-                if ([string]::Equals($programLines[$entry.Number - 1].Trim(), $entry.Said, [System.StringComparison]::Ordinal)) { $retired[$entry.Number] = $true }
+                if ([string]::Equals($programLines[$entry.Number - 1].Trim(), $entry.Said, [System.StringComparison]::Ordinal)) { $retired[$entry.Number] = $entry.Write }
             }
             if ($retired.Count -gt 0) {
-                for ($n = 1; $n -le $programLines.Count; $n++) { if ($retired.ContainsKey($n)) { $programLines[$n - 1] = '' } }
-                $programAsked = "$thenRoot/program_less.txt"
+                foreach ($n in @($retired.Keys)) { $programLines[$n - 1] = $retired[$n] }
+                $programAsked = "$thenRoot/program_instead.txt"
                 [System.IO.File]::WriteAllText($programAsked, (($programLines.ToArray() -join "`r`n") + "`r`n"), $utf8)
             }
         }
@@ -1067,10 +1272,12 @@ if (-not $shipped) {
             $is = Read-Translation $ran.Out
             if ($was.Rows.Count -eq 0) { throw "the translation $Since recorded holds no row" }
             if ($retired.Count -gt 0) {
-                # What the lines gone on purpose took with them: their steps,
-                # out of the release's translation, and every later step's
-                # number, which both translations then say by its line.
-                $was = Remove-Steps $was $retired
+                # Each line gone on purpose is said, in the release's
+                # translation too, by what is written instead; and every
+                # step is said by its line where it is said by its number,
+                # since a line of two sentences is two steps, and what is
+                # written instead may be a step more than the line was.
+                Set-Written $was $is $retired
                 Set-StepLines $was
                 Set-StepLines $is
             }
@@ -1095,8 +1302,8 @@ if (-not $shipped) {
             }
             $meant = $gone.Count + $come.Count - $openGone.Count - $openCome.Count
             $size = "$($was.Rows.Count) rows of $($was.StepCount) steps"
-            $leftOut = if ($retired.Count -gt 0) { "the $(Format-Macros $retired.Count 'line' 'lines') gone on purpose left out" } else { '' }
-            if ($leftOut -ne '') { $size += ", $leftOut" }
+            $readAs = if ($retired.Count -gt 0) { "the $(Format-Macros $retired.Count 'line' 'lines') gone on purpose read as what is written instead" } else { '' }
+            if ($readAs -ne '') { $size += ", $readAs" }
             if ($openGone.Count -eq 0 -and $openCome.Count -eq 0 -and $apart -lt 0) {
                 if ($meant -eq 0) { Write-Output "  instructions.txt, ${way}: KEPT ($size, each written as the release wrote it)" }
                 else { Write-Output "  instructions.txt, ${way}: KEPT ($size; $($gone.Count) gone and $($come.Count) new, each accepted)" }
@@ -1109,7 +1316,7 @@ if (-not $shipped) {
                     Write-Output "        now:  $($is.Rows[$apart].Trim())"
                 } else {
                     $also = if ($meant -gt 0) { "; $meant more accepted" } else { '' }
-                    if ($leftOut -ne '') { $also += "; $leftOut" }
+                    if ($readAs -ne '') { $also += "; $readAs" }
                     Write-Output "  instructions.txt, ${way}: NOT KEPT ($($openGone.Count) of the release's $($was.Rows.Count) rows gone, $($openCome.Count) new$also)"
                     $goneSaid = if ($openGone.Count -eq 1) { '1 row the release wrote is written no longer' } else { "$($openGone.Count) rows the release wrote are written no longer" }
                     $comeSaid = if ($openCome.Count -eq 1) { '1 is new' } else { "$($openCome.Count) are new" }
@@ -1127,6 +1334,10 @@ if (-not $shipped) {
                             }
                             $groups[$place].Add($side.Word + $side.Read.Rows[$i].Trim())
                         }
+                    }
+                    foreach ($place in $order) {
+                        $openPlaces.Add($place)
+                        $openRowsAt[$place] = $groups[$place]
                     }
                     $shown = 0
                     foreach ($place in $order) {
@@ -1156,7 +1367,10 @@ if (-not $shipped) {
             # changed of the VBA the release recorded. A row is the VLA a
             # sentence writes before its macros expand, and this is after.
             # It is shown under a note and is no part of the verdict, since
-            # a release may mend what its sentences compile to.
+            # a release may mend what its sentences compile to. Where lines
+            # are gone on purpose, the program compiled is the one
+            # translated, with what is written instead in their place, and
+            # the release's table of sentences is given its words for them.
             $compiledNote = ''
             $compiled = 'scripts/instructions_golden.vba'
             $held = Invoke-Git @('cat-file', '-e', "${Since}:$compiled") ''
@@ -1167,9 +1381,16 @@ if (-not $shipped) {
                     if ($ranVba.ExitCode -ne 0) { throw (Get-Complaint $ranVba.Err) }
                     $wasCode = Get-CodeLines ([System.IO.File]::ReadAllText((Save-Then $compiled)))
                     $isCode = Get-CodeLines $ranVba.Out
+                    if ($retired.Count -gt 0) {
+                        $saidNow = New-Object 'System.Collections.Generic.Dictionary[string,string]'
+                        foreach ($line in $isCode) { if ($line -cmatch '^vla_step_text = ".* \[line (\d+)\]"$') { $saidNow[$Matches[1]] = $line } }
+                        for ($i = 0; $i -lt $wasCode.Count; $i++) {
+                            if ($wasCode[$i] -cmatch '^vla_step_text = ".* \[line (\d+)\]"$' -and $retired.ContainsKey([int]$Matches[1]) -and $saidNow.ContainsKey($Matches[1])) { $wasCode[$i] = $saidNow[$Matches[1]] }
+                        }
+                    }
                     $goneCode = Get-Unpaired $wasCode $isCode
                     $comeCode = Get-Unpaired $isCode $wasCode
-                    $programSaid = if ($leftOut -ne '') { "the program $Since shipped, $leftOut," } else { "the program $Since shipped" }
+                    $programSaid = if ($readAs -ne '') { "the program $Since shipped, $readAs," } else { "the program $Since shipped" }
                     if ($goneCode.Count -eq 0 -and $comeCode.Count -eq 0) {
                         $compiledNote = "compiled to VBA, $programSaid is line for line what $Since recorded ($($wasCode.Count) lines)"
                     } else {
@@ -1217,6 +1438,10 @@ if (-not $shipped) {
         $lines = Compare-CorpusLines ([System.IO.File]::ReadAllText((Save-Then $program))) $nowText $entries
         if ($lines.Then -eq 0) { throw "the program $Since shipped says nothing" }
         $made++
+        foreach ($line in $lines.Open) { $null = $openLines.Add($line) }
+        # A line gone on purpose names what to write instead, and that is a
+        # line of the program as it stands (CO.1).
+        foreach ($unwritten in (Get-Unwritten $entries $nowText $program)) { $notKept.Add("$changed, $unwritten") }
         $more = $lines.Now - ($lines.Then - $lines.Gone.Count)
         $grown = if ($more -gt 0) { ", which holds $more more" } else { '' }
         if ($lines.Open.Count -eq 0) {

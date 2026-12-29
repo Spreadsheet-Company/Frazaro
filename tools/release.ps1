@@ -68,12 +68,14 @@ What it verifies before touching the remote, in order:
      is shown beside what the tag recorded
      (scripts/instructions_golden.vba), shown and not judged. A change
      that is meant is written in scripts/spellings_changed.txt, the rows
-     the script prints under the release compared and a reason; such a
-     row fails nothing and is counted in the verdict, which this script
-     prints, and no other is excused. Added 2026-12-28: the proofs held
-     the sentences somebody wrote down, and nothing at a release asked
-     the rest. It needs the door built after the last edit to the crates
-     (cargo build -p frazaro), and says so where it is not.
+     the script finds (-RowsTo <file> writes them out) under the release
+     compared and a reason, a line gone from the program with the
+     sentence to write instead; such a row fails nothing and is counted
+     in the verdict, which this script prints, and no other is excused.
+     Added 2026-12-28: the proofs held the sentences somebody wrote down,
+     and nothing at a release asked the rest. It needs the door built
+     after the last edit to the crates (cargo build -p frazaro), and says
+     so where it is not.
 
 Usage:
   powershell -File tools\release.ps1 -Version 0.5.3 -Locked -Signed
