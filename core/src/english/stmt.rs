@@ -564,6 +564,9 @@ impl<'g> Parser<'g> {
         }
 
         let msg = self.build_parse_error(*pos);
+        // LE.12: where the statement no rule reads began, for the second
+        // reading of a block's body on its line.
+        self.unread_at = *pos;
         Err(raise("english-parse-error", &[("msg", &msg)]))
     }
 

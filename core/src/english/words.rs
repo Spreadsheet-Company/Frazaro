@@ -1,7 +1,7 @@
 //! The word tables and name lists of the English engine, read as data
 //! (PORT.6, slice 6a).
 //!
-//! `VLA_English.bas` holds nine word tables in code and
+//! `VLA_English.bas` holds ten word tables in code and
 //! `VLA_SentenceEngine.bas` six name lists; `tools/export_words.ps1` and
 //! `tools/export_names.ps1` write them to `core/data/words.vla` and
 //! `core/data/names.vla`, one form per entry in the VBA's own order, and
@@ -47,6 +47,7 @@ struct Tables {
     number_words: Vec<(String, String)>,
     ordinal_words: Vec<(String, String)>,
     color_words: Vec<String>,
+    negating_words: Vec<String>,
     slot_descs: Vec<(String, String)>,
     reserved_names: Vec<String>,
     engine_call_names: Vec<String>,
@@ -112,6 +113,7 @@ fn parse() -> Tables {
                 "number-word" => pair(&l.items).map(|p| t.number_words.push(p)),
                 "ordinal-word" => pair(&l.items).map(|p| t.ordinal_words.push(p)),
                 "color-word" => one(&l.items).map(|w| t.color_words.push(w)),
+                "negating-word" => one(&l.items).map(|w| t.negating_words.push(w)),
                 "slot-desc" => pair(&l.items).map(|p| t.slot_descs.push(p)),
                 "reserved-name" => one(&l.items).map(|w| t.reserved_names.push(w)),
                 "engine-call-name" => one(&l.items).map(|w| t.engine_call_names.push(w)),
@@ -232,6 +234,27 @@ pub fn is_color_word(s: &str) -> bool {
     tables().color_words.iter().any(|x| x == s)
 }
 
+/// The words `IsColorWord` holds, in the VBA's order.
+pub fn color_words() -> &'static [String] {
+    &tables().color_words
+}
+
+/// The words `IsExprOpWord` holds, in the VBA's order.
+pub fn expr_op_words() -> &'static [String] {
+    &tables().expr_op_words
+}
+
+/// VBA `IsNegatingWord` (LE.12): a word that negates, takes away, forbids
+/// or takes back, as a person types it.
+pub fn is_negating_word(w: &str) -> bool {
+    tables().negating_words.iter().any(|x| x == w)
+}
+
+/// The words `IsNegatingWord` holds, in the VBA's order.
+pub fn negating_words() -> &'static [String] {
+    &tables().negating_words
+}
+
 /// VBA `SlotDesc`: what a slot category asks for, in words; the category
 /// itself when the table has no entry.
 pub fn slot_desc(cat: &str) -> String {
@@ -290,9 +313,10 @@ mod tests {
     fn the_two_files_are_read_whole() {
         // 113 and 211 at the export of 2026-10-02 (VLA_English.bas at LX.14,
         // VLA_SentenceEngine.bas at LE.11), 218 names once U.31's seven
-        // reserved words joined the same day; tools/check_data_exports.ps1
-        // holds the same floors on the files.
-        assert!(words_count() >= 113, "{} word entries read", words_count());
+        // reserved words joined the same day, and 154 words with LE.12's
+        // forty-one that negate; tools/check_data_exports.ps1 holds the same
+        // floors on the files.
+        assert!(words_count() >= 154, "{} word entries read", words_count());
         assert!(names_count() >= 218, "{} name entries read", names_count());
         let t = tables();
         assert_eq!(t.expr_ops.len(), 11);
@@ -303,6 +327,7 @@ mod tests {
         assert_eq!(t.number_words.len(), 21);
         assert_eq!(t.ordinal_words.len(), 20);
         assert_eq!(t.color_words.len(), 8);
+        assert_eq!(t.negating_words.len(), 41);
         assert_eq!(t.slot_descs.len(), 23);
         assert_eq!(t.engine_call_names.len(), 42);
         assert_eq!(t.function_words.len(), 16);
@@ -345,6 +370,11 @@ mod tests {
         assert_eq!(ordinal_word("twelfth"), "12");
         assert_eq!(ordinal_word("zeroth"), "");
         assert!(is_color_word("magenta") && !is_color_word("pink"));
+        assert!(is_negating_word("never") && is_negating_word("dont"));
+        // A pair a rule turns on and off is no negation: a letter from one
+        // is a letter from the other, and both are offered.
+        assert!(!is_negating_word("off") && !is_negating_word("Never"));
+        assert_eq!(negating_words()[0], "not");
         assert_eq!(slot_desc("var"), "a name (one word, like total)");
         assert_eq!(slot_desc("nothing-of-the-kind"), "nothing-of-the-kind");
         assert!(is_reserved_name("Dim") && is_reserved_name("cvar"));

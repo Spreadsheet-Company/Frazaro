@@ -414,6 +414,12 @@ pub struct Parser<'g> {
     best_ties: Vec<usize>,
     /// `mLastRuleIdx`: the rule the last `TryPhrase` matched.
     pub(super) last_rule_idx: usize,
+    /// Where the statement began that was refused as no sentence
+    /// (`english-parse-error`), by the token's place, and 0 where none was
+    /// (LE.12): the body a block's head holds on its line begins after the
+    /// head, and a second reading is made of the body. The port's own for
+    /// now; the reference keeps one when the tutor is written there.
+    pub(super) unread_at: usize,
     /// `mSentenceStart`: where the sentence began, for a phrase refusal.
     pub(super) sentence_start: usize,
     /// `mTopSentence` (AXM.2): set where a sentence of a program's top
@@ -501,6 +507,7 @@ impl<'g> Parser<'g> {
             best_expect: String::new(),
             best_ties: Vec::new(),
             last_rule_idx: 0,
+            unread_at: 0,
             sentence_start: 0,
             top_sentence: false,
             claim: String::new(),
@@ -575,6 +582,7 @@ impl<'g> Parser<'g> {
         self.sentence_start = 0;
         self.claim.clear();
         self.last_rule_idx = 0;
+        self.unread_at = 0;
         self.err_line = 0;
     }
 

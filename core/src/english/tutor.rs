@@ -1,7 +1,8 @@
-//! The second reading (LE.12, its first slice): a sentence the grammar has
-//! refused, read again by what each of its words can be, and answered with
-//! the sentences that work, written in the person's own words. The port's
-//! own for now; the reference follows it, held to what this module writes.
+//! The second reading (LE.12, its first two slices): a sentence the grammar
+//! has refused, read again by what each of its words can be, and answered
+//! with the sentences that work, written in the person's own words. The
+//! port's own for now; the reference follows it, held to what this module
+//! writes.
 //!
 //! The matcher reads a sentence from its left edge, a rule at a time, and
 //! refuses what it cannot prove. That is the wall, and nothing here moves
@@ -39,10 +40,36 @@
 //! - *One repair an offer*, of six: the sentence's end, where it has none; a
 //!   phrase moved, the same words in another order; a word taken out; a
 //!   word added, a fixed word of a rule or a word a value is said with
-//!   (`sum of`), which no rule's shape writes; a word read as a fixed word
-//!   of a rule within two changes of a letter, two letters changing places
-//!   counted as one; and words written side by side read as one text, in
-//!   quotes.
+//!   (`sum of`), which no rule's shape writes; a word read as another within
+//!   two changes of a letter, two letters changing places counted as one: a
+//!   fixed word of a rule, the word a block's first line begins with, the
+//!   engine's or a phrasebook's for it, or, a word the phrasebook does not
+//!   hold, a word a value is said with
+//!   (`averge`, `rde`, `pluss`); and words written side by side read as one
+//!   text, in quotes.
+//! - *No sentence is turned around* (the second slice). The words that
+//!   negate are the reference's table (`IsNegatingWord`, exported with the
+//!   other word tables), and a sentence less one of them is its opposite.
+//!   So a word of the table, written bare, is taken out by no repair, read
+//!   as no other word, part of no text joined, and begins nothing a slot
+//!   holds, where it would be a name. A word the phrasebook does not hold
+//!   is taken for one misspelled where it is that word with two letters
+//!   changed places, or a letter from one of five letters or more
+//!   ([`mistyped`]): it is not taken out either, it begins nothing a slot
+//!   holds and no text joined, and it is read as that word, where a rule
+//!   says it, or as a word as near, and as none farther. A letter from a
+//!   word that negates it may still be a word of its own (`rent`, a letter
+//!   from `arent`), so after a name's first word it is the name's (`Old
+//!   rent`). No other word is read as one that negates. A rule's own word that
+//!   negates is added where it is missing, as any word of a rule is, which
+//!   contradicts nothing a person wrote. And no word is read as the word it
+//!   is with two letters before it (`unhide`, `hide`), whatever the letters.
+//! - *A block's body is read alone.* The statement a block's first line
+//!   holds after its comma (`If B2 is 5, ptu 1 into C2.`) is found by
+//!   asking the grammar the sentence as it was written: the engine says
+//!   where the statement no rule reads began (`Parser::unread_at`). The
+//!   words before it stand as they were written, in every sentence asked,
+//!   and the repairs are the statement's.
 //! - *The most that is known, and no more.* The sentences the grammar reads
 //!   are gathered by what they come to. One form: its sentence, the earlier
 //!   rule's. Two or three: every one, and none alone. More, or none: no
@@ -50,22 +77,27 @@
 //!
 //! A word a rule supplies, added or read in a misspelled word's place, is
 //! offered only where the grammar reads the sentence by a rule that supplied
-//! it. And the work is bounded: a sentence longer than [`LONGEST`] words is
-//! left alone, and past [`BUDGET`] sentences asked no offer is made at all.
+//! it; and no sentence the grammar reads by no rule is offered but the
+//! sentence given its end, the engine reading any one word as an action's
+//! name. And the work is bounded: a statement longer than [`LONGEST`] words
+//! is left alone, and past [`BUDGET`] sentences asked no offer is made at
+//! all.
 //!
-//! What this slice leaves: the words of a lesson, which are the message
+//! What these slices leave: the words of a lesson, which are the message
 //! catalogue's and no code's; the names a program has made, which a reading
-//! inside a program would keep as values; and the refusal itself, which
-//! says nothing of this until the reference does (SD-18).
+//! inside a program would keep as values; a dialect's own words that
+//! negate, the table being English's; and the refusal itself, which says
+//! nothing of this until the reference does (SD-18).
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 
+use super::act::OPENERS;
 use super::grammar::Grammar;
 use super::matcher::{is_num_tok, is_str_tok, is_word_tok, ref_shape_ok, Parser};
 use super::readings::{reading_by, Side};
 use super::tokenize::tokenize;
-use super::words::is_color_word;
+use super::words::{color_words, expr_op_words, is_color_word, is_negating_word, negating_words};
 
 /// The sentences one second reading may ask of the grammar. Past it no
 /// offer is made, and the refusal stands as it does.
@@ -85,6 +117,25 @@ pub const REACH: usize = 2;
 /// The word the engine reads a function word with (`sum of`), which is the
 /// value grammar's own and no rule's.
 const OF: &str = "of";
+
+/// The refusal a second reading is made of: no sentence the grammar knows.
+const UNREAD: &str = "english-parse-error";
+
+/// The letters a word that undoes another stands before it with (`unhide`,
+/// `deselect`, `inactive`): a word is never read as the word it is with so
+/// many letters before it, or less them, the one being no misspelling of
+/// the other. A front of three letters is out of [`REACH`].
+const FRONT: usize = 2;
+
+/// The shortest word that negates which a word one change from it is taken
+/// for. Under it only two letters changing places are, a shorter word
+/// being one change from too many words that negate nothing (`not` from
+/// `now`, `note` and `hot`).
+const MISTYPED: usize = 5;
+
+/// How far a word taken for a word that negates, misspelled, stands from
+/// it: one change, by [`mistyped`]. It is read as no word farther.
+const TAKEN: usize = 1;
 
 /// The one thing changed between the sentence refused and a sentence
 /// offered.
@@ -173,6 +224,10 @@ pub struct Lesson {
     pub left: usize,
     /// The budget ran out, and so no offer is made.
     pub spent: bool,
+    /// The words a block's head holds before the statement the grammar
+    /// refused (`If B2 is 5,`), which stand in every offer as they were
+    /// written: the second reading is made of the words after them.
+    pub carried: usize,
 }
 
 /// One piece of a rule's shape.
@@ -219,6 +274,19 @@ struct Item {
     /// A word a value can begin with, a function word or the first word of
     /// a function phrase: it may begin a slot though its rule holds it too.
     opens: bool,
+    /// A word that negates, written bare, or one written with two of its
+    /// letters changed places ([`misplaced`]), which is no other word: it is
+    /// taken out by no repair, part of no text joined, and begins nothing
+    /// a slot holds.
+    negates: bool,
+    /// A word the phrasebook does not hold, taken for a word that negates,
+    /// misspelled ([`mistyped`]): it is taken out by no repair, begins
+    /// nothing a slot holds and no text joined, and is read as that word or
+    /// as a word as near, and no other. Where it is a letter from the word
+    /// and no two changed places it may be a word of its own (`rent` is a
+    /// letter from `arent`), and stands in a text joined or a slot's value
+    /// after its first word.
+    nearly: bool,
 }
 
 impl Item {
@@ -248,7 +316,22 @@ impl Item {
             bound: false,
             supplied: true,
             opens: false,
+            negates: false,
+            nearly: false,
         }
+    }
+
+    /// A word read in the place of the word a person wrote: its dropped
+    /// words, its comma and its place at the sentence's start are theirs.
+    fn over(mut self, wrote: &Item) -> Item {
+        let word = self.written.pop().unwrap_or_default();
+        self.written = wrote.written.clone();
+        if let Some(last) = self.written.last_mut() {
+            *last = word;
+        }
+        self.comma = wrote.comma;
+        self.head = wrote.head;
+        self
     }
 
     /// A word a value is said with, added where the value lacks it: a word
@@ -275,6 +358,10 @@ struct Tok<'a> {
     /// A word some rule holds, written small: a rule fills no slot of its
     /// own with a word of its own.
     held: bool,
+    /// A word that negates, written bare, or a word taken for one,
+    /// misspelled: it begins nothing a slot holds, where it would be a name
+    /// or a value's first word and no word of the sentence's own.
+    negates: bool,
 }
 
 impl Tok<'_> {
@@ -286,6 +373,11 @@ impl Tok<'_> {
 
 /// The refused sentence, cut as the tokenizer cuts it.
 struct Said {
+    /// The words a block's head holds before the statement the grammar
+    /// refused, written into every sentence asked as they stand.
+    head: Vec<Item>,
+    /// The words read a second time: the sentence's, or the statement's
+    /// after a block's head.
     items: Vec<Item>,
     /// Dropped words written after the last word.
     tail: Vec<String>,
@@ -326,8 +418,23 @@ struct Asking<'a, 'g> {
 }
 
 impl Asking<'_, '_> {
+    /// Where the statement begins that the grammar refuses as no sentence,
+    /// by the engine's own count of the sentence's tokens: the sentence
+    /// asked once as it was written. Nothing where the grammar reads the
+    /// sentence, or refuses it with a lesson of its own.
+    fn unread_from(&mut self, sentence: &str) -> usize {
+        let side = reading_by(self.parser, self.g, sentence);
+        let at = match &side {
+            Side::Refused { id } if id == UNREAD => self.parser.unread_at,
+            _ => 0,
+        };
+        self.asked.insert(sentence.to_string(), side);
+        at
+    }
+
     /// The candidates the grammar reads, each by a rule that offered it: a
-    /// sentence the grammar reads by another rule is another sentence.
+    /// sentence the grammar reads by another rule is another sentence, and
+    /// one it reads by no rule is no offer, but a sentence given its end.
     fn read(&mut self, made: Vec<Candidate>) -> Vec<Found> {
         let mut found: Vec<Found> = Vec::new();
         for c in made {
@@ -351,6 +458,9 @@ impl Asking<'_, '_> {
                 None => None,
             };
             if !c.by.is_empty() && !at.is_some_and(|at| c.by.contains(&at)) {
+                continue;
+            }
+            if at.is_none() && c.repair != Repair::Ended {
                 continue;
             }
             found.push(Found {
@@ -390,6 +500,13 @@ pub struct Tutor<'g> {
     /// The words a value can begin with: a function word, and the first
     /// word of a function phrase.
     value_first: HashSet<String>,
+    /// The words a value is said with, which no rule's shape writes: the
+    /// function words, the function phrases' words, the colors and the
+    /// words an operation is said with, in their order.
+    value_words: Vec<String>,
+    /// The words a block's first line begins with: a phrasebook's own for
+    /// the engine's, a dialect's `si`, and then the engine's.
+    openers: Vec<String>,
 }
 
 /// One sentence read a second time. Meant for a sentence the grammar
@@ -412,7 +529,17 @@ impl<'g> Tutor<'g> {
             markers: HashSet::new(),
             rule_words: vec![HashSet::new(); g.rules().len()],
             value_first: HashSet::new(),
+            value_words: Vec::new(),
+            openers: Vec::new(),
         };
+        for (word, canonical) in g.keyword_aliases() {
+            if OPENERS.contains(&canonical) && is_word_tok(word) {
+                tutor.openers.push(word.to_string());
+            }
+        }
+        tutor
+            .openers
+            .extend(OPENERS.iter().map(|word| word.to_string()));
         for (rule, r) in g.rules().iter().enumerate() {
             for sig in &r.sigs {
                 let pieces: Vec<Piece> = sig
@@ -455,27 +582,54 @@ impl<'g> Tutor<'g> {
         }
         // The words a value is said with are the phrasebook's too: a function
         // word (`sum`, read with `of`), and a function phrase's words.
+        let mut valued: Vec<String> = Vec::new();
         for shown in g.fn_display() {
             if let Some(word) = shown.split(' ').next() {
                 tutor.held.insert(word.to_string());
                 tutor.value_first.insert(word.to_string());
+                valued.push(word.to_string());
             }
         }
         for phrase in g.phrases() {
             tutor.held.extend(phrase.words.iter().cloned());
             tutor.value_first.extend(phrase.words.first().cloned());
+            valued.extend(phrase.words.iter().cloned());
             for item in &phrase.clause {
                 if is_word_tok(item) {
                     tutor.held.insert(item.clone());
+                    valued.push(item.clone());
                 }
+            }
+        }
+        // A color and the word an operation is said with (`plus`) are a
+        // value's words too, the engine's own.
+        valued.extend(color_words().iter().cloned());
+        valued.extend(expr_op_words().iter().cloned());
+        for word in valued {
+            if is_word_tok(&word) && !tutor.value_words.contains(&word) {
+                tutor.value_words.push(word);
             }
         }
         tutor
     }
 
+    /// Whether a word is taken for a word that negates, misspelled: a word
+    /// the phrasebook does not hold, a change from one of the reference's
+    /// table ([`mistyped`]).
+    fn nearly(&self, tok: &str) -> bool {
+        !self.held.contains(tok) && is_word_tok(tok) && mistyped(tok)
+    }
+
+    /// Whether a word negates as a person wrote it bare: a word of the
+    /// reference's table, or one taken for it with two letters changed
+    /// places, which is no word of its own.
+    fn negates(&self, tok: &str) -> bool {
+        is_negating_word(tok) || (self.nearly(tok) && misplaced(tok))
+    }
+
     pub fn second_reading(&self, sentence: &str) -> Lesson {
         let mut lesson = Lesson::default();
-        let Some(said) = self.said(sentence) else {
+        let Some(mut said) = self.said(sentence) else {
             return lesson;
         };
         lesson.ended = said.end.is_some();
@@ -497,6 +651,18 @@ impl<'g> Tutor<'g> {
             asked: HashMap::new(),
             spent: false,
         };
+        if said.end.is_some() {
+            // The body a block's head holds on its line (`If B2 is 5, ...`)
+            // is read a second time alone, the head standing as written.
+            // Where the body begins is the engine's to say: the sentence is
+            // asked as it was written, and the statement no rule reads
+            // begins where the engine stopped.
+            let begun = asking.unread_from(&said.text);
+            if let Some(from) = item_at(&said.items, begun).filter(|&from| from > 0) {
+                said.head = said.items.drain(..from).collect();
+                lesson.carried = from;
+            }
+        }
         let found: Vec<Found> = if said.end.is_none() {
             // A sentence with no end is given its end and nothing more: one
             // repair an offer.
@@ -625,6 +791,8 @@ impl<'g> Tutor<'g> {
                 bound: false,
                 supplied: false,
                 opens: false,
+                negates: false,
+                nearly: false,
             });
         }
         // The two cuts make the same tokens, or the sentence is not read.
@@ -645,6 +813,10 @@ impl<'g> Tutor<'g> {
         }
         for it in &mut items {
             it.opens = self.value_first.contains(it.tok());
+            // A word written with a capital where no sentence begins is a
+            // name's, and negates nothing.
+            it.negates = it.reading.plain() && self.negates(it.tok());
+            it.nearly = it.reading.plain() && self.nearly(it.tok());
         }
         // A rule's word before the place it names is that place's word.
         for i in 1..items.len() {
@@ -659,6 +831,7 @@ impl<'g> Tutor<'g> {
             items[i - 1].bound = named;
         }
         Some(Said {
+            head: Vec::new(),
             items,
             tail: lead,
             end,
@@ -802,6 +975,11 @@ impl<'g> Tutor<'g> {
             if !base[k].reading.plain() || base[k].bound || article(base[k].tok()) {
                 continue;
             }
+            // A word that negates is the sentence's meaning, and stays; a
+            // word taken for one, misspelled, stays with it.
+            if base[k].negates || base[k].nearly {
+                continue;
+            }
             // Its comma goes with it.
             let mut items = base.clone();
             let gone = items.remove(k);
@@ -855,6 +1033,7 @@ impl<'g> Tutor<'g> {
                             bound: false,
                             supplied: true,
                             held: true,
+                            negates: false,
                         },
                     );
                     for (i, t) in with.iter_mut().enumerate() {
@@ -928,12 +1107,20 @@ impl<'g> Tutor<'g> {
         out
     }
 
-    /// A plain word read as a fixed word of a rule, within [`REACH`], where
-    /// the rule's shape is then filled.
+    /// A plain word read as another within [`REACH`] ([`reads_as`]): as a
+    /// fixed word of a rule, where the rule's shape is then filled; as a
+    /// word a block's first line begins with, where it begins the
+    /// statement; and, a word the phrasebook does not hold, as a word a
+    /// value is said with, where some rule's shape is then filled.
     fn respelled(&self, said: &Said) -> Vec<Candidate> {
         let base = &said.items;
         let toks = view(base, false);
         let mut out: Vec<Candidate> = Vec::new();
+        let plain = |it: &Item| it.reading.plain() && !it.bound && !article(it.tok());
+        let read_as = |it: &Item, word: &str| Repair::Respelled {
+            wrote: it.text().to_string(),
+            read: word.to_string(),
+        };
         for shape in &self.shapes {
             if shape.pieces.len() > base.len() {
                 continue;
@@ -946,10 +1133,7 @@ impl<'g> Tutor<'g> {
                     continue;
                 }
                 for (k, it) in base.iter().enumerate() {
-                    if !it.reading.plain() || it.bound || article(it.tok()) {
-                        continue;
-                    }
-                    if it.tok() == word || !near(it.tok(), word) {
+                    if !plain(it) || !reads_as(it, word) {
                         continue;
                     }
                     let mut with = toks.clone();
@@ -959,24 +1143,67 @@ impl<'g> Tutor<'g> {
                         continue;
                     }
                     let mut items = base.clone();
-                    let mut read = Item::supplied(word);
-                    read.written = it.written.clone();
-                    let last = read.written.len() - 1;
-                    read.written[last] = word.clone();
-                    read.comma = it.comma;
-                    read.head = it.head;
-                    items[k] = read;
+                    items[k] = Item::supplied(word).over(it);
                     propose(
                         &mut out,
                         written(&items, said),
-                        Repair::Respelled {
-                            wrote: it.text().to_string(),
-                            read: word.clone(),
-                        },
+                        read_as(it, word),
                         Some(k),
                         shape.rule,
                     );
                 }
+            }
+        }
+        // The word a block's first line begins with is the engine's own,
+        // or a phrasebook's word for it, and no rule's shape writes it: the
+        // statement's first word read as one, the phrasebook's before the
+        // engine's, and the rest asked as it stands.
+        if let Some(it) = base.first().filter(|it| plain(it)) {
+            for word in &self.openers {
+                if !reads_as(it, word) {
+                    continue;
+                }
+                let mut items = base.clone();
+                items[0] = Item::supplied(word).over(it);
+                let sentence = written(&items, said);
+                if out.iter().all(|c| c.sentence != sentence) {
+                    out.push(Candidate {
+                        sentence,
+                        repair: read_as(it, word),
+                        word: Some(0),
+                        by: Vec::new(),
+                    });
+                }
+            }
+        }
+        // A word a value is said with is the value grammar's, and no rule's
+        // shape writes it either: a word the phrasebook does not hold read
+        // as one, where the words then fill some rule's shape.
+        for (k, it) in base.iter().enumerate() {
+            if it.reading != Reading::Unheld || !plain(it) {
+                continue;
+            }
+            for word in &self.value_words {
+                if !reads_as(it, word) {
+                    continue;
+                }
+                let mut read = Item::valued(word).over(it);
+                read.reading = self.reading_of(std::slice::from_ref(word));
+                read.opens = self.value_first.contains(word);
+                let mut items = base.clone();
+                items[k] = read;
+                let with = view(&items, false);
+                let by = self.begun_by(&with, |s| self.fits(s, &with).is_some());
+                let sentence = written(&items, said);
+                if by.is_empty() || out.iter().any(|c| c.sentence == sentence) {
+                    continue;
+                }
+                out.push(Candidate {
+                    sentence,
+                    repair: read_as(it, word),
+                    word: Some(k),
+                    by,
+                });
             }
         }
         out
@@ -1008,7 +1235,10 @@ impl<'g> Tutor<'g> {
                     || run[1..].iter().any(|it| it.written.len() > 1);
                 let named = run.iter().any(|it| it.reading != Reading::Held);
                 let marked = run[0].reading == Reading::Held && self.markers.contains(run[0].tok());
-                if !whole || parted || !named || marked {
+                // A word that negates, written bare, is part of no name,
+                // and a word taken for one, misspelled, begins none.
+                let negated = run.iter().any(|it| it.negates) || run[0].nearly;
+                if !whole || parted || !named || marked || negated {
                     continue;
                 }
                 // The dropped words before the first word stay outside the
@@ -1086,8 +1316,22 @@ fn view(items: &[Item], moved: bool) -> Vec<Tok<'_>> {
             bound: it.bound,
             supplied: it.supplied,
             held: it.reading == Reading::Held && !it.opens,
+            negates: it.negates || it.nearly,
         })
         .collect()
+}
+
+/// The word a token begins, by the token's place as the engine counts the
+/// sentence's tokens, from 1: none where the token begins no word.
+fn item_at(items: &[Item], tok: usize) -> Option<usize> {
+    let mut at = 1;
+    for (i, it) in items.iter().enumerate() {
+        if at == tok {
+            return Some(i);
+        }
+        at += it.toks.len() + usize::from(it.comma);
+    }
+    None
 }
 
 /// Whether every fixed word of a shape but the one at `q` stands among the
@@ -1172,7 +1416,11 @@ fn fills(cat: &str, tok: &str) -> bool {
 /// supplied; every other slot takes one word or more, words that stand side
 /// by side, and does not end on a word that names the place after it. And
 /// no slot begins with a word its own rule holds (`own`), written small and
-/// naming no place: a rule's `in` is its `in`, and no value. It proves
+/// naming no place: a rule's `in` is its `in`, and no value. A word that
+/// negates, or a word taken for one, misspelled, begins nothing a slot
+/// holds, a sheet called `never` or a value beginning `not`: it stands
+/// where the shape writes the word itself, or after the first word of a
+/// value or a clause, which the grammar reads as it reads them. It proves
 /// nothing: the grammar is asked of whatever passes.
 fn fits(pieces: &[Piece], toks: &[Tok], own: &HashSet<String>) -> Option<Vec<usize>> {
     fn from(
@@ -1206,7 +1454,9 @@ fn fits(pieces: &[Piece], toks: &[Tok], own: &HashSet<String>) -> Option<Vec<usi
                     false
                 }
             }
-            Some(Piece::Slot(_)) if ti < n && own_word(&toks[ti], own) => false,
+            Some(Piece::Slot(_)) if ti < n && (own_word(&toks[ti], own) || toks[ti].negates) => {
+                false
+            }
             Some(Piece::Slot(cat)) if one_word_slot(cat) => {
                 if ti < n && !toks[ti].bound && !toks[ti].supplied && fills(cat, toks[ti].tok) {
                     took[ti] = pi;
@@ -1246,14 +1496,81 @@ fn own_word(t: &Tok, own: &HashSet<String>) -> bool {
     t.held && !t.bound && !t.supplied && own.contains(t.tok)
 }
 
-/// Whether two words stand within [`REACH`] of each other: a letter put in,
-/// taken out or changed, or two letters side by side changing places, each
-/// one change.
-fn near(a: &str, b: &str) -> bool {
-    let (a, b) = (a.as_bytes(), b.as_bytes());
-    if a.len().abs_diff(b.len()) > REACH {
+/// Whether a word a person wrote may be read as another: the two within
+/// [`REACH`] and not one word, and neither the other with [`FRONT`] letters
+/// before it. A word that negates is read as no other word, so that none
+/// is lost; a word is read as one that negates only where it is taken for
+/// that very word, misspelled, so that none is written that a person did
+/// not write; and a word so taken is read as no word farther from it than
+/// the word that negates is.
+fn reads_as(wrote: &Item, read: &str) -> bool {
+    let tok = wrote.tok();
+    if tok == read || is_negating_word(tok) || fronted(tok, read) {
         return false;
     }
+    if is_negating_word(read) {
+        return wrote.nearly && taken_for(tok, read);
+    }
+    if wrote.nearly {
+        return changes(tok, read) <= TAKEN;
+    }
+    near(tok, read)
+}
+
+/// Whether one word is the other with [`FRONT`] letters before it, as
+/// `unhide` is `hide`.
+fn fronted(a: &str, b: &str) -> bool {
+    let (long, short) = if a.len() > b.len() { (a, b) } else { (b, a) };
+    long.len() == short.len() + FRONT && long.ends_with(short)
+}
+
+/// Whether a word is taken for a word that negates, misspelled: one change
+/// from one of [`MISTYPED`] letters or more, or a shorter one of three or
+/// more with two of its letters changed places (`nto`).
+fn mistyped(tok: &str) -> bool {
+    negating_words().iter().any(|word| taken_for(tok, word))
+}
+
+/// Whether a word is taken for this word that negates, misspelled.
+fn taken_for(tok: &str, word: &str) -> bool {
+    let n = word.len();
+    tok != word
+        && ((n >= MISTYPED && changes(tok, word) == TAKEN) || (n >= 3 && swapped(tok, word)))
+}
+
+/// Whether a word is a word that negates with two of its letters changed
+/// places (`nto`, `nevre`): the one misspelling that makes a word of no
+/// other, where a letter changed makes `ever` of `never` and `rent` of
+/// `arent`.
+fn misplaced(tok: &str) -> bool {
+    negating_words()
+        .iter()
+        .any(|word| word.len() >= 3 && swapped(tok, word))
+}
+
+/// Whether one word is the other with two letters side by side changed
+/// places.
+fn swapped(a: &str, b: &str) -> bool {
+    let (a, b) = (a.as_bytes(), b.as_bytes());
+    a.len() == b.len()
+        && (1..a.len()).any(|i| {
+            a[i - 1] == b[i]
+                && a[i] == b[i - 1]
+                && a[i] != a[i - 1]
+                && a[..i - 1] == b[..i - 1]
+                && a[i + 1..] == b[i + 1..]
+        })
+}
+
+/// Whether two words stand within [`REACH`] of each other.
+fn near(a: &str, b: &str) -> bool {
+    a.len().abs_diff(b.len()) <= REACH && changes(a, b) <= REACH
+}
+
+/// The changes between two words: a letter put in, taken out or changed, or
+/// two letters side by side changing places, each one change.
+fn changes(a: &str, b: &str) -> usize {
+    let (a, b) = (a.as_bytes(), b.as_bytes());
     let mut rows: Vec<Vec<usize>> = vec![vec![0; b.len() + 1]; a.len() + 1];
     for (i, row) in rows.iter_mut().enumerate() {
         row[0] = i;
@@ -1273,7 +1590,7 @@ fn near(a: &str, b: &str) -> bool {
             rows[i][j] = least;
         }
     }
-    rows[a.len()][b.len()] <= REACH
+    rows[a.len()][b.len()]
 }
 
 /// A text cut at its spaces, a text in quotes kept whole with the spaces in
@@ -1333,18 +1650,23 @@ fn phrase(items: &[Item]) -> String {
     out
 }
 
-/// The words as one sentence, with the person's end. Where the refused
+/// The words as one sentence, with the person's end, after the words a
+/// block's head holds, which stand as they were written. Where the refused
 /// sentence began with a capital, the sentence offered does, and the word
 /// that began it loses its capital where it is the kind of word that had
 /// one for its place alone.
 fn written(items: &[Item], said: &Said) -> String {
-    let capital = said
-        .items
-        .first()
-        .and_then(|it| it.written.first())
-        .and_then(|w| w.chars().next())
-        .is_some_and(|c| c.is_ascii_uppercase());
-    let mut out = String::new();
+    let capital = said.head.is_empty()
+        && said
+            .items
+            .first()
+            .and_then(|it| it.written.first())
+            .and_then(|w| w.chars().next())
+            .is_some_and(|c| c.is_ascii_uppercase());
+    let mut out = phrase(&said.head);
+    if said.head.last().is_some_and(|it| it.comma) {
+        out.push(',');
+    }
     for it in items {
         for (k, w) in it.written.iter().enumerate() {
             let mut w = w.clone();
@@ -1422,6 +1744,23 @@ mod tests {
         load_chain(PRELUDE, &[("book.vla", BOOK)]).unwrap()
     }
 
+    /// The rules the second slice's cases read, over the tests' phrasebook:
+    /// a rule that says a word that negates beside the rule without it, two
+    /// rules a word that negates parts, a rule of fixed words beside the
+    /// engine's own `show`, and a color's place.
+    const MORE: &str = r#"
+(english-vla "make [cell] {r:cell} bold" (debug-print "bold" (range {r})))
+(english-vla "make [cell] {r:cell} not bold" (debug-print "plain" (range {r})))
+(english-vla "sort {r:range} with a header" (debug-print "with" (range {r})))
+(english-vla "sort {r:range} without a header" (debug-print "without" (range {r})))
+(english-vla "show gridlines" (debug-print "gridlines"))
+(english-vla "color [cell] {r:cell} {c:color}" (debug-print "color" (range {r}) {c}))
+"#;
+
+    fn more() -> Grammar {
+        load_chain(PRELUDE, &[("book.vla", BOOK), ("more.vla", MORE)]).unwrap()
+    }
+
     fn english() -> Grammar {
         load_chain(PRELUDE, &[("english.vla", ENGLISH)]).unwrap()
     }
@@ -1471,8 +1810,9 @@ mod tests {
             unread(g, sentence),
             "the grammar does not refuse {sentence:?} as no sentence"
         );
-        let lesson = second_reading(g, sentence);
-        if let Err(why) = held(g, sentence, &lesson) {
+        let tutor = Tutor::new(g);
+        let lesson = tutor.second_reading(sentence);
+        if let Err(why) = held(&tutor, sentence, &lesson) {
             panic!("{sentence}: {why}");
         }
         lesson
@@ -1524,14 +1864,42 @@ mod tests {
                 .any(|i| long[i] == word && long[..i] == short[..i] && long[i + 1..] == short[i..])
     }
 
+    /// The words of a sentence that a person wrote bare: written small or
+    /// beginning the sentence, and no text in quotes. Read from the
+    /// sentence's own spaces, and never from the tutor's cut of it.
+    fn bare(sentence: &str) -> Vec<String> {
+        let text = sentence.replace(['\u{201C}', '\u{201D}'], "\"");
+        chunks(&text)
+            .iter()
+            .enumerate()
+            .filter(|(i, part)| {
+                !part.starts_with('"')
+                    && (*i == 0 || !part.starts_with(|c: char| c.is_ascii_uppercase()))
+            })
+            .map(|(_, part)| fold(part.trim_end_matches(['.', ',', '!', '?'])))
+            .collect()
+    }
+
+    /// The words of the reference's table among a sentence's bare words, in
+    /// the table's order.
+    fn negators(sentence: &str) -> Vec<String> {
+        let mut out: Vec<String> = bare(sentence)
+            .into_iter()
+            .filter(|w| is_negating_word(w))
+            .collect();
+        out.sort();
+        out
+    }
+
     /// The laws every lesson is held to, whatever it offers, read with the
     /// tokenizer and never with the tutor's own cut of the sentence: the
     /// work bounded; no more sentences than are shown, each of a form of its
     /// own; each read by the grammar, asked afresh, to the form and by the
-    /// rule the offer names; and the repair the whole of the difference, so
+    /// rule the offer names; the repair the whole of the difference, so
     /// that nothing of the person's is lost and no place, value, text or
-    /// name of theirs is changed.
-    fn held(g: &Grammar, said: &str, lesson: &Lesson) -> Result<(), String> {
+    /// name of theirs is changed; and no sentence turned around ([`turned`]).
+    fn held(tutor: &Tutor, said: &str, lesson: &Lesson) -> Result<(), String> {
+        let g = tutor.g;
         if lesson.asked > BUDGET {
             return Err(format!("{} sentences asked", lesson.asked));
         }
@@ -1594,8 +1962,89 @@ mod tests {
                     return Err(format!("{o} changes the name {word}"));
                 }
             }
+            if let Some(why) = turned(tutor, &text, offer) {
+                return Err(format!("{o} {why}, {:?}", offer.repair));
+            }
         }
         Ok(())
+    }
+
+    /// How an offer turns a sentence around, where it does. The words that
+    /// negate, written bare, are the offer's as they were the person's: none
+    /// is taken out, none is read as another word, none is put into a text
+    /// in quotes, and the offer holds one more only where a rule's own word
+    /// was missing and is added, or where the person wrote that very word
+    /// misspelled. A word the phrasebook does not hold that is taken for
+    /// one misspelled is not taken out either, begins no text in quotes,
+    /// and is read as that word or as a word as near, and no other. And no
+    /// word is read as the word it is with two letters before it.
+    fn turned(tutor: &Tutor, text: &str, offer: &Offer) -> Option<&'static str> {
+        let mut had = negators(text);
+        let has = negators(&offer.sentence);
+        // A word of the sentence, as the tutor is to take it.
+        let small = |word: &str| {
+            text.trim_start().starts_with(word)
+                || !word.starts_with(|c: char| c.is_ascii_uppercase())
+        };
+        match &offer.repair {
+            Repair::Ended | Repair::Moved { .. } => {}
+            Repair::Added { word } => {
+                if is_negating_word(word) {
+                    had.push(word.clone());
+                }
+            }
+            Repair::Removed { word } => {
+                let w = fold(word);
+                if small(word) && (is_negating_word(&w) || tutor.nearly(&w)) {
+                    return Some("takes out a word that negates");
+                }
+            }
+            Repair::Respelled { wrote, read } => {
+                let w = fold(wrote);
+                if fronted(&w, read) {
+                    return Some("reads a word as the word it undoes");
+                }
+                if small(wrote) && is_negating_word(&w) {
+                    return Some("reads a word that negates as another word");
+                }
+                let taken = small(wrote) && tutor.nearly(&w);
+                if is_negating_word(read) {
+                    if !taken || !taken_for(&w, read) {
+                        return Some("reads a word as one that negates");
+                    }
+                    had.push(read.clone());
+                } else if taken && changes(&w, read) > TAKEN {
+                    return Some("reads a word taken for one that negates as a word farther");
+                }
+            }
+            Repair::Joined { words } => {
+                let mut parts = words.split(' ');
+                let first = parts.next().unwrap_or("");
+                let w = fold(first);
+                if (small(first) && (tutor.negates(&w) || tutor.nearly(&w)))
+                    || parts.any(|p| {
+                        !p.starts_with(|c: char| c.is_ascii_uppercase()) && tutor.negates(&fold(p))
+                    })
+                {
+                    return Some("puts a word that negates into a text");
+                }
+            }
+        }
+        had.sort();
+        if had != has {
+            return Some("loses or gains a word that negates");
+        }
+        // A word taken for one that negates stands in the offer as it was
+        // written, wherever it stands, but where the repair reads it.
+        let read: Option<String> = match &offer.repair {
+            Repair::Respelled { wrote, .. } => Some(fold(wrote)),
+            _ => None,
+        };
+        let there = offer.sentence.to_ascii_lowercase();
+        let lost = bare(text)
+            .iter()
+            .any(|w| tutor.nearly(w) && read.as_ref() != Some(w) && !there.contains(w.as_str()));
+        lost.then_some("loses a word taken for one that negates")
     }
 
     // ---- the cases --------------------------------------------------------
@@ -1804,11 +2253,247 @@ mod tests {
             assert_eq!((lesson.offers.len(), lesson.asked), (0, 0), "{text:?}");
         }
         // A sentence longer than the longest read is given its end and no
-        // other repair.
+        // other repair: it is asked once, as it was written, and no more.
         let long = format!("Ptu 1{} into cell B2.", " plus 1".repeat(LONGEST));
         assert!(unread(&g, &long));
         let lesson = second_reading(&g, &long);
-        assert_eq!((lesson.offers.len(), lesson.asked), (0, 0));
+        assert_eq!((lesson.offers.len(), lesson.asked), (0, 1));
+    }
+
+    #[test]
+    fn a_word_that_negates_is_not_taken_out() {
+        let g = more();
+        // The sentence less the word is its opposite, and nothing is
+        // offered: not the word taken out, not the word joined into a name,
+        // not the word made a sheet's name.
+        for said in [
+            "Never delete sheet Old.",
+            "Delete not sheet Old.",
+            "Dont delete sheet Old.",
+            "Stop delete sheet Old.",
+            "Delete sheet Old never.",
+            "Show no gridlines.",
+            // Two of its letters changed places, the word is no other word:
+            // it is taken for the word that negates, and stays as that does.
+            "Delete nto sheet Old.",
+            "Nevre delete sheet Old.",
+            "Delete sheet Old nevre.",
+            // A letter short it is taken for the word too, and not taken out.
+            "Nevr delete sheet Old.",
+            "Delete nevr sheet Old.",
+            // And a word that negates is read as no other word, a letter
+            // from the rule's own though it is.
+            "Work no sheet Old.",
+        ] {
+            assert_eq!(offered(&g, said), nothing(), "{said}");
+        }
+        // The word stands where a rule says the word itself, and the
+        // sentence is repaired around it: a word taken out, a word read as
+        // the rule's, the word moved to its place.
+        assert_eq!(
+            offered(&g, "Make cell B2 not bold kindly."),
+            one("Make cell B2 not bold.", removed("kindly"))
+        );
+        assert_eq!(
+            offered(&g, "Maek cell B2 not bold."),
+            one("Make cell B2 not bold.", respelled("Maek", "make"))
+        );
+        assert_eq!(
+            offered(&g, "Make not cell B2 bold."),
+            one("Make cell B2 not bold.", moved("not", "cell B2"))
+        );
+        // The word misspelled is read as the word, where a rule says it,
+        assert_eq!(
+            offered(&g, "Make cell B2 nto bold."),
+            one("Make cell B2 not bold.", respelled("nto", "not"))
+        );
+        assert_eq!(
+            offered(&g, "Sort A1:B9 withotu a header."),
+            one(
+                "Sort A1:B9 without a header.",
+                respelled("withotu", "without")
+            )
+        );
+        // or as a rule's word as near, and as none farther: `nto` is a
+        // letter from `into`, and two from `on`.
+        assert_eq!(
+            offered(&g, "Put 5 nto cell B2."),
+            one("Put 5 into cell B2.", respelled("nto", "into"))
+        );
+        assert_eq!(offered(&g, "Work nto sheet Old."), nothing());
+        // No other word is read as a word that negates: a word a letter
+        // from one, which is a word of its own, is taken out as any word is,
+        // and a word nearer the rule's other word is read as that.
+        assert_eq!(
+            offered(&g, "Make cell B2 now bold."),
+            one("Make cell B2 bold.", removed("now"))
+        );
+        assert_eq!(
+            offered(&g, "Sort A1:B9 witho a header."),
+            one("Sort A1:B9 with a header.", respelled("witho", "with"))
+        );
+        // Where the word is missing, and a rule says it, it is added as any
+        // word of a rule is: beside the sentence without it, where the
+        // phrasebook has both.
+        assert_eq!(
+            offered(&g, "Sort A1:B9 a header."),
+            vec![
+                ("Sort A1:B9 with a header.".to_string(), added("with")),
+                ("Sort A1:B9 without a header.".to_string(), added("without")),
+            ]
+        );
+        // A capital where no sentence begins is a name's,
+        assert_eq!(
+            offered(&g, "Work on Not Done."),
+            one("Work on \"Not Done\".", joined("Not Done"))
+        );
+        // A word a letter from one that negates is taken for it: it is not
+        // taken out and it begins no name, which is the cost of the rule,
+        // a sheet called `rent` being one a person may have; after a
+        // name's first word it is the name's.
+        assert_eq!(offered(&g, "Wrok on rent."), nothing());
+        assert_eq!(offered(&g, "Work on nevr Old."), nothing());
+        assert_eq!(
+            offered(&g, "Work on sheet Old rent."),
+            one("Work on sheet \"Old rent\".", joined("Old rent"))
+        );
+        assert_eq!(offered(&g, "Put 5 into cell B2 rent."), nothing());
+        assert_eq!(
+            offered(&g, "Put 5 into cell B2 kindly."),
+            one("Put 5 into cell B2.", removed("kindly"))
+        );
+        for (tok, taken, places) in [
+            ("nevr", true, false), // one change from a word of five letters
+            ("nevre", true, true), // two letters changed places
+            ("nto", true, true),   // the same, in a word of three
+            ("now", false, false), // one change from a word of three
+            ("note", false, false),
+            ("rent", true, false), // a word of its own: the cost of the rule
+            ("ever", true, false),
+            ("bold", false, false),
+        ] {
+            assert_eq!((mistyped(tok), misplaced(tok)), (taken, places), "{tok}");
+        }
+    }
+
+    #[test]
+    fn a_word_is_not_read_as_the_word_that_undoes_it() {
+        let g = more();
+        // `hide sheet`, `select sheet` and `make ... bold` are rules, and
+        // each of these is two changes of a letter from one of them.
+        for said in [
+            "Unhide sheet Old.",
+            "Deselect sheet Old.",
+            "Make cell B2 unbold.",
+        ] {
+            assert_eq!(offered(&g, said), nothing(), "{said}");
+        }
+        for (a, b, want) in [
+            ("unhide", "hide", true),
+            ("deselect", "select", true),
+            ("inactive", "active", true),
+            ("hide", "hid", false),
+            ("elete", "delete", false), // a first letter lost is a misspelling
+            ("disable", "able", false), // out of reach as it is
+            ("hide", "hide", false),
+        ] {
+            assert_eq!(fronted(a, b), want, "{a} {b}");
+            assert_eq!(fronted(b, a), want, "{b} {a}");
+        }
+    }
+
+    #[test]
+    fn a_block_s_body_on_its_line_is_read_again_alone() {
+        let g = more();
+        // The head stands as it was written, and the body is repaired as a
+        // sentence is: a word read as the rule's, a word added, a phrase
+        // moved.
+        assert_eq!(
+            offered(&g, "If total is greater than 5, ptu 1 into cell B2."),
+            one(
+                "If total is greater than 5, put 1 into cell B2.",
+                respelled("ptu", "put")
+            )
+        );
+        assert_eq!(
+            offered(&g, "Repeat 2 times, put 5 cell B2."),
+            one("Repeat 2 times, put 5 into cell B2.", added("into"))
+        );
+        assert_eq!(
+            offered(&g, "For each r in results, in cell B2 put r."),
+            one(
+                "For each r in results, put r in cell B2.",
+                moved("in cell B2", "put r")
+            )
+        );
+        // A block in a block: the body is the innermost.
+        assert_eq!(
+            offered(&g, "If total is 5, if count is 2, lgo total."),
+            one(
+                "If total is 5, if count is 2, log total.",
+                respelled("lgo", "log")
+            )
+        );
+        let lesson = second_reading(&g, "If total is 5, if count is 2, lgo total.");
+        assert_eq!(lesson.carried, 8);
+        // The block's own first word, misspelled, is read as the engine's.
+        assert_eq!(
+            offered(&g, "Fi total is greater than 5, put 1 into cell B2."),
+            one(
+                "If total is greater than 5, put 1 into cell B2.",
+                respelled("Fi", "if")
+            )
+        );
+        assert_eq!(
+            offered(&g, "Whiel total is less than 5, put 1 into cell B2."),
+            one(
+                "While total is less than 5, put 1 into cell B2.",
+                respelled("Whiel", "while")
+            )
+        );
+        // A word that negates in the head is the head's, and stands as it
+        // was written; in the body it is the body's, and nothing is offered.
+        assert_eq!(
+            offered(&g, "If total is not 5, ptu 1 into cell B2."),
+            one(
+                "If total is not 5, put 1 into cell B2.",
+                respelled("ptu", "put")
+            )
+        );
+        assert_eq!(
+            offered(&g, "If total is 5, never delete sheet Old."),
+            nothing()
+        );
+        // A sentence the grammar reads by no rule is no offer: the engine
+        // reads any one word as an action's name.
+        assert_eq!(offered(&g, "Fi total is 5, kindly."), nothing());
+    }
+
+    #[test]
+    fn a_value_s_word_misspelled_is_read_as_the_word() {
+        let g = more();
+        // A function word, a color and the word an operation is said with
+        // are no rule's words, and are read as a rule's are.
+        assert_eq!(
+            offered(&g, "Put lenght of cell B3 into cell B2."),
+            one(
+                "Put length of cell B3 into cell B2.",
+                respelled("lenght", "length")
+            )
+        );
+        assert_eq!(
+            offered(&g, "Color cell B2 rde."),
+            one("Color cell B2 red.", respelled("rde", "red"))
+        );
+        assert_eq!(
+            offered(&g, "Put 5 pluss 3 into cell B2."),
+            one("Put 5 plus 3 into cell B2.", respelled("pluss", "plus"))
+        );
+        // Two repairs are no offer.
+        assert_eq!(
+            offered(&g, "Put lenght of cell B3 into cell B2 kindly."),
+            nothing()
+        );
     }
 
     #[test]
@@ -1871,7 +2556,7 @@ mod tests {
     }
 
     /// The classes of near miss, in the order they are made and reported.
-    const CLASSES: [&str; 9] = [
+    const CLASSES: [&str; N] = [
         "the first word misspelled",
         "a later word of the rule misspelled",
         "the period left out",
@@ -1881,7 +2566,20 @@ mod tests {
         "the place said first and the period left out",
         "a text's quotes left out",
         "a value's of left out",
+        "a value's word misspelled",
+        "a word that negates put in",
+        "a word that negates put in, two letters changed places",
+        "a word that negates put in, a letter short",
     ];
+    const N: usize = 13;
+
+    /// The class of two repairs, which is answered with nothing.
+    const TWO: usize = 6;
+
+    /// The classes whose near miss is the proven sentence with a word that
+    /// negates put in: it means the opposite, and the proven sentence is
+    /// never to be offered for it.
+    const TURNED: [usize; 3] = [10, 11, 12];
 
     /// The near misses of one proven sentence, each with its class: the
     /// sentence changed in one way, and once in two.
@@ -1978,6 +2676,33 @@ mod tests {
                 out.push((8, said(&w)));
             }
         }
+        // A word a value is said with, which is no word of the rule.
+        for i in 1..n {
+            if !is_fixed(&words[i]) && tutor.value_words.contains(&fold(&words[i])) {
+                if let Some(t) = transposed(&words[i]) {
+                    let mut w = words.clone();
+                    w[i] = t;
+                    out.push((9, said(&w)));
+                }
+            }
+        }
+        // A word that negates put in, before the sentence and after its
+        // first word, and each of the two misspelled, by two letters changed
+        // places and by a letter left out: the sentence means the opposite,
+        // whatever the grammar makes of it.
+        for (class, before, after) in [
+            (10, "Never", "not"),
+            (11, "Nevre", "nto"),
+            (12, "Nevr", "nevr"),
+        ] {
+            let mut w = words.clone();
+            w[0] = cased(&w[0], false);
+            w.insert(0, before.to_string());
+            out.push((class, said(&w)));
+            let mut w = words.clone();
+            w.insert(1, after.to_string());
+            out.push((class, said(&w)));
+        }
         out
     }
 
@@ -2009,12 +2734,14 @@ mod tests {
 
     /// Every proven sentence of a grammar that a rule reads, or only those a
     /// rule of one phrasebook of its chain reads, changed each way; every
-    /// lesson held to the laws; and what they came to. The rows are written
-    /// to the file `FRAZARO_TUTOR_OUT` names, where it names one.
-    fn corpus(g: &Grammar, only: Option<&str>) -> ([Row; 9], usize) {
+    /// lesson held to the laws; what they came to, a class a row; the most
+    /// sentences one of them asked; and every near miss with its answer, a
+    /// line each: its class, the near miss, the proven sentence, the answer
+    /// in a word, and each sentence offered with its repair.
+    fn corpus(g: &Grammar, only: Option<&str>) -> ([Row; N], usize, Vec<String>) {
         let tutor = Tutor::new(g);
         let mut parser = Parser::new(g);
-        let mut rows = [Row::default(); 9];
+        let mut rows = [Row::default(); N];
         let mut seen: HashSet<String> = HashSet::new();
         let mut most = 0;
         let mut lines: Vec<String> = Vec::new();
@@ -2049,7 +2776,7 @@ mod tests {
                     }
                     Side::Refused { .. } => {
                         let lesson = tutor.second_reading(&said);
-                        if let Err(why) = held(g, &said, &lesson) {
+                        if let Err(why) = held(&tutor, &said, &lesson) {
                             panic!("{said}: {why}");
                         }
                         most = most.max(lesson.asked);
@@ -2082,74 +2809,175 @@ mod tests {
                 ));
             }
         }
-        if let Ok(path) = std::env::var("FRAZARO_TUTOR_OUT") {
-            std::fs::write(path, lines.join("\n")).unwrap();
-        }
-        (rows, most)
+        (rows, most, lines)
     }
 
-    fn table(rows: &[Row; 9], most: usize) -> String {
+    /// The near misses of the classes a proven sentence answers: the
+    /// tutor's, those it answers with the proven sentence alone, and those
+    /// it shows the proven sentence for, alone or among two or three.
+    fn answered(rows: &[Row; N]) -> (usize, usize, usize) {
+        let (mut the_tutors, mut alone, mut shown) = (0, 0, 0);
+        for (k, r) in rows.iter().enumerate() {
+            if TURNED.contains(&k) {
+                continue;
+            }
+            the_tutors += r.alone + r.among + r.many + r.none + r.wrong + r.astray + r.spent;
+            alone += r.alone;
+            shown += r.alone + r.among;
+        }
+        (the_tutors, alone, shown)
+    }
+
+    fn table(rows: &[Row; N], most: usize) -> String {
         let mut out = String::new();
-        let mut all = BTreeMap::new();
         for (class, r) in CLASSES.iter().zip(rows) {
             out.push_str(&format!(
                 "{class}: made {}, read {}, another lesson {}; alone {}, among {}, many {}, none {}, wrong {}, astray {}, spent {}\n",
                 r.made, r.read, r.other, r.alone, r.among, r.many, r.none, r.wrong, r.astray, r.spent
             ));
-            *all.entry("the tutor's").or_insert(0) +=
-                r.alone + r.among + r.many + r.none + r.wrong + r.astray + r.spent;
-            *all.entry("alone").or_insert(0) += r.alone;
-            *all.entry("among").or_insert(0) += r.among;
         }
+        let (the_tutors, alone, shown) = answered(rows);
         out.push_str(&format!(
-            "{all:?}; the most sentences asked for one, {most}\n"
+            "the tutor's, but a word that negates put in: {the_tutors}; shown the proven sentence {shown}, alone {alone}; the most sentences asked for one, {most}\n"
         ));
         out
     }
 
-    /// The English phrasebook's floors, a class a row: the near misses the
-    /// tutor answers with the proven sentence alone, and with it among two
-    /// or three. A floor is raised when a count rises.
-    const FLOORS: [(usize, usize); 9] = [
-        (724, 9),
-        (2255, 5),
-        (760, 0),
-        (3939, 869),
-        (1515, 271),
-        (353, 2),
-        (0, 0),
-        (14, 1),
-        (31, 17),
-    ];
-
-    #[test]
-    fn the_near_misses_of_the_proven_sentences_are_answered_with_them() {
-        let g = english();
-        let (rows, most) = corpus(&g, None);
-        let said = table(&rows, most);
-        println!("{said}");
-        for ((class, row), (alone, among)) in CLASSES.iter().zip(&rows).zip(FLOORS) {
-            // One sentence that is not the proven one turns a meaning over,
-            // and the work stays inside its bound.
-            assert_eq!(
-                (row.wrong, row.astray, row.spent),
-                (0, 0, 0),
-                "{class}\n{said}"
-            );
-            assert!(
-                row.alone >= alone,
-                "{class}: alone {} of {alone}\n{said}",
-                row.alone
-            );
-            assert!(
-                row.alone + row.among >= alone + among,
-                "{class}: shown {} of {}\n{said}",
-                row.alone + row.among,
-                alone + among
-            );
+    /// The laws of a corpus, whatever its phrasebook: the work stays inside
+    /// its bound; a near miss is never answered with sentences of which the
+    /// proven one is none; and a sentence with a word that negates put in
+    /// is never answered with the sentence without it.
+    fn lawful(rows: &[Row; N], said: &str) {
+        for (k, (class, row)) in CLASSES.iter().zip(rows).enumerate() {
+            assert_eq!(row.spent, 0, "{class}\n{said}");
+            if TURNED.contains(&k) {
+                assert_eq!((row.alone, row.among), (0, 0), "{class}\n{said}");
+            } else {
+                assert_eq!((row.wrong, row.astray), (0, 0), "{class}\n{said}");
+            }
         }
         // Two repairs are no offer.
-        assert_eq!((rows[6].alone, rows[6].among), (0, 0), "{said}");
+        assert_eq!((rows[TWO].alone, rows[TWO].among), (0, 0), "{said}");
+    }
+
+    /// What an older run's lines (`FRAZARO_TUTOR_OUT`'s file) and this
+    /// run's say differently: each near miss of both answered otherwise,
+    /// with its answer then and now, and the near misses only one run
+    /// made, counted.
+    fn since(was: &str, now: &[String]) -> String {
+        // A line's first three fields name the near miss; the rest is its
+        // answer.
+        fn parted(line: &str) -> (String, String) {
+            let fields: Vec<&str> = line.splitn(4, '\t').collect();
+            let answer = fields.get(3).copied().unwrap_or("");
+            (fields[..fields.len().min(3)].join("\t"), answer.to_string())
+        }
+        let old: BTreeMap<String, String> = was.lines().map(parted).collect();
+        let mut seen: HashSet<String> = HashSet::new();
+        let mut out = String::new();
+        let (mut changed, mut gained) = (0, 0);
+        let mut moved: BTreeMap<(String, String), usize> = BTreeMap::new();
+        for line in now {
+            let (key, answer) = parted(line);
+            match old.get(&key) {
+                None => gained += 1,
+                Some(then) if *then != answer => {
+                    changed += 1;
+                    let word = |a: &str| a.split('\t').next().unwrap_or("").to_string();
+                    *moved.entry((word(then), word(&answer))).or_insert(0) += 1;
+                    let shown = key.replace('\t', " | ");
+                    out.push_str(&format!("{shown}\n    was: {then}\n    now: {answer}\n"));
+                }
+                Some(_) => {}
+            }
+            seen.insert(key);
+        }
+        let lost = old.keys().filter(|k| !seen.contains(*k)).count();
+        out.push_str(&format!(
+            "{changed} near misses of both runs are answered otherwise; {gained} are this run's alone, {lost} the older run's alone\n"
+        ));
+        for ((then, now), count) in moved {
+            out.push_str(&format!("    {then} then, {now} now: {count}\n"));
+        }
+        out
+    }
+
+    /// The English phrasebook's floors, a class a row: the near misses the
+    /// tutor shows the proven sentence for, alone or among two or three. A
+    /// floor is raised when a count rises. A rule added to the phrasebook
+    /// that gives a near miss a second form moves the near miss from alone
+    /// to among and no floor; a floor falls only where a near miss is no
+    /// longer shown its sentence, and `FRAZARO_TUTOR_WAS` says which.
+    const FLOORS: [usize; N] = [755, 2273, 760, 4884, 1796, 355, 0, 15, 48, 157, 0, 0, 0];
+
+    /// The least of the near misses shown their proven sentence that are
+    /// shown it alone, in a hundred: 89 of them are, at the second slice. A
+    /// rule of the phrasebook moves a few; a repair that floods moves
+    /// hundreds.
+    const ALONE: usize = 87;
+
+    /// Three settings of the run, each a file's name, for the day a floor
+    /// falls: `FRAZARO_TUTOR_OUT` writes every near miss with its answer;
+    /// `FRAZARO_TUTOR_WAS` reads such a file of an older run and says what
+    /// is answered otherwise now; and `FRAZARO_TUTOR_BOOK` names a
+    /// phrasebook measured in `english.vla`'s place, the phrasebook as it
+    /// was (`git show <commit>:scripts/polyglotta/english.vla`), whose
+    /// counts are its own, so that no floor is held to them.
+    #[test]
+    fn the_near_misses_of_the_proven_sentences_are_answered_with_them() {
+        let book = std::env::var("FRAZARO_TUTOR_BOOK").ok();
+        let g = match &book {
+            Some(path) => {
+                let text = std::fs::read_to_string(path).unwrap();
+                load_chain(PRELUDE, &[("english.vla", &text)]).unwrap()
+            }
+            None => english(),
+        };
+        let (rows, most, lines) = corpus(&g, None);
+        if let Ok(path) = std::env::var("FRAZARO_TUTOR_OUT") {
+            std::fs::write(path, lines.join("\n")).unwrap();
+        }
+        if let Ok(path) = std::env::var("FRAZARO_TUTOR_WAS") {
+            let was = std::fs::read_to_string(&path).unwrap();
+            println!("Since {path}:\n{}", since(&was, &lines));
+        }
+        let said = table(&rows, most);
+        println!("{said}");
+        lawful(&rows, &said);
+        if book.is_some() {
+            return;
+        }
+        for ((class, row), floor) in CLASSES.iter().zip(&rows).zip(FLOORS) {
+            assert!(
+                row.alone + row.among >= floor,
+                "{class}: {} near misses are shown their proven sentence, and the floor is {floor}\n{said}",
+                row.alone + row.among
+            );
+        }
+        let (_, alone, shown) = answered(&rows);
+        assert!(
+            alone * 100 >= shown * ALONE,
+            "{alone} of {shown} are shown their proven sentence alone, under {ALONE} in a hundred\n{said}"
+        );
+    }
+
+    #[test]
+    fn an_older_run_s_lines_are_compared_with_this_run_s() {
+        let was = "c\ta.\tp.\talone\tp.\tEnded\nc\tb.\tp.\tnone\t\nc\tgone.\tp.\tnone\t";
+        let now: Vec<String> = [
+            "c\ta.\tp.\tamong\tp.\tEnded\tq.\tEnded",
+            "c\tb.\tp.\tnone\t",
+            "c\tnew.\tp.\talone\tp.\tEnded",
+        ]
+        .iter()
+        .map(|line| line.to_string())
+        .collect();
+        assert_eq!(
+            since(was, &now),
+            "c | a. | p.\n    was: alone\tp.\tEnded\n    now: among\tp.\tEnded\tq.\tEnded\n\
+             1 near misses of both runs are answered otherwise; 1 are this run's alone, 1 the older run's alone\n    \
+             alone then, among now: 1\n"
+        );
     }
 
     #[test]
@@ -2161,20 +2989,29 @@ mod tests {
             &[("english.vla", ENGLISH), ("espanol.vla", ESPANOL)],
         )
         .unwrap();
-        let (rows, most) = corpus(&g, Some("espanol.vla"));
+        let (rows, most, _) = corpus(&g, Some("espanol.vla"));
         let said = table(&rows, most);
         println!("{said}");
-        let (mut alone, mut shown, mut asked) = (0, 0, 0);
-        for (class, row) in CLASSES.iter().zip(&rows) {
-            assert_eq!(
-                (row.wrong, row.astray, row.spent),
-                (0, 0, 0),
-                "{class}\n{said}"
-            );
-            alone += row.alone;
-            shown += row.alone + row.among;
-            asked += row.alone + row.among + row.many + row.none;
-        }
+        lawful(&rows, &said);
+        let (asked, alone, shown) = answered(&rows);
         assert!(asked > 0 && alone * 2 > asked && shown > alone, "{said}");
+        // A block's first word is the edition's own where it has one: `si`
+        // stands for the engine's `if`, and is the word a misspelling is
+        // read as, before the engine's.
+        assert_eq!(
+            offered(&g, "Is 5 es 5, pon 1 en la barra de estado."),
+            one(
+                "Si 5 es 5, pon 1 en la barra de estado.",
+                respelled("Is", "si")
+            )
+        );
+        // And its body is read again alone, as English's is.
+        assert_eq!(
+            offered(&g, "Si 5 es 5, pon 1 ne la barra de estado."),
+            one(
+                "Si 5 es 5, pon 1 en la barra de estado.",
+                respelled("ne", "en")
+            )
+        );
     }
 }

@@ -70437,8 +70437,9 @@ now carries one summary paragraph per engine and points here.*
   exactly the constraint grammar paradigm could benefit Frazaro's refusal
   tutor." The two items are this one and `G-WORDORDER` (LANGUAGE · GRAMMAR);
   the explanation he asked for is this record's third, fourth and fifth parts.
-  Nothing was built then; the first slice, of 2026-12-28, is this record's
-  last part.* The item is `SD-37` kept for a sentence: the commandment
+  Nothing was built then; the first slice and the second, both of
+  2026-12-28, are this record's last parts.* The item is `SD-37` kept for a
+  sentence: the commandment
   owes every refusal "what was meant, what was wrong, and the nearest sentence
   that works", and a refused sentence is answered today with the nearest
   rules, as patterns. `LE.2`'s record already calls its feature "arguably the
@@ -70858,24 +70859,27 @@ now carries one summary paragraph per engine and points here.*
   misspelled, and the floors a phrasebook's edit moves. They are the second
   slice.
   **Owed before a person meets any of it:** the second slice, the word that
-  negates before all; the reference's copy; the lesson's words in the
-  catalogue, and with them the refusal golden's lines and the `test-fail` pins
-  that move; the act that takes an offer; the proof form of a phrasebook's
-  own; and the corpus counted in both implementations.
+  negates before all, which is built and is this record's last part; a
+  dialect's own words that negate, found at that slice; the reference's copy;
+  the lesson's words in the catalogue, and with them the refusal golden's
+  lines and the `test-fail` pins that move; the act that takes an offer; the
+  proof form of a phrasebook's own; and the corpus counted in both
+  implementations.
   **Found at the build, unminted, each with its cost.**
   - *A word taken out can turn a sentence around.* `Never delete sheet Data.`
     and `Delete not sheet Data.` are each answered `Delete sheet Data.`,
     alone. A table of the words that negate, the reference's
     (`VLA_English.bas`), exported with the other word tables, none of which
     the tutor takes out: `~hours`, and owed before an offer is shown to
-    anyone.
+    anyone. *Built, the second slice's first part, below.*
   - *A sentence inside a block is not read again.* `If B2 is greater than 5,
     ptu 1 into C2.` is answered with nothing, the 52 above. The part after the
-    block's comma read again alone, and the whole asked: `~a day`.
+    block's comma read again alone, and the whole asked: `~a day`. *Built, the
+    second slice's second part.*
   - *A word a value is said with, misspelled, is answered with nothing* (`Put
     the averge of B2:B10 into B12.`): a respelling reads a rule's fixed words,
     and the function words and phrases are the value grammar's. `~hours`, as
-    the added `of` was built.
+    the added `of` was built. *Built, the second slice's third part.*
   - *A function word can be read as a sheet's name.* `Put count of names into
     cell B2 now.` is answered with the sentence meant and with `Put count of
     names into cell B2 of now.`, a sheet called `now`: this record's fourth
@@ -70894,7 +70898,237 @@ now carries one summary paragraph per engine and points here.*
     wiring's, with decision 3.
   - *A phrasebook edit's cascade gains the corpus's floors* (`FLOORS` in the
     module's tests): a rule or a proof added moves them, up as a rule, and
-    down where a new rule gives a near miss a second form.
+    down where a new rule gives a near miss a second form. *Answered, the
+    second slice's fourth part.*
+  **The second slice, built 2026-12-28 at the owner's word ("Recommendations
+  approved; scope and implement the 4 Founds."): no sentence is turned around,
+  a block's body is read alone, a value's word misspelled is read as the word,
+  and the floors stand where a phrasebook's edit gives a near miss a second
+  form.** The four are the first three of the list above and its last, the
+  four the hand-off named. Built in the port, with the one table the first
+  asks of the reference. Committed 2026-12-28 at the owner's word ("Commit
+  slice 2"), after the owner's pass in Excel, where the reference's half was
+  compiled for the first time (`VlaProfileAll`: pure 3,415 of 3,415 and host
+  570 of 570, counted beside the uncommitted tests of other sittings), and
+  after the instrument's eleven sentences at the owner's prompt, each
+  answering as predicted. Nothing calls the module still: no refusal's words
+  change, the refusal golden and every `test-fail` stand, and no door prints
+  an offer. Each of the four was built as filed, measured, and then widened
+  or narrowed by what the corpus showed; where that leaves the filing it is a
+  point below, the owner's to keep or strike.
+  *1. No sentence is turned around.* Filed as a table of the words that
+  negate, none of which the tutor takes out. Measured first, on the committed
+  slice: the proven sentences with `Never` put before them or `not` after
+  their first word, 1,495 that the grammar refuses as no sentence, of which
+  1,409 were answered with the sentence less the word, alone, and 58 with it
+  among two or three; with two of the word's letters changed places (`Nevre`,
+  `nto`), 1,314 and 133; and with the word a letter short (`Nevr`, `nevr`),
+  1,328 and 122. In `english.vla` as it stands `Wrap no text in A1.` was
+  answered `Wrap text in A1.`, and `Unbold A1.` was answered `Bold A1.`, each
+  alone. So the word taken out is the least of it: a misspelled `not` is a
+  stray word or is read as `now`, a word that negates can be made a sheet's
+  name, and a word that undoes another is two changes of a letter from it.
+  The table is the reference's, `IsNegatingWord` in `VLA_English.bas`,
+  forty-one folded words: `not`, `no`, `never`, `none`, `neither`, `nor`,
+  `nothing`, `nobody`, `nowhere` and `cannot`; seventeen contractions written
+  without their apostrophe, `dont` to `hadnt` (the tokenizer refuses an
+  apostrophe before any reading is made, so `Don't delete sheet Data.` never
+  reaches the tutor); `without`, `except`, `excluding`, `unless` and `but`;
+  and nine verbs that call a thing off, `stop`, `avoid`, `prevent`, `cancel`,
+  `undo`, `skip`, `ignore`, `omit` and `exclude`. `tools/export_words.ps1`
+  writes it as the `negating-word` entries of `core/data/words.vla`, 154
+  entries where there were 113, which is `check_data_exports`' floor;
+  `words.rs` reads it (`is_negating_word`); and the reference's
+  `TestLe12NegatingWords` (`VLA_Tests_Grammar.bas`, on `VlaSelfTest`'s list)
+  holds its members, and that it holds folded words alone.
+  What the second reading does with it, each line a law that every lesson the
+  tests make is held to (`turned`, read from the sentence's own spaces and
+  never from the tutor's cut of it):
+  - A word of the table, written bare, is taken out by no repair, read as no
+    other word, part of no text joined, and begins nothing a slot holds, so
+    that it is no sheet's name and no value's first word. Bare is small, or
+    the sentence's first word; a capital elsewhere is a name's, and `Work on
+    Not Done.` is still answered `Work on "Not Done".` The word may be moved,
+    and is kept (`Make not A1 bold.` is answered `Make A1 not bold.`), and it
+    stands after the first word of a value or a clause, where the grammar
+    reads it (`directly or not`).
+  - No other word is read as one, `now` never as `not`; and one is added only
+    as a rule's own word where the sentence lacks it, as any word of a rule
+    is added, which contradicts nothing a person wrote: `Sort A2:C50 by column
+    B a header row.` is answered with both sentences, `with` and `without`,
+    and neither alone.
+  - A word the phrasebook does not hold is taken for a word of the table,
+    misspelled, where it is that word with two of its letters changed places
+    (`nto`, `nevre`), or one change from one of five letters or more (`nevr`,
+    `withou`). It is not taken out, and it begins no name and no text joined;
+    it is read as that very word where a rule says it (`Make A1 nto bold.` is
+    answered `Make A1 not bold.`), or as a word one change from it (`Put 5 nto
+    B2.` is answered `Put 5 into B2.`), and as none farther.
+  - No word is read as the word it is with two letters before it, whatever
+    the letters: `unhide` and `hide`, `deselect` and `select`, `unbold` and
+    `bold`.
+  Measured after, the same three classes, 1,495 each: none is answered with
+  the sentence less the word, alone or among others. Of the first, 1,489 are
+  answered with nothing and 6 with the word moved to where a rule reads it
+  (`Make not cell A1 bold.`, answered `Make cell A1 not bold.`); of the other
+  two, every one with nothing. The corpus makes the three classes at every
+  run, of any phrasebook, and fails on the first proven sentence offered for
+  one (`lawful`).
+  *Its costs, and the points that are the owner's to keep or strike. None was
+  struck (2026-12-28, "Recommendations approved"), and the slice is committed
+  as built.* (a) The
+  table's members, forty-one, proposed here and the owner's to settle, `but`
+  and the nine verbs the widest of them; a member is a `Case` of the function,
+  the exporter run again, and two counts (154 and forty-one). (b) `no` typed
+  for `on` is answered with nothing, 17 near misses of the first slice's
+  corpus (`Work no Sheet1.`, `Turn no automatic calculation.`), `no` being a
+  word of the table and read as no other; they are the only answers the first
+  slice's corpus loses. (c) A word one change from a long word of the table is
+  taken for it though it may be a word of its own: `rent` and `parent` (from
+  `arent`), `agent`, `ever`, `want` (from `wasnt`), `present` (from
+  `prevent`). It is not taken out where it is a stray word, and it begins no
+  name, so `Wrok on rent.` is answered with nothing where the first slice
+  answered `Work on rent.`; after a name's first word it is the name's, and
+  `Work on sheet Old rent.` is still answered `Work on sheet "Old rent".`
+  Built first with such a word free to begin a name, the letter-short class
+  was answered 122 times in 1,495 with a sentence that kept the word as one,
+  each of them junk and most shown alone (`Nevr insert a row.` answered
+  `Insert a row Nevr.`, `Set nevr n to the number of worksheets.` answered
+  less its `n`); the rule as it stands answers none of them and moves no other
+  near miss of either corpus. (d) The rule of the two letters before a word
+  costs no answer of either corpus. (e) A rule's own word that negates is
+  added where it is missing; struck, `Sort A2:C50 by column B a header row.`
+  is answered with `with` alone.
+  *2. A block's body is read alone.* Filed as the part after the block's comma
+  read again alone, and the whole asked. The engine says where that part
+  begins: the parser keeps the place of the statement no rule reads
+  (`Parser::unread_at`, set at the one place `english-parse-error` is raised),
+  the tutor asks the sentence as it was written, once, and counts it in the
+  budget (`Asking::unread_from`), and the words before that place stand as
+  they were written in every sentence asked (`Lesson.carried`), the six
+  repairs made of the statement alone and the bound of 32 words the
+  statement's. `If B2 is greater than 5, ptu 1 into C2.` is answered `If B2 is
+  greater than 5, put 1 into C2.` A block's own first word misspelled (`Fi B2
+  is greater than 5, put 1 into C2.`, `Whiel countdown is greater than 0,
+  decrease countdown by 1.`) is read as one of the engine's nine (`OPENERS` in
+  `act.rs`, the list `opens_block` reads now, so that the two cannot part) or
+  as a phrasebook's word for one, the phrasebook's first
+  (`Grammar::keyword_aliases`): the Spanish edition's `Is 5 es 5, pon 1 en la
+  barra de estado.` is answered with `Si`. And since a block's first word is
+  no rule's, a sentence the grammar reads by no rule is offered only where it
+  is the sentence given its end, the engine reading any one word as an
+  action's name.
+  Measured: the 52 block misspellings the first slice left are answered, every
+  one; and the Spanish edition, most of whose proven sentences are a block's
+  line (`Si 5 es 5, pon 1 en la barra de estado.`), goes from 393 answered
+  alone and 15 among, of 498, to 483 and 15, every near miss one repair away
+  shown its sentence.
+  *3. A value's word misspelled is read as the word.* Filed as the function
+  words and phrases read where a respelling reads a rule's fixed words. Built
+  as a third kind of respelling: a word the phrasebook does not hold, within
+  two changes of a word a value is said with, is read as that word where some
+  rule's shape is then filled. The words are the function words and the words
+  of the function phrases and clauses, as filed, and with them the colors and
+  the words an operation is said with, two tables the port already read:
+  `Put the averge of B2:B10 into B12.` is answered with `average`, `Make A1
+  rde.` with `red`, and `Put 5 pluss 3 into B2.` with `plus`. Measured as a
+  class of its own, every word of a proven sentence that a value is said with
+  and its rule does not hold, two of its letters changed places: 166 refused,
+  157 answered alone, none among others and none wrongly, and 9 with nothing,
+  each in a sentence longer than the bound; the Spanish edition, 17 of 17.
+  *4. The floors and a phrasebook's edit.* Filed as a cascade to write down.
+  Four ways were weighed. (a) The cascade written into the map and nothing
+  built: free, and the next rule added still stops on a floor with no word of
+  which near miss fell or why. (b) Floors a second form does not move: a
+  class's floor is the near misses shown their proven sentence, alone or
+  among two or three, so that a near miss a new rule gives a second form goes
+  from alone to among and no floor falls; with one floor over all on the
+  share of those shown that are shown alone, in a hundred (`ALONE`, 87, where
+  89.2 is measured), which a rule moves by tenths and a repair that floods
+  moves by tens. (c) A run that says what moved: `FRAZARO_TUTOR_WAS=<file>`
+  beside the test reads an older run's rows (`FRAZARO_TUTOR_OUT`'s file) and
+  prints every near miss answered otherwise, then and now, counted by kind;
+  and `FRAZARO_TUTOR_BOOK=<file>` measures a phrasebook as it was in
+  `english.vla`'s place (`git show <commit>:scripts/polyglotta/english.vla`),
+  its counts its own and no floor held to them. (d) Every near miss's answer
+  kept as a golden: exact, and about 3 MB of rows to bless at every rule,
+  which is the cascade made heavier. Built: (b) and (c), with (a)'s lines in
+  the map. Tried on the edit the Found was met at: the phrasebook as it stood
+  before `G-PARAPHRASE` (`e588eb2^`) makes 8,109 near misses of the classes a
+  proven sentence answers, 7,752 shown their sentence and 7,040 alone, where
+  today's makes 11,649, 11,043 and 9,853; of the 10,642 near misses both
+  make, 86 are answered otherwise, 57 of them alone then and among now, a
+  second form, which no floor of (b) feels, and 22 among then and with
+  nothing now, a fourth form, all of one class (`Set of cell A2 to
+  hot-pink.` and its kin, a word of the rule left out), which that class's
+  floor does feel and the run names.
+  *Measured, the first slice's table again.* The same eight classes one repair
+  away, 11,128 near misses, and the two that are new:
+
+  | the near miss | refused | answered with its proven sentence alone | with it among two or three | with no sentence |
+  |---|---|---|---|---|
+  | the first word misspelled | 758 | 746 | 9 | 3 |
+  | a later word of the rule misspelled | 2,299 | 2,268 | 5 | 26 |
+  | the period left out | 760 | 760 | 0 | 0 |
+  | a word too many | 4,998 | 4,000 | 884 | 114 |
+  | a word of the rule left out | 1,895 | 1,524 | 272 | 99 |
+  | the place said first | 355 | 353 | 2 | 0 |
+  | a text's quotes left out | 15 | 14 | 1 | 0 |
+  | a function word's `of` left out | 48 | 31 | 17 | 0 |
+  | *one repair, together* | 11,128 | 9,696 | 1,190 | 242 |
+  | a value's word misspelled | 166 | 157 | 0 | 9 |
+  | the place said first and the period left out, two repairs | 355 | 0 | 0 | 355 |
+
+  So 97.8% of the near misses one repair away are shown the sentence that
+  works, where the first slice showed 96.7%, and 87.1% are shown it alone,
+  where it showed 86.2%: 138 near misses the first slice answered with
+  nothing are answered, 122 of them alone, and 17 are no longer, the `no`
+  typed for `on`. No near miss of the ten classes is answered with one
+  sentence that is not its proven sentence, none with several of which none
+  is, and none spends the budget. The 29 misspellings still answered with
+  nothing are those 17, the 11 in sentences longer than the bound, and one a
+  name.
+  *The bound, and the tests.* 64 sentences asked at most, as before, the
+  corpus's worst sentence now asking 24, the sentence asked as it was written
+  one of them. The module's seventeen tests, five of them new and both
+  corpora among them, run in eleven seconds. The instrument says what was
+  carried (`Read a second time after the words a block's first line holds`).
+  Checked in an isolated copy and again in the tree, beside the uncommitted
+  work of other sittings: the workspace built, formatted, linted with and
+  without `c-abi`, and tested; `run_checks`, 64 of 64. The reference's half,
+  one function and one test, was compiled first at the owner's pass, which was
+  green.
+  **The owner's word on the second slice, 2026-12-28: "Recommendations
+  approved. Commit slice 2, then scope and implement the 5 new Founds before
+  proceeding with slice 3 of LE.12".** The five points (a) to (e) stand as
+  built. The five things found at the slice, listed next, are asked for, each
+  to be scoped and built before the third slice.
+  **Found at the second slice, unminted, each with its cost.**
+  - *A dialect's own words that negate are no words of the table.* In the
+    Spanish edition `Nunca pon 1 en la barra de estado.` is answered `Pon 1 en
+    la barra de estado.`, alone, `Nunca` taken out as a stray word; `sin` is
+    taken out the same way, and `no` is kept only because English spells its
+    own so. A phrasebook's directive naming its words that negate, read by
+    both loaders and passed by the phrasebook's gates: `~a day`, both
+    implementations, and owed before an edition's offer is shown to anyone.
+  - *The reference holds the table and nothing else of the slice.* The place
+    of the statement no rule reads has no twin in the reference's `ParseStmt`
+    yet, and the list of the words that open a block is there `OpensBlock`'s
+    own; both are the reference's copy's, with the module.
+  - *A sentence longer than the bound is given its end and nothing else,* so
+    its one misspelled word is not read: 20 near misses of the corpus, each a
+    `Write in ... that ...` sentence of more than 32 words. A respelling alone
+    tried at any length, as the end is: `~hours`, and the budget counted
+    again.
+  - *A contraction's apostrophe is refused as a character,* before any
+    reading: `Don't delete sheet Data.` is told of a spaced sheet's name and
+    of names without apostrophes. It is the tokenizer's refusal and no part
+    of the tutor; a lesson of its own there is `~hours`, both implementations
+    and the token golden, and the grammar's to decide.
+  - *A rule's word bound to the place after it is read as no other word*
+    (`Put 5 to B2.`, `to` before a cell being some rule's word for that
+    place): answered with nothing in both slices, and a class the corpus does
+    not make.
   `~weeks`, both implementations. *Depends on:* nothing. *Pays into:* `SD-37`;
   `LX.8`; `LE.7`; `AXM.6`; `G-WORDORDER`; the EDITION line, each edition
   tutored by its own phrasebook.

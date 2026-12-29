@@ -936,6 +936,7 @@ Public Function VlaSelfTest() As Boolean
     TestLx14Phrases
     TestLx14Spanish
     TestLe11PhraseCategories
+    TestLe12NegatingWords
     TestFormulaRefs
     TestFormulaEgress
     TestSheetHelperNames

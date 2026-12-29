@@ -1,6 +1,12 @@
 Attribute VB_Name = "VLA_Tests_Grammar"
 Option Explicit
-Public Const VLA_TESTS_GRAMMAR_VERSION As String = "AXM.14"
+Public Const VLA_TESTS_GRAMMAR_VERSION As String = "LE.12"
+' LE.12 (slice 2): TestLe12NegatingWords - the words that negate
+' (VLA_English.IsNegatingWord), which the second reading of a refused
+' sentence takes out of none: each of the forty-one is one, and a word that
+' negates nothing is none ("off", which stands in "turn off"; "on" and
+' "now", a letter from "no" and "not"). VlaSelfTest dispatches it after
+' TestLe11PhraseCategories.
 ' AXM.14 (slice 1): TestGActSeam holds a control's comparison to its own
 ' writing: one of the six operators asked of the order the runtime's
 ' VlaCompare gives the two values, (= (vlacompare l r) 0), and an idiom
@@ -4884,6 +4890,30 @@ Public Sub TestLx14Spanish()
                VlaIdeScanTargets("Trabaja en la hoja ""Datos"".", TryEnglish("undo reach: in Spanish", "Trabaja en la hoja ""Datos"".")), "Datos"
     End If
     EnglishResetGrammar
+End Sub
+
+' LE.12 (slice 2): the words that negate, the table the port's second
+' reading takes its words from (tools\export_words.ps1 writes it into
+' core\data\words.vla). A sentence less one of these is its opposite, so
+' the reading takes none of them out. The table holds folded words alone,
+' and a contraction without its apostrophe, which the tokenizer takes for
+' a quote. What is no member matters as much: "off" stands in "turn off",
+' and "on" and "now" are a letter from "no" and "not".
+Public Sub TestLe12NegatingWords()
+    Dim w As Variant, missing As String, extra As String
+    For Each w In Array("not", "no", "never", "none", "neither", "nor", "nothing", "nobody", _
+                        "nowhere", "cannot", "dont", "doesnt", "didnt", "cant", "wont", "isnt", _
+                        "arent", "wasnt", "werent", "shouldnt", "wouldnt", "couldnt", "mustnt", _
+                        "neednt", "hasnt", "havent", "hadnt", "without", "except", "excluding", _
+                        "unless", "but", "stop", "avoid", "prevent", "cancel", "undo", "skip", _
+                        "ignore", "omit", "exclude")
+        If Not IsNegatingWord(CStr(w)) Then missing = missing & " " & CStr(w)
+    Next w
+    Report "le.12: each of the forty-one words that negate is one", Len(missing) = 0, "missing:" & missing
+    For Each w In Array("off", "on", "now", "note", "with", "ever", "delete", "hide", "Never", "NOT", "")
+        If IsNegatingWord(CStr(w)) Then extra = extra & " [" & CStr(w) & "]"
+    Next w
+    Report "le.12: a word that negates nothing is none, and the table holds folded words alone", Len(extra) = 0, "taken for one:" & extra
 End Sub
 
 ' LE.11: "What can I say?"'s rows with english.vla loaded. No header rows:

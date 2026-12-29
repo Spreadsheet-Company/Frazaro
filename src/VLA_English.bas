@@ -1,7 +1,15 @@
 Attribute VB_Name = "VLA_English"
 Option Explicit
 Option Private Module
-Public Const VLA_ENGLISH_VERSION As String = "SEC.35"
+Public Const VLA_ENGLISH_VERSION As String = "LE.12"
+' LE.12 (slice 2): IsNegatingWord, the words that negate, take away, forbid
+' or take back. The second reading of a refused sentence (the port's
+' core\src\english\tutor.rs; the reference's copy follows it) takes none of
+' them out, reads none as another word, and reads no other word as one:
+' "Never delete sheet Data." less its first word is its opposite. Nothing
+' in the reference calls the table yet; tools\export_words.ps1 carries it
+' to the port as it carries every table here, and TestLe12NegatingWords
+' (VLA_Tests_Grammar) holds its members.
 ' SEC.35: the module says Option Private Module, which keeps its functions
 ' out of Excel's lists and closes nothing by itself. A formula in a cell
 ' can still call its public functions by name; each reaches nothing
@@ -277,6 +285,27 @@ Public Function IsColorWord(ByVal s As String) As Boolean
     Select Case s
         Case "black", "white", "red", "green", "blue", "yellow", "magenta", "cyan"
             IsColorWord = True
+    End Select
+End Function
+
+' LE.12: the words that negate ("not", "never"), take away ("without",
+' "except"), forbid ("stop", "avoid") or take back ("undo", "cancel"), as a
+' person types them: a contraction stands without its apostrophe, which the
+' tokenizer takes for a quote. English's own, as every table here is; a
+' dialect's are not here. A word too many costs an offer the tutor does not
+' make; a word too few costs an offer that says the opposite.
+Public Function IsNegatingWord(ByVal w As String) As Boolean
+    Select Case w
+        Case "not", "no", "never", "none", "neither", "nor", "nothing", "nobody", "nowhere", "cannot"
+            IsNegatingWord = True
+        Case "dont", "doesnt", "didnt", "cant", "wont", "isnt", "arent", "wasnt", "werent"
+            IsNegatingWord = True
+        Case "shouldnt", "wouldnt", "couldnt", "mustnt", "neednt", "hasnt", "havent", "hadnt"
+            IsNegatingWord = True
+        Case "without", "except", "excluding", "unless", "but"
+            IsNegatingWord = True
+        Case "stop", "avoid", "prevent", "cancel", "undo", "skip", "ignore", "omit", "exclude"
+            IsNegatingWord = True
     End Select
 End Function
 

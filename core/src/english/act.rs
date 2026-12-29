@@ -50,13 +50,24 @@ pub(super) fn is_modal(t: &str) -> bool {
     t == "must" || t == "should"
 }
 
-/// VBA `OpensBlock`: the words a row that ends with a colon begins with,
-/// the engine's own and no phrasebook's.
+/// The words a block's first line begins with, the engine's own and no
+/// phrasebook's: a row that ends with a colon begins with one, and a
+/// second reading reads a sentence's misspelled first word as one (LE.12).
+pub(super) const OPENERS: [&str; 9] = [
+    "if",
+    "otherwise",
+    "repeat",
+    "count",
+    "while",
+    "for",
+    "try",
+    "when",
+    "to",
+];
+
+/// VBA `OpensBlock`: whether a word is one of [`OPENERS`].
 fn opens_block(t: &str) -> bool {
-    matches!(
-        t,
-        "if" | "otherwise" | "repeat" | "count" | "while" | "for" | "try" | "when" | "to"
-    )
+    OPENERS.contains(&t)
 }
 
 /// VBA `IsSheetWord`: the three words a sheet is said with.

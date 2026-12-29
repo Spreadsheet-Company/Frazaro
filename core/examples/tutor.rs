@@ -1,4 +1,4 @@
-//! The second reading at a command line (LE.12's first slice): a sentence,
+//! The second reading at a command line (LE.12's first slices): a sentence,
 //! what the grammar says of it, and the sentences the tutor would offer for
 //! it. An instrument, kept out of the package, as `recalc.rs` is; the refusal
 //! a person meets in Excel or at the door says none of this yet.
@@ -129,6 +129,16 @@ fn said(lesson: &Lesson) {
     if !words.is_empty() {
         println!("    Read as: {}", words.join(", "));
     }
+    if lesson.carried > 0 {
+        let head: Vec<&str> = lesson.words[..lesson.carried]
+            .iter()
+            .map(|w| w.text.as_str())
+            .collect();
+        println!(
+            "    Read a second time after the words a block's first line holds: {}",
+            head.join(" ")
+        );
+    }
     if lesson.spent {
         println!("    Offered: nothing. The budget of sentences to ask ran out.");
     } else if lesson.left > 0 {
@@ -164,6 +174,9 @@ fn kind(reading: Reading) -> &'static str {
 fn repair(repair: &Repair) -> String {
     match repair {
         Repair::Ended => "The sentence was given its period.".to_string(),
+        Repair::Moved { phrase, past } if !phrase.contains(' ') => {
+            format!("The word '{phrase}' was moved to stand after '{past}'.")
+        }
         Repair::Moved { phrase, past } => {
             format!("The words '{phrase}' were moved to stand after '{past}'.")
         }

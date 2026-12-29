@@ -269,6 +269,19 @@ impl Grammar {
         self.keyword_aliases.len()
     }
 
+    /// The words a phrasebook gave a canonical spelling, each with the word
+    /// it stands for, in the order of their letters: a dialect's `si` for
+    /// `if`.
+    pub(super) fn keyword_aliases(&self) -> Vec<(&str, &str)> {
+        let mut out: Vec<(&str, &str)> = self
+            .keyword_aliases
+            .iter()
+            .map(|(word, canonical)| (word.as_str(), canonical.as_str()))
+            .collect();
+        out.sort_unstable();
+        out
+    }
+
     /// `IsFnWord(mFnOf, word)` and `FnTarget`.
     pub fn fn_of_target(&self, word: &str) -> Option<&str> {
         self.fn_of.get(&fold(word)).map(String::as_str)
