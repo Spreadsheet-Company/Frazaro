@@ -10,6 +10,17 @@ Option Explicit
 ' it travels with the code it licenses; tools/check_spdx.ps1 fails if
 ' it ever drifts below the boundary.
 Public Const VLA_RUNTIME_VERSION As String = "AXM.14"
+' AXM.14 (slice 2): a control that allows a difference, and two texts
+' compared as a cell's formula compares them. VlaControlWithin is the one
+' call "Cell B9 must be within 5 of cell C4." and "... within 5% of cell
+' C4." are translated to: it holds where the two values are no further
+' apart than the difference allowed, a percent being a percent of the
+' value after "of", compared as a cell's formula compares two numbers,
+' and it records a value that is no number as not checked. Its words are
+' ten entries more of this module's catalogue, rt-control-*. And
+' VlaCompare orders two texts with capitals set aside (the owner's
+' ruling): "Paid" equals "PAID" to a control, as it does to = in a cell,
+' where VBA's own = held them apart.
 ' AXM.14 (slice 1): a control compares two numbers as a cell's formula
 ' does. VlaCompare orders two values, and between two numbers it holds
 ' equal what is equal to fifteen significant digits, the precision Excel
@@ -498,17 +509,28 @@ End Function
 
 ' -1 where the first value is less than the second, 0 where the two are
 ' equal, 1 where it is greater. Two numbers, a date among them, are
-' ordered as a cell's formula orders them (CompareNumbers). Any other
-' pair is ordered as VBA's own operators order it, which is how a control
-' compared every pair before: two texts by their characters, capitals
-' apart; a number before any text; TRUE and FALSE as VBA holds them, and
-' no numbers to this rule; nothing as 0 beside a number and as the empty
-' text beside a text. Handed what is no single value it stops as VBA's
-' comparison does: a control asks VlaComparable first. Pure.
+' ordered as a cell's formula orders them (CompareNumbers). Two texts are
+' ordered as a cell's formula orders them too, capitals set aside (slice
+' 2, the owner's ruling): "Paid" equals "PAID", as ="Paid"="PAID" is TRUE
+' in a cell, and "apple" stands before "Banana". The order is the one
+' Windows keeps for this machine's language, which is VBA's own reading
+' of a comparison of texts (StrComp, vbTextCompare). Any other pair is
+' ordered as VBA's own operators order it, which is how a control
+' compared every pair before: a number before any text; TRUE and FALSE as
+' VBA holds them, and no numbers to this rule; nothing as 0 beside a
+' number and as the empty text beside a text. Handed what is no single
+' value it stops as VBA's comparison does: a control asks VlaComparable
+' first. Pure.
 Public Function VlaCompare(ByVal leftValue As Variant, ByVal rightValue As Variant) As Long
     If CompareAsNumber(leftValue) Then
         If CompareAsNumber(rightValue) Then
             VlaCompare = CompareNumbers(CDbl(leftValue), CDbl(rightValue))
+            Exit Function
+        End If
+    End If
+    If VarType(leftValue) = vbString Then
+        If VarType(rightValue) = vbString Then
+            VlaCompare = StrComp(leftValue, rightValue, vbTextCompare)
             Exit Function
         End If
     End If
@@ -679,6 +701,125 @@ Public Sub VlaControlUnchecked(ByVal lineNo As Long, ByVal modalWord As String, 
         ControlKeep lineNo, modalWord, "unchecked", ControlUncheckedWords("after", modalWord, rightValue)
     End If
 End Sub
+
+' =====================================================================
+'  AXM.14 (slice 2): a control that allows a difference. "Cell B9 must be
+'  within 5 of cell C4." and "Cell B9 should be within 5% of cell C4." are
+'  each translated to one call of VlaControlWithin, handed the two values
+'  as they were read and the difference allowed as it was written: for
+'  "within 5 of" the number, and for "within 5% of" the percent itself, 5,
+'  said telling which ("is within", "is within percent of"). A percent is
+'  a percent of the size of the value after "of". The control holds where
+'  the two values are no further apart than the difference allowed, the
+'  two compared as a cell's formula compares two numbers (CompareNumbers):
+'  0.8 is within 0.1 of 0.7, which VBA's own <= denies, the difference
+'  being 0.1 and a last bit. Two values that are equal as a cell holds
+'  them are no distance apart, so that "within 0 of" holds what "equal"
+'  holds. Each of the three has to be a number, a date among them, or
+'  nothing, which is 0 here as it is to a formula. A text, TRUE or FALSE,
+'  an error value and a list are no numbers, and the control is then
+'  recorded as not checked, with which of the three it was. As
+'  VlaControl, it reports and never steers: nothing here raises, and
+'  nothing stops a run.
+' =====================================================================
+Public Sub VlaControlWithin(ByVal lineNo As Long, ByVal modalWord As String, ByVal said As String, _
+                            ByVal leftValue As Variant, ByVal rightValue As Variant, ByVal allowedValue As Variant)
+    Dim why As String
+    Dim apart As Double, allowed As Double
+    Dim asPercent As Boolean
+    asPercent = (said = "is within percent of")
+    why = WithinNoNumber("before", modalWord, leftValue)
+    If Len(why) = 0 Then why = WithinNoNumber("after", modalWord, rightValue)
+    If Len(why) = 0 Then why = WithinNoNumber("allowed", modalWord, allowedValue)
+    If Len(why) = 0 Then
+        If WithinNumber(allowedValue) < 0 Then
+            why = RuntimeMsgText("rt-control-unchecked-within-negative", Array("value", ControlShown(allowedValue)))
+        ElseIf Not WithinMeasured(leftValue, rightValue, allowedValue, asPercent, apart, allowed) Then
+            why = RuntimeMsgText("rt-control-unchecked-within-large", Array())
+        End If
+    End If
+    If Len(why) > 0 Then
+        ControlKeep lineNo, modalWord, "unchecked", why
+    ElseIf CompareNumbers(apart, allowed) <= 0 Then
+        ControlKeep lineNo, modalWord, "holds", RuntimeMsgText("rt-control-holds", Array())
+    ElseIf asPercent Then
+        ControlKeep lineNo, modalWord, "fails", _
+                    RuntimeMsgText("rt-control-fails-within-percent", _
+                                   Array("left", ControlShown(leftValue), "right", ControlShown(rightValue), _
+                                         "apart", ControlShown(apart), "allowed", ControlShown(allowed), _
+                                         "percent", ControlShown(allowedValue)))
+    Else
+        ControlKeep lineNo, modalWord, "fails", _
+                    RuntimeMsgText("rt-control-fails-within", _
+                                   Array("left", ControlShown(leftValue), "right", ControlShown(rightValue), _
+                                         "apart", ControlShown(apart), "allowed", ControlShown(allowed)))
+    End If
+End Sub
+
+' "" where a difference can be taken of a value: a number of any kind, a
+' date, or nothing. Otherwise why the control could not be checked, as its
+' row says it. side is "before", "after" or "allowed": the value before
+' the modal, the value after "of", and the difference allowed.
+Private Function WithinNoNumber(ByVal side As String, ByVal modalWord As String, ByVal v As Variant) As String
+    Dim which As String, shown As String
+    which = RuntimeMsgText("rt-control-within-" & side, Array("modal", modalWord))
+    Select Case ControlNotOneValue(v)
+        Case "error"
+            WithinNoNumber = RuntimeMsgText("rt-control-unchecked-within-error", _
+                                            Array("which", which, "value", ControlErrorName(CLng(v))))
+        Case "list"
+            WithinNoNumber = RuntimeMsgText("rt-control-unchecked-within-list", Array("which", which))
+        Case Else
+            If IsEmpty(v) Then Exit Function
+            If CompareAsNumber(v) Then Exit Function
+            shown = ControlShown(v)
+            ' A text of no characters is shown as one, where a control's
+            ' other words say "nothing" for it and for an empty cell alike:
+            ' here an empty cell is a number, 0, and an empty text is not.
+            If VarType(v) = vbString Then
+                If Len(v) = 0 Then shown = Chr$(34) & Chr$(34)
+            End If
+            WithinNoNumber = RuntimeMsgText("rt-control-unchecked-within-text", Array("which", which, "value", shown))
+    End Select
+End Function
+
+' A value WithinNoNumber passed, as a number: nothing is 0.
+Private Function WithinNumber(ByVal v As Variant) As Double
+    If Not IsEmpty(v) Then WithinNumber = CDbl(v)
+End Function
+
+' How far apart the two values are and how far they may be, as numbers. A
+' percent is a percent of the size of the value after "of". Two values
+' that are equal as a cell holds them (CompareNumbers) are no distance
+' apart. False where either answer is past what a number holds: VBA stops
+' on a product or a difference that large, so each is asked first whether
+' it is. Pure.
+Private Function WithinMeasured(ByVal leftValue As Variant, ByVal rightValue As Variant, ByVal allowedValue As Variant, _
+                                ByVal asPercent As Boolean, ByRef apart As Double, ByRef allowed As Double) As Boolean
+    ' A little under the greatest number there is, as the editor keeps it:
+    ' fifteen digits.
+    Const BIG As Double = 1.79769313486231E+308
+    Dim l As Double, r As Double, part As Double
+    l = WithinNumber(leftValue)
+    r = WithinNumber(rightValue)
+    allowed = WithinNumber(allowedValue)
+    If asPercent Then
+        part = allowed / 100
+        If part > 1 Then
+            If Abs(r) > BIG / part Then Exit Function
+        End If
+        allowed = Abs(r) * part
+    End If
+    If CompareNumbers(l, r) = 0 Then
+        apart = 0
+    Else
+        If (l < 0) <> (r < 0) Then
+            If Abs(l) > BIG - Abs(r) Then Exit Function
+        End If
+        apart = Abs(l - r)
+    End If
+    WithinMeasured = True
+End Function
 
 ' AXM.2: the Run button arms this before it runs a program and disarms it
 ' after, reading VlaControlReport in between. Either way the record starts
@@ -1222,6 +1363,20 @@ Private Sub RuntimeAddEntries(ByVal m As Collection)
     RuntimeAddMsg m, "rt-control-unchecked-error-after", 5, "VLA-Runtime", "Could not be checked: the value after '{modal}' is an error value, {value}."
     RuntimeAddMsg m, "rt-control-unchecked-list-before", 5, "VLA-Runtime", "Could not be checked: the value before '{modal}' is not one value, and a control compares one value with another."
     RuntimeAddMsg m, "rt-control-unchecked-list-after", 5, "VLA-Runtime", "Could not be checked: the value after '{modal}' is not one value, and a control compares one value with another."
+    ' AXM.14 (slice 2): a control that allows a difference. {apart} is how
+    ' far apart the two values are, {allowed} how far they may be, and
+    ' {percent} the percent as it was written. {which} is one of the three
+    ' entries rt-control-within-*, the value the words are about.
+    RuntimeAddMsg m, "rt-control-fails-within", 5, "VLA-Runtime", "Does not hold: {left} against {right}. The difference is {apart}, and {allowed} is allowed."
+    RuntimeAddMsg m, "rt-control-fails-within-percent", 5, "VLA-Runtime", "Does not hold: {left} against {right}. The difference is {apart}, and {allowed} is allowed, {percent}% of {right}."
+    RuntimeAddMsg m, "rt-control-within-before", 5, "VLA-Runtime", "the value before '{modal}'"
+    RuntimeAddMsg m, "rt-control-within-after", 5, "VLA-Runtime", "the value after 'of'"
+    RuntimeAddMsg m, "rt-control-within-allowed", 5, "VLA-Runtime", "the difference allowed"
+    RuntimeAddMsg m, "rt-control-unchecked-within-error", 5, "VLA-Runtime", "Could not be checked: {which} is an error value, {value}."
+    RuntimeAddMsg m, "rt-control-unchecked-within-list", 5, "VLA-Runtime", "Could not be checked: {which} is not one value, and a difference is taken between one number and another."
+    RuntimeAddMsg m, "rt-control-unchecked-within-text", 5, "VLA-Runtime", "Could not be checked: {which} is {value}, which is not a number, and a difference is taken between two numbers."
+    RuntimeAddMsg m, "rt-control-unchecked-within-negative", 5, "VLA-Runtime", "Could not be checked: the difference allowed is {value}, and it has to be 0 or more."
+    RuntimeAddMsg m, "rt-control-unchecked-within-large", 5, "VLA-Runtime", "Could not be checked: the numbers are too large to take their difference."
     RuntimeAddMsg m, "rt-control-unarmed", 5, "VLA-Runtime", "The control on line {line} says '{modal}'. {words}"
 End Sub
 

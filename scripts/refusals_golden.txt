@@ -254,7 +254,7 @@ REFUSED	1	english-control-joined	'cell b9 must equal 5 and cell c4 must equal 6.
 === program english-control-quantified
 REFUSED	1	english-control-quantified	'no cell in column g should contain "Unpaid".' begins with 'no', which speaks of many cells at once, and a control cannot do that yet. A control checks one value, like 'Cell G2 must not be empty.', or looks for a text in a range or a column, like 'Column G must not contain "Unpaid".' (line 1)
 === program english-control-tolerance
-REFUSED	1	english-control-tolerance	'cell b9 should be within 5 % of cell c4.' says 'within', and a control cannot allow a difference yet. Compare exactly, 'Cell B9 must equal cell C4.', or give the two bounds as two controls: 'Cell B9 must be at least 95.' and 'Cell B9 must be at most 105.' (line 1)
+REFUSED	1	english-control-tolerance	'cell b9 should roughly equal cell c4.' says 'roughly', and a control allows a difference only as a number, said this way: 'Cell B9 must be within 5 of cell C4.' or 'Cell B9 must be within 5% of cell C4.' (line 1)
 === program english-control-of-sheet
 REFUSED	1	english-control-of-sheet	'cell b9 of sheet summary must equal cell c4 of sheet gl.' names a cell with 'of sheet', which a control cannot read yet. Name a cell on another sheet as Excel does, with the sheet's name, an exclamation mark and the cell: 'Summary!B9 must equal GL!C4.' (line 1)
 === program english-control-quoted-sheet

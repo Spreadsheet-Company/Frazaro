@@ -1,6 +1,18 @@
 Attribute VB_Name = "VLA_Tests_Host"
 Option Explicit
 Public Const VLA_TESTS_HOST_VERSION As String = "AXM.14"
+' AXM.14 (slice 2): TestControlsWithinHost, dispatched after
+' TestCompareAsACellHost, holds on a scratch workbook the owner's row of
+' 2026-12-28, "Sheet1!A1 must equal Sheet1!A2.": the snapshot a Run takes
+' first is taken of a program whose first word is a sheet's name, where
+' it stopped, and the row holds. Then a control that allows a difference
+' over real cells, a number, a percent and a cell, values that are no
+' numbers, and two texts that differ in their capitals alone. It then
+' asks Excel's own formulas about pairs of texts, holds the plain pairs
+' to Excel's answer, and writes every pair's answer to
+' compare_texts_as_a_cell.txt in the workbook's target folder: a
+' measurement of what Excel's order makes of a hyphen, an apostrophe, an
+' accent and a wide letter, read after the pass.
 ' AXM.14 (slice 1): TestCompareAsACellHost, dispatched after
 ' TestControlsHost, holds on a scratch workbook that a control compares
 ' two numbers as a formula in a cell does: a cell that holds =0.1+0.2
@@ -553,6 +565,7 @@ Public Function VlaSelfTestHost() As Boolean
     TestLx14MarkNote
     TestControlsHost
     TestCompareAsACellHost
+    TestControlsWithinHost
     TestRefusedRowKeepsViewHost
     TestSheetHelpersHost
     TestUndoRosterHost
@@ -7275,6 +7288,278 @@ Private Function CompareSign(ByVal order As Long) As String
     Else
         CompareSign = "="
     End If
+End Function
+
+' ---------------------------------------------------------------------
+'  AXM.14 (slice 2): a control that allows a difference, two texts
+'  compared as a cell's formula compares them, and a program whose first
+'  word is a sheet's name. On a scratch workbook with a tab named Sheet1,
+'  the owner's row of 2026-12-28 first, "Sheet1!A1 must equal
+'  Sheet1!A2.": the snapshot a Run takes before it runs, through its
+'  door, stopped on that row in VBA's own words ("Invalid procedure call
+'  or argument"), the scan of a program's sheet names having asked for
+'  the character before the text's first. Then the program is run
+'  through the interpreter with the record armed: the places written
+'  bare, the difference allowed as a number, a percent and a cell, an
+'  edge only a cell's comparison holds, values that are no numbers, and
+'  texts that differ in their capitals alone. Then Excel itself is asked
+'  about pairs of texts (CompareTextsAskExcel). AS.6-guarded, as
+'  TestSheetHelpersHost is.
+' ---------------------------------------------------------------------
+Private Sub TestControlsWithinHost()
+    Dim priorWb As Workbook
+    Set priorWb = ActiveWorkbook
+    Dim wb As Workbook
+    Dim ws As Worksheet, alpha As Worksheet
+    Dim d As String
+    Dim vlaSrc As String
+    Dim sentences As String
+    Dim rep As String
+    Dim edge As Double
+    On Error GoTo failed
+
+    Set wb = SheetScratchWorkbook()
+    Set ws = wb.Worksheets.Add(After:=wb.Worksheets("Gamma"))
+    ws.Name = "Sheet1"
+    ws.Range("A1").Formula = "=0.1+0.2"
+    ws.Range("A2").Value = 0.3
+    Set alpha = wb.Worksheets("Alpha")
+    alpha.Range("B9").Value = 104
+    alpha.Range("B10").Value = 106
+    alpha.Range("C4").Value = 100
+    alpha.Range("D1").Value = 5
+    alpha.Range("D2").Value = "five"
+    alpha.Range("E1").Formula = "=NA()"
+    alpha.Range("F1").Value = 0.8
+    alpha.Range("F2").Value = 0.7
+    alpha.Range("F3").Formula = "=ABS(F1-F2)<=0.1"
+    alpha.Range("G1").Value = "Paid"
+    alpha.Range("G2").Value = "PAID"
+    alpha.Range("G3").Value = "Unpaid"
+    alpha.Range("G4").Formula = "=G1=G2"
+    alpha.Range("G5").Formula = "=G1<G3"
+    wb.Worksheets("Gamma").Range("C4").Value = 100
+    alpha.Calculate
+    alpha.Activate
+    CheckV "within: Excel's own formula holds 0.8 within 0.1 of 0.7", alpha.Range("F3").Value, True
+    edge = alpha.Range("F1").Value - alpha.Range("F2").Value
+    Report "within: where VBA's own <= holds the two cells further apart", Not (Abs(edge) <= 0.1), "it holds them within"
+    CheckV "within: Excel's own formula holds two spellings of a word equal, and orders two words", _
+           alpha.Range("G4").Value & "," & alpha.Range("G5").Value, "True,True"
+
+    sentences = "Sheet1!A1 must equal Sheet1!A2." & vbCrLf & _
+                "Sheet1!A1 should be within 0 of Sheet1!A2." & vbCrLf & _
+                "Go to sheet Alpha." & vbCrLf & _
+                "Cell B9 must be within 5 of cell C4." & vbCrLf & _
+                "Cell B10 must be within 5 of cell C4." & vbCrLf & _
+                "Cell B10 should be within 5% of cell C4." & vbCrLf & _
+                "Cell B9 should be within 5 percent of cell C4." & vbCrLf & _
+                "Cell B10 must be within cell D1 of cell C4." & vbCrLf & _
+                "Cell B10 must be within cell D1 percent of cell C4." & vbCrLf & _
+                "Cell F1 must be within 0.1 of cell F2." & vbCrLf & _
+                "Cell B9 must be within cell D2 of cell C4." & vbCrLf & _
+                "Cell E1 should be within 5 of cell C4." & vbCrLf & _
+                "Cell G1 must equal cell G2." & vbCrLf & _
+                "Cell G1 must not equal cell G3." & vbCrLf & _
+                "Cell G1 should be less than cell G3." & vbCrLf & _
+                "Cell G1 must be ""paid""." & vbCrLf & _
+                "Cell G1 must be within 5 of cell C4." & vbCrLf & _
+                "Alpha!B9 must be within 5 of Gamma!C4."
+    vlaSrc = SheetSentencesVla(sentences, d)
+    Report "within: a program whose first word is a sheet's name translates, seventeen controls and a row that goes to a sheet", _
+           Len(d) = 0, d
+    CheckV "within: the reader of a program's rows says what each is", _
+           Replace(Replace(VLA_IDE.VlaIdeActs(vlaSrc), vbTab, " "), vbLf, "|"), _
+           "1 placed control|2 placed control|3 go to|4 control|5 control|6 control|7 control|8 control|9 control|" & _
+           "10 control|11 control|12 control|13 control|14 control|15 control|16 control|17 control|18 placed control"
+
+    ' --- the snapshot a Run takes first, through its door -----------------
+    CheckV "within: the scan of that program's sheets reads them all", VLA_IDE.VlaIdeScanTargets(sentences), "alpha,sheet1,gamma"
+    d = SnapshotRefusal(wb, sentences, "AXM14", vlaSrc)
+    Report "within: a Run's snapshot of a program whose first word is a sheet's name is taken", Len(d) = 0, d
+    Report "within: and the sheet its first row reads is copied for Undo", _
+           UndoSheetVis(wb, "VLAu_AXM14_sheet1") = xlSheetVeryHidden, "order: " & SheetOrder(wb)
+
+    ' --- armed, as the Run button arms it --------------------------------
+    VLA_Runtime.VlaArmControlReport True
+    SheetAct wb, vlaSrc, d
+    rep = VLA_Runtime.VlaControlReport()
+    VLA_Runtime.VlaArmControlReport False
+    Report "within: the program runs to its end", Len(d) = 0, d
+    CheckV "within: each control says what a formula in a cell would", _
+           Replace(Replace(rep, vbTab, "|"), vbLf, "~"), _
+           "1|must|holds|Holds.~" & _
+           "2|should|holds|Holds.~" & _
+           "4|must|holds|Holds.~" & _
+           "5|must|fails|Does not hold: 106 against 100. The difference is 6, and 5 is allowed.~" & _
+           "6|should|fails|Does not hold: 106 against 100. The difference is 6, and 5 is allowed, 5% of 100.~" & _
+           "7|should|holds|Holds.~" & _
+           "8|must|fails|Does not hold: 106 against 100. The difference is 6, and 5 is allowed.~" & _
+           "9|must|fails|Does not hold: 106 against 100. The difference is 6, and 5 is allowed, 5% of 100.~" & _
+           "10|must|holds|Holds.~" & _
+           "11|must|unchecked|Could not be checked: the difference allowed is ""five"", which is not a number, and a difference is taken between two numbers.~" & _
+           "12|should|unchecked|Could not be checked: the value before 'should' is an error value, #N/A.~" & _
+           "13|must|holds|Holds.~" & _
+           "14|must|holds|Holds.~" & _
+           "15|should|holds|Holds.~" & _
+           "16|must|holds|Holds.~" & _
+           "17|must|unchecked|Could not be checked: the value before 'must' is ""Paid"", which is not a number, and a difference is taken between two numbers.~" & _
+           "18|must|holds|Holds."
+    CheckV "within: and no control changed a cell", _
+           SheetCellText(wb, "Alpha", "B9") & "," & SheetCellText(wb, "Alpha", "D1") & "," & SheetCellText(wb, "Alpha", "G1"), _
+           "104,5,Paid"
+
+    ' --- Excel itself, asked about pairs of texts ------------------------
+    CompareTextsAskExcel wb.Worksheets("Beta")
+
+    SheetCloseAll wb, Nothing, Nothing, priorWb
+    Exit Sub
+failed:
+    d = Err.Description
+    Report "within: unexpected error", False, d
+    On Error Resume Next
+    VLA_Runtime.VlaArmControlReport False
+    SheetCloseAll wb, Nothing, Nothing, priorWb
+    On Error GoTo 0
+End Sub
+
+' A Run's snapshot through its door: "" where it was taken, and why not
+' otherwise. A handler and no reading of Err after the call, since a
+' snapshot copies sheets, and what Excel calculates then may leave a
+' number in Err that is no failure of the snapshot's.
+Private Function SnapshotRefusal(ByVal wb As Workbook, ByVal programText As String, ByVal tag As String, _
+                                 ByVal translation As String) As String
+    On Error GoTo refused
+    VLA_IDE.VlaIdeTakeRunSnapshot wb, programText, tag, "Frazaro (" & tag & ")", translation
+    Exit Function
+refused:
+    SnapshotRefusal = "error " & Err.Number & ": " & Err.Description
+End Function
+
+' Excel asked about pairs of texts, on a scratch sheet: the two texts in
+' columns A and B, kept as texts, and a formula in each of C, D and E
+' that says whether the first is equal to, less than or greater than the
+' second. The runtime's VlaCompare is asked the same of what the two
+' cells hold, which is what a control reads. The plain pairs, of
+' letters, digits and spaces, must be ordered alike: capitals set aside,
+' a longer text after its start. Every pair's line is written to a file,
+' compare_texts_as_a_cell.txt in the workbook's target folder, with
+' Excel's order after it and a mark where the two differ, its last line
+' the count: what Excel's own order makes of a hyphen, an apostrophe, an
+' accent or a wide letter was measured by no one before this test, so
+' those pairs are a measurement here and no gate. A character outside
+' the plain ones is written to the file by its number in
+' hexadecimal, after a backslash and the letter u.
+Private Sub CompareTextsAskExcel(ByVal ws As Worksheet)
+    Dim pairs As Variant, asked As Variant
+    Dim said() As String
+    Dim i As Long, n As Long, f As Integer
+    Dim agree As Long, differ As Long, plainDiffer As Long, plainAsked As Long
+    Dim family As String, excelSays As String, ruleSays As String, firstPlain As String, path As String
+    Dim eAcute As String
+    Dim wrote As Boolean
+
+    ' A pair is three items: its family, and the two texts.
+    eAcute = ChrW$(233)
+    pairs = Array("plain", "Paid", "PAID", "plain", "paid", "Paid", "plain", "Total", "total", _
+                  "plain", "TOTAL 2026", "total 2026", "plain", "x", "X", "plain", "a", "b", _
+                  "plain", "B", "a", "plain", "apple", "Banana", "plain", "Apple", "banana", _
+                  "plain", "Banana", "apple", "plain", "Zebra", "apple", "plain", "Paid", "Unpaid", _
+                  "plain", "abc", "abd", "plain", "Paid", "Paid in full", "plain", "Paid", "Paid ", _
+                  "plain", "North", "South", "plain", "10", "9", "plain", "2", "10", _
+                  "plain", "item 2", "item 10", "plain", "a1", "A1", "plain", "1a", "a1", _
+                  "plain", "Q1 Data", "q1 data", _
+                  "marks", "co-op", "coop", "marks", "co-op", "co op", "marks", "coop", "co-op zeta", _
+                  "marks", "it's", "its", "marks", "its", "it's a", "marks", "a_b", "ab", _
+                  "marks", "a.b", "ab", "marks", "(a)", "a", "marks", "-5", "5", _
+                  "marks", " a", "a", "marks", "a  b", "a b", "marks", "TRUE", "true", _
+                  "marks", "1e3", "1000", "marks", "a" & ChrW$(160) & "b", "a b", _
+                  "accents", eAcute, "e", "accents", eAcute, "f", "accents", "r" & eAcute & "sum" & eAcute, "resume", _
+                  "accents", "Stra" & ChrW$(223) & "e", "Strasse", "accents", "A", ChrW$(196), _
+                  "accents", "ae", ChrW$(230), "accents", "oe", ChrW$(339), "accents", ChrW$(196), ChrW$(228), _
+                  "width", ChrW$(65313), "A", "width", ChrW$(65345), "a", _
+                  "empty", "", "a", "empty", "", " ")
+    n = (UBound(pairs) - LBound(pairs) + 1) \ 3
+
+    ws.Cells.Clear
+    ws.Range("A1").Resize(n, 2).NumberFormat = "@"
+    For i = 1 To n
+        ws.Cells(i, 1).Value2 = CStr(pairs(3 * i - 2))
+        ws.Cells(i, 2).Value2 = CStr(pairs(3 * i - 1))
+    Next
+    ws.Range("C1").Resize(n, 1).Formula = "=A1=B1"
+    ws.Range("D1").Resize(n, 1).Formula = "=A1<B1"
+    ws.Range("E1").Resize(n, 1).Formula = "=A1>B1"
+    ws.Calculate
+    asked = ws.Range("A1").Resize(n, 5).Value2
+
+    ReDim said(1 To n)
+    For i = 1 To n
+        family = CStr(pairs(3 * i - 3))
+        excelSays = "?"
+        If VarType(asked(i, 3)) = vbBoolean Then
+            If asked(i, 3) Then excelSays = "="
+        End If
+        If VarType(asked(i, 4)) = vbBoolean Then
+            If asked(i, 4) Then excelSays = "<"
+        End If
+        If VarType(asked(i, 5)) = vbBoolean Then
+            If asked(i, 5) Then excelSays = ">"
+        End If
+        ruleSays = CompareSign(VLA_Runtime.VlaCompare(asked(i, 1), asked(i, 2)))
+        said(i) = family & "|" & TextByNumbers(CStr(pairs(3 * i - 2))) & "|" & TextByNumbers(CStr(pairs(3 * i - 1))) & "|" & excelSays & "|"
+        If family = "plain" Then plainAsked = plainAsked + 1
+        If excelSays = ruleSays Then
+            agree = agree + 1
+        Else
+            differ = differ + 1
+            said(i) = said(i) & "EXCEL DIFFERS, the rule says " & ruleSays
+            If family = "plain" Then
+                plainDiffer = plainDiffer + 1
+                If Len(firstPlain) = 0 Then firstPlain = said(i)
+            End If
+        End If
+    Next
+    Report "texts as a cell: Excel orders plain texts as the rule orders them, capitals set aside", _
+           plainDiffer = 0, plainDiffer & " of " & plainAsked & " differ, the first: " & firstPlain
+    CheckV "texts as a cell: the plain pairs asked", plainAsked, 22
+
+    path = ThisWorkbook.Path & Application.PathSeparator & "target"
+    If Len(Dir$(path, vbDirectory)) = 0 Then path = Environ$("TEMP")
+    path = path & Application.PathSeparator & "compare_texts_as_a_cell.txt"
+    On Error Resume Next
+    Err.Clear
+    f = FreeFile
+    Open path For Output As #f
+    If Err.Number = 0 Then
+        Print #f, "# Excel asked about pairs of texts (AXM.14, slice 2): the family, the two texts, Excel's own order, and a mark."
+        For i = 1 To n
+            Print #f, said(i)
+        Next
+        Print #f, "pairs " & n & ", Excel and the rule agree on " & agree & ", differ on " & differ & _
+                  ", of the plain pairs on " & plainDiffer
+        Close #f
+        wrote = (Err.Number = 0)
+    End If
+    On Error GoTo 0
+    Report "texts as a cell: every pair's answer from Excel is written to compare_texts_as_a_cell.txt", wrote, path
+End Sub
+
+' A text with every character outside the plain ones written by its
+' number, four hexadecimal digits after \u, so that the file it is
+' written to reads the same on any machine.
+Private Function TextByNumbers(ByVal s As String) As String
+    Dim i As Long, code As Long
+    Dim r As String
+    For i = 1 To Len(s)
+        code = AscW(Mid$(s, i, 1)) And &HFFFF&
+        If code < 32 Or code > 126 Then
+            r = r & "\u" & Right$("0000" & Hex$(code), 4)
+        Else
+            r = r & Mid$(s, i, 1)
+        End If
+    Next
+    TextByNumbers = r
 End Function
 
 ' ---------------------------------------------------------------------

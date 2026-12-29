@@ -2,6 +2,10 @@ Attribute VB_Name = "VLA_Interpreter"
 Option Explicit
 Option Private Module
 Public Const VLA_INTERPRETER_VERSION As String = "AXM.14"
+' AXM.14 (slice 2): TryRuntimeHelper's native Case for VlaControlWithin,
+' the one call a control that allows a difference is translated to ("Cell
+' B9 must be within 5 of cell C4."), with its line in MostArgsOf, the
+' call taking six arguments.
 ' AXM.14 (slice 1): TryRuntimeHelper's native Case for VlaCompare, the
 ' order of two values that a control's comparison asks, beside the Cases
 ' of a control's three helpers, so that a control asks nothing of
@@ -2965,6 +2969,14 @@ Private Function TryRuntimeHelper(ByVal h As String, ByVal argVals As Variant, B
             AssignVar TryRuntimeHelper, VLA_Runtime.VlaCompare(ArgAt(argVals, 0), ArgAt(argVals, 1))
             handled = True
             Exit Function
+        ' AXM.14 (slice 2): a control that allows a difference, "be within 5
+        ' of", its two values and the difference allowed.
+        Case "vlacontrolwithin"
+            If Not ArityIs(argVals, 6, handled) Then Exit Function
+            VLA_Runtime.VlaControlWithin CLng(ArgAt(argVals, 0)), CStr(ArgAt(argVals, 1)), CStr(ArgAt(argVals, 2)), _
+                                         ArgAt(argVals, 3), ArgAt(argVals, 4), ArgAt(argVals, 5)
+            handled = True
+            Exit Function
         Case "vlacontrolunchecked"
             If Not ArityIs(argVals, 5, handled) Then Exit Function
             VLA_Runtime.VlaControlUnchecked CLng(ArgAt(argVals, 0)), CStr(ArgAt(argVals, 1)), CStr(ArgAt(argVals, 2)), _
@@ -3851,6 +3863,7 @@ Private Function MostArgsOf(ByVal h As String) As Long
     Select Case h
         Case "vlacontrol": MostArgsOf = 6
         Case "vlacontrolunchecked": MostArgsOf = 5
+        Case "vlacontrolwithin": MostArgsOf = 6
         Case Else: MostArgsOf = 4
     End Select
 End Function

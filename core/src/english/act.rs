@@ -85,6 +85,9 @@ fn is_quoted_sheet_cell(t: &str) -> bool {
 /// prefix, which no name a person writes may begin with.
 pub(super) const CONTROL_LEFT: &str = "vla-control-left";
 pub(super) const CONTROL_RIGHT: &str = "vla-control-right";
+/// The name the difference a control allows is read into (AXM.14, slice 2),
+/// declared only in a program that has such a control.
+pub(super) const CONTROL_ALLOWED: &str = "vla-control-allowed";
 
 /// A control read: its two sides, the comparison as a condition says it,
 /// and the condition over the two names.
@@ -96,8 +99,70 @@ struct Checked {
     /// Whether the condition compares the two values themselves, so that
     /// an error value in either would stop the run inside it.
     compares: bool,
+    /// The difference allowed, as it is read into `CONTROL_ALLOWED` and
+    /// handed to `VlaControlWithin`, where the control allows one (AXM.14,
+    /// slice 2); the condition is then empty.
+    within: Option<String>,
     /// The position after the control's last value.
     end: usize,
+}
+
+/// VBA `IsVagueWord` (AXM.14, slice 2): a word that allows a difference and
+/// names no number. A tolerance is a number, so a control that says one of
+/// these is refused by name.
+fn is_vague_word(t: &str) -> bool {
+    matches!(t, "roughly" | "approximately" | "about" | "around")
+}
+
+/// VBA `WholePercent` (AXM.14, slice 2): the percent a value's form says,
+/// where the whole form is one percent: `(/ 5 100)` gives `5`, and
+/// `(/ (range "d1") 100)` its range. `None` where the form is anything
+/// else, `(+ 2 (/ 5 100))`.
+fn whole_percent(form: &str) -> Option<&str> {
+    let inner = form.strip_prefix("(/ ")?.strip_suffix(" 100)")?;
+    is_one_form(inner).then_some(inner)
+}
+
+/// VBA `IsOneForm` (AXM.14, slice 2): whether a text is one VLA form and
+/// nothing after it: a list from its opening parenthesis to the one that
+/// closes it, a text in quotes, or a word or a number with no space in it.
+/// A text in quotes is read as the reader reads it, `\"` and `\\` being
+/// escapes.
+fn is_one_form(s: &str) -> bool {
+    if s.is_empty() {
+        return false;
+    }
+    let chars: Vec<char> = s.chars().collect();
+    let last = chars.len() - 1;
+    let mut depth = 0i32;
+    let mut in_text = false;
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        if in_text {
+            if c == '\\' {
+                i += 1;
+            } else if c == '"' {
+                in_text = false;
+                if depth == 0 {
+                    return i == last;
+                }
+            }
+        } else if c == '"' {
+            in_text = true;
+        } else if c == '(' {
+            depth += 1;
+        } else if c == ')' {
+            depth -= 1;
+            if depth <= 0 {
+                return depth == 0 && i == last;
+            }
+        } else if depth == 0 && c == ' ' {
+            return false;
+        }
+        i += 1;
+    }
+    depth == 0 && !in_text
 }
 
 impl<'g> Parser<'g> {
@@ -225,7 +290,16 @@ impl<'g> Parser<'g> {
         let row = format!("{} \"{modal}\" \"{}\"", self.cur_line, checked.said);
         let sides = format!("{CONTROL_LEFT} {CONTROL_RIGHT}");
         let call = format!("(vlacontrol {row} {} {sides})", checked.cond);
-        let judged = if checked.compares {
+        let judged = if let Some(allowed) = &checked.within {
+            // AXM.14 (slice 2): a difference allowed is read into a name
+            // of its own, as the two values are, so that a cell is handed
+            // on as what it holds; and the control is one call, which says
+            // for itself whether its three values are numbers.
+            add_keyed(&mut self.assigned, CONTROL_ALLOWED);
+            format!(
+                "(set! {CONTROL_ALLOWED} {allowed}) (vlacontrolwithin {row} {sides} {CONTROL_ALLOWED})"
+            )
+        } else if checked.compares {
             format!(
                 "(if (vlacomparable {sides}) (then {call}) (else (vlacontrolunchecked {row} {sides})))"
             )
@@ -280,6 +354,7 @@ impl<'g> Parser<'g> {
             cond: found_cond(negated, CONTROL_LEFT),
             // The search reads its text as text and gives a row's number.
             compares: false,
+            within: None,
             end: p,
         }))
     }
@@ -287,7 +362,8 @@ impl<'g> Parser<'g> {
     /// VBA `ControlOfAValue`: a value, the modal, a comparison and its
     /// value. The comparison is a control's own writing of it (AXM.14,
     /// `Comparison::control_form`): two numbers are compared as a cell's
-    /// formula compares them.
+    /// formula compares them. Or (slice 2) a value, the modal, "be within",
+    /// the difference allowed, "of" and a value (`control_within`).
     fn control_of_a_value(
         &mut self,
         start: usize,
@@ -305,8 +381,18 @@ impl<'g> Parser<'g> {
         if negated {
             p += 1;
         }
-        if self.tok(p) == "within" || (self.tok(p) == "be" && self.tok(p + 1) == "within") {
+        // AXM.14 (slice 2): a difference allowed is said one way, "be
+        // within 5 of" or "be within 5% of". "within" anywhere else, and a
+        // word that allows a difference and names no number, are refused
+        // by name.
+        if self.tok(p) == "be" && self.tok(p + 1) == "within" {
+            return self.control_within(l, m, p, negated, modal, sentence);
+        }
+        if self.tok(p) == "within" || is_vague_word(self.tok(p)) {
             return Err(self.refuse_control_tolerance(p, sentence));
+        }
+        if self.tok(p) == "be" && is_vague_word(self.tok(p + 1)) {
+            return Err(self.refuse_control_tolerance(p + 1, sentence));
         }
         // The comparison as it stands after the modal, the ones that say no
         // "not" of their own, in the table's order.
@@ -351,6 +437,9 @@ impl<'g> Parser<'g> {
         let r = if c.alone() {
             "\"\"".to_string()
         } else {
+            if is_vague_word(self.tok(p)) {
+                return Err(self.refuse_control_tolerance(p, sentence));
+            }
             match self.parse_expr(&mut p)? {
                 Some(r) => r,
                 None => {
@@ -364,6 +453,87 @@ impl<'g> Parser<'g> {
             said: c.said.to_string(),
             cond: c.control_form(CONTROL_LEFT, CONTROL_RIGHT),
             compares: true,
+            within: None,
+            end: p,
+        })
+    }
+
+    /// VBA `ControlWithin` (AXM.14, slice 2): "be within 5 of cell C4", "be
+    /// within 5% of cell C4": the difference allowed, the word "of", and
+    /// the value the first is held near. `be` stands at "be"; `l` is the
+    /// value before the modal. The difference is handed to
+    /// `VlaControlWithin` as it was written, and for a percent the percent
+    /// itself, `said` telling which.
+    fn control_within(
+        &mut self,
+        l: String,
+        m: usize,
+        be: usize,
+        negated: bool,
+        modal: &str,
+        sentence: &str,
+    ) -> Result<Checked, Refusal> {
+        if negated {
+            let loc = self.line_tag(m);
+            return Err(raise(
+                "english-control-negation",
+                &[
+                    ("sentence", sentence),
+                    ("modal", modal),
+                    ("phrase", "be within"),
+                    ("loc", &loc),
+                ],
+            ));
+        }
+        let mut p = be + 2;
+        // "within of cell C4": the difference is missing, and "of" is no
+        // name for it.
+        let amount = if self.tok(p) == "of" {
+            None
+        } else {
+            self.parse_expr(&mut p)?
+        };
+        let Some(amount) = amount else {
+            let expected = "the difference allowed after 'within', a number or a percent";
+            return Err(self.refuse_control_shape(p, modal, sentence, expected));
+        };
+        if self.tok(p) != "of" {
+            let expected = "'of' after the difference allowed";
+            return Err(self.refuse_control_shape(p, modal, sentence, expected));
+        }
+        // A value says a part in a hundred its own way, "5%" or "5
+        // percent" (`parse_prim`). Said last, it is a percent of the value
+        // after "of", and then it is the whole of the difference allowed:
+        // "2 plus 5%" is refused, since it could be read two ways.
+        let (said, allowed) = if matches!(self.tok(p - 1), "%" | "percent") {
+            match whole_percent(&amount) {
+                Some(percent) => ("is within percent of", percent.to_string()),
+                None => {
+                    let expected =
+                        "a percent that is the whole of the difference allowed, as in 'within 5% of'";
+                    let found = format!("'{}'", self.render_tokens(be + 2, p - 1));
+                    return Err(self.refuse_control_shape_found(
+                        be + 2,
+                        modal,
+                        sentence,
+                        expected,
+                        &found,
+                    ));
+                }
+            }
+        } else {
+            ("is within", amount)
+        };
+        p += 1;
+        let Some(r) = self.parse_expr(&mut p)? else {
+            return Err(self.refuse_control_shape(p, modal, sentence, "a value after 'of'"));
+        };
+        Ok(Checked {
+            reads: format!("(set! {CONTROL_LEFT} {l}) (set! {CONTROL_RIGHT} {r})"),
+            said: said.to_string(),
+            cond: String::new(),
+            compares: false,
+            within: Some(allowed),
             end: p,
         })
     }
@@ -426,13 +596,15 @@ impl<'g> Parser<'g> {
         self.refuse_control_shape(p, modal, sentence, "the end of the sentence")
     }
 
-    /// VBA `RefuseControlTolerance`: a difference allowed, which a control
-    /// cannot say yet.
+    /// VBA `RefuseControlTolerance`: a difference allowed that is not said
+    /// as "be within 5 of": "within" out of its place, or a word that
+    /// allows a difference and names no number. `p` stands at the word.
     fn refuse_control_tolerance(&mut self, p: usize, sentence: &str) -> Refusal {
+        let word = self.tok(p).to_string();
         let loc = self.line_tag(p);
         raise(
             "english-control-tolerance",
-            &[("sentence", sentence), ("loc", &loc)],
+            &[("sentence", sentence), ("word", &word), ("loc", &loc)],
         )
     }
 
@@ -754,6 +926,102 @@ mod tests {
         }
     }
 
+    /// AXM.14 (slice 2): a control that allows a difference is one call of
+    /// the runtime's `VlaControlWithin`, handed the two values and the
+    /// difference as it was written; a percent said last is the percent
+    /// itself, a percent of the value after "of".
+    #[test]
+    fn a_control_allows_a_difference() {
+        let g = english();
+        let t = |s: &str| {
+            g.translate_sentence(s)
+                .unwrap_or_else(|e| panic!("{s}: {}", e.text))
+        };
+        let within = |reads: &str, modal: &str, said: &str, allowed: &str| {
+            format!(
+                "(begin {reads} (set! vla-control-allowed {allowed}) (vlacontrolwithin 0 \"{modal}\" \"{said}\" vla-control-left vla-control-right vla-control-allowed))"
+            )
+        };
+        let cells = of_values("(range \"b9\")", "(range \"c4\")");
+        assert_eq!(
+            t("Cell B9 must be within 5 of cell C4."),
+            within(&cells, "must", "is within", "5")
+        );
+        assert_eq!(
+            t("Cell B9 should be within 0.01 of cell C4."),
+            within(&cells, "should", "is within", "0.01")
+        );
+        // A percent, by its sign or its word, is the percent itself.
+        assert_eq!(
+            t("Cell B9 should be within 5% of cell C4."),
+            within(&cells, "should", "is within percent of", "5")
+        );
+        assert_eq!(
+            t("Cell B9 must be within 2.5 percent of cell C4."),
+            within(&cells, "must", "is within percent of", "2.5")
+        );
+        // The difference allowed is any value, and so are the two sides.
+        assert_eq!(
+            t("Cell B9 must be within cell D1 of cell C4."),
+            within(&cells, "must", "is within", "(range \"d1\")")
+        );
+        assert_eq!(
+            t("Cell B9 must be within cell D1 percent of cell C4."),
+            within(&cells, "must", "is within percent of", "(range \"d1\")")
+        );
+        assert_eq!(
+            t("Total should be within 5% of last-total."),
+            within(
+                &of_values("total", "last-total"),
+                "should",
+                "is within percent of",
+                "5"
+            )
+        );
+        assert_eq!(
+            t("Summary!B9 must be within 100 of sum of range GL!C2:C40."),
+            within(
+                &of_values("(range \"summary!b9\")", "(sum-of (range \"gl!c2:c40\"))"),
+                "must",
+                "is within",
+                "100"
+            )
+        );
+        // A percent that is not said last is a number like any other.
+        assert_eq!(
+            t("Cell B9 must be within 50% times 10 of cell C4."),
+            within(&cells, "must", "is within", "(* (/ 50 100) 10)")
+        );
+        // The form of a whole percent, and of what is none.
+        assert_eq!(whole_percent("(/ 5 100)"), Some("5"));
+        assert_eq!(
+            whole_percent("(/ (range \"d1\") 100)"),
+            Some("(range \"d1\")")
+        );
+        assert_eq!(whole_percent("(/ (/ 5 100) 100)"), Some("(/ 5 100)"));
+        assert_eq!(whole_percent("(+ 2 (/ 5 100))"), None);
+        assert_eq!(whole_percent("(/ 10 (/ 100 100))"), None);
+        assert_eq!(whole_percent("(/ 5 100) 100)"), None);
+        assert_eq!(whole_percent("5"), None);
+        for (form, one) in [
+            ("5", true),
+            ("-2.5", true),
+            ("last-total", true),
+            ("(range \"d1\")", true),
+            ("\"a b\"", true),
+            ("\"a \\\" b\"", true),
+            ("(f \"a ) b\" (g 1))", true),
+            ("", false),
+            ("5 6", false),
+            ("(a) (b)", false),
+            ("(a))", false),
+            ("\"a\" b", false),
+            ("(a", false),
+        ] {
+            assert_eq!(is_one_form(form), one, "{form}");
+        }
+    }
+
     #[test]
     fn what_a_control_cannot_say_is_refused_by_name() {
         let g = english();
@@ -802,14 +1070,33 @@ mod tests {
             id("At most 3 invoices should be overdue."),
             "english-control-quantified"
         );
+        // A difference allowed is said one way (`a_control_allows_a_difference`):
+        // "within" out of its place, and a word that allows a difference
+        // and names no number, are refused by name.
+        for s in [
+            "Cell B9 must equal cell C4 within 5.",
+            "Cell B9 must within 5 of cell C4.",
+            "Cell B9 should roughly equal cell C4.",
+            "Cell B9 should be roughly cell C4.",
+            "Cell B9 must be about 100.",
+            "Cell B9 must equal approximately 100.",
+            "Cell B9 should be at least around 100.",
+        ] {
+            assert_eq!(id(s), "english-control-tolerance", "{s}");
+        }
         assert_eq!(
-            id("Cell B9 must be within 5% of cell C4."),
-            "english-control-tolerance"
+            id("Cell B9 must not be within 5 of cell C4."),
+            "english-control-negation"
         );
-        assert_eq!(
-            id("Cell B9 must equal cell C4 within 5."),
-            "english-control-tolerance"
-        );
+        for s in [
+            "Cell B9 must be within of cell C4.",
+            "Cell B9 must be within 5 cell C4.",
+            "Cell B9 must be within 5 of.",
+            "Cell B9 must be within 2 plus 5% of cell C4.",
+            "Cell B9 must be within 5 of cell C4 exactly.",
+        ] {
+            assert_eq!(id(s), "english-control-shape", "{s}");
+        }
         assert_eq!(
             id("Cell B9 of sheet Summary must equal 5."),
             "english-control-of-sheet"
@@ -835,6 +1122,27 @@ mod tests {
             "english-control-negation"
         );
         // A refusal's words, whole, once.
+        let e = g
+            .translate_sentence("Cell B9 should roughly equal cell C4.")
+            .unwrap_err();
+        assert_eq!(
+            e.text,
+            "'cell b9 should roughly equal cell c4.' says 'roughly', and a control allows a difference only as a number, said this way: 'Cell B9 must be within 5 of cell C4.' or 'Cell B9 must be within 5% of cell C4.' (line 1)"
+        );
+        let e = g
+            .translate_sentence("Cell B9 must be within of cell C4.")
+            .unwrap_err();
+        assert_eq!(
+            e.text,
+            "'cell b9 must be within of cell c4.' says 'must', so it is a control, and in it I expected the difference allowed after 'within', a number or a percent but found 'of'. A control reads like 'Cell B9 must equal cell C4.', 'Cell D2 must not be empty.' or 'Column G should not contain \"Unpaid\".' The words must and should are never names. (line 1)"
+        );
+        let e = g
+            .translate_sentence("Cell B9 must be within 2 plus 5% of cell C4.")
+            .unwrap_err();
+        assert_eq!(
+            e.text,
+            "'cell b9 must be within 2 plus 5 % of cell c4.' says 'must', so it is a control, and in it I expected a percent that is the whole of the difference allowed, as in 'within 5% of' but found '2 plus 5 %'. A control reads like 'Cell B9 must equal cell C4.', 'Cell D2 must not be empty.' or 'Column G should not contain \"Unpaid\".' The words must and should are never names. (line 1)"
+        );
         let e = g.translate_sentence("Set must to 5.").unwrap_err();
         assert_eq!(
             e.text,
@@ -873,6 +1181,22 @@ mod tests {
         );
         assert!(vla.contains("(else (vlacontrolunchecked 2 \"must\" \"equals\" vla-control-left vla-control-right))"), "{vla}");
         assert!(vla.contains("(else (vlacontrolunchecked 3 \"should\" \"is not empty\" vla-control-left vla-control-right))"), "{vla}");
+        // The name a difference allowed is read into is declared only where
+        // a control allows one (AXM.14, slice 2), and then once.
+        assert_eq!(vla.matches("vla-control-allowed").count(), 0, "{vla}");
+        let vla = g
+            .translate_program(
+                "Cell B9 must be within 5 of cell C4.\nCell B9 should be within cell D1 percent of cell C4.\nCell B9 must equal cell C4.\n",
+            )
+            .unwrap_or_else(|e| panic!("{}", e.text))
+            .vla;
+        for name in ["left", "right", "allowed"] {
+            let dim = format!("(dim vla-control-{name})");
+            assert_eq!(vla.matches(&dim).count(), 1, "{dim}: {vla}");
+        }
+        assert!(vla.contains("(set! vla-control-allowed 5) (vlacontrolwithin 1 \"must\" \"is within\" vla-control-left vla-control-right vla-control-allowed)"), "{vla}");
+        assert!(vla.contains("(set! vla-control-allowed (range \"d1\")) (vlacontrolwithin 2 \"should\" \"is within percent of\" vla-control-left vla-control-right vla-control-allowed)"), "{vla}");
+        assert!(vla.contains("(vlacontrol 3 \"must\" \"equals\""), "{vla}");
         // Nowhere else: a block, an action, a handler.
         let id = |text: &str| g.translate_program(text).expect_err(text).id;
         assert_eq!(

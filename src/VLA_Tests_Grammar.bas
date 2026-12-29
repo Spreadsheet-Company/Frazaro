@@ -1,6 +1,13 @@
 Attribute VB_Name = "VLA_Tests_Grammar"
 Option Explicit
-Public Const VLA_TESTS_GRAMMAR_VERSION As String = "LE.12"
+Public Const VLA_TESTS_GRAMMAR_VERSION As String = "AXM.14"
+' AXM.14 (slice 2): TestGActSeam holds a control that allows a difference
+' to its translation (WithinWant: the two values and the difference each
+' read into its name, then the one call of VlaControlWithin), a percent
+' said last the percent itself; "within" out of its place and a word that
+' allows a difference and names no number refused by name; the third
+' name declared only where a control allows a difference; and a control
+' whose first word is a place written bare, a cell or a sheet's cell.
 ' LE.12 (slice 2): TestLe12NegatingWords - the words that negate
 ' (VLA_English.IsNegatingWord), which the second reading of a refused
 ' sentence takes out of none: each of the forty-one is one, and a word that
@@ -5115,6 +5122,14 @@ Private Function ComparedWant(ByVal reads As String, ByVal lineNo As Long, ByVal
                    row & " vla-control-left vla-control-right))))"
 End Function
 
+' AXM.14 (slice 2): a control that allows a difference: the reads, the
+' difference read into its own name, then the one call.
+Private Function WithinWant(ByVal reads As String, ByVal lineNo As Long, ByVal modalWord As String, _
+                            ByVal said As String, ByVal allowed As String) As String
+    WithinWant = "(begin " & reads & " (set! vla-control-allowed " & allowed & ") (vlacontrolwithin " & lineNo & _
+                 " """ & modalWord & """ """ & said & """ vla-control-left vla-control-right vla-control-allowed))"
+End Function
+
 Private Function ControlReads(ByVal l As String, ByVal r As String) As String
     ControlReads = "(set! vla-control-left " & l & ") (set! vla-control-right " & r & ")"
 End Function
@@ -5151,7 +5166,7 @@ Private Sub CheckActWords(ByVal program As String, ByVal wantText As String)
 End Sub
 
 Public Sub TestGActSeam()
-    Dim loadErr As String, v As String, tail As String, rightSide As String
+    Dim loadErr As String, v As String, tail As String, rightSide As String, twoReads As String
     Dim saidList As Variant, saidAfter As Variant, formList As Variant, controlList As Variant, modals As Variant
     Dim i As Long, k As Long
     On Error Resume Next
@@ -5209,6 +5224,39 @@ Public Sub TestGActSeam()
                   ControlWant("(set! vla-control-right ""Total"") (set! vla-control-left " & _
                               "(vlafindtext (range ""a1:d50"") vla-control-right ""row""))", 1, "must", _
                               "range contains", "(positive? vla-control-left)")
+
+    ' AXM.14 (slice 2): a control that allows a difference is one call of
+    ' the runtime's VlaControlWithin, handed the two values and the
+    ' difference, each read into its name; a percent said last is the
+    ' percent itself, a percent of the value after "of".
+    twoReads = ControlReads("(range ""b9"")", "(range ""c4"")")
+    AssertEnglish "axm.14 within: a number", "Cell B9 must be within 5 of cell C4.", _
+                  WithinWant(twoReads, 1, "must", "is within", "5")
+    AssertEnglish "axm.14 within: a fraction, under should", "Cell B9 should be within 0.01 of cell C4.", _
+                  WithinWant(twoReads, 1, "should", "is within", "0.01")
+    AssertEnglish "axm.14 within: a percent by its sign", "Cell B9 should be within 5% of cell C4.", _
+                  WithinWant(twoReads, 1, "should", "is within percent of", "5")
+    AssertEnglish "axm.14 within: a percent by its word", "Cell B9 must be within 2.5 percent of cell C4.", _
+                  WithinWant(twoReads, 1, "must", "is within percent of", "2.5")
+    AssertEnglish "axm.14 within: the difference a cell", "Cell B9 must be within cell D1 of cell C4.", _
+                  WithinWant(twoReads, 1, "must", "is within", "(range ""d1"")")
+    AssertEnglish "axm.14 within: the percent a cell", "Cell B9 must be within cell D1 percent of cell C4.", _
+                  WithinWant(twoReads, 1, "must", "is within percent of", "(range ""d1"")")
+    AssertEnglish "axm.14 within: two names", "Total should be within 5% of last-total.", _
+                  WithinWant(ControlReads("total", "last-total"), 1, "should", "is within percent of", "5")
+    AssertEnglish "axm.14 within: a cell on another sheet, and a function's phrase", _
+                  "Summary!B9 must be within 100 of sum of range GL!C2:C40.", _
+                  WithinWant(ControlReads("(range ""summary!b9"")", "(sum-of (range ""gl!c2:c40""))"), 1, "must", "is within", "100")
+    AssertEnglish "axm.14 within: a percent that is not said last is a number like any other", _
+                  "Cell B9 must be within 50% times 10 of cell C4.", _
+                  WithinWant(twoReads, 1, "must", "is within", "(* (/ 50 100) 10)")
+    ' A control whose first word is a place written bare (the owner's row
+    ' of 2026-12-28, which read and then stopped its Run: TestUndoScan).
+    AssertEnglish "axm.14 bare place: a sheet's cell begins a control", "Sheet1!A1 must equal Sheet1!A2.", _
+                  ComparedWant(ControlReads("(range ""sheet1!a1"")", "(range ""sheet1!a2"")"), 1, "must", "equals", _
+                              "(= (vlacompare vla-control-left vla-control-right) 0)")
+    AssertEnglish "axm.14 bare place: and a cell alone", "B9 must equal C4.", _
+                  ComparedWant(twoReads, 1, "must", "equals", "(= (vlacompare vla-control-left vla-control-right) 0)")
 
     ' The law of the one table: a comparison a condition makes, a control
     ' makes. The twenty are written out here, the phrase as If says it, as
@@ -5280,8 +5328,23 @@ Public Sub TestGActSeam()
     CheckActRefused "No cell in column G should contain ""x"".", "english-control-quantified"
     CheckActRefused "Every row of Table Bank should match a row of Table Ledger.", "english-control-quantified"
     CheckActRefused "At most 3 invoices should be overdue.", "english-control-quantified"
-    CheckActRefused "Cell B9 must be within 5% of cell C4.", "english-control-tolerance"
+    ' AXM.14 (slice 2): a difference allowed is said one way, "be within 5
+    ' of". "within" out of its place, and a word that allows a difference
+    ' and names no number, are refused by name; and what stands where the
+    ' tolerance's parts should, by the shape's.
     CheckActRefused "Cell B9 must equal cell C4 within 5.", "english-control-tolerance"
+    CheckActRefused "Cell B9 must within 5 of cell C4.", "english-control-tolerance"
+    CheckActRefused "Cell B9 should roughly equal cell C4.", "english-control-tolerance"
+    CheckActRefused "Cell B9 should be roughly cell C4.", "english-control-tolerance"
+    CheckActRefused "Cell B9 must be about 100.", "english-control-tolerance"
+    CheckActRefused "Cell B9 must equal approximately 100.", "english-control-tolerance"
+    CheckActRefused "Cell B9 should be at least around 100.", "english-control-tolerance"
+    CheckActRefused "Cell B9 must not be within 5 of cell C4.", "english-control-negation"
+    CheckActRefused "Cell B9 must be within of cell C4.", "english-control-shape"
+    CheckActRefused "Cell B9 must be within 5 cell C4.", "english-control-shape"
+    CheckActRefused "Cell B9 must be within 5 of.", "english-control-shape"
+    CheckActRefused "Cell B9 must be within 2 plus 5% of cell C4.", "english-control-shape"
+    CheckActRefused "Cell B9 must be within 5 of cell C4 exactly.", "english-control-shape"
     CheckActRefused "Cell B9 of sheet Summary must equal 5.", "english-control-of-sheet"
     CheckActRefused "Cell B9 must equal cell C4 of sheet GL.", "english-control-of-sheet"
     CheckActRefused "'Q1 Data'!B9 must equal GL!C4.", "english-control-quoted-sheet"
@@ -5289,6 +5352,19 @@ Public Sub TestGActSeam()
     CheckActRefused "Cell B9 must not be greater than 5.", "english-control-negation"
     CheckActRefused "Cell B9 must not start with ""x"".", "english-control-negation"
     ' A refusal's words, whole, once.
+    CheckActWords "Cell B9 should roughly equal cell C4.", _
+        "'cell b9 should roughly equal cell c4.' says 'roughly', and a control allows a difference only as a number, " & _
+        "said this way: 'Cell B9 must be within 5 of cell C4.' or 'Cell B9 must be within 5% of cell C4.' (line 1)"
+    CheckActWords "Cell B9 must be within of cell C4.", _
+        "'cell b9 must be within of cell c4.' says 'must', so it is a control, and in it I expected the difference " & _
+        "allowed after 'within', a number or a percent but found 'of'. " & _
+        "A control reads like 'Cell B9 must equal cell C4.', 'Cell D2 must not be empty.' or " & _
+        "'Column G should not contain ""Unpaid"".' The words must and should are never names. (line 1)"
+    CheckActWords "Cell B9 must be within 2 plus 5% of cell C4.", _
+        "'cell b9 must be within 2 plus 5 % of cell c4.' says 'must', so it is a control, and in it I expected a percent " & _
+        "that is the whole of the difference allowed, as in 'within 5% of' but found '2 plus 5 %'. " & _
+        "A control reads like 'Cell B9 must equal cell C4.', 'Cell D2 must not be empty.' or " & _
+        "'Column G should not contain ""Unpaid"".' The words must and should are never names. (line 1)"
     CheckActWords "Set must to 5.", _
         "'set must to 5.' says 'must', so it is a control, and in it I expected a comparison after 'must' but found 'to'. " & _
         "A control reads like 'Cell B9 must equal cell C4.', 'Cell D2 must not be empty.' or " & _
@@ -5314,6 +5390,22 @@ Public Sub TestGActSeam()
            InStr(1, v, "(else (vlacontrolunchecked 3 ""should"" ""is not empty"" vla-control-left vla-control-right))", vbBinaryCompare) > 0, _
            Left$(Norm(v), 400)
     AssertErrLine "axm.2: a control's refusal names its row", "Go to sheet Summary." & vbLf & "Cell B9 must.", 2
+    ' AXM.14 (slice 2): the name a difference allowed is read into is
+    ' declared only where a control allows one, and then once.
+    Report "axm.14: a program whose controls allow no difference declares no name for one", _
+           InStr(1, v, "vla-control-allowed", vbBinaryCompare) = 0, Left$(Norm(v), 200)
+    v = TryEnglish("axm.14: three controls, two of them allowing a difference", _
+                   "Cell B9 must be within 5 of cell C4." & vbLf & "Cell B9 should be within cell D1 percent of cell C4." & _
+                   vbLf & "Cell B9 must equal cell C4.")
+    CheckV "axm.14: the three names are declared once each", _
+           ActCountOf(v, "(dim vla-control-left)") & "," & ActCountOf(v, "(dim vla-control-right)") & "," & _
+           ActCountOf(v, "(dim vla-control-allowed)"), "1,1,1"
+    Report "axm.14: a difference is read into its name and handed on with its control's line", _
+           InStr(1, v, "(set! vla-control-allowed 5) (vlacontrolwithin 1 ""must"" ""is within"" " & _
+                       "vla-control-left vla-control-right vla-control-allowed)", vbBinaryCompare) > 0, Left$(Norm(v), 400)
+    Report "axm.14: and a cell that is the percent is read the same way", _
+           InStr(1, v, "(set! vla-control-allowed (range ""d1"")) (vlacontrolwithin 2 ""should"" ""is within percent of"" " & _
+                       "vla-control-left vla-control-right vla-control-allowed)", vbBinaryCompare) > 0, Left$(Norm(v), 400)
     ' Nowhere else: a block, an action, a loop.
     CheckActRefused "If cell A1 is 5:" & vbLf & "Cell B9 must equal 5." & vbLf & "Done.", "english-control-not-alone"
     CheckActRefused "To check:" & vbLf & "Cell B9 must equal 5." & vbLf & vbLf & "Check.", "english-control-not-alone"

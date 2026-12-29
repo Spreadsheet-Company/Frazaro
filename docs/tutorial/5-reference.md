@@ -449,6 +449,8 @@ and stops nothing.
 <value> should <test> <value>.
 <value> must be empty.
 <value> should not be empty.
+<value> must be within <difference> of <value>.
+<value> should be within <percent>% of <value>.
 <range or column> must contain <text>.
 <range or column> should not contain <text>.
 ```
@@ -467,10 +469,19 @@ and stops nothing.
 | `contains` · `does not contain` · `starts with` · `ends with` | `contain` · `not contain` · `start with` · `end with` |
 | `is divisible by` | `be divisible by` |
 
-Between two numbers a control's test holds what the same test holds in a
-cell's formula: two numbers that are equal to fifteen significant digits
-are equal, so a cell that holds `=0.1+0.2` equals 0.3. Under `If` (R6) two
-numbers are compared to the last digit.
+A control's test holds what the same test holds in a cell's formula.
+Between two numbers, those that are equal to fifteen significant digits
+are equal, so a cell that holds `=0.1+0.2` equals 0.3. Between two texts,
+capitals are set aside, so `Paid` equals `PAID` and `apple` stands before
+`Banana`. Under `If` (R6) two numbers are compared to the last digit and
+two texts capital for capital.
+
+`be within` allows a difference. `<difference>` is a value, a number, a
+name or a cell, and the control holds where the two values are no further
+apart than it. `<percent>%`, or `<percent> percent`, allows that percent
+of the value after `of`: `within 5% of cell C4` allows 5 where cell C4
+holds 100. All three values have to be numbers. A date is one, and an
+empty cell counts as 0. `not be within` is refused.
 
 ```text
 Go to sheet Summary.
@@ -478,6 +489,8 @@ Cell B9 must equal cell C4.
 The sum of range B2:B8 must equal cell B9.
 Cell D2 should not be empty.
 Total must be at most 7000.
+Cell B9 must be within 5 of cell C4.
+Total should be within 2% of cell C4.
 Range A1:D50 must contain "Total".
 Column G should not contain "Unpaid".
 Summary!B9 must equal GL!C4.
@@ -502,6 +515,9 @@ Summary!B9 must equal GL!C4.
    there: each makes a sheet that is missing, and a control would then
    hold on an empty sheet.
 6. **`must` and `should` are never names.** Inside quotes they are text.
+7. **A difference is a number.** `be within` is the one way to allow one.
+   `roughly`, `about`, `around`, and `approximately` are refused, and so is
+   `within` anywhere but after `be`.
 
 **What the person sees.** Say this when you hand over a program that
 holds a control.
@@ -512,6 +528,8 @@ holds a control.
 | `Holds.` | green | After a run that reached its end. |
 | `Does not hold: 1240 against 1250.` · `Does not hold: it is empty.` · `Does not hold: it holds 12.` · `Does not hold: found in row 14.` · `Does not hold: "Total" was not found.` | red for `must`, yellow for `should` | The same. The words say what was found. |
 | `Could not be checked: the value before 'must' is an error value, #N/A.` | red for `must`, yellow for `should` | A cell it compares shows an error. The run goes on. |
+| `Does not hold: 106 against 100. The difference is 6, and 5 is allowed.` · `… and 5 is allowed, 5% of 100.` | red for `must`, yellow for `should` | A control that allows a difference, where the two were further apart. |
+| `Could not be checked: the value before 'must' is "Paid", which is not a number, and a difference is taken between two numbers.` | red for `must`, yellow for `should` | One of the three values of `be within` is a text. The words say which. |
 
 One message at the end of the run lists the controls that need a look,
 the `must` rows first, and says that the run counts as failed when a
@@ -524,15 +542,8 @@ that is not there, or it works out a figure, such as `the sum of range
 B2:B8`, over a cell that shows an error.
 
 **Not yet,** each refused by name: `and` and `or` in a control; a control
-inside a block; a tolerance, `within 5 of`; many cells at once, `Every
-cell in column G must …`; and `cell B9 of sheet Summary`. For a tolerance,
-work the difference out under a name:
-
-```text
-Set gap to cell B9 minus cell C4.
-Set gap to absolute of gap.
-Gap must be at most 5.
-```
+inside a block; many cells at once, `Every cell in column G must …`; and
+`cell B9 of sheet Summary`.
 
 ### Talking
 
@@ -671,9 +682,11 @@ spaces as empty.
 `If column C does not contain "x", …`
 
 `(0.16.0)` A control (R4, *Checking*) makes the same tests after `must`
-or `should`, and the same two of a range or a column. Between two numbers
-a control compares as a cell's formula does, to fifteen significant
-digits, where a condition compares them to the last digit.
+or `should`, and the same two of a range or a column. A control compares
+as a cell's formula does, two numbers to fifteen significant digits and
+two texts with capitals set aside, where a condition compares two numbers
+to the last digit and two texts capital for capital. `be within`, which
+allows a difference, is a control's alone.
 
 ### Joining
 
@@ -1692,7 +1705,8 @@ A model's habits from other languages are the usual cause.
 | `Verify that B9 equals C4.` · `Cell B9 shall equal cell C4.` | `Cell B9 must equal cell C4.` |
 | `Cell B9 must equal cell C4 and cell D2 must not be empty.` | Two controls, on two rows. |
 | `If cell A1 is "June", cell B9 must equal cell C4.` | The control on a row of its own. A control never stands inside a block. |
-| `Cell B9 must be within 5 of cell C4.` | The difference under a name, then `Gap must be at most 5.` (R4, *Checking*). |
+| `Cell B9 should roughly equal cell C4.` · `Cell B9 must be about 100.` | `Cell B9 should be within 5 of cell C4.` A control allows a difference only as a number or a percent (R4, *Checking*). |
+| `Cell B9 must equal cell C4 within 5%.` | `Cell B9 must be within 5% of cell C4.` |
 | `Every cell in column G must not be empty.` | One control for one cell, or `Column G must not contain "…".` |
 | `Range B2:B8 must not be empty.` | A range takes only `contain` and `not contain`. Name one cell: `Cell B2 must not be empty.` |
 | `Cell B9 of sheet Summary must equal cell C4.` | `Summary!B9 must equal cell C4.` |

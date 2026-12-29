@@ -153,6 +153,26 @@
     the precision Excel keeps. A cell that holds `=0.1+0.2` equals 0.3 to a
     control, as it does to `=A1=A2` in a cell. An `If` still compares two
     numbers to the last digit, as VBA does. (`AXM.14`.)
+  - *Two texts are compared as a formula in a cell compares them, too:*
+    capitals are set aside. `Cell G1 must equal "paid".` holds where G1
+    says `Paid` or `PAID`, as `=G1="paid"` is TRUE in a cell, and `apple`
+    stands before `Banana`. An `If` still compares two texts capital for
+    capital. (`AXM.14`.)
+  - *A control can allow a difference.* `Cell B9 must be within 5 of cell
+    C4.` holds where the two cells are no more than 5 apart. `Cell B9
+    should be within 5% of cell C4.` holds where they are no more than 5
+    percent of cell C4 apart: the percent is a percent of the value after
+    `of`. The difference can be a cell, so that a person can change it
+    without touching the sentence: `Cell B9 must be within cell D1 of cell
+    C4.` A control that does not hold says how far apart the two were,
+    `Does not hold: 106 against 100. The difference is 6, and 5 is
+    allowed.` Each of the three values has to be a number. A date is one,
+    and an empty cell counts as 0. A text cannot be measured, and its row
+    says which value it was: `Could not be checked: the value before
+    'must' is "Paid", which is not a number, and a difference is taken
+    between two numbers.` `within` is the one way to allow a difference.
+    `roughly`, `approximately`, `about`, and `around` are refused, in
+    words that show how to write the control. (`AXM.14`.)
   - *A program of controls alone* writes nothing, so it gets no `Output`
     sheet. Say where its controls read, with `Go to sheet Summary.` above
     them or with the sheet beside each cell, `Summary!B9`. A control that
@@ -170,9 +190,9 @@
     a figure or an action of your own any longer: `Set must to 5.` is
     refused, in words that say why.
   - *Not yet:* `and` and `or` inside a control; a control inside an `If`,
-    a loop, or an action of your own; a tolerance, `within 5% of`; a
-    control over many cells at once, `Every cell in column G must ...`;
-    and `cell B9 of sheet Summary`. Each is refused by name. (`AXM.2`.)
+    a loop, or an action of your own; a control over many cells at once,
+    `Every cell in column G must ...`; and `cell B9 of sheet Summary`.
+    Each is refused by name. (`AXM.2`.)
 - **A question mark ends a question, and Frazaro says it cannot answer
   one yet.** `Show cell A1?` was read as `Show cell A1.` and ran. A
   sentence that ends with a question mark is now refused, in words that

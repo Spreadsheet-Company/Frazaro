@@ -2,6 +2,20 @@ Attribute VB_Name = "VLA_SentenceEngine"
 Option Explicit
 Option Private Module
 Public Const VLA_SENTENCEENGINE_VERSION As String = "AXM.14"
+' AXM.14 (slice 2): a control that allows a difference. "Cell B9 must be
+' within 5 of cell C4." and "Cell B9 should be within 5% of cell C4." are
+' read (ControlWithin, which ControlOfAValue hands "be within"): the
+' difference allowed is any value, and one said last as a percent, "5%"
+' or "5 percent", is a percent of the value after "of" and the whole of
+' the difference (WholePercent). It is read into a third name,
+' vla-control-allowed, and the control is one call, (vlacontrolwithin
+' <line> "<modal>" "<said>" vla-control-left vla-control-right
+' vla-control-allowed), said being "is within" or "is within percent
+' of". "must not be within"
+' is refused as every "not" outside the five is; "within" out of its
+' place, and roughly, approximately, about and around, which allow a
+' difference and name no number, are refused by name under
+' english-control-tolerance, which now names the word.
 ' AXM.14 (slice 1): a control's comparison is its own writing
 ' (ControlCondForm). Where the comparison is one of the six operators,
 ' "equal", "be at least", "be less than" and their kin, the operator is
@@ -887,6 +901,9 @@ Private Const ACT_QUESTION As Long = 2
 Private Const ACT_TOPIC As Long = 3
 Private Const CONTROL_LEFT As String = "vla-control-left"
 Private Const CONTROL_RIGHT As String = "vla-control-right"
+' AXM.14 (slice 2): and the name the difference a control allows is read
+' into, declared only in a program that has such a control.
+Private Const CONTROL_ALLOWED As String = "vla-control-allowed"
 Private Const COND_COUNT As Long = 20
 Private mTopSentence As Boolean
 
@@ -8071,7 +8088,7 @@ End Sub
 Private Function ParseControl(toks() As String, ByRef pos As Long, ByVal pad As String, ByVal atTop As Boolean) As String
     Dim start As Long, m As Long, i As Long, p As Long
     Dim modalWord As String, sentence As String, t As String
-    Dim reads As String, said As String, cond As String
+    Dim reads As String, said As String, cond As String, allowed As String
     Dim row As String, sides As String, judged As String
     Dim afterOpener As Boolean, compares As Boolean
     Claim "a control"
@@ -8110,7 +8127,7 @@ Private Function ParseControl(toks() As String, ByRef pos As Long, ByVal pad As 
     ' A search reads its text as text and gives a row's number; a control
     ' of two values compares the values themselves.
     If Not ControlOfAPlace(toks, start, m, modalWord, sentence, reads, said, cond, p) Then
-        ControlOfAValue toks, start, m, modalWord, sentence, reads, said, cond, p
+        ControlOfAValue toks, start, m, modalWord, sentence, reads, said, cond, allowed, p
         compares = True
     End If
     If TokAt(toks, p) <> "." Then RefuseControlEnd toks, p, modalWord, sentence
@@ -8121,7 +8138,15 @@ Private Function ParseControl(toks() As String, ByRef pos As Long, ByVal pad As 
     row = mCurLine & " """ & modalWord & """ """ & said & """"
     sides = CONTROL_LEFT & " " & CONTROL_RIGHT
     judged = "(vlacontrol " & row & " " & cond & " " & sides & ")"
-    If compares Then
+    If Len(allowed) > 0 Then
+        ' AXM.14 (slice 2): a difference allowed is read into a name of
+        ' its own, as the two values are, so that a cell is handed on as
+        ' what it holds; and the control is one call, which says for
+        ' itself whether its three values are numbers.
+        AddKeyed mAssigned, CONTROL_ALLOWED
+        judged = "(set! " & CONTROL_ALLOWED & " " & allowed & ") (vlacontrolwithin " & row & " " & sides & " " & _
+                 CONTROL_ALLOWED & ")"
+    ElseIf compares Then
         judged = "(if (vlacomparable " & sides & ") (then " & judged & ") (else (vlacontrolunchecked " & _
                  row & " " & sides & ")))"
     End If
@@ -8163,10 +8188,13 @@ Private Function ControlOfAPlace(toks() As String, ByVal start As Long, ByVal m 
     ControlOfAPlace = True
 End Function
 
-' A value, the modal, a comparison and its value.
+' A value, the modal, a comparison and its value. Or (AXM.14, slice 2) a
+' value, the modal, "be within", the difference allowed, "of" and a
+' value: then allowed comes back holding the difference as
+' VlaControlWithin is handed it, and cond comes back empty.
 Private Sub ControlOfAValue(toks() As String, ByVal start As Long, ByVal m As Long, ByVal modalWord As String, _
                             ByVal sentence As String, ByRef reads As String, ByRef said As String, _
-                            ByRef cond As String, ByRef endPos As Long)
+                            ByRef cond As String, ByRef allowed As String, ByRef endPos As Long)
     Dim p As Long, i As Long, hit As Long, positive As Long
     Dim l As String, r As String, phrase As String
     Dim ok As Boolean, negated As Boolean
@@ -8176,8 +8204,15 @@ Private Sub ControlOfAValue(toks() As String, ByVal start As Long, ByVal m As Lo
     p = m + 1
     negated = (TokAt(toks, p) = "not")
     If negated Then p = p + 1
-    If TokAt(toks, p) = "within" Then RefuseControlTolerance p, sentence
-    If TokAt(toks, p) = "be" And TokAt(toks, p + 1) = "within" Then RefuseControlTolerance p, sentence
+    ' AXM.14 (slice 2): a difference allowed is said one way, "be within 5
+    ' of" or "be within 5% of". "within" anywhere else, and a word that
+    ' allows a difference and names no number, are refused by name.
+    If TokAt(toks, p) = "be" And TokAt(toks, p + 1) = "within" Then
+        ControlWithin toks, l, m, p, negated, modalWord, sentence, reads, said, allowed, endPos
+        Exit Sub
+    End If
+    If TokAt(toks, p) = "within" Or IsVagueWord(TokAt(toks, p)) Then RefuseControlTolerance toks, p, sentence
+    If TokAt(toks, p) = "be" And IsVagueWord(TokAt(toks, p + 1)) Then RefuseControlTolerance toks, p + 1, sentence
     ' The comparison as it stands after the modal, the ones that say no
     ' "not" of their own, in the table's order.
     For i = 1 To COND_COUNT
@@ -8216,6 +8251,7 @@ Private Sub ControlOfAValue(toks() As String, ByVal start As Long, ByVal m As Lo
     If CondAlone(hit) Then
         r = """"""
     Else
+        If IsVagueWord(TokAt(toks, p)) Then RefuseControlTolerance toks, p, sentence
         r = ParseExpr(toks, p, ok)
         If Not ok Then
             RefuseControlShape toks, p, modalWord, sentence, _
@@ -8227,6 +8263,113 @@ Private Sub ControlOfAValue(toks() As String, ByVal start As Long, ByVal m As Lo
     cond = ControlCondForm(hit, CONTROL_LEFT, CONTROL_RIGHT)
     endPos = p
 End Sub
+
+' AXM.14 (slice 2): "be within 5 of cell C4", "be within 5% of cell C4":
+' the difference allowed, the word "of", and the value the first is held
+' near. bePos stands at "be"; l is the value before the modal. allowed
+' comes back as VlaControlWithin is handed it: the difference as it was
+' written, and for a percent the percent itself, said telling which.
+Private Sub ControlWithin(toks() As String, ByVal l As String, ByVal m As Long, ByVal bePos As Long, _
+                          ByVal negated As Boolean, ByVal modalWord As String, ByVal sentence As String, _
+                          ByRef reads As String, ByRef said As String, ByRef allowed As String, ByRef endPos As Long)
+    Dim p As Long
+    Dim amount As String, r As String
+    Dim ok As Boolean
+    If negated Then
+        VLA_Messages.RaiseMsg "english-control-negation", "sentence", sentence, "modal", modalWord, _
+                              "phrase", "be within", "loc", LineTag(m)
+    End If
+    p = bePos + 2
+    ' "within of cell C4": the difference is missing, and "of" is no name for it.
+    ok = (TokAt(toks, p) <> "of")
+    If ok Then amount = ParseExpr(toks, p, ok)
+    If Not ok Then
+        RefuseControlShape toks, p, modalWord, sentence, "the difference allowed after 'within', a number or a percent"
+    End If
+    If TokAt(toks, p) <> "of" Then RefuseControlShape toks, p, modalWord, sentence, "'of' after the difference allowed"
+    ' A value says a part in a hundred its own way, "5%" or "5 percent"
+    ' (ParsePrim). Said last, it is a percent of the value after "of", and
+    ' then it is the whole of the difference allowed: "2 plus 5%" is
+    ' refused, since it could be read two ways.
+    said = "is within"
+    allowed = amount
+    If TokAt(toks, p - 1) = "%" Or TokAt(toks, p - 1) = "percent" Then
+        allowed = WholePercent(amount)
+        If Len(allowed) = 0 Then
+            RefuseControlShapeFound bePos + 2, modalWord, sentence, _
+                                    "a percent that is the whole of the difference allowed, as in 'within 5% of'", _
+                                    "'" & RenderTokens(toks, bePos + 2, p - 1) & "'"
+        End If
+        said = "is within percent of"
+    End If
+    p = p + 1
+    r = ParseExpr(toks, p, ok)
+    If Not ok Then RefuseControlShape toks, p, modalWord, sentence, "a value after 'of'"
+    reads = "(set! " & CONTROL_LEFT & " " & l & ") (set! " & CONTROL_RIGHT & " " & r & ")"
+    endPos = p
+End Sub
+
+' AXM.14 (slice 2): the percent a value's form says, where the whole form
+' is one percent: "(/ 5 100)" gives "5", and "(/ (range ""d1"") 100)" its
+' range. "" where the form is anything else, "(+ 2 (/ 5 100))".
+Private Function WholePercent(ByVal form As String) As String
+    Dim inner As String
+    If Len(form) < 9 Then Exit Function
+    If Left$(form, 3) <> "(/ " Then Exit Function
+    If Right$(form, 5) <> " 100)" Then Exit Function
+    inner = Mid$(form, 4, Len(form) - 8)
+    If IsOneForm(inner) Then WholePercent = inner
+End Function
+
+' AXM.14 (slice 2): whether a text is one VLA form and nothing after it:
+' a list from its opening parenthesis to the one that closes it, a text
+' in quotes, or a word or a number with no space in it. A text in quotes
+' is read as the reader reads it, \" and \\ being escapes.
+Private Function IsOneForm(ByVal s As String) As Boolean
+    Dim i As Long, depth As Long
+    Dim c As String
+    Dim inText As Boolean
+    If Len(s) = 0 Then Exit Function
+    i = 1
+    Do While i <= Len(s)
+        c = Mid$(s, i, 1)
+        If inText Then
+            If c = "\" Then
+                i = i + 1
+            ElseIf c = """" Then
+                inText = False
+                If depth = 0 Then
+                    IsOneForm = (i = Len(s))
+                    Exit Function
+                End If
+            End If
+        ElseIf c = """" Then
+            inText = True
+        ElseIf c = "(" Then
+            depth = depth + 1
+        ElseIf c = ")" Then
+            depth = depth - 1
+            If depth <= 0 Then
+                IsOneForm = (depth = 0 And i = Len(s))
+                Exit Function
+            End If
+        ElseIf depth = 0 Then
+            If c = " " Then Exit Function
+        End If
+        i = i + 1
+    Loop
+    IsOneForm = (depth = 0 And Not inText)
+End Function
+
+' AXM.14 (slice 2): a word that allows a difference and names no number.
+' A tolerance is a number, so a control that says one of these is refused
+' by name (RefuseControlTolerance).
+Private Function IsVagueWord(ByVal t As String) As Boolean
+    Select Case t
+        Case "roughly", "approximately", "about", "around"
+            IsVagueWord = True
+    End Select
+End Function
 
 ' Why no value stands before the modal: many cells at once, a cell said
 ' with "of sheet", two things joined, or no value at all.
@@ -8268,16 +8411,18 @@ Private Sub RefuseControlEnd(toks() As String, ByVal p As Long, ByVal modalWord 
     Dim t As String
     t = TokAt(toks, p)
     If t = "and" Or t = "or" Then RefuseControlJoined toks, p, sentence
-    If t = "within" Then RefuseControlTolerance p, sentence
+    If t = "within" Then RefuseControlTolerance toks, p, sentence
     If t = "of" Then
         If IsSheetWord(TokAt(toks, p + 1)) Then RefuseControlOfSheet p, sentence
     End If
     RefuseControlShape toks, p, modalWord, sentence, "the end of the sentence"
 End Sub
 
-' A difference allowed, which a control cannot say yet.
-Private Sub RefuseControlTolerance(ByVal p As Long, ByVal sentence As String)
-    VLA_Messages.RaiseMsg "english-control-tolerance", "sentence", sentence, "loc", LineTag(p)
+' A difference allowed that is not said as "be within 5 of": "within" out
+' of its place, or a word that allows a difference and names no number
+' (IsVagueWord). p stands at the word.
+Private Sub RefuseControlTolerance(toks() As String, ByVal p As Long, ByVal sentence As String)
+    VLA_Messages.RaiseMsg "english-control-tolerance", "sentence", sentence, "word", TokAt(toks, p), "loc", LineTag(p)
 End Sub
 
 ' A cell said with "of sheet".

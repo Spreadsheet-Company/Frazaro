@@ -327,7 +327,7 @@ Cell B9 must equal 5 and cell C4 must equal 6.
 === program english-control-quantified
 No cell in column G should contain "Unpaid".
 === program english-control-tolerance
-Cell B9 should be within 5% of cell C4.
+Cell B9 should roughly equal cell C4.
 === program english-control-of-sheet
 Cell B9 of sheet Summary must equal cell C4 of sheet GL.
 === program english-control-quoted-sheet

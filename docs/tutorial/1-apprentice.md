@@ -1398,6 +1398,7 @@ again, and the next one, if there is one, will show itself.
 | `If that fails:` with no `Try` before it | 'If that fails:' must start its own paragraph right after the Try block it rescues … | Put a `Try:` block above it. |
 | `Show cell A1?` | … ends with a question mark, and Frazaro does not answer questions yet … | `Show cell A1.` |
 | `Set must to 5.` | … says 'must', so it is a control … The words must and should are never names. | `Set must-have to 5.` |
+| `Cell B9 should roughly equal cell C4.` | … says 'roughly', and a control allows a difference only as a number … | `Cell B9 should be within 5 of cell C4.` |
 
 ### When the refusal is wrong
 
@@ -1693,6 +1694,11 @@ quite 0.3: the two differ in their seventeenth digit. To a control the two
 are equal, as they are to `=A1=A2` in a cell. An `If` is stricter. It
 compares two numbers to the last digit, as VBA does.
 
+Two texts are compared as a cell compares them, too: capitals are set
+aside. `Cell G1 must equal "paid".` holds where the cell says `Paid` or
+`PAID`, as `=G1="paid"` is TRUE in a cell. An `If` is stricter here as
+well. It compares two texts capital for capital.
+
 A whole range or a whole column can be searched for a text, with `contain`
 and `not contain`:
 
@@ -1703,6 +1709,37 @@ Column G should not contain "Unpaid".
 
 Column C then says where: `Does not hold: found in row 14.`, or `Does not
 hold: "Total" was not found.`
+
+### Allowing a difference
+
+Two figures that should agree are often a rounding apart. `within` says
+how far apart they may be, as a number or as a percent:
+
+```text
+Cell B9 must be within 5 of cell C4.
+Cell B9 should be within 5% of cell C4.
+Cell B9 must be within cell D1 of cell C4.
+```
+
+The first holds where the two cells are no more than 5 apart, whichever
+is the larger. The second allows 5 percent of the value after `of`: with
+100 in cell C4 it allows 5, and with 2,000 it allows 100. `5 percent` says
+the same as `5%`. In the third, the difference allowed is itself a cell,
+so a person can change it without touching the sentence.
+
+A control that does not hold says how far apart the two were:
+
+> Does not hold: 106 against 100. The difference is 6, and 5 is allowed.
+
+Each of the three values has to be a number. A date is a number, and an
+empty cell counts as 0, as it does in a cell's formula. A text cannot be
+measured, so its row says `Could not be checked`, and which of the three
+values it was.
+
+`within` is the one way to allow a difference, and it always names a
+number. `Cell B9 should roughly equal cell C4.` is refused, and so are
+`about`, `around`, and `approximately`: a control has to say how far is
+too far.
 
 ### Saying where
 
@@ -1772,15 +1809,8 @@ Each of these is refused, in words that say what to write for now.
 |---|---|
 | `Cell B9 must equal cell C4 and cell D2 must not be empty.` | Two controls, on two rows. |
 | `If cell A1 is "June", cell B9 must equal cell C4.` | The control on a row of its own. |
-| `Cell B9 must be within 5 of cell C4.` | The difference worked out under a name, as below, or two bounds as two controls. |
 | `Every cell in column G must not be empty.` | One control for one cell, or a search of the column for a text. |
 | `Cell B9 of sheet Summary must equal cell C4.` | `Summary!B9 must equal cell C4.` |
-
-```text
-Set gap to cell B9 minus cell C4.
-Set gap to absolute of gap.
-Gap must be at most 5.
-```
 
 ### Two words that are no longer names
 
@@ -2032,6 +2062,7 @@ STEPS               To tidy-up:                    Tidy-up.
 TALKING             Show ...   Log ...   Ask "..." and put answer into who.
 TROUBLE             Try:       If that fails:       the problem
 CONTROLS            Cell B9 must equal cell C4.   Summary!B9 must be GL!C4.
+                    Cell B9 must be within 5 of cell C4.   ... within 5% of ...
                     Column G should not contain "Unpaid".
                     A run checks each and stops at none. In column C:
                     green, holds    red, a must    yellow, a should

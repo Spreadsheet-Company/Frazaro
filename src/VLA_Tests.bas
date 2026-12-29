@@ -1,6 +1,16 @@
 Attribute VB_Name = "VLA_Tests"
 Option Explicit
-Public Const VLA_TESTS_VERSION As String = "VLA.24"
+Public Const VLA_TESTS_VERSION As String = "AXM.14"
+' AXM.14 (slice 2): TestControlWithin, dispatched after TestCompare, holds
+' a control that allows a difference: the runtime's VlaControlWithin, its
+' record and its words, a number and a percent, the edge as a cell's
+' formula holds it, two equal values no distance apart, nothing as 0,
+' each value that is no number recorded as not checked, and what the
+' reader of a program's rows makes of such a control. TestCompare's pins
+' of two texts move with their meaning: capitals are set aside now, as a
+' cell's formula sets them. And TestUndoScan holds the Run's scan to a
+' program whose first word begins with the letters "sheet", which stopped
+' it.
 ' VLA.24: TestWordTest, dispatched after TestBinderAsBoundWord, holds
 ' (word? x), a word told from a text, a number and a list, read as every
 ' primitive's argument is.
@@ -939,6 +949,7 @@ Public Function VlaSelfTest() As Boolean
     TestGActSeam
     TestControlReport
     TestCompare
+    TestControlWithin
     TestU31ReservedWords
     TestU30EngineCallNames
     TestLx14Masking
@@ -2896,6 +2907,15 @@ Private Sub TestUndoScan()
     CheckV "scan: qualified reference still found", VlaIdeScanTargets("Put 1 into cell Output!H16."), "output"
     CheckV "scan: spaced sheet qualifier keeps its case", VlaIdeScanTargets("Put 1 into cell 'Q1 Data'!A1."), "Q1 Data"
     CheckV "scan: Add sheet called chains to the quoted name", VlaIdeScanTargets("Add sheet called " & Chr$(34) & "Report" & Chr$(34) & "."), "Report"
+    ' AXM.14 (slice 2): a program whose text begins with the letters
+    ' "sheet". The scan asked for the character before the text's first
+    ' and stopped, so a Run of "Sheet1!A1 must equal Sheet1!A2." never began.
+    CheckV "scan: a program whose first word is a sheet's name", VlaIdeScanTargets("Sheet1!A1 must equal Sheet1!A2."), "sheet1"
+    CheckV "scan: and the rows under it are read as ever", _
+           VlaIdeScanTargets("Sheet1!A1 must equal Sheet1!A2." & vbLf & "Go to sheet Summary."), "summary,sheet1"
+    CheckV "scan: the word sheet first, and its name", VlaIdeScanTargets("Sheet Summary is the one to read."), "summary"
+    CheckV "scan: the word alone, and a longer word that begins with it, name nothing", _
+           VlaIdeScanTargets("sheet") & "|" & VlaIdeScanTargets("Sheets are fun."), "|"
 End Sub
 
 ' ---------------------------------------------------------------------
@@ -3776,11 +3796,24 @@ Private Sub TestCompare()
     CheckV "compare: a byte and a product", VLA_Runtime.VlaCompare(CByte(3), 0.1 * 30), 0
     CheckV "compare: a decimal and a sum", VLA_Runtime.VlaCompare(CDec(0.3), tenths), 0
 
-    ' --- every other pair, as VBA's own operators order it ---------------
+    ' --- two texts, as a cell's formula orders them: capitals set aside ---
+    ' (slice 2, the owner's ruling: ="Paid"="PAID" is TRUE in a cell)
     CheckV "compare: a text before a later text", VLA_Runtime.VlaCompare("a", "b"), -1
     CheckV "compare: a text after an earlier text", VLA_Runtime.VlaCompare("b", "a"), 1
     CheckV "compare: a text and itself", VLA_Runtime.VlaCompare("a", "a"), 0
-    CheckV "compare: capitals apart, as before", VLA_Runtime.VlaCompare("yes", "Yes"), 1
+    Report "compare: VBA's own = holds two spellings of a word apart", Not ("Paid" = "PAID"), "it holds them equal"
+    CheckV "compare: capitals set aside, as a cell's formula sets them", VLA_Runtime.VlaCompare("yes", "Yes"), 0
+    CheckV "compare: a whole word in capitals", VLA_Runtime.VlaCompare("PAID", "paid"), 0
+    CheckV "compare: a capital before a later small letter", VLA_Runtime.VlaCompare("Apple", "banana"), -1
+    CheckV "compare: a small letter before a later capital", VLA_Runtime.VlaCompare("apple", "Banana"), -1
+    CheckV "compare: a later capital after a small letter", VLA_Runtime.VlaCompare("Banana", "apple"), 1
+    CheckV "compare: a longer text after its start", VLA_Runtime.VlaCompare("Paid", "Paid in full"), -1
+    CheckV "compare: a space at a text's end counts", VLA_Runtime.VlaCompare("Paid", "Paid "), -1
+    CheckV "compare: the empty text before any other", VLA_Runtime.VlaCompare("", "a"), -1
+    CheckV "compare: two empty texts", VLA_Runtime.VlaCompare("", ""), 0
+    CheckV "compare: digits in a text, character by character", VLA_Runtime.VlaCompare("10", "9"), -1
+
+    ' --- every other pair, as VBA's own operators order it ---------------
     CheckV "compare: a number before any text", VLA_Runtime.VlaCompare(1, "1"), -1
     CheckV "compare: a text after any number", VLA_Runtime.VlaCompare("1", 1), 1
     CheckV "compare: TRUE before FALSE, as VBA holds them", VLA_Runtime.VlaCompare(True, False), -1
@@ -3817,6 +3850,148 @@ Private Sub TestCompare()
            wrong & " of " & pairs & " are not, the first: " & firstWrong
     CheckV "compare: the pairs of scripts\compare.txt", pairs, COMPARE_PAIRS
     CheckV "compare: and those a cell holds equal", equal, COMPARE_EQUAL
+End Sub
+
+' =====================================================================
+'  AXM.14 (slice 2): a control that allows a difference. The runtime's
+'  VlaControlWithin holds where two values are no further apart than the
+'  difference allowed, a percent being a percent of the size of the value
+'  after "of", and the two are compared as a cell's formula compares two
+'  numbers; each of the three values is a number, a date among them, or
+'  nothing, and a control handed anything else is recorded as not
+'  checked, with which value it was. Then what the reader of a program's
+'  rows makes of such a control. Pure, no workbook; real cells are
+'  TestControlsWithinHost's. A pin reads a tab as a bar and a line's end
+'  as a tilde (ControlPin).
+' =====================================================================
+
+' A control that allows a difference, as the engine writes it.
+Private Function WithinForm(ByVal leftRead As String, ByVal rightRead As String, ByVal allowedRead As String) As String
+    WithinForm = "(begin (set! vla-control-left " & leftRead & ") (set! vla-control-right " & rightRead & ") " & _
+                 "(set! vla-control-allowed " & allowedRead & ") (vlacontrolwithin 1 ""must"" ""is within"" " & _
+                 "vla-control-left vla-control-right vla-control-allowed))"
+End Function
+
+Private Sub TestControlWithin()
+    Dim rep As String, captured As String
+    Dim tenths As Double, edge As Double
+
+    ' --- a number, and a percent of the value after "of" -----------------
+    VLA_Runtime.VlaArmControlReport True
+    VLA_Runtime.VlaControlWithin 2, "must", "is within", 104, 100, 5
+    VLA_Runtime.VlaControlWithin 3, "must", "is within", 105, 100, 5
+    VLA_Runtime.VlaControlWithin 4, "must", "is within", 106, 100, 5
+    VLA_Runtime.VlaControlWithin 5, "should", "is within", 93.5, 100, 5
+    VLA_Runtime.VlaControlWithin 6, "should", "is within percent of", 105, 100, 5
+    VLA_Runtime.VlaControlWithin 7, "should", "is within percent of", 106, 100, 5
+    VLA_Runtime.VlaControlWithin 8, "must", "is within percent of", -212, -200, 5
+    VLA_Runtime.VlaControlWithin 9, "must", "is within percent of", 1250.5, 1000, 2.5
+    VLA_Runtime.VlaControlWithin 10, "must", "is within", -3, 2.5, 5
+    VLA_Runtime.VlaControlWithin 11, "must", "is within percent of", 1, 0, 5
+    rep = VLA_Runtime.VlaControlReport()
+    CheckV "within record: a row a control, and one that does not hold says how far apart and how far allowed", ControlPin(rep), _
+           "2|must|holds|Holds.~" & _
+           "3|must|holds|Holds.~" & _
+           "4|must|fails|Does not hold: 106 against 100. The difference is 6, and 5 is allowed.~" & _
+           "5|should|fails|Does not hold: 93.5 against 100. The difference is 6.5, and 5 is allowed.~" & _
+           "6|should|holds|Holds.~" & _
+           "7|should|fails|Does not hold: 106 against 100. The difference is 6, and 5 is allowed, 5% of 100.~" & _
+           "8|must|fails|Does not hold: -212 against -200. The difference is 12, and 10 is allowed, 5% of -200.~" & _
+           "9|must|fails|Does not hold: 1250.5 against 1000. The difference is 250.5, and 25 is allowed, 2.5% of 1000.~" & _
+           "10|must|fails|Does not hold: -3 against 2.5. The difference is 5.5, and 5 is allowed.~" & _
+           "11|must|fails|Does not hold: 1 against 0. The difference is 1, and 0 is allowed, 5% of 0."
+
+    ' --- the edge as a cell holds it, equal values, nothing, every kind ---
+    tenths = 0.1 + 0.2
+    edge = 0.8 - 0.7
+    Report "within: VBA's own <= holds 0.8 further than 0.1 from 0.7", Not (edge <= 0.1), "it holds it within"
+    VLA_Runtime.VlaArmControlReport True
+    VLA_Runtime.VlaControlWithin 2, "must", "is within", 0.8, 0.7, 0.1
+    VLA_Runtime.VlaControlWithin 3, "must", "is within", 0.81, 0.7, 0.1
+    VLA_Runtime.VlaControlWithin 4, "must", "is within", tenths, 0.3, 0
+    VLA_Runtime.VlaControlWithin 5, "must", "is within", 5, 6, 0
+    VLA_Runtime.VlaControlWithin 6, "must", "is within", Empty, 4, 5
+    VLA_Runtime.VlaControlWithin 7, "must", "is within", 6, Empty, 5
+    VLA_Runtime.VlaControlWithin 8, "must", "is within", 5, 5, Empty
+    VLA_Runtime.VlaControlWithin 9, "should", "is within", DateSerial(2026, 12, 28), DateSerial(2026, 12, 20), 10
+    VLA_Runtime.VlaControlWithin 10, "should", "is within", CDec(104), CCur(100), CLng(5)
+    VLA_Runtime.VlaControlWithin 11, "must", "is within percent of", 0.33, 0.3, 10
+    rep = VLA_Runtime.VlaControlReport()
+    CheckV "within record: the edge as a cell holds it, equal values no distance apart, nothing as 0, every kind of number", _
+           ControlPin(rep), _
+           "2|must|holds|Holds.~" & _
+           "3|must|fails|Does not hold: 0.81 against 0.7. The difference is 0.11, and 0.1 is allowed.~" & _
+           "4|must|holds|Holds.~" & _
+           "5|must|fails|Does not hold: 5 against 6. The difference is 1, and 0 is allowed.~" & _
+           "6|must|holds|Holds.~" & _
+           "7|must|fails|Does not hold: 6 against nothing. The difference is 6, and 5 is allowed.~" & _
+           "8|must|holds|Holds.~" & _
+           "9|should|holds|Holds.~" & _
+           "10|should|holds|Holds.~" & _
+           "11|must|holds|Holds."
+
+    ' --- what is no number is not checked, and the row says which value ---
+    VLA_Runtime.VlaArmControlReport True
+    VLA_Runtime.VlaControlWithin 2, "must", "is within", "abc", 100, 5
+    VLA_Runtime.VlaControlWithin 3, "should", "is within", 100, "5", 5
+    VLA_Runtime.VlaControlWithin 4, "must", "is within percent of", 100, 100, "five"
+    VLA_Runtime.VlaControlWithin 5, "must", "is within", "", 100, 5
+    VLA_Runtime.VlaControlWithin 6, "must", "is within", True, 100, 5
+    VLA_Runtime.VlaControlWithin 7, "must", "is within", Array(1, 2), 100, 5
+    VLA_Runtime.VlaControlWithin 8, "must", "is within", 100, Null, 5
+    VLA_Runtime.VlaControlWithin 9, "must", "is within", "a", "b", "c"
+    VLA_Runtime.VlaControlWithin 10, "must", "is within", 100, 100, -1
+    VLA_Runtime.VlaControlWithin 11, "must", "is within", 1.7E+308, -1.7E+308, 5
+    VLA_Runtime.VlaControlWithin 12, "must", "is within percent of", 5, 1.7E+308, 300
+    rep = VLA_Runtime.VlaControlReport()
+    CheckV "within record: a value that is no number, a difference under 0 and numbers too large are not checked", _
+           ControlPin(rep), _
+           "2|must|unchecked|Could not be checked: the value before 'must' is ""abc"", which is not a number, and a difference is taken between two numbers.~" & _
+           "3|should|unchecked|Could not be checked: the value after 'of' is ""5"", which is not a number, and a difference is taken between two numbers.~" & _
+           "4|must|unchecked|Could not be checked: the difference allowed is ""five"", which is not a number, and a difference is taken between two numbers.~" & _
+           "5|must|unchecked|Could not be checked: the value before 'must' is """", which is not a number, and a difference is taken between two numbers.~" & _
+           "6|must|unchecked|Could not be checked: the value before 'must' is TRUE, which is not a number, and a difference is taken between two numbers.~" & _
+           "7|must|unchecked|Could not be checked: the value before 'must' is not one value, and a difference is taken between one number and another.~" & _
+           "8|must|unchecked|Could not be checked: the value after 'of' is not one value, and a difference is taken between one number and another.~" & _
+           "9|must|unchecked|Could not be checked: the value before 'must' is ""a"", which is not a number, and a difference is taken between two numbers.~" & _
+           "10|must|unchecked|Could not be checked: the difference allowed is -1, and it has to be 0 or more.~" & _
+           "11|must|unchecked|Could not be checked: the numbers are too large to take their difference.~" & _
+           "12|must|unchecked|Could not be checked: the numbers are too large to take their difference."
+
+    ' --- an error value, which a cell that shows #N/A hands over ---------
+    VLA_Runtime.VlaArmControlReport True
+    VLA_Runtime.VlaControlWithin 2, "must", "is within", CVErr(2042), 100, 5
+    VLA_Runtime.VlaControlWithin 3, "should", "is within", 100, CVErr(2007), 5
+    VLA_Runtime.VlaControlWithin 4, "must", "is within percent of", 100, 100, CVErr(2015)
+    rep = VLA_Runtime.VlaControlReport()
+    VLA_Runtime.VlaArmControlReport False
+    CheckV "within record: an error value is not checked, and the row says which value it was", ControlPin(rep), _
+           "2|must|unchecked|Could not be checked: the value before 'must' is an error value, #N/A.~" & _
+           "3|should|unchecked|Could not be checked: the value after 'of' is an error value, #DIV/0!.~" & _
+           "4|must|unchecked|Could not be checked: the difference allowed is an error value, #VALUE!."
+
+    ' --- nothing waiting: shown at once, and one that holds says nothing --
+    VLA_Runtime.VlaMessageCapture True
+    VLA_Runtime.VlaControlWithin 2, "must", "is within", 104, 100, 5
+    VLA_Runtime.VlaControlWithin 3, "should", "is within percent of", 106, 100, 5
+    captured = VLA_Runtime.VlaCapturedMessages()
+    VLA_Runtime.VlaMessageCapture False
+    CheckV "within, nothing waiting: one that needs a look is shown, and one that holds says nothing", _
+           Replace(captured, vbCrLf, "~"), _
+           "Frazaro: The control on line 3 says 'should'. Does not hold: 106 against 100. The difference is 6, and 5 is allowed, 5% of 100."
+    CheckV "within, nothing waiting: and nothing is recorded", VLA_Runtime.VlaControlReport(), ""
+
+    ' --- what a program's rows are, read from its translation ------------
+    CheckV "acts: a control that allows a difference is a control, placed where its three values name their sheets", _
+           ControlPin(VlaIdeActs(ControlProgram(Array(WithinForm("(range ""b9"")", "(range ""c4"")", "5"), _
+                                                WithinForm("(range ""summary!b9"")", "(range ""gl!c4"")", "5"), _
+                                                WithinForm("(range ""summary!b9"")", "(range ""gl!c4"")", "(range ""limits!b2"")"), _
+                                                WithinForm("(range ""summary!b9"")", "(range ""gl!c4"")", "limit"))))), _
+           "1|control~2|placed control~3|placed control~4|placed control"
+    CheckV "acts: and not where the difference allowed is a bare cell or a function's phrase", _
+           ControlPin(VlaIdeActs(ControlProgram(Array(WithinForm("(range ""summary!b9"")", "(range ""gl!c4"")", "(range ""d1"")"), _
+                                                WithinForm("(range ""summary!b9"")", "(range ""gl!c4"")", "(sum-of (range ""limits!b2:b9""))"))))), _
+           "1|control~2|control"
 End Sub
 
 ' U.35: the roster's stand-in rows, from one text with | between them.

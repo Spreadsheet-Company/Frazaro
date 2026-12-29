@@ -367,6 +367,14 @@ Then `AXM.14`, in the same `0.16.0`: one more core dispatch arm,
 comparison asks, so that two numbers a formula in a cell holds equal, equal to
 fifteen significant digits, are equal to a control. No sentence form is new
 with it, and an `If` compares as it did.
+Then its second slice, in the same `0.16.0`: a control allows a difference,
+`Cell B9 must be within 5 of cell C4.` and `Cell B9 should be within 5% of
+cell C4.`, the percent a percent of the value after `of`. The shape is the
+engine's and has no row here: a value, the modal, `be within`, the difference
+allowed, `of` and a value. One more core dispatch arm, `TryRuntimeHelper
+vlacontrolwithin`, the helper that control's translation calls. And two texts
+a control compares are compared with their capitals set aside, as a formula in
+a cell compares them, which is no sentence form.
 
 ### Phrasebook rules
 
@@ -958,6 +966,7 @@ tag, not assumed.*
 0.16.0  TryRuntimeHelper   vlacompare
 0.16.0  TryRuntimeHelper   vlacontrol
 0.16.0  TryRuntimeHelper   vlacontrolunchecked
+0.16.0  TryRuntimeHelper   vlacontrolwithin
 0.8.1  TryRuntimeHelper   vlacopysheet
 0.7.1  TryRuntimeHelper   vlacounttext
 0.8.1  TryRuntimeHelper   vladeletesheet

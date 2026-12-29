@@ -28964,6 +28964,186 @@ moved and what was built.
   above; (4) a control's `equal` between two texts sets capitals aside, as
   a cell's `=` does. Whether a condition of an `If` takes `is within 5 of`
   too was not asked and is not ruled.
+  **Slice 2, the tolerance, two texts and a place written bare, built
+  2026-12-28 and committed that day, after the owner's Excel pass.**
+  *The place written bare, first.* The owner's row, `Sheet1!A1 must equal
+  Sheet1!A2.`, was a control to both engines already: the door wrote for it
+  what it writes with the word `cell` before each place. What stopped its
+  Run is older than the control. A Run's snapshot begins with a scan of the
+  program's text for the sheets it names (`ScanSheetNames`, `VLA_IDE.bas`),
+  which looks for the word `sheet` and asks whether a name's character
+  stands before it: `If (p = 1 Or Not IsNameChar(Mid$(lc, p - 1, 1))) And
+  ...`. VBA works out both sides of an `Or`, so where the text begins with
+  the letters `sheet` it asks `Mid$` for the character at 0 and stops with
+  error 5, "Invalid procedure call or argument", which the snapshot's
+  refusal then says of the sheet it had named last, the roster's. The line
+  is in every release from the first import on (read at eight tags from
+  `v0.5.1` to `v0.15.0`); every rule of `english.vla` begins with a verb, so
+  no sentence of a release begins with those letters and none reached it. A
+  control is the first sentence that begins with a place. Reproduced under
+  VBScript with the committed procedure: `Sheet1!A1 must equal Sheet1!A2.`,
+  `sheet`, `Sheet Summary is the one to read.` and `Sheets are fun.` each
+  stop with that error. The fix asks the question in two steps
+  (`StartsAWord`), and every program that does not begin with those letters
+  scans as it did.
+  *The tolerance.* `L must be within A of R.`, and `should`. Both engines
+  read it in the control's arm, after `be` (`ControlWithin` in
+  `VLA_SentenceEngine.bas`, `control_within` in `core/src/english/act.rs`),
+  and write one form: `(begin (set! vla-control-left L) (set!
+  vla-control-right R) (set! vla-control-allowed A) (vlacontrolwithin <line>
+  "<modal>" "<said>" vla-control-left vla-control-right
+  vla-control-allowed))`. `said` is `is within`, the difference handed as it
+  is written, or `is within percent of`, where the word before `of` is `%`
+  or `percent`; the percent itself is handed then, and the runtime takes it
+  of the value after `of`. A percent has to be the whole of the difference:
+  `within 2 plus 5% of` is refused by the shape's refusal, which names what
+  it found, and `within 50% times 10 of` is a number like any other, 5. The
+  third name is declared only in a program one of whose controls allows a
+  difference, so every other program's translation is as it was, the
+  corpus's among them, and no golden moves but the refusals'. *A flaw found
+  before Excel:* the difference was first handed to the call as it was
+  written, and a cell written there, `within cell D1 of`, would have reached
+  the runtime as a range in a compiled program, which the rule calls no
+  single value; read into a name by a `set!` it is the cell's value on both
+  backends, as the two sides are. The IDE's reader of a program's rows reads
+  the third value where it asks whether a control names its sheets
+  (`ControlNamesItsSheets`). `must not be within` is refused by the
+  negation's refusal. `within` anywhere but after `be`, and four words that
+  allow a difference and name no number, `roughly`, `approximately`, `about`
+  and `around`, where one stands right after the modal or its `not`, after
+  `be`, or after a comparison and before its value, are refused by
+  `english-control-tolerance`, whose words now name the word they met and
+  show both spellings.
+  *The rule,* `VlaControlWithin` in `VLA_Runtime.bas`, above the inject
+  boundary. Each of the three values is a number, a date among them, or
+  nothing, which is 0 as it is in a cell's arithmetic. The first of the
+  three that is anything else, a text, TRUE or FALSE, an error value or a
+  list, records the control as not checked and says which value it was:
+  `Could not be checked: the difference allowed is "five", which is not a
+  number, and a difference is taken between two numbers.` A difference
+  allowed under 0 is not checked, nor is a pair too large to take a
+  difference of. Two values equal as a cell holds them are no distance
+  apart, so `within 0 of` holds what `equal` holds; otherwise the control
+  holds where the difference is at most the difference allowed as a cell's
+  formula compares the two (`CompareNumbers`): 0.8 is within 0.1 of 0.7,
+  which VBA's own `<=` denies, the difference being 0.10000000000000009. A
+  percent allows that percent of the size of the value after `of`. A control
+  that does not hold says both figures, `Does not hold: 106 against 100. The
+  difference is 6, and 5 is allowed.`, and after a percent `... and 5 is
+  allowed, 5% of 100.` No error handler stands in the arithmetic: what would
+  overflow is asked first. The interpreter's arm is `Case
+  "vlacontrolwithin"`, six arguments, with its line in `MostArgsOf`.
+  *Two texts.* `VlaCompare` orders two texts by `StrComp` under
+  `vbTextCompare` now, for each of a control's six comparisons of order:
+  `Paid` equals `PAID`, and `apple` stands before `Banana`. Any other pair
+  is ordered as it was, and an `If` still compares two texts capital for
+  capital.
+  *Judged here, each the owner's to overturn.* A text of digits is no number
+  to a tolerance (`"5"` is not checked, where a cell's arithmetic would take
+  it for 5), and neither is TRUE or FALSE. A name called `about`, `around`,
+  `roughly` or `approximately` cannot be the first word of a control's
+  second value. An `If` takes no `is within 5 of`, which was not asked.
+  *What holds it.* The port's `english::act`, eight tests,
+  `a_control_allows_a_difference` new: the forms, the refusals by id and
+  three by their whole words, the third name declared once and only where it
+  is needed. The reference's `TestGActSeam`, the same pins.
+  `TestControlWithin`, new in the pure suite after `TestCompare`: the
+  record's words for a number and a percent, the edge, equal values, nothing
+  as 0, a date, a `Decimal` beside a `Currency`, each value that is no
+  number, the error values, a control shown where no record waits, and the
+  reader of a program's rows over a control that allows a difference.
+  `TestCompare`'s pins of two texts moved with their meaning, fourteen of
+  them now. `TestUndoScan`, four pins of a program that begins with the
+  letters `sheet`. `TestControlsWithinHost`, new in the host suite after
+  `TestCompareAsACellHost`: a scratch workbook with a tab named `Sheet1`; a
+  program of eighteen rows whose first is the owner's; the snapshot a Run
+  takes first, taken of it through its door, and the sheet its first row
+  reads copied for Undo; the program run under the interpreter and its
+  seventeen controls' record pinned whole; Excel's own `=ABS(F1-F2)<=0.1`
+  TRUE where VBA's `<=` is not, and `=G1=G2` TRUE for `Paid` beside `PAID`.
+  The refusal golden's case of the tolerance is `Cell B9 should roughly
+  equal cell C4.` now, since the sentence it held reads; its one line is the
+  port's writing until the reference writes the golden again. Floors:
+  `GRAMMAR_SINCE.md`'s row for the arm.
+  *Excel asked about texts.* The host test then asks Excel's own formulas
+  about 48 pairs of texts (`CompareTextsAskExcel`): `=A1=B1`, `=A1<B1` and
+  `=A1>B1` over two cells kept as texts. The 22 plain pairs, of letters,
+  digits and spaces, are a gate: Excel orders each as `VlaCompare` does. The
+  other 26 are a measurement and no gate, since what Excel's order makes of
+  a hyphen, an apostrophe, an accent, a wide letter or a space that does not
+  break was measured by no one: every pair's line goes to
+  `compare_texts_as_a_cell.txt` in the workbook's `target` folder, a mark
+  where the two differ and the count its last line.
+  *Measured without Excel, 2026-12-28.* The scan under VBScript, the
+  committed procedure beside the fixed one: the four programs above stop the
+  first and are read by the second, and every program that does not begin
+  with the letters `sheet` gives the same sheets under both. The runtime's
+  block under VBScript, 65 cases of a number, a percent, the edge, equal
+  values, signs, nothing, dates, texts, lists and numbers too large, none
+  wrong. The reference's sentence engine under VBScript against the door:
+  143 programs, 79 read alike and 64 refused alike, the twenty comparisons'
+  rows alike. `TestGActSeam`'s own lines asked of that engine, 66 holding
+  and three a stand-in cannot read, and asked of the door, 77 holding.
+  `TestControlWithin` without its error values, and `TestCompare`'s pins of
+  two texts, run under VBScript over the runtime's procedures and the IDE's
+  reader as they stand: 22 holding, and two pins broken on purpose both
+  caught. The host test's program translated by the door and read by the
+  IDE's reader and its scan under VBScript: each pin alike. In a scratch
+  worktree at `237e6e2`: the workspace's tests, the three lint lines and the
+  64 checks, green. And on a copy of the shared tree as it stood that
+  evening, the other sessions' open work in it and this slice landed over
+  it, the same: the workspace's tests, the three lint lines and the 64
+  checks, green. *Not verified:* an error value handed to the rule, which
+  VBScript cannot make (the path is the one the first slice's control takes,
+  which the owner's pass held); a `Decimal`; every call the host test makes
+  of Excel; and that `StrComp` under `vbTextCompare` orders texts as a
+  cell's formulas do beyond letters, digits and spaces, which is what the
+  measurement is for.
+  *The landing.* Other sessions had twelve of the slice's nineteen files
+  open, this ledger among them, and a module's version line moved in five,
+  so the slice went in edit by edit, each placed by the unchanged lines
+  beside it (`land2.py`, kept with the slice's instruments in the tree's
+  `target` folder and in no repository), tried first on a copy of the shared
+  tree with their open work laid over it. Three faults of that instrument
+  were caught on the copy and none in the tree: an addition whose text stood
+  elsewhere in its file was taken for made, a line taken away left an empty
+  line behind it, which would have cut a table of the tutorial in two, and a
+  second run could have made a replacement again at another place.
+  *The owner's Excel pass, 2026-12-28.* Green: the pure suite 3,415 of
+  3,415, the host suite 570 of 570, the phrasebook's audit clean, so every
+  call the host test makes of Excel held, the error value in the rule and
+  Excel's own `=ABS(F1-F2)<=0.1` among them. The reference wrote the refusal
+  golden again, 125 cases, and its one new line is the port's prediction
+  character for character. By hand, on a tab named `Sheet1`: the five rows
+  `Sheet1!A1 must equal Sheet1!A2.`, `Sheet1!B1 must be within 5 of
+  Sheet1!B2.`, `Sheet1!B3 should be within 5% of Sheet1!B2.`, `Sheet1!B1
+  must be within Sheet1!B4 of Sheet1!B2.` and `Sheet1!C1 must equal
+  Sheet1!C2.` validated, ran, and said `Holds.`,
+  `Holds.`, `Does not hold: 106 against 100. The difference is 6, and 5 is
+  allowed, 5% of 100.`, `Could not be checked: the difference allowed is
+  "five", which is not a number, and a difference is taken between two
+  numbers.` and `Holds.`, the Run ending on "It checked 5 controls, and 2 of
+  them need a look. At least one says 'must', so the run counts as failed.";
+  and a sixth row, `Sheet1!B1 should roughly equal Sheet1!B2.`, was refused
+  in the words that name `roughly`. The hand test ran the five rows under
+  *Interpret and Run* and then under *Compile and Run*, the compiled call's
+  first run; his screenshot is of one Run, and his word is of the whole:
+  "Hand tests pass".
+  *What Excel says of two texts,* the host test's measurement,
+  `compare_texts_as_a_cell.txt`, left in the tree's `target` folder and in
+  no repository. Excel orders 46 of the 48 pairs as `VlaCompare` orders
+  them: the 22 plain pairs, which were the gate, and every pair of marks, of
+  accents and of the empty text. A hyphen and an apostrophe count (`co-op`
+  stands after `coop` and after `co op`, `it's` after `its`), an underscore,
+  a full stop and a parenthesis stand before a letter, two spaces before
+  one, and a space that does not break after a space. A letter with an
+  accent stands after its plain letter and before the next (`é` after `e`,
+  before `f`), a capital with one equals its small letter, and `Straße`
+  equals `Strasse`, `æ` equals `ae` and `œ` equals `oe`. `TRUE` equals
+  `true`, both texts. The two pairs it orders otherwise are the wide
+  letters, `Ａ` beside `A` and `ａ` beside `a`: Excel holds the wide letter
+  greater, and `StrComp` under `vbTextCompare` holds the two equal. Under
+  *Found* below.
   *Found, unminted.* (1) A control reads a cell by its `Value`, so a cell
   formatted as currency is handed as a `Currency`, its number rounded to
   four decimals, and a date as a date; a cell's `=` compares the number the
@@ -28994,16 +29174,32 @@ moved and what was built.
   language's evaluator, whose own note on the rule says its half was
   measured by no one (`KERNEL.8`); what Excel does within three doubles of
   the greatest number rests on three pairs, and more of them would be asked
-  before a rule is written. Not made: the language's rule is the owner's to
-  move. (5) A control whose subject is a place written bare, `Sheet1!A1
+  before a rule is written. Not made at the first slice: the language's rule
+  is the owner's to move. His word at the second slice's pass: "yes to the
+  exact half going up in both comparison rules"; it is the item's next
+  work, with the third slice. (5) A control whose subject is a place written bare, `Sheet1!A1
   must equal Sheet1!A2.`, is read as a control by *Validate Instructions*
   (column C, `Not run yet.`) and stops a Run before it begins: "it could
   not save the sheet 'VLAs_Main_Sheets' (Invalid procedure call or
   argument)", the owner's screenshot at the pass. With the word `cell`
   before each place the same check runs and holds. His word: "definitely
   the more natural way to write the check, so that should be supported."
-  Its cause was not established when this slice was committed; it is the
-  next slice's first work.
+  Its cause was not established when this slice was committed; the second
+  slice found it and fixed it, above. (6) The same scan's second pass, for
+  a sheet named before an exclamation mark, asks `InStrRev` to begin at 0
+  where a program's text begins with an apostrophe and an exclamation mark,
+  and stops as the first pass did (tried under VBScript: `'!a must equal
+  5.`). No sentence begins so, the tokenizer refusing the apostrophe first,
+  so no Run reaches it. A guard is two lines and a pin; not made.
+  (7) *A wide letter.* The pass's measurement of two texts, above: a cell's
+  `=` holds a wide letter, the full-width form an East Asian keyboard types,
+  apart from the plain letter, and a control holds the two equal, `StrComp`
+  under `vbTextCompare` setting width aside with capitals. A control over an
+  account typed in wide letters beside the same account in plain ones so
+  holds where the formula does not. Two pairs were asked, a capital and a
+  small letter; a wide digit, and a kana beside its other width, were not. A
+  rule that sets capitals aside and keeps width is more than a flag of
+  `StrComp`, and would be measured before it is written. Not made.
 - ⬜ **AXM.15 — a control over many cells: `every`, `no`, `some`, `at most
   N`, `at least N` and `exactly one`, then reconciliation (Stages 1.2 and
   1.4).** *Minted 2026-12-28 at the owner's word ("mint tolerances,

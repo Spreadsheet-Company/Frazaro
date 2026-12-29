@@ -1,6 +1,17 @@
 Attribute VB_Name = "VLA_IDE"
 Option Explicit
-Public Const VLA_IDE_VERSION As String = "AXM.2"
+Public Const VLA_IDE_VERSION As String = "AXM.14"
+' AXM.14 (slice 2): a Run's scan of the sheets a program names no longer
+' stops on a program that begins with the letters "sheet". ScanSheetNames
+' looked at the character before each "sheet" it found by "p = 1 Or ...
+' Mid$(lc, p - 1, 1)", and VBA works out both sides of an Or, so at the
+' text's first character Mid$ was asked for the one before it and
+' refused. Nothing a program could begin with met it until a control
+' could: "Sheet1!A1 must equal Sheet1!A2." on a program's first row
+' passed Validate Instructions and stopped every Run before it began, the
+' dialog saying it could not save the sheet 'VLAs_Main_Sheets' (the
+' owner's screenshot, 2026-12-28). The test is StartsAWord now, which asks
+' for that character only where there is one.
 ' AXM.2 (Found 21): the first row Check refuses in a workbook leaves the
 ' sheet in view where it was. That refusal makes the feedback log's
 ' sheet, after the workbook's last, and hides it (LogParseFailure); Excel
@@ -2330,7 +2341,8 @@ Private Function ActFormAt(ByRef text As String, ByVal p As Long) As String
 End Function
 
 ' Whether a control reads no cell but one named with its sheet: each of
-' its two values a text, a number, a word of the program's own, or a cell
+' its values (the two it compares, and the difference it allows where it
+' allows one) a text, a number, a word of the program's own, or a cell
 ' said as Excel says it, (range "summary!b9"), and a search made of a
 ' range said so. Anything else, a bare cell, a column, a function's
 ' phrase, may read the sheet in view, and is not known to read another.
@@ -2342,6 +2354,13 @@ Private Function ControlNamesItsSheets(ByVal form As String) As Boolean
         If found = 0 Then Exit Function
         If Not ValueNamesItsSheet(ActFormAt(form, found + Len(CStr(side)))) Then Exit Function
     Next
+    ' AXM.14 (slice 2): and the difference a control allows, where it
+    ' allows one: "within cell D1 of" reads a cell too.
+    side = "(set! vla-control-allowed "
+    found = InStr(1, form, CStr(side), vbTextCompare)
+    If found > 0 Then
+        If Not ValueNamesItsSheet(ActFormAt(form, found + Len(CStr(side)))) Then Exit Function
+    End If
     ControlNamesItsSheets = True
 End Function
 
@@ -6112,9 +6131,16 @@ Private Sub ScanSheetNames(ByVal text As String, targets As Collection)
     Do
         p = InStr(p, lc, "sheet")
         If p = 0 Then Exit Do
-        ' word boundaries around "sheet"
-        If (p = 1 Or Not IsNameChar(Mid$(lc, p - 1, 1))) And _
-           Not IsNameChar(Mid$(lc, p + 5, 1)) Then
+        ' word boundaries around "sheet". AXM.14: the character before is
+        ' read only where there is one (StartsAWord). VBA works out both
+        ' sides of an Or, so "p = 1 Or ... Mid$(lc, p - 1, 1)" asked Mid$
+        ' for the character before the text's first, which it refuses,
+        ' whenever a program began with the letters "sheet": a control on a
+        ' program's first row whose value is a place written bare,
+        ' "Sheet1!A1 must equal Sheet1!A2.", stopped its Run before the Run
+        ' began, and the refusal named the roster's sheet, the last sheet
+        ' the snapshot had named.
+        If StartsAWord(lc, p) And Not IsNameChar(Mid$(lc, p + 5, 1)) Then
             q = p + 5
             nm = ReadNameAt(lc, text, q)
             If nm = "called" Then nm = ReadNameAt(lc, text, q)
@@ -6442,6 +6468,18 @@ End Function
 Private Function IsNameChar(ByVal c As String) As Boolean
     If Len(c) = 0 Then Exit Function
     IsNameChar = (c Like "[A-Za-z0-9_-]")
+End Function
+
+' AXM.14: whether a word can start at p: p is the text's first character,
+' or the character before it is no name character. The two are asked one
+' after the other, never joined by Or, since Mid$ refuses a place before
+' the text's first.
+Private Function StartsAWord(ByVal lc As String, ByVal p As Long) As Boolean
+    If p <= 1 Then
+        StartsAWord = True
+    Else
+        StartsAWord = Not IsNameChar(Mid$(lc, p - 1, 1))
+    End If
 End Function
 
 ' Read a quoted name (original case) or a bare word (lowercase) at
