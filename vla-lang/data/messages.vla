@@ -262,6 +262,7 @@
 (message vla-refuse-expand 5 "VLA" "{words}")
 (message vla-refuse-expand-arity 5 "VLA" "refuse-expand expects at least 1 argument, got 0")
 (message vla-refuse-expand-empty 5 "VLA" "refuse-expand: its pieces come to no words - a refusal says what is wrong, so give it a text that does")
+(message vla-bind-expand-word-a-name 5 "VLA" "{form}: '{word}' is the word of bind-expand's binding {list}, where {what} is never replaced - give it another name to bind that word itself, or compute the bindings to bind the word it holds, (bind-expand (list (list {word} reference)) form ...)")
 (message vla-version-malformed 5 "VLA" "'{value}' is not a version this build can compare. A version is three whole numbers separated by dots, like 0.5.1 - MAJOR.MINOR.PATCH (SD-14). A suffix such as '-beta' is not read here. Fix the version text: a version that cannot be read is never treated as satisfied.")
 (message interp-console-no-result 5 "VLA-Interpreter" "'{name}' holds one of the CLI's last three results - * the newest, ** the one before it, *** the one before that - and there is no such result yet. Only a command that works something out, like (+ 2 3), leaves one behind.")
 (message grid-handle-unknown 9 "VLA-Grid" "No grid is loaded under the handle {handle}; a handle is the number a load answered, and it ends with the unload.")

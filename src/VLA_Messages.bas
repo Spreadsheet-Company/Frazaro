@@ -1,7 +1,12 @@
 Attribute VB_Name = "VLA_Messages"
 Option Explicit
 Option Private Module
-Public Const VLA_MESSAGES_VERSION As String = "IN.16"
+Public Const VLA_MESSAGES_VERSION As String = "VLA.23"
+' VLA.23: a binder's name written as the word of a bind-expand's binding, one
+' under VLA. vla-bind-expand-word-a-name - the binding form, the word, the
+' binding and what binds the word, a parameter, a rest parameter, a loop's
+' name or a let-expand's, with the two ways out, another name or the bindings
+' computed. VLA.24's word? adds none: its count is vla-expand-arity's.
 ' IN.16: interp-dynamic-member-refused is said to the person whose step it
 ' stops: what the step asked Excel for, and that the Interpreter runs a
 ' fixed list of Excel's features and nothing outside it. It named the
@@ -1118,6 +1123,10 @@ Private Sub AddEntries(ByVal m As Collection)
     AddMsg m, "vla-refuse-expand", 5, "VLA", "{words}"
     AddMsg m, "vla-refuse-expand-arity", 5, "VLA", "refuse-expand expects at least 1 argument, got 0"
     AddMsg m, "vla-refuse-expand-empty", 5, "VLA", "refuse-expand: its pieces come to no words - a refusal says what is wrong, so give it a text that does"
+    ' VLA.23 - a binder's name written as the word of a bind-expand's binding,
+    ' refused where the binder is read: the binding form, the word, the binding
+    ' and what binds the word.
+    AddMsg m, "vla-bind-expand-word-a-name", 5, "VLA", "{form}: '{word}' is the word of bind-expand's binding {list}, where {what} is never replaced - give it another name to bind that word itself, or compute the bindings to bind the word it holds, (bind-expand (list (list {word} reference)) form ...)"
 
     ' CO.4 - the one refusal grammar semantic versioning needs. A
     ' version that cannot be read is never treated as satisfied AND

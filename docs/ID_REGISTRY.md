@@ -107,7 +107,7 @@ output:
 | SIG | SIG.8 | SIG.9 (SIG.6, SIG.7 reserved — see below) |
 | U | U.36 | U.37 |
 | V | V8 (bare) | V9 |
-| VLA | VLA.22 | VLA.23 |
+| VLA | VLA.24 | VLA.25 |
 
 Word-suffix families in use (next member follows the same pattern, not a
 number): `G-` (FILES/FORMAT/FORMULA/PARAPHRASE/PATH/PIVOT/RENDER/ROWLOOP/
@@ -661,8 +661,13 @@ Alonzo's `CART.5`, whose rack said a module as its rows over stand-ins for
 what the language lacked: `VLA.21`, `bind-expand` binding the words its form
 names where it bound `self` alone, so that a macro gives each row of a block
 a word for its cell; and `VLA.22`, `refuse-expand`, a refusal a source raises
-in its own words, where a library wrote a form no load takes. `VLA.23` is
-next free.
+in its own words, where a library wrote a form no load takes. `VLA.23` and
+`VLA.24` were minted 2026-12-28 at the owner's word ("proceed with Found 3 &
+7"), from `VLA.21`'s Found, its third and its seventh, which the measurement
+on Alonzo's whole rack had left unminted that morning: `VLA.23`, a binder's
+name written as a `bind-expand`'s word refused where the binder is read,
+where the form bound the name itself and said nothing; and `VLA.24`, `(word?
+x)`, a word told from a text, a number and a list. `VLA.25` is next free.
 
 `SEC.19`, `SEC.20` and `SEC.21` were minted 2026-11-24 at the owner's word
 ("Go ahead with B4, B1 with B2, and B6"), the freeze fixes of the Microsoft

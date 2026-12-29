@@ -654,9 +654,9 @@ parameters.
 ## 14. Data at expansion time
 
 A macro receives forms. Sometimes it helps to treat a form as a list and
-walk it. VLA has thirty primitives for that, counting the arithmetic,
-the text and the addresses a walk tends to need, a lookup, a test that
-tells a word from a list and a refusal in the file's own words, a loop that
+walk it. VLA has thirty-one primitives for that, counting the arithmetic,
+the text and the addresses a walk tends to need, a lookup, two tests of
+what a form is and a refusal in the file's own words, a loop that
 writes a form for each element, a
 word for a form, `define`, and one for the place a verb writes, `self`; and a
 file may define functions of its own, `defexpand`, that compute beside them.
@@ -671,6 +671,7 @@ program runs.
 | `(cons x xs)` `(list a b c)` | A list with `x` in front; a list of the items. |
 | `(null? xs)` | `true` when the list is empty. |
 | `(list? x)` | `true` when `x` is a list, the empty one among them, and `false` for a word or a text; see *A word or a list* below. |
+| `(word? x)` | `true` when `x` is a word, and `false` for a text, a number and a list; see *A word or a value* below. |
 | `(eq? a b)` `(equal? a b)` | Whether two atoms are the same; whether two structures are. |
 | `(quote-if test then-form else-form)` | One form or the other. The test must already be `true` or `false`. |
 | `(cond (test form) … (else form))` | The first clause whose test holds. |
@@ -725,7 +726,7 @@ place as an ordinary `if`. Each clause decides separately. `else` must be
 last, and a `cond` in which nothing matches expands to nothing at all.
 
 **A word or a list.** `(list? x)` is `true` when `x` is a list, the empty
-one among them, and `false` for a word or a text. It is the one test of a
+one among them, and `false` for a word or a text. It is a test of a
 form's kind that refuses neither: `null?` is `false` for a word and for a
 list with items alike, `car` refuses a word, and `eq?` refuses a list. So a
 macro can take entries of two kinds, a word that is its own label and a pair
@@ -742,6 +743,33 @@ whose label is no word:
 
 `(entry-label phase)` expands to `"phase"`, and `(entry-label ("stopped at"
 stopped-at))` to `"stopped at"`.
+
+**A word or a value.** `(word? x)` is `true` when `x` is a word, and `false`
+for a text, a number and a list. It refuses nothing either. `true` and
+`false` are words, and so are a keyword such as `:rate` and a word that reads
+as a cell, `B5`: the test reads how a thing is written and never what it
+might mean. A word that a `define` gave a form is what its form is, so after
+`(define stop State!B12)` the word `stop` is a word, and after `(define size
+9)` the word `size` is a number. With `list?` it lets a macro take three
+kinds where it took two, an expression, a bare word that stands for a cell
+and a plain value:
+
+```lisp
+(defmacro
+    (knob address value)
+    "a knob's cell: a formula from an expression or a word, a value as it stands"
+    (quote-if (list? value)
+        (formula "Patch" address (formula-expand value))
+        (quote-if (word? value)
+            (formula "Patch" address (formula-expand value))
+            (cell "Patch" address value))))
+```
+
+Where `rate` stands for `Patch!$B$4` (*Words for the rows of a block*, below),
+`(knob "C2" rate)` writes the formula `=Patch!$B$4`, `(knob "C3" 0.5)` the
+number, `(knob "C4" "saw")` the text and `(knob "C5" (* rate 2))` the formula
+`=Patch!$B$4*2`. A macro that also takes `true` or `false` asks for them
+first, `(eq? value true)`, since each is a word.
 
 ### The loop
 
@@ -1295,6 +1323,42 @@ refused by what it already is:
 
 > bind-expand: 'rate' is a define's word in this source - a word names one
 > thing, so give the place a word of its own
+
+**A word a macro is handed.** A block's words usually come from the caller,
+so they reach a macro as a parameter, and a parameter cannot be written where
+a binding's word goes. A parameter is replaced by what the caller wrote
+wherever it is read, but never at the head of a list, and a binding's word is
+the head of its binding. `(bind-expand ((word reference)) ...)` in a macro
+whose parameter is `word` would bind the name `word` itself, while the forms
+read whatever the caller handed over. So it is refused where the macro is
+read, before any call:
+
+> defmacro 'row-at': 'word' is the word of bind-expand's binding (word (ref
+> "Patch" (&expand "$B$" at))), where a parameter is never replaced - give it
+> another name to bind that word itself, or compute the bindings to bind the
+> word it holds, (bind-expand (list (list word reference)) form ...)
+
+Compute the bindings to bind the word the caller handed over, as `circuit`
+does above with a function, or in place:
+
+```lisp
+(defmacro
+    (row-at word at)
+    "one row of column B, its own word standing for its cell"
+    (bind-expand (list (list word (ref "Patch" (&expand "$B$" at))))
+        (formula "Patch" (&expand "B" at)
+            (formula-expand (+ (last word) 1)))))
+
+(row-at tally 4)
+```
+
+That writes `=Patch.last!$B$4+1` in `B4`. A function's parameter, a loop's
+name and a `let-expand`'s are held to the same rule. One binding of a
+parameter's own name stands: the name bound to itself alone, `((rate rate))`.
+It binds the word `rate` to the place the caller handed over, so a form the
+caller wrote with that word reads the place. It is called Kierkegaard's
+Dilemma, after his definition of the self: a relation which relates itself
+to itself.
 
 **What it stands for.** One cell on a sheet, as `self` does. Each reference is
 worked out under the bindings outside the form, never beside it, so two words

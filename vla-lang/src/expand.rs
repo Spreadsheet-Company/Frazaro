@@ -1,5 +1,5 @@
 //! The macro system: VLA.bas's `DefineMacro`, `ExpandMacros`, `ExpandOne`,
-//! `Substitute` with the QUASIQUOTE bundle, the thirty LISTOPS
+//! `Substitute` with the QUASIQUOTE bundle, the thirty-one LISTOPS
 //! primitives, `ExpandOnePass`, and `VlaExpandText` (PORT.5, slice 5d; the
 //! expand-time object model's ten, VLA.3; `assoc-expand`, VLA.5; `list?`, a
 //! word told from a list, VLA.15); and the
@@ -204,6 +204,8 @@ const RESERVED: &[(&str, &str)] = &[
     ("call-expand", "expand-time calling form"),
     // VLA.22: a refusal a source raises in its own words.
     ("refuse-expand", "expand-time refusing primitive"),
+    // VLA.24: a word told from a text, a number and a list.
+    ("word?", "word-test primitive"),
 ];
 
 /// VLA.8: the most calls of functions one working-out nests, a call in a
@@ -219,10 +221,10 @@ pub const FUNCTION_DEPTH_LIMIT: u32 = 14;
 /// (`VLA_FUNCTION_FUEL`).
 pub const FUNCTION_FUEL: u32 = 5000;
 
-/// The thirty LISTOPS primitives `Substitute` and `ExpandMacros` both
+/// The thirty-one LISTOPS primitives `Substitute` and `ExpandMacros` both
 /// recognise at a form's head: the original nine, LISTOPS-EXPAND's seven,
 /// `cond`, the expand-time object model's ten (VLA.3), `assoc-expand`
-/// (VLA.5), `list?` (VLA.15) and `refuse-expand` (VLA.22).
+/// (VLA.5), `list?` (VLA.15), `refuse-expand` (VLA.22) and `word?` (VLA.24).
 const LISTOPS: &[&str] = &[
     "car",
     "cdr",
@@ -254,6 +256,7 @@ const LISTOPS: &[&str] = &[
     "assoc-expand",
     "list?",
     "refuse-expand",
+    "word?",
 ];
 
 fn is_listops(head_fold: &str) -> bool {
@@ -1142,7 +1145,7 @@ impl Expander {
                     &[("head", &head_fold)],
                 ));
             }
-            // LISTOPS: the thirty primitives, standalone.
+            // LISTOPS: the thirty-one primitives, standalone.
             if is_listops(&head_fold) {
                 let result = eval_listops_prim(&head_fold, items, &self.bare_env())?.form();
                 self.define_note_chosen(&result)?;
@@ -3122,8 +3125,12 @@ fn call_expand_word(s: &str) -> bool {
 /// ([`substitute_quoted`]); never under a quasiquote's shield but where an
 /// unquote punches through; a nested definition's signature's head is the
 /// name it gives, a value's place; and the names a loop, a let-expand or a
-/// bind-expand declares are no heads. `words` maps each folded word to what
-/// binds it; `form` names the binding form.
+/// bind-expand declares are no heads. VLA.23: a bind-expand's bindings written
+/// as a list declare their words, each kept as written, so one that is the
+/// binder's own name is refused by name ([`refuse_name_as_bound_word`]); its
+/// bindings computed, a call, are read as any form is, a head among them.
+/// `words` maps each folded word to what binds it; `form` names the binding
+/// form.
 fn refuse_name_at_head(
     v: &Node,
     words: &HashMap<String, &'static str>,
@@ -3177,9 +3184,20 @@ fn refuse_name_at_head(
                     refuse_name_at_head_from_opt(items.get(1), words, form, 2)?;
                     first = 2;
                 }
-                "let-expand" | "bind-expand" => {
+                "let-expand" => {
                     for e in list_items_from(items.get(1), 0) {
                         refuse_name_at_head_from(e, words, form, 1)?;
+                    }
+                    first = 2;
+                }
+                "bind-expand" => {
+                    if bindings_are_a_call(items.get(1)) {
+                        refuse_name_at_head(&items[1], words, form, false)?;
+                    } else {
+                        for e in list_items_from(items.get(1), 0) {
+                            refuse_name_as_bound_word(e, words, form)?;
+                            refuse_name_at_head_from(e, words, form, 1)?;
+                        }
                     }
                     first = 2;
                 }
@@ -3191,6 +3209,58 @@ fn refuse_name_at_head(
         refuse_name_at_head(e, words, form, in_quasi)?;
     }
     Ok(())
+}
+
+/// VLA.23, VBA `BindingsAreACall`: whether a bind-expand's bindings are
+/// computed, a list headed by a word, a function's call or a primitive's,
+/// where bindings written out are a list of lists.
+fn bindings_are_a_call(bindings: Option<&Node>) -> bool {
+    matches!(bindings, Some(Node::List(l)) if matches!(l.items().first(), Some(Node::Sym(_))))
+}
+
+/// VLA.23, VBA `RefuseNameAsBoundWord`: a binder's word written as the word of
+/// a bind-expand's binding, a parameter's or a rest's in a macro's template or
+/// a function's body, a loop's name or a let-expand's in their forms, refused
+/// by name, the word and the binding shown. A binding's word stands at its
+/// list's head, which substitution never replaces, so the form would bind the
+/// word as written while every read of it in the body is replaced by what the
+/// binder holds: a binding nothing reads, refused where the binder is read and
+/// never at a read that names another word. The way to bind the word a binder
+/// holds is the bindings computed, `(list (list word reference))`, a
+/// function's argument being a value's place. One binding passes, the word
+/// bound to the binder's own value, `(self self)`: the place a parameter holds
+/// under the word that names it, one place whoever reads the word (VLA.10's
+/// parameter named self). It is called Kierkegaard's Dilemma, the self being,
+/// in his definition, a relation which relates itself to itself. A frame of
+/// its own, off the walk's recursive path.
+#[inline(never)]
+fn refuse_name_as_bound_word(
+    binding: &Node,
+    words: &HashMap<String, &'static str>,
+    form: &str,
+) -> Result<(), Refusal> {
+    let Node::List(pair) = binding else {
+        return Ok(());
+    };
+    let Some(Node::Sym(word)) = pair.items().first() else {
+        return Ok(());
+    };
+    let word_fold = fold(word);
+    let Some(what) = words.get(&word_fold) else {
+        return Ok(());
+    };
+    if matches!(pair.items(), [_, Node::Sym(value)] if fold(value) == word_fold) {
+        return Ok(());
+    }
+    Err(raise(
+        "vla-bind-expand-word-a-name",
+        &[
+            ("form", form),
+            ("what", what),
+            ("word", word),
+            ("list", &write_datum(&binding.form())),
+        ],
+    ))
 }
 
 /// VLA.11: a list's items from the `k`th on (0-based), none for an atom or
@@ -4087,6 +4157,7 @@ fn eval_listops_prim(head_fold: &str, lst: &[Node], env: &Env) -> Result<Node, R
         "assoc-expand" => eval_assoc_expand(lst, env),
         "list?" => eval_listq(lst, env),
         "refuse-expand" => eval_refuse_expand(lst, env),
+        "word?" => eval_wordq(lst, env),
         _ => eval_arith_expand(head_fold, lst, env),
     }
 }
@@ -4256,6 +4327,22 @@ fn eval_listq(lst: &[Node], env: &Env) -> Result<Node, Refusal> {
     }
     let v = resolve_listops_arg(nth(lst, 2)?, env)?;
     Ok(bool_sym(v.is_list()))
+}
+
+/// VLA.24, VBA `EvalWordQ`: `(word? x)`, `true` when x resolves to a word, an
+/// atom that is no text and no number ([`call_expand_word`], the word
+/// `call-expand` calls through and a door's value is held to), and `false` for
+/// a text, a number and a list: with `list?`, a value's kind told without a
+/// refusal, a list, a word, or a value written out. The truth values are words,
+/// spelled as words. Read as every primitive's argument is, so a define's word
+/// is its form's kind, and a word a `bind-expand` holds open is a word, data
+/// here as to every primitive; `self` too, as `list?` says it is no list.
+fn eval_wordq(lst: &[Node], env: &Env) -> Result<Node, Refusal> {
+    if lst.len() != 2 {
+        return Err(expand_arity("word?", 1, lst));
+    }
+    let v = resolve_listops_arg(nth(lst, 2)?, env)?;
+    Ok(bool_sym(matches!(&v, Node::Sym(s) if call_expand_word(s))))
 }
 
 fn eval_eq(lst: &[Node], env: &Env) -> Result<Node, Refusal> {
@@ -5127,7 +5214,7 @@ mod tests {
                 "{name} is reserved but not recognised"
             );
         }
-        assert_eq!(LISTOPS.len(), 30);
+        assert_eq!(LISTOPS.len(), 31);
         assert_eq!(one("(formula-expand (+ 1 2))"), "\"=1+2\"");
     }
 
@@ -7842,6 +7929,183 @@ mod tests {
                 "(defmacro (m self) (formula-expand (lambda (self) 1))) (m 1)",
                 "vla-name-at-a-head",
                 "defmacro 'm': 'self' stands at the head of (self)",
+            ),
+        ]);
+    }
+
+    // VLA.23: a binder's name written as a bind-expand's word.
+    #[test]
+    fn a_binder_written_as_a_bound_word_is_refused_where_it_binds() {
+        let r = expand_err(
+            "(defmacro (row-at word at) (bind-expand ((word (ref \"Patch\" (&expand \"$B$\" at)))) \
+             (formula-expand (+ (last word) 1))))",
+        );
+        assert_eq!(r.id, "vla-bind-expand-word-a-name");
+        assert_eq!(
+            r.text,
+            "defmacro 'row-at': 'word' is the word of bind-expand's binding (word (ref \"Patch\" (&expand \"$B$\" at))), where a parameter is never replaced - give it another name to bind that word itself, or compute the bindings to bind the word it holds, (bind-expand (list (list word reference)) form ...)"
+        );
+        assert_refusals(&[
+            // Each binder, by what binds the word: a rest parameter, a
+            // function's parameter, a loop's name and its index, a
+            // let-expand's name.
+            (
+                "(defmacro (places & word) (bind-expand ((word A!B2)) (f 1)))",
+                "vla-bind-expand-word-a-name",
+                "defmacro 'places': 'word' is the word of bind-expand's binding (word A!B2), where a rest parameter is never replaced",
+            ),
+            (
+                "(defexpand (placed word) (bind-expand ((word A!B2)) (list word)))",
+                "vla-bind-expand-word-a-name",
+                "defexpand 'placed': 'word' is the word of bind-expand's binding (word A!B2), where a parameter",
+            ),
+            (
+                "(each (word (quote (rate depth))) (bind-expand ((word A!B2)) (f word)))",
+                "vla-bind-expand-word-a-name",
+                "each: 'word' is the word of bind-expand's binding (word A!B2), where a loop's name",
+            ),
+            (
+                "(each-index (k word (quote (rate depth)) 1) (bind-expand ((rate A!B2) (k A!B3)) (f word)))",
+                "vla-bind-expand-word-a-name",
+                "each-index: 'k' is the word of bind-expand's binding (k A!B3), where a loop's name",
+            ),
+            (
+                "(let-expand ((word (quote rate))) (bind-expand ((word A!B2)) (f word)))",
+                "vla-bind-expand-word-a-name",
+                "let-expand: 'word' is the word of bind-expand's binding (word A!B2), where a let-expand's name",
+            ),
+            // The binder's own value is the one value that passes: any
+            // other form of it is another place.
+            (
+                "(defmacro (m rate) (bind-expand ((rate (offset-expand rate 1 0))) (f rate)))",
+                "vla-bind-expand-word-a-name",
+                "defmacro 'm': 'rate' is the word of bind-expand's binding (rate (offset-expand rate 1 0))",
+            ),
+            // Any binding of the list, and a binding below a form of the
+            // template; without case, as every word is read.
+            (
+                "(defmacro (two word) (begin (f 1) (bind-expand ((rate A!B2) (WORD A!B3)) (f rate))))",
+                "vla-bind-expand-word-a-name",
+                "defmacro 'two': 'WORD' is the word of bind-expand's binding (WORD A!B3)",
+            ),
+            // A binding's value is read as it was: a parameter at a head there.
+            (
+                "(defmacro (m f) (bind-expand ((rate (f 1))) (g rate)))",
+                "vla-name-at-a-head",
+                "defmacro 'm': 'f' stands at the head of (f 1)",
+            ),
+            // The bindings computed are read as any form: the slip of the way
+            // itself, a list headed by the parameter, is a head's refusal.
+            (
+                "(defmacro (m word) (bind-expand (list (word A!B2)) (f word)))",
+                "vla-name-at-a-head",
+                "defmacro 'm': 'word' stands at the head of (word A!B2), where a parameter",
+            ),
+            (
+                "(defmacro (m pairs) (bind-expand (pairs 1) (f 1)))",
+                "vla-name-at-a-head",
+                "defmacro 'm': 'pairs' stands at the head of (pairs 1), where a parameter",
+            ),
+        ]);
+    }
+
+    #[test]
+    fn a_bound_word_binds_where_no_binder_names_it() {
+        // The way the refusal names: the bindings computed bind the word the
+        // parameter holds.
+        assert_eq!(
+            one(
+                "(defmacro (row-at word at) (bind-expand (list (list word (ref \"Patch\" (&expand \"$B$\" at)))) \
+                 (formula-expand (+ (last word) 1)))) (row-at tally 4)"
+            ),
+            "\"=Patch.last!$B$4+1\""
+        );
+        // The word bound to the binder's own value: one place under one word,
+        // whoever reads it, the template or a form its caller hands in.
+        assert_eq!(
+            one("(defmacro (m rate form) (bind-expand ((rate rate)) (f rate form))) (m Patch!B4 (g rate))"),
+            "(f Patch!B4 (g Patch!B4))"
+        );
+        // A word of the template's own, a parameter read in its value and in
+        // the body; a quote's datum, data; a quasiquote's shield, the word
+        // written to be kept; and a binding inside a nested definition, whose
+        // own parameter it is not.
+        for src in [
+            "(defmacro (m at) (bind-expand ((rate (ref \"Patch\" at))) (f rate at))) (m \"B4\")",
+            "(defmacro (m word) (f (quote (bind-expand ((word A!B2)) word)))) (m rate)",
+            "(defmacro (m word) (quasiquote (bind-expand ((word A!B2)) (f word (unquote word))))) (m rate)",
+            "(defmacro (m at) (defmacro (inner x) (bind-expand ((rate A!B2)) (f rate x at)))) (m 1)",
+        ] {
+            one(src);
+        }
+    }
+
+    // VLA.24: a word told from a text, a number and a list.
+    #[test]
+    fn a_word_is_told_from_a_text_a_number_and_a_list() {
+        for (src, want) in [
+            ("(word? (quote rate))", "true"),
+            ("(word? (quote env_3))", "true"),
+            ("(word? (quote B5))", "true"),
+            ("(word? (quote :rate))", "true"),
+            ("(word? true)", "true"),
+            ("(word? false)", "true"),
+            ("(word? \"rate\")", "false"),
+            ("(word? \"\")", "false"),
+            ("(word? 5)", "false"),
+            ("(word? -3)", "false"),
+            ("(word? 2.5)", "false"),
+            ("(word? 1e3)", "false"),
+            ("(word? (quote (a b)))", "false"),
+            ("(word? (quote ()))", "false"),
+            ("(word? (cdr (quote (a b))))", "false"),
+            ("(word? (car (quote (a b))))", "true"),
+            ("(word? (symbol \"gate-\" 2))", "true"),
+            ("(word? (&expand \"gate-\" 2))", "false"),
+            ("(word? (+expand 1 2))", "false"),
+            // A define's word is its form's kind, as every primitive reads it.
+            ("(define stop State!B12) (word? stop)", "(begin)\ntrue"),
+            (
+                "(define side (ref \"Side\" \"A1\")) (word? side)",
+                "(begin)\nfalse",
+            ),
+            ("(define size 9) (word? size)", "(begin)\nfalse"),
+            // A word a form binds is a word, data here; self too.
+            ("(bind-expand ((rate A!B2)) (word? rate))", "true"),
+            ("(bind-expand ((self A!B2)) (word? self))", "true"),
+        ] {
+            assert_eq!(one(src), want, "{src}");
+        }
+        // What it is for: a writer that takes a bare jack, a number, a text or
+        // an expression, and writes a formula for the first and the last.
+        assert_eq!(
+            one(
+                "(defmacro (knob address value) (quote-if (list? value) (formula \"Patch\" address (formula-expand value)) \
+                 (quote-if (word? value) (formula \"Patch\" address (formula-expand value)) (cell \"Patch\" address value)))) \
+                 (bind-expand ((rate Patch!$B$4)) (begin (knob \"C2\" rate) (knob \"C3\" 0.5) (knob \"C4\" \"saw\") (knob \"C5\" (* rate 2))))"
+            ),
+            "(begin\n    (formula \"Patch\" \"C2\" \"=Patch!$B$4\")\n    (cell \"Patch\" \"C3\" 0.5)\n    (cell \"Patch\" \"C4\" \"saw\")\n    (formula \"Patch\" \"C5\" \"=Patch!$B$4*2\"))"
+        );
+        assert_refusals(&[
+            (
+                "(word?)",
+                "vla-expand-arity",
+                "word? expects exactly 1 argument(s), got 0",
+            ),
+            (
+                "(word? (quote a) (quote b))",
+                "vla-expand-arity",
+                "word? expects exactly 1 argument(s), got 2",
+            ),
+            (
+                "(defmacro (word? x) x)",
+                "vla-defmacro-reserved-name",
+                "defmacro 'word?': 'word?' is the word-test primitive and cannot be a macro name",
+            ),
+            (
+                "(define word? A1)",
+                "vla-define-name-reserved",
+                "define 'word?': 'word?' is the word-test primitive, and a define binds a word of the source's own",
             ),
         ]);
     }

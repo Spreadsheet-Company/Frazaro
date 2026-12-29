@@ -8,7 +8,7 @@ applications that fired>" and the text VlaExpandText prints, or
 "REFUSED<TAB><the catalogue's id><TAB><the refusal's text>". vla-lang is
 held to that file by tests/expand_golden.rs, and
 tools/check_expand_golden.ps1 holds the pair's shape and every one of the
-thirty expand-time primitives reached, with the walk's forms,
+thirty-one expand-time primitives reached, with the walk's forms,
 formula-expand and the loop, each and each-index (VLA.5), an entry's parts
 named by a loop's list of names (VLA.16), and define and
 a reference's two parts, sheet-expand and range-expand, beside the
@@ -29,7 +29,9 @@ datum data, and call-expand, the call through a word (its second slice), and
 a free word in a formula refused and a formula's own names never the expander's
 words (its third slice), and bind-expand binding the words its form names, each
 of their refusals among them (VLA.21), and a refusal a source raises in its own
-words, refuse-expand, the thirtieth primitive (VLA.22). A case is named for what it means to reach; the golden records what the reference does. A refusal that names a
+words, refuse-expand, the thirtieth primitive (VLA.22), and a binder's name written as a
+bind-expand's word refused where the binder is read (VLA.23), and a word told from
+a text, a number and a list, word?, the thirty-first primitive (VLA.24). A case is named for what it means to reach; the golden records what the reference does. A refusal that names a
 line names the case's own, counted from the case's first line, so an edit
 of the prelude moves nothing here.
 === car
@@ -3273,3 +3275,111 @@ lines
 (bind-expand ((self A!B2)) (refuse-expand "at " self))
 === a-macro-named-refuse-expand-refused
 (defmacro (refuse-expand x) x)
+=== a-parameter-as-a-binding-s-word-refused
+(defmacro (row-at word at)
+  "a row's formula, its own cell under a word"
+  (bind-expand ((word (ref "Patch" (&expand "$B$" at))))
+    (formula "Patch" (&expand "B" at) (formula-expand (+ (last word) 1)))))
+
+(row-at tally 4)
+=== a-parameter-as-a-binding-s-word-never-called-refused
+(defmacro (row-at word at)
+  "a row's formula, its own cell under a word"
+  (bind-expand ((word (ref "Patch" (&expand "$B$" at))))
+    (formula "Patch" (&expand "B" at) (formula-expand (+ (last word) 1)))))
+=== a-parameter-s-word-bound-by-bindings-computed
+(defmacro (row-at word at)
+  "a row's formula, its own cell under the word its caller gives"
+  (bind-expand (list (list word (ref "Patch" (&expand "$B$" at))))
+    (formula "Patch" (&expand "B" at) (formula-expand (+ (last word) 1)))))
+
+(row-at tally 4)
+=== a-rest-parameter-as-a-binding-s-word-refused
+(defmacro (places & word) (bind-expand ((word A!B2)) (f 1)))
+=== a-function-s-parameter-as-a-binding-s-word-refused
+(defexpand (placed word) (bind-expand ((word A!B2)) (list word)))
+=== a-loop-s-name-as-a-binding-s-word-refused
+(each (word (quote (rate depth))) (bind-expand ((word A!B2)) (f word)))
+=== a-loop-s-index-as-a-binding-s-word-refused
+(each-index (k word (quote (rate depth)) 1) (bind-expand ((rate A!B2) (k A!B3)) (f word)))
+=== a-let-expand-s-name-as-a-binding-s-word-refused
+(let-expand ((word (quote rate))) (bind-expand ((word A!B2)) (f word)))
+=== a-binding-s-second-word-a-parameter-without-case-refused
+(defmacro (two word) (begin (f 1) (bind-expand ((rate A!B2) (WORD A!B3)) (f rate))))
+=== a-parameter-as-a-binding-s-word-in-a-nested-definition-refused
+(defmacro (outer word)
+  (defmacro (inner x) (bind-expand ((word A!B2)) (f word x))))
+=== a-parameter-at-a-head-in-a-binding-s-value-refused
+(defmacro (m f) (bind-expand ((rate (f 1))) (g rate)))
+=== a-parameter-at-a-head-in-bindings-computed-refused
+(defmacro (m word) (bind-expand (list (word A!B2)) (f word)))
+=== a-parameter-at-the-head-of-bindings-computed-refused
+(defmacro (m pairs) (bind-expand (pairs 1) (f 1)))
+=== a-binding-s-word-of-the-template-s-own-beside-a-parameter
+(defmacro (m at) (bind-expand ((rate (ref "Patch" at))) (f rate at)))
+(m "B4")
+=== a-parameter-as-a-binding-s-word-in-a-quote-is-data
+(defmacro (m word) (f (quote (bind-expand ((word A!B2)) word))))
+(m rate)
+=== a-parameter-as-a-binding-s-word-under-a-quasiquote-kept
+(defmacro (m word) (quasiquote (bind-expand ((word A!B2)) (f word (unquote word)))))
+(m rate)
+=== word-test-of-a-word
+(word? (quote rate))
+=== word-test-of-a-text
+(word? "rate")
+=== word-test-of-the-empty-text
+(word? "")
+=== word-test-of-a-number
+(word? 5)
+=== word-test-of-a-negative-number-a-fraction-and-a-power-of-ten
+(list (word? -3) (word? 2.5) (word? 1e3))
+=== word-test-of-a-list
+(word? (quote (a b)))
+=== word-test-of-the-empty-list
+(word? (quote ()))
+=== word-test-of-a-view-cdr-made
+(word? (cdr (quote (a b))))
+=== word-test-of-a-list-s-first
+(word? (car (quote (a b))))
+=== word-test-of-a-truth-value
+(list (word? true) (word? false))
+=== word-test-of-a-keyword-and-a-word-that-reads-as-a-cell
+(list (word? (quote :rate)) (word? (quote B5)))
+=== word-test-of-a-word-fused
+(word? (symbol "gate-" 2))
+=== word-test-of-a-text-joined
+(word? (&expand "gate-" 2))
+=== word-test-of-a-number-computed
+(word? (+expand 1 2))
+=== word-test-reads-a-define-s-word-as-its-form
+(define stop State!B12)
+(define side (ref "Side" "A1"))
+(define size 9)
+(list (word? stop) (word? side) (word? size))
+=== word-test-of-a-word-a-form-binds
+(bind-expand ((rate Patch!$B$4)) (f (word? rate) (list? rate)))
+=== word-test-of-self
+(word? self)
+=== word-test-tells-a-bare-word-from-a-value-and-an-expression
+(defmacro (knob address value)
+  "a knob's cell: a formula for an expression or a bare word, a value for a number or a text"
+  (quote-if (list? value)
+    (formula "Patch" address (formula-expand value))
+    (quote-if (word? value)
+      (formula "Patch" address (formula-expand value))
+      (cell "Patch" address value))))
+
+(bind-expand ((rate Patch!$B$4))
+  (knob "C2" rate)
+  (knob "C3" 0.5)
+  (knob "C4" "saw")
+  (knob "C5" (* rate 2)))
+=== word-test-of-two-refused
+(word? (quote a) (quote b))
+=== word-test-of-nothing-refused
+(word?)
+=== reserved-word-test
+(defmacro (word? x) x)
+=== define-named-word-test-refused
+(define word? A1)

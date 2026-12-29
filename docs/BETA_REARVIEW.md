@@ -27060,7 +27060,9 @@ built.
   values. So the two items are all the rack needs of the language. No item
   below asks anything of the release: each is a refusal that could be kinder,
   or a widening under which every source written today keeps its meaning. None
-  is minted. Found 1 is answered there too: the rack binds a row's own word
+  was minted by the measurement; the third and the seventh were minted and
+  built later the same day, at the owner's word, as `VLA.23` and `VLA.24`,
+  below. Found 1 is answered there too: the rack binds a row's own word
   again inside the row's own expression, unanchored, and no row's read of its
   own last moves. With those reads anchored a frame of Fragments cost 4 to 5%
   more, a median of 53.3 microseconds against 50.9 over 20,000 frames in four
@@ -27081,7 +27083,8 @@ built.
      `(bind-expand (list (list word (ref ...))) ...)`, a function's argument
      being a value's place, which the rack does. Kinder, later: a refusal at
      the definition that names the parameter and the form; both halves, the
-     fixture's cases and a pass in Excel.
+     fixture's cases and a pass in Excel. *Minted and built the same day:
+     `VLA.23`, below.*
 
   4. *Decision 4, met by a library's caller.* A module's rows take their words
      from whoever writes the module, and every macro of the library and of its
@@ -27143,7 +27146,8 @@ built.
      "Patch" "$B$4"))`, `grid-row-malformed`. The caller says the expression,
      the rack's `(cable word)`, as Alonzo's patch does 23 times already. A
      test of a word, a primitive more, would let a writer take the bare jack;
-     granted later, it changes no source written today.
+     granted later, it changes no source written today. *Minted and built
+     the same day: `VLA.24`, below.*
 
   8. *A function that waits on itself stops at fourteen calls,* `VLA.8`'s
      limit, as its refusal says: `vla-function-depth`, `calls nested more than
@@ -27203,6 +27207,194 @@ built.
   worktree by the same runs, and proven on the same rack, whose `module`
   form now refuses a row of no kind while the source expands. Owner-tested
   and committed with `VLA.21` the same day, the pass's numbers there.
+
+- ✅ **VLA.23 — a binder's name written as a `bind-expand`'s word is refused
+  where the binder is read: a macro's parameter, a function's, a loop's name
+  or a `let-expand`'s, written where a binding's word goes, named by a
+  refusal of its own at the definition, where the form bound the name itself,
+  said nothing, and a later read was refused in other words.** *Minted, scoped
+  and built 2026-12-28 at the owner's word, "proceed with Found 3 & 7", from
+  `VLA.21`'s Found, its third, which the measurement on Alonzo's whole rack
+  met while its fifteen modules were being said as rows. Built the same day
+  in the port and the reference, tested by the owner in Excel that evening
+  and committed at the owner's word.*
+
+  **What needs it.** A library that lays out a block binds each row's word
+  to its cell, and the word is the caller's, so it reaches the library's
+  macro as a parameter. Written `(bind-expand ((word (ref "Patch" (&expand
+  "$B$" at)))) ...)` with `word` that parameter, the form binds the name
+  `word` and not what the caller handed over: substitution never replaces a
+  list's head (`VLA.11`), which is where a binding's word stands, and it
+  replaces every read of the parameter in the forms, so those read `tally`,
+  which nothing binds. The refusal came at the read and named another word,
+  `last: expected one reference on a sheet ... got 'tally', a name`.
+  `VLA.11`'s check of a template walked past the binding, its word being no
+  head the check knew.
+
+  **The decisions,** each as built.
+
+  1. *Refused where the binder is read, by `VLA.11`'s walk.* A macro's
+     parameters and its rest parameter and a function's parameters where the
+     definition is read, before any call; a loop's name and its index and a
+     `let-expand`'s names where the loop or the let is computed. It is the
+     walk that refuses a binder's name at a list's head, with the same four
+     kinds of binder and the same words for each.
+  2. *What is refused is a binding, written in a list of bindings, whose
+     word is the binder's name:* any binding of the list, without case, and
+     in a definition nested in another by the outer one's names as by its
+     own. One id, `vla-bind-expand-word-a-name`, its slots the form that
+     binds the name (`defmacro 'row-at'`, `each`), what the name is there,
+     the word and the binding as written.
+  3. *The word bound to itself alone stands.* `(bind-expand ((self self))
+     ...)` in a macro whose parameter is `self` has had one meaning since
+     `VLA.10`: the place the caller handed over, bound to the word that names
+     it, for the forms and for the macros called inside. It is one place
+     whoever reads the word, so nothing is refused, and the fixture has held
+     it since `VLA.11` (`a-parameter-named-self-in-a-macro-s-own-binding`).
+     Every other value is refused, `(rate (offset-expand rate 1 0))` among
+     them, where a read that was replaced and a read that was left alone
+     would name two places. The owner named this binding at his pass,
+     2026-12-28: it "is hereby called Kierkegaard's Dilemma (a reference to
+     Kierkegaard's definition of the self as a relation which relates
+     itself to itself)". The port, the reference, the tutorial and the
+     release's note say it by that name.
+  4. *Bindings that are computed are read as any form is.* `(bind-expand
+     (list (list word reference)) ...)` hands `word` to `list` as an argument,
+     a value's place, where a parameter is replaced: it is the way to bind
+     the word a parameter holds, and the refusal says so. A binder's name at
+     a list's head among computed bindings, `(list (word A!B2))`, the slip of
+     that remedy, is `VLA.11`'s own refusal (`vla-name-at-a-head`); the walk
+     had skipped the first item of whatever stood in the bindings' place.
+  5. *Never in data.* A quote's datum is not walked, and under a
+     quasiquote's shield the word is kept as written, as a head is.
+  6. *The refusal says both ways out:* `defmacro 'row-at': 'word' is the
+     word of bind-expand's binding (word (ref "Patch" (&expand "$B$" at))),
+     where a parameter is never replaced - give it another name to bind that
+     word itself, or compute the bindings to bind the word it holds,
+     (bind-expand (list (list word reference)) form ...)`.
+  7. *Not asked here.* A loop's name or a `let-expand`'s that is already a
+     parameter's is refused where it is written, as before
+     (`vla-each-name-bound`). A word a caller hands in that is a macro's name
+     or a define's word is `VLA.21`'s decision 4, refused by what it is when
+     the form binds, and its Found 4.
+
+  **The one-way door.** A source is refused where it expanded. Against
+  0.15.0, where `bind-expand` bound `self` alone, that is a macro or a
+  function whose own parameter is named `self` and which binds `self` to
+  anything other than that parameter alone: `(defmacro (m self) (bind-expand
+  ((self (offset-expand self 1 0))) (two)))` expanded there, the macros called
+  inside reading the place a row down, and is refused now, its author giving
+  the parameter another name. The published 0.15.0 was asked and answered so.
+  No source of Frazaro's, Alonzo's or Buffet's has such a macro: none names a
+  parameter `self` outside the expand fixture, and no committed source of
+  Alonzo's or of Buffet's writes a `bind-expand` at all. Against the build of
+  that morning the door is wider by a parameter of any name written as a
+  binding's word, which nothing committed does either. Every record of the
+  expand golden stands, the file before a prefix of the file after.
+
+  **The build.** The port's `refuse_name_at_head`, its `bind-expand` arm
+  parted from `let-expand`'s, with `bindings_are_a_call` and
+  `refuse_name_as_bound_word`; the reference's `RefuseNameAtHead`, its `Case
+  "bind-expand"`, with `BindingsAreACall` and `RefuseNameAsBoundWord`. One
+  message under `VLA`, exported; `VLA_MESSAGES_VERSION` `VLA.23`. The
+  fixture's 16 cases; the port's tests
+  `a_binder_written_as_a_bound_word_is_refused_where_it_binds` and
+  `a_bound_word_binds_where_no_binder_names_it`; the reference's
+  `TestBinderAsBoundWord`, 17 pins, each expected value the port's record of
+  the pin's source. `check_expand_golden`'s rule 16: both halves ask the
+  check of a bound word from the walk's `bind-expand` arm and read computed
+  bindings by the walk, and the golden refuses by the id; two mutants of its
+  control, one a half. With `VLA.24`'s the golden stands at 938 cases, 479
+  expanded and 104 distinct ids, the floors with it.
+
+  **Verified.** In a worktree of its own at `6689a4a`, every file written
+  by a script that is then run again over the shared tree. `cargo test
+  --workspace` passed, the language's 677 tests among them, with `cargo fmt
+  --check` and both clippy lines at Rust 1.101.0; the 63 checks passed over
+  the built door, `check_expand_golden` at 938 cases, 479 expanded and 104
+  ids, and its control failed each of its mutants, the two new ones among
+  them. The reference's three modules were read by the static reader, which
+  found no line more than at `6689a4a`; nothing here compiles them. The
+  published 0.15.0 was asked the sources the door reaches. Alonzo's fifteen
+  cartridges, over the scratch rack whose fifteen modules bind their rows by
+  this form, expanded to the bytes they had, and Fragments' nine tests held.
+  Before the commit the same scripts were run again over a clean copy of
+  `7c321ce`, eight commits of other sessions later, and that copy, the
+  commit's own tree, was held by the same runs: `cargo test --workspace`,
+  1,212 tests, `cargo fmt --check`, both clippy lines and the 64 checks
+  over its own built door.
+
+  **The owner's pass, 2026-12-28, in Excel.** `VlaProfileAll`: the pure
+  suite 3,415 of 3,415, `TestBinderAsBoundWord` and `TestWordTest` among
+  them, the host suite 570 of 570 and F.4, every one passing.
+  `VlaWriteExpandGolden`, 938 cases and 459 refused, and the file it wrote
+  is the port's prediction byte for byte, compared with `git diff
+  --no-index` against the copy kept apart, the golden being uncommitted
+  then. The counts are the tree's, which held other sessions' tests too.
+  Committed the same day at the owner's word, with `VLA.24`.
+
+- ✅ **VLA.24 — `(word? x)`, a word told from a text, a number and a list: the
+  thirty-first expand-time primitive, `true` for a word and `false` for
+  everything else, so that a library's writer takes a bare word where it took
+  an expression or a value.** *Minted, scoped and built 2026-12-28 with
+  `VLA.23`, at the same word, from `VLA.21`'s Found, its seventh, and
+  owner-tested and committed with it.*
+
+  **What needs it.** `list?` (`VLA.15`) tells a list from an atom, and
+  nothing told a word from the other atoms. A writer of Alonzo's kit takes a
+  number, a text or an expression and tells the expression by `list?`. A
+  bare word, a jack's, is none of the three to it and is written where a
+  value belongs; the fold reads it there as its place, and the row is one no
+  load takes, `(cell "Patch" "C2" Patch!$B$4)`. So a patch says `(cable
+  word)` where the word alone was meant, 23 times in Alonzo's.
+
+  **The decisions,** each as built.
+
+  1. *A primitive, the thirty-first,* of one argument, read as every
+     primitive's is: a parameter's value, a define's word as its form, a
+     quote unwrapped, a call computed. Any other count is the arity's
+     refusal (`vla-expand-arity`). It adds no message.
+  2. *A word is an atom that is no text and no number,* the notion
+     `call-expand` and a refusal's "a word" already had (`call_expand_word`,
+     `CallExpandWord`). So `true` and `false`, a keyword and a word that
+     reads as a cell are words: the test reads how a thing is written and
+     never what it might mean. A writer that takes a truth value asks `(eq?
+     value true)` first.
+  3. *It refuses nothing it is handed.* A text, the empty text, a number, a
+     list and the empty list are `false`. With `list?` it is the second test
+     of a form's kind that answers for anything.
+  4. *A define's word is what its form is,* as for every primitive: `(define
+     stop State!B12)` makes `stop` a word, and `(define side (ref "Side"
+     "A1"))` and `(define size 9)` make none.
+  5. *A word a form binds is a word,* data to a primitive (`VLA.21`'s
+     decision 8). So is `self`, which `list?` answers too and which only the
+     forms that need its text refuse.
+  6. *Its name is `word?`,* beside `list?` and `null?`, the language saying
+     "word" wherever it speaks of one. `symbol?` is the name a reader of
+     other Lisps expects; an alias later costs nothing.
+  7. *Its name is the language's,* and that is its one-way door: no macro,
+     function, loop's name or define takes it (`vla-defmacro-reserved-name`,
+     `vla-define-name-reserved`), so a source that named one `word?` is
+     refused. In 0.15.0 the form was no primitive and `(word? x)` was left as
+     written, which the published crate was asked. No source of Frazaro's,
+     Alonzo's or Buffet's writes the word.
+
+  **The build.** The port's `eval_wordq`, a line of `LISTOPS`, of `RESERVED`
+  and of the dispatch; the reference's `EvalWordQ`, a `Case` of
+  `EvalListopsPrim` and of `ExpandReservedDesc`, and the word in the three
+  recognition lists. `VLA_CORE_VERSION` `VLA.24`. The fixture's 22 cases; the
+  port's test `a_word_is_told_from_a_text_a_number_and_a_list`; the
+  reference's `TestWordTest`, 14 pins, each the port's record.
+  `check_expand_golden` counts thirty-one primitives and fifty reserved
+  words, the reference's and the port's alike, each reached.
+
+  **Not built here.** Alonzo's kit is as it was. Its writers `graph-cell`
+  and `lane-piece` take a bare jack once they ask `word?` after `list?`, at
+  its pin to the release that carries this.
+
+  **Verified.** With `VLA.23`, in the same worktree by the same runs, and
+  by the owner's pass with it the same day, the pass's numbers there.
+
 
 
 # 🗣🔧🪟 LANGUAGE + MACHINE + PRODUCT · THE EDITION LINE
@@ -72692,6 +72884,8 @@ numbers. **Quoting a correction is not applying it.**
 - ✅ **VLA.18 — a raw string: `#"…"#`, a text written as it stands with no escape, more `#` where the text holds `"#`, read alike by the reference, the port and `each_form`, so that a text holding quotes and backslashes is written verbatim.** Minted and scoped 2026-11-16 at the owner's word, from Alonzo's `ENGINE.40`, whose saved file writes each box a person typed as `(draft "<box>" "<name>" #"<text>"#)`; approved, built, owner-tested and committed 2026-11-17, every decision as recommended. One `#` or more right before a quote open it where a word would begin, and the first quote followed by as many `#` closes it; its text is every character between, a CRLF read as LF. A word that begins with `#` is refused by name, `vla-hash-word`, which names `(error "#N/A")`, and so is a raw string never closed, `vla-raw-string-unclosed`, each where a parse meets it; no text in Delta read either way before. The printer writes every string escaped, so no golden, record, save or digest moved. `reader::list_heads` gives each list's head as the reader reads it, and the phrasebook's two checks read a phrasebook through it in both implementations, as Undo's roster reads a raw string by the reference's own rule. Held by fourteen cases of the expand golden, Excel's run byte for byte the port's prediction; `TestRawStrings`' 16 pins; the port's round trips of read and print over generated texts, `each_form` against `read_forms` to a mebibyte, and the printer's law over raw strings. *Found:* the string rule's other copies, Lint VLA, the dev rig, the tag's fill, an English program's raw VLA row and the hints, each failing closed; `VlaDistroStrings` reading `\x` as `x`. *Pays into:* Alonzo's `ENGINE.40`, its second slice, at a pin that carries `0.14.0`. *(more: the full entry, earlier in this file)* `~days`
 - ✅ **VLA.21 — `bind-expand` binds the words its form names: `(bind-expand ((word reference) ...) form ...)`, `self` as `VLA.10` bound it and any word of the source's own, as many as the form names, each one cell on a sheet, so that a macro gives each row of a block a word for its cell and a library keeps no walker of its own.** Minted, scoped, built, owner-tested and committed 2026-12-28 at the owner's word ("we should prioritize adding language features to Frazaro to reduce code bloat downstream in Alonzo. If there's anything that can be added to Frazaro's 0.16.0, do so"), from Alonzo's `CART.5`, whose rack walked every expression of a module itself to write each row's word as its cell. A bound word is read wherever it stands as a value, never at a list's head, in a text or in a quote; the innermost binding that names a word wins, and a binding of other words hides none; a primitive takes a bound word as data, `self` alone refused there; the list of bindings may be computed, which is how a macro names the rows of a block. One order of faults: the shape of the whole list (`vla-bind-expand-shape`), the words as written (`vla-bind-expand-word`, a word bound twice or one that names something else), then each value read as one cell (`vla-bind-expand-not-a-cell`). The two one-way doors are named in the entry: a bound word read at every value position of the body, and a primitive taking it as data. Held by 31 cases of the expand golden, Excel's run byte for byte the port's prediction; `TestBoundWords`' 39 pins; four tests of the port. The owner's pass: pure 3279/3279; the reference's expand golden, 900 cases, the port's byte for byte. Proven on Alonzo's rack in a scratch copy over the local language, its walker gone, fourteen cartridges byte for byte and seven formulas of Fragments moved by their anchors alone. *Found:* a macro that writes a macro, asked for by the same rack, is `VLA.20`'s question and unminted. *Pays into:* Alonzo's rack at a pin that carries 0.16.0. Ships in `0.16.0`. *(more: the full entry, earlier in this file)* `~hours`
 - ✅ **VLA.22 — `refuse-expand`, a refusal a source raises in its own words: `(refuse-expand piece ...)`, the thirtieth expand-time primitive, its pieces joined as `&expand` joins them and a list written as data, so that a library refuses a call it cannot take in a sentence of its own.** Minted, scoped, built, owner-tested and committed 2026-12-28 with `VLA.21`, at the same word and from the same rack, which refused a row of no kind by writing a form no load takes, its sentence spelled as the form's head. Reached, it refuses, its text raised as `vla-refuse-expand`, whose template is the words alone; an untaken branch of `quote-if` never reaches it, and a `cond` whose test waits for run time does; inside a function the refusal names the call being computed; quoted, it is data, and its name is the language's. No piece is `vla-refuse-expand-arity`, pieces that come to no words `vla-refuse-expand-empty`, and `self` among them `vla-self-in-a-primitive`. Held by 14 cases of the expand golden, Excel's run byte for byte the port's prediction; `TestRefuseExpand`'s 14 pins; the port's `a_source_refuses_in_its_own_words`. The owner's pass with `VLA.21`'s. *Pays into:* Alonzo's rack at a pin that carries 0.16.0. Ships in `0.16.0`. *(more: the full entry, earlier in this file)* `~hours`
+- ✅ **VLA.23 — a binder's name written as a `bind-expand`'s word is refused where the binder is read: a macro's parameter, a function's, a loop's name or a `let-expand`'s, written where a binding's word goes, named by a refusal of its own at the definition, where the form bound the name itself and said nothing.** Minted, scoped, built, owner-tested and committed 2026-12-28 at the owner's word ("proceed with Found 3 & 7"), from `VLA.21`'s Found, its third, met while Alonzo's whole rack was being said as rows. In `VLA.11`'s walk the `bind-expand` arm is parted from `let-expand`'s: a binding written in the list whose word is a binder's name is refused by `vla-bind-expand-word-a-name`, which names the form that binds the name, what the name is there, the word and the binding, and says the two ways out, another name or the bindings computed, `(bind-expand (list (list word reference)) form ...)`; bindings that are computed are read as any form is. One binding stands, the word bound to itself alone, `(self self)`, one place whoever reads the word, which the owner named Kierkegaard's Dilemma at his pass ("a reference to Kierkegaard's definition of the self as a relation which relates itself to itself"). The one-way door, measured against the published 0.15.0: a macro whose own parameter is named `self` and which binds `self` to anything other than that parameter alone expanded there and is refused now; no source of Frazaro's, Alonzo's or Buffet's has one. Held by 16 cases of the expand golden, Excel's run byte for byte the port's prediction; `TestBinderAsBoundWord`'s 17 pins; two tests of the port; `check_expand_golden`'s rule 16 and two mutants of its control. The owner's pass: pure 3415/3415, host 570/570; the reference's expand golden, 938 cases, the port's byte for byte. *Pays into:* Alonzo's rack at a pin that carries 0.16.0. Ships in `0.16.0`. *(more: the full entry, earlier in this file)* `~hours`
+- ✅ **VLA.24 — `(word? x)`, a word told from a text, a number and a list: the thirty-first expand-time primitive, `true` for a word and `false` for everything else, so that a library's writer takes a bare word where it took an expression or a value.** Minted, scoped, built, owner-tested and committed 2026-12-28 with `VLA.23`, at the same word, from `VLA.21`'s Found, its seventh. One argument, read as every primitive's is; a word is an atom that is no text and no number, so `true`, `false`, a keyword and a word that reads as a cell are words, and a text, the empty text, a number, a list and the empty list are `false`; a writer that takes a truth value asks `(eq? value true)` first. It adds no message, a wrong count being `vla-expand-arity`'s. The one-way door: its name is the language's from this release, so a macro or a define named `word?` is refused; no source of Frazaro's, Alonzo's or Buffet's writes the word. Held by 22 cases of the expand golden, Excel's run byte for byte the port's prediction; `TestWordTest`'s 14 pins; the port's `a_word_is_told_from_a_text_a_number_and_a_list`; `check_expand_golden` counts thirty-one primitives and fifty reserved words. The owner's pass with `VLA.23`'s. *Pays into:* Alonzo's kit, whose writers take a bare word at a pin that carries 0.16.0. Ships in `0.16.0`. *(more: the full entry, earlier in this file)* `~hours`
 - ✅ **VLA.8 — functions at expand time, with values, and `let`: `(defexpand (name params...) body)`, a pure function over forms and atoms the expander calls where a value may stand, and `(let-expand ((name value) ...) body)`, a binding for one form, each refused by name past the fuel, so that a macro computes a value instead of handing it on and no walk is written again.** Minted 2026-10-25 from the third sitting of that day (Alonzo's `docs/2030.md` §7.3, item 5); scoped and approved 2026-11-18 on the owner's condition that the benefits outweigh the weakening of the determinism and auditability wall, which the record weighs and finds held on two terms, the refusals naming their calls and the depth held alike in both implementations; built in two slices, owner-tested and committed the same day, each of the thirteen decisions as recommended. The doctrine's sentence amended: no gensym and no eval, compile-time computation the primitives and the functions a source defines over them, each pure, counted and refused by name past the fuel. A function's call computes wherever a primitive's would, its value looked at again by the walk; a define's word and a call handed in are read as values; a call in a tail place loops, any other nests at most 14 deep, half the 29 calls at which the owner's probe ran Excel's stack out, and one working-out makes at most 5,000 calls; fifteen refusals, one raised inside a working-out naming the calls it stands in. The second slice wrote the prelude's list library as functions, `length`, `reverse`, `append`, `quote-map`, `quote-reduce` and the `quote-filter` its header had declined, and `(doc ...)` and apropos read a function's docstring; the build goldens moved by their stamp's prelude alone. Held by the expand golden's 76 cases, Excel's run byte for byte the port's prediction at each slice; `TestFunctions`' 65 pins and `TestListopsStdlib`'s 12 more; the port's law 17, its law 2 over the prelude's functions, and the calls nested to their limit on a thread of 1 MiB. *Found:* the reference holds no depth on a value a working-out builds; `SEC.14`'s hard crash met as a trapped error 28; a primitive's name refused as `quote-filter`'s test, a word at a call's head naming functions alone. *Pays into:* Alonzo's kit (`widths`, `heights`, `beside`), Brickwork's and Superposition's walks, `CART.14.2` and Buffet's kitchen, at a pin that carries `0.15.0`. *(more: the full entry, earlier in this file)* `~weeks`, both implementations
 - ✅ **VLA.11 — hygiene by design: a parameter replaced where it stands as an expression and never as a row's head, a macro's redefinition refused by name unless the source declares a `(parameter ...)` a door may set, and a symbol inside a formula that spells no reference and binds no name refused rather than written as Excel's name.** Minted 2026-10-25 at the owner's word, from the third sitting (Alonzo's `docs/2030.md` §7.3, item 6); scoped and approved 2026-11-19, its eleven decisions as recommended, decision 6 answered "(b)" and left as found; built in three slices, each owner-tested and committed at the owner's word, 2026-11-19 to 2026-11-21. The definitions (`8b87382`): a macro's second definition refused across the compile, and `(parameter word value)` a define a door may give a value of its kind (`Expander::set_parameter`), every other door's value refused by name; Life's three rungs built through a door's values to the old ladder's bytes. The heads (`abca17b`): a positional parameter, a rest, a function's parameter, a loop's or a `let-expand`'s name at a head refused where it binds, a named piece's word there the piece it spells, a quote's datum data, and `(call-expand f x ...)` calling what a word names, the prelude's list library written over it and every build's stamp moved. The formula: a word `formula-expand` would write as one of Excel's names refused unless a `lambda` or a `let` around it binds it, `(ref "name")` writing one, and a `lambda`'s parameter or a `let`'s name spelled as a define's word, a parameter's or `self` refused. Hygiene by refusal and by substitution by structure, never by renaming, so the determinism wall stands, and stronger: no expansion depends on the order of its definitions. The second and third slices' first passes in Excel each failed pins of the reference's own suite that the port has no twin of, `pl5` and seven of the formula syntax's, so a construct's meaning changed is grepped for in the reference's tests first. Held by the expand golden's 855 cases, 416 refused, Excel's run byte for byte the port's prediction at each slice; `TestHygiene`'s 28 pins, `TestHeads`' 29 and `TestFormulaNames`' 25; the port's laws over generated templates and 3,000 generated formulas; Alonzo's twelve cartridges, Superposition's `neighbors` written over `call-expand`, and Buffet's source the same bytes through this `vla-lang` in a scratch copy. *Found:* a primitive met outside a template returns its result unwalked, so a choice by a `parameter` at a source's top writes the kit's macro unexpanded; a formula's function heads never checked, `(summ A1:A3)` written `SUMM(A1:A3)`; the suite's wall time 117,881 ms where the first slice's was 55,678, the growth outside the phases `VlaProfileAll` times. *Pays into:* Alonzo's pin to `0.15.0`, its ladder through `parameter` and Superposition's `neighbors` over `call-expand`; `CART.14.2`; Buffet's kitchen, which meets none of the three rules. To be released in 0.15.0. *(more: the full entry, earlier in this file)* `~days` a slice, both implementations
 

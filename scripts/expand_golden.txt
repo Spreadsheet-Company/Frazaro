@@ -2380,3 +2380,108 @@ REFUSED	vla-refuse-expand	a {slot} in a refusal's words is the source's own
 REFUSED	vla-self-in-a-primitive	refuse-expand takes its arguments as data, and self is read only where a form stands as an expression - write the words over it, such as (offset-expand self rows columns), or (range-expand self) where a row's field wants its address
 === a-macro-named-refuse-expand-refused
 REFUSED	vla-defmacro-reserved-name	defmacro 'refuse-expand': 'refuse-expand' is the expand-time refusing primitive and cannot be a macro name
+=== a-parameter-as-a-binding-s-word-refused
+REFUSED	vla-bind-expand-word-a-name	defmacro 'row-at': 'word' is the word of bind-expand's binding (word (ref "Patch" (&expand "$B$" at))), where a parameter is never replaced - give it another name to bind that word itself, or compute the bindings to bind the word it holds, (bind-expand (list (list word reference)) form ...)
+=== a-parameter-as-a-binding-s-word-never-called-refused
+REFUSED	vla-bind-expand-word-a-name	defmacro 'row-at': 'word' is the word of bind-expand's binding (word (ref "Patch" (&expand "$B$" at))), where a parameter is never replaced - give it another name to bind that word itself, or compute the bindings to bind the word it holds, (bind-expand (list (list word reference)) form ...)
+=== a-parameter-s-word-bound-by-bindings-computed
+EXPANDED	1
+(formula "Patch" "B4" "=Patch.last!$B$4+1")
+=== a-rest-parameter-as-a-binding-s-word-refused
+REFUSED	vla-bind-expand-word-a-name	defmacro 'places': 'word' is the word of bind-expand's binding (word A!B2), where a rest parameter is never replaced - give it another name to bind that word itself, or compute the bindings to bind the word it holds, (bind-expand (list (list word reference)) form ...)
+=== a-function-s-parameter-as-a-binding-s-word-refused
+REFUSED	vla-bind-expand-word-a-name	defexpand 'placed': 'word' is the word of bind-expand's binding (word A!B2), where a parameter is never replaced - give it another name to bind that word itself, or compute the bindings to bind the word it holds, (bind-expand (list (list word reference)) form ...)
+=== a-loop-s-name-as-a-binding-s-word-refused
+REFUSED	vla-bind-expand-word-a-name	each: 'word' is the word of bind-expand's binding (word A!B2), where a loop's name is never replaced - give it another name to bind that word itself, or compute the bindings to bind the word it holds, (bind-expand (list (list word reference)) form ...)
+=== a-loop-s-index-as-a-binding-s-word-refused
+REFUSED	vla-bind-expand-word-a-name	each-index: 'k' is the word of bind-expand's binding (k A!B3), where a loop's name is never replaced - give it another name to bind that word itself, or compute the bindings to bind the word it holds, (bind-expand (list (list k reference)) form ...)
+=== a-let-expand-s-name-as-a-binding-s-word-refused
+REFUSED	vla-bind-expand-word-a-name	let-expand: 'word' is the word of bind-expand's binding (word A!B2), where a let-expand's name is never replaced - give it another name to bind that word itself, or compute the bindings to bind the word it holds, (bind-expand (list (list word reference)) form ...)
+=== a-binding-s-second-word-a-parameter-without-case-refused
+REFUSED	vla-bind-expand-word-a-name	defmacro 'two': 'WORD' is the word of bind-expand's binding (WORD A!B3), where a parameter is never replaced - give it another name to bind that word itself, or compute the bindings to bind the word it holds, (bind-expand (list (list WORD reference)) form ...)
+=== a-parameter-as-a-binding-s-word-in-a-nested-definition-refused
+REFUSED	vla-bind-expand-word-a-name	defmacro 'outer': 'word' is the word of bind-expand's binding (word A!B2), where a parameter is never replaced - give it another name to bind that word itself, or compute the bindings to bind the word it holds, (bind-expand (list (list word reference)) form ...)
+=== a-parameter-at-a-head-in-a-binding-s-value-refused
+REFUSED	vla-name-at-a-head	defmacro 'm': 'f' stands at the head of (f 1), where a parameter is never replaced - give it another name to write the word itself there, write (call-expand f ...) to call what it holds, or (list f ...) to build a list headed by it
+=== a-parameter-at-a-head-in-bindings-computed-refused
+REFUSED	vla-name-at-a-head	defmacro 'm': 'word' stands at the head of (word A!B2), where a parameter is never replaced - give it another name to write the word itself there, write (call-expand word ...) to call what it holds, or (list word ...) to build a list headed by it
+=== a-parameter-at-the-head-of-bindings-computed-refused
+REFUSED	vla-name-at-a-head	defmacro 'm': 'pairs' stands at the head of (pairs 1), where a parameter is never replaced - give it another name to write the word itself there, write (call-expand pairs ...) to call what it holds, or (list pairs ...) to build a list headed by it
+=== a-binding-s-word-of-the-template-s-own-beside-a-parameter
+EXPANDED	1
+(f (ref "Patch" "B4") "B4")
+=== a-parameter-as-a-binding-s-word-in-a-quote-is-data
+EXPANDED	1
+(f (quote (bind-expand ((rate A!B2)) rate)))
+=== a-parameter-as-a-binding-s-word-under-a-quasiquote-kept
+EXPANDED	1
+(f A!B2 rate)
+=== word-test-of-a-word
+EXPANDED	0
+true
+=== word-test-of-a-text
+EXPANDED	0
+false
+=== word-test-of-the-empty-text
+EXPANDED	0
+false
+=== word-test-of-a-number
+EXPANDED	0
+false
+=== word-test-of-a-negative-number-a-fraction-and-a-power-of-ten
+EXPANDED	0
+(false false false)
+=== word-test-of-a-list
+EXPANDED	0
+false
+=== word-test-of-the-empty-list
+EXPANDED	0
+false
+=== word-test-of-a-view-cdr-made
+EXPANDED	0
+false
+=== word-test-of-a-list-s-first
+EXPANDED	0
+true
+=== word-test-of-a-truth-value
+EXPANDED	0
+(true true)
+=== word-test-of-a-keyword-and-a-word-that-reads-as-a-cell
+EXPANDED	0
+(true true)
+=== word-test-of-a-word-fused
+EXPANDED	0
+true
+=== word-test-of-a-text-joined
+EXPANDED	0
+false
+=== word-test-of-a-number-computed
+EXPANDED	0
+false
+=== word-test-reads-a-define-s-word-as-its-form
+EXPANDED	0
+(begin)
+(begin)
+(begin)
+(true false false)
+=== word-test-of-a-word-a-form-binds
+EXPANDED	0
+(f true false)
+=== word-test-of-self
+EXPANDED	0
+true
+=== word-test-tells-a-bare-word-from-a-value-and-an-expression
+EXPANDED	4
+(begin
+    (formula "Patch" "C2" "=Patch!$B$4")
+    (cell "Patch" "C3" 0.5)
+    (cell "Patch" "C4" "saw")
+    (formula "Patch" "C5" "=Patch!$B$4*2"))
+=== word-test-of-two-refused
+REFUSED	vla-expand-arity	word? expects exactly 1 argument(s), got 2
+=== word-test-of-nothing-refused
+REFUSED	vla-expand-arity	word? expects exactly 1 argument(s), got 0
+=== reserved-word-test
+REFUSED	vla-defmacro-reserved-name	defmacro 'word?': 'word?' is the word-test primitive and cannot be a macro name
+=== define-named-word-test-refused
+REFUSED	vla-define-name-reserved	define 'word?': 'word?' is the word-test primitive, and a define binds a word of the source's own

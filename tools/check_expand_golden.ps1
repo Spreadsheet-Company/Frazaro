@@ -127,6 +127,12 @@ every push:
      formula's own names held by both walks where no macro heads the form
      (RefuseFormulaNames, refuse_formula_names); and each of its two ids the
      id of a REFUSED record.
+ 16. VLA.23's binder as a bound word: both walkers of a template refuse a
+     binder's name written as the word of a bind-expand's binding
+     (RefuseNameAsBoundWord, refuse_name_as_bound_word) and read bindings
+     that are a call as any form (BindingsAreACall, bindings_are_a_call);
+     and its id the id of a REFUSED record. VLA.24's word?, the
+     thirty-first primitive, is held among the others by rules 3 and 4.
 
 -Control proves the check on scratch copies: the real files must pass, and
 each of these must fail: a golden with one record's tag misspelled, one
@@ -158,7 +164,9 @@ port whose walker does, a reference whose working-out reads a
 function's body as a quote's datum, a reference whose formula-expand keeps no
 free word, a port whose formula_expand keeps none, a reference whose source
 form never refuses one, a reference whose walk lets a formula's own name be
-the expander's word, and a port whose walk does.
+the expander's word, a port whose walk does, a reference whose walker of a
+template lets a binder's name be a bind-expand's word, and a port whose
+walker does.
 
 House style (tools/check_*.ps1): PowerShell 5.1, host-free, no Excel, no COM,
 no network; exit 0 clean, exit 1 with every problem named.
@@ -234,9 +242,13 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 # self beside one, which now write, the binding of self twice refused by the
 # word's id where the shape's refused it, and the shape's and the word's
 # records moved with their words; every other record unmoved.
-$caseFloor = 900
-$expandedFloor = 457
-$idFloor = 103
+# 2026-12-28, VLA.23 and VLA.24: 938 cases, 479 expanded, 104 distinct ids,
+# a binder's name as a bind-expand's word, 16, and word?'s 22 written by the
+# port ahead of the reference's run, vla-bind-expand-word-a-name the one id
+# more; every record of the 900 before them unmoved.
+$caseFloor = 938
+$expandedFloor = 479
+$idFloor = 104
 
 # VLA.3's ten primitives and eight ids, which rule 4 holds to the fixture.
 $newPrimitives = @('-expand', '*expand', 'quotient-expand', 'mod-expand', '&expand',
@@ -318,6 +330,9 @@ $headIds = @('vla-name-at-a-head', 'vla-call-expand-shape', 'vla-call-expand-not
 
 # VLA.11's third slice, the formula: its two ids, which rule 15 holds.
 $formulaIds = @('vla-formula-word-free', 'vla-formula-name-taken')
+
+# VLA.23's binder as a bound word: its id, which rule 16 holds.
+$boundWordIds = @('vla-bind-expand-word-a-name')
 
 $fixturePath = Join-Path $repoRoot 'scripts/expand.txt'
 $goldenPath  = Join-Path $repoRoot 'scripts/expand_golden.txt'
@@ -951,6 +966,19 @@ function Test-ExpandGolden([string]$fixture, [string]$golden, [string]$vba, [str
         if (-not $ids.Contains($x)) { [void]$problems.Add("no REFUSED record of the golden is '$x'") }
     }
 
+    # 16. VLA.23's binder as a bound word: both walkers of a template refuse a
+    # binder's name written as the word of a bind-expand's binding, and read
+    # bindings that are a call as any form; and its id a refused record.
+    if ($vbaText -notmatch 'RefuseNameAsBoundWord lst\.Item\(2\)\.Item\(i\), words, formText' -or $vbaText -notmatch 'If BindingsAreACall\(lst\.Item\(2\)\) Then') {
+        [void]$problems.Add("the reference's walker of a template lets a binder's name be a bind-expand's word")
+    }
+    if ($portText -notmatch 'refuse_name_as_bound_word\(e, words, form\)\?;' -or $portText -notmatch 'if bindings_are_a_call\(items\.get\(1\)\) \{') {
+        [void]$problems.Add("the port's walker of a template lets a binder's name be a bind-expand's word")
+    }
+    foreach ($x in $boundWordIds) {
+        if (-not $ids.Contains($x)) { [void]$problems.Add("no REFUSED record of the golden is '$x'") }
+    }
+
     # 5. the floors
     if ($gcases.Count -lt $caseFloor) { [void]$problems.Add(("{0} cases, below the floor of {1}" -f $gcases.Count, $caseFloor)) }
     if ($expanded -lt $expandedFloor) { [void]$problems.Add(("{0} expanded cases, below the floor of {1}" -f $expanded, $expandedFloor)) }
@@ -1198,6 +1226,16 @@ if ($Control) {
         if ([regex]::Matches($portSource, [regex]::Escape($portNamesAnchor)).Count -ne 1) { Write-Output 'FAIL: the control expected expand_at''s check of a formula''s names once'; exit 1 }
         $pao = Join-Path $tmp 'ao.rs'
         [System.IO.File]::WriteAllText($pao, $portSource.Replace($portNamesAnchor, 'let _ = items;'), $utf8)
+        # (ap) the reference whose walker of a template lets a binder's name be a bind-expand's word
+        $boundAnchor = 'RefuseNameAsBoundWord lst.Item(2).Item(i), words, formText'
+        if ([regex]::Matches($vbaText, [regex]::Escape($boundAnchor)).Count -ne 1) { Write-Output 'FAIL: the control expected RefuseNameAtHead''s check of a binding''s word once'; exit 1 }
+        $pap = Join-Path $tmp 'ap.bas'
+        [System.IO.File]::WriteAllText($pap, $vbaText.Replace($boundAnchor, "' VLA.23"), $utf8)
+        # (aq) the port whose walker does
+        $portBoundAnchor = 'refuse_name_as_bound_word(e, words, form)?;'
+        if ([regex]::Matches($portSource, [regex]::Escape($portBoundAnchor)).Count -ne 1) { Write-Output 'FAIL: the control expected refuse_name_at_head''s check of a binding''s word once'; exit 1 }
+        $paq = Join-Path $tmp 'aq.rs'
+        [System.IO.File]::WriteAllText($paq, $portSource.Replace($portBoundAnchor, 'let _ = e;'), $utf8)
         $ra = Test-ExpandGolden $fixturePath $pa $vbaPath $portPath $catalogPath $syntaxPath
         $rb = Test-ExpandGolden $fixturePath $pb $vbaPath $portPath $catalogPath $syntaxPath
         $rc = Test-ExpandGolden $fixturePath $pc $vbaPath $portPath $catalogPath $syntaxPath
@@ -1239,8 +1277,10 @@ if ($Control) {
         $ram = Test-ExpandGolden $fixturePath $goldenPath $pam $portPath $catalogPath $syntaxPath
         $ran = Test-ExpandGolden $fixturePath $goldenPath $pan $portPath $catalogPath $syntaxPath
         $rao = Test-ExpandGolden $fixturePath $goldenPath $vbaPath $pao $catalogPath $syntaxPath
-        Write-Output ("control: the real set has {0} problem(s); the misspelt tag {1}, the dropped case {2}, the unknown id {3}, the reference's broken Select {4}, the renamed primitive {5}, the walk without formula-expand {6}, the writer reading a compile's aliases {7}, the substitution without the loop {8}, the port's RESERVED without each {9}, the walk passing no define by {10}, VlaExpandText past the wrapper {11}, the port's writer without last {12}, the walk without the first cell {13}, the port's writer without the marks {14}, the signature walk with no declaration {15}, the binding with no default {16}, one call's two orders apart {17}, the walk without bind-expand {18}, the handler leaving the stack {19}, Substitute reading the stack {20}, the port's binding never popping {21}, a sibling writing the first's place {22}, the working-out leaving the depth {23}, the port's working-out never lowering it {24}, the fuel leaving by ? {25}, the reference replacing a macro {26}, the port replacing one {27}, a compile holding no door's values {28}, the reference replacing a head {29}, the port replacing one {30}, a parameter let stand at a head {31}, the reference's quote not taken {32}, the port's not taken {33}, the reference's walker in a quote {34}, the port's walker in one {35}, a function's body read as a quote's datum {36}, the reference's formula keeping no free word {37}, the port's keeping none {38}, a free word never refused {39}, the reference's walk letting a formula's name be taken {40}, the port's {41}" -f $real.Problems.Count, $ra.Problems.Count, $rb.Problems.Count, $rc.Problems.Count, $rd.Problems.Count, $re.Problems.Count, $rf.Problems.Count, $rg.Problems.Count, $rh.Problems.Count, $ri.Problems.Count, $rj.Problems.Count, $rk.Problems.Count, $rl.Problems.Count, $rm.Problems.Count, $rn.Problems.Count, $ro.Problems.Count, $rp.Problems.Count, $rq.Problems.Count, $rr.Problems.Count, $rs.Problems.Count, $rt.Problems.Count, $ru.Problems.Count, $rv.Problems.Count, $rw.Problems.Count, $rx.Problems.Count, $ry.Problems.Count, $rz.Problems.Count, $raa.Problems.Count, $rab.Problems.Count, $rac.Problems.Count, $rad.Problems.Count, $rae.Problems.Count, $raf.Problems.Count, $rag.Problems.Count, $rah.Problems.Count, $rai.Problems.Count, $raj.Problems.Count, $rak.Problems.Count, $ral.Problems.Count, $ram.Problems.Count, $ran.Problems.Count, $rao.Problems.Count)
-        if ($real.Problems.Count -eq 0 -and $ra.Problems.Count -ge 1 -and $rb.Problems.Count -ge 1 -and $rc.Problems.Count -ge 1 -and $rd.Problems.Count -ge 1 -and $re.Problems.Count -ge 1 -and $rf.Problems.Count -ge 1 -and $rg.Problems.Count -ge 1 -and $rh.Problems.Count -ge 1 -and $ri.Problems.Count -ge 1 -and $rj.Problems.Count -ge 1 -and $rk.Problems.Count -ge 1 -and $rl.Problems.Count -ge 1 -and $rm.Problems.Count -ge 1 -and $rn.Problems.Count -ge 1 -and $ro.Problems.Count -ge 1 -and $rp.Problems.Count -ge 1 -and $rq.Problems.Count -ge 1 -and $rr.Problems.Count -ge 1 -and $rs.Problems.Count -ge 1 -and $rt.Problems.Count -ge 1 -and $ru.Problems.Count -ge 1 -and $rv.Problems.Count -ge 1 -and $rw.Problems.Count -ge 1 -and $rx.Problems.Count -ge 1 -and $ry.Problems.Count -ge 1 -and $rz.Problems.Count -ge 1 -and $raa.Problems.Count -ge 1 -and $rab.Problems.Count -ge 1 -and $rac.Problems.Count -ge 1 -and $rad.Problems.Count -ge 1 -and $rae.Problems.Count -ge 1 -and $raf.Problems.Count -ge 1 -and $rag.Problems.Count -ge 1 -and $rah.Problems.Count -ge 1 -and $rai.Problems.Count -ge 1 -and $raj.Problems.Count -ge 1 -and $rak.Problems.Count -ge 1 -and $ral.Problems.Count -ge 1 -and $ram.Problems.Count -ge 1 -and $ran.Problems.Count -ge 1 -and $rao.Problems.Count -ge 1) {
+        $rap = Test-ExpandGolden $fixturePath $goldenPath $pap $portPath $catalogPath $syntaxPath
+        $raq = Test-ExpandGolden $fixturePath $goldenPath $vbaPath $paq $catalogPath $syntaxPath
+        Write-Output ("control: the real set has {0} problem(s); the misspelt tag {1}, the dropped case {2}, the unknown id {3}, the reference's broken Select {4}, the renamed primitive {5}, the walk without formula-expand {6}, the writer reading a compile's aliases {7}, the substitution without the loop {8}, the port's RESERVED without each {9}, the walk passing no define by {10}, VlaExpandText past the wrapper {11}, the port's writer without last {12}, the walk without the first cell {13}, the port's writer without the marks {14}, the signature walk with no declaration {15}, the binding with no default {16}, one call's two orders apart {17}, the walk without bind-expand {18}, the handler leaving the stack {19}, Substitute reading the stack {20}, the port's binding never popping {21}, a sibling writing the first's place {22}, the working-out leaving the depth {23}, the port's working-out never lowering it {24}, the fuel leaving by ? {25}, the reference replacing a macro {26}, the port replacing one {27}, a compile holding no door's values {28}, the reference replacing a head {29}, the port replacing one {30}, a parameter let stand at a head {31}, the reference's quote not taken {32}, the port's not taken {33}, the reference's walker in a quote {34}, the port's walker in one {35}, a function's body read as a quote's datum {36}, the reference's formula keeping no free word {37}, the port's keeping none {38}, a free word never refused {39}, the reference's walk letting a formula's name be taken {40}, the port's {41}, the reference's walker letting a binder's name be a bound word {42}, the port's {43}" -f $real.Problems.Count, $ra.Problems.Count, $rb.Problems.Count, $rc.Problems.Count, $rd.Problems.Count, $re.Problems.Count, $rf.Problems.Count, $rg.Problems.Count, $rh.Problems.Count, $ri.Problems.Count, $rj.Problems.Count, $rk.Problems.Count, $rl.Problems.Count, $rm.Problems.Count, $rn.Problems.Count, $ro.Problems.Count, $rp.Problems.Count, $rq.Problems.Count, $rr.Problems.Count, $rs.Problems.Count, $rt.Problems.Count, $ru.Problems.Count, $rv.Problems.Count, $rw.Problems.Count, $rx.Problems.Count, $ry.Problems.Count, $rz.Problems.Count, $raa.Problems.Count, $rab.Problems.Count, $rac.Problems.Count, $rad.Problems.Count, $rae.Problems.Count, $raf.Problems.Count, $rag.Problems.Count, $rah.Problems.Count, $rai.Problems.Count, $raj.Problems.Count, $rak.Problems.Count, $ral.Problems.Count, $ram.Problems.Count, $ran.Problems.Count, $rao.Problems.Count, $rap.Problems.Count, $raq.Problems.Count)
+        if ($real.Problems.Count -eq 0 -and $ra.Problems.Count -ge 1 -and $rb.Problems.Count -ge 1 -and $rc.Problems.Count -ge 1 -and $rd.Problems.Count -ge 1 -and $re.Problems.Count -ge 1 -and $rf.Problems.Count -ge 1 -and $rg.Problems.Count -ge 1 -and $rh.Problems.Count -ge 1 -and $ri.Problems.Count -ge 1 -and $rj.Problems.Count -ge 1 -and $rk.Problems.Count -ge 1 -and $rl.Problems.Count -ge 1 -and $rm.Problems.Count -ge 1 -and $rn.Problems.Count -ge 1 -and $ro.Problems.Count -ge 1 -and $rp.Problems.Count -ge 1 -and $rq.Problems.Count -ge 1 -and $rr.Problems.Count -ge 1 -and $rs.Problems.Count -ge 1 -and $rt.Problems.Count -ge 1 -and $ru.Problems.Count -ge 1 -and $rv.Problems.Count -ge 1 -and $rw.Problems.Count -ge 1 -and $rx.Problems.Count -ge 1 -and $ry.Problems.Count -ge 1 -and $rz.Problems.Count -ge 1 -and $raa.Problems.Count -ge 1 -and $rab.Problems.Count -ge 1 -and $rac.Problems.Count -ge 1 -and $rad.Problems.Count -ge 1 -and $rae.Problems.Count -ge 1 -and $raf.Problems.Count -ge 1 -and $rag.Problems.Count -ge 1 -and $rah.Problems.Count -ge 1 -and $rai.Problems.Count -ge 1 -and $raj.Problems.Count -ge 1 -and $rak.Problems.Count -ge 1 -and $ral.Problems.Count -ge 1 -and $ram.Problems.Count -ge 1 -and $ran.Problems.Count -ge 1 -and $rao.Problems.Count -ge 1 -and $rap.Problems.Count -ge 1 -and $raq.Problems.Count -ge 1) {
             Write-Output 'OK: the check passes the golden and fails each mutant'
             exit 0
         }

@@ -589,21 +589,36 @@
   the crate's tests compare its own with, so the crate's license reads
   `Apache-2.0 AND MIT` (KERNEL.77).
 
-- **A macro can give the rows of a block words of their own, and a library
-  can refuse in its own words.** For a source written in the language
-  (`vla-lang`), a cartridge's or a kit's. `bind-expand` bound one word,
-  `self`, the place a verb writes. It now binds any words its form names,
+- **A macro can give the rows of a block words of their own and tell a word
+  from a value, and a library can refuse in its own words.** For a source
+  written in the language (`vla-lang`), a cartridge's or a kit's.
+  `bind-expand` bound one word, `self`, the place a verb writes. It now
+  binds any words its form names,
   `(bind-expand ((rate Patch!$B$4) (depth Patch!$B$5)) form ...)`, each
   standing for one cell wherever it is written as a value in the forms, so a
   macro can lay out a block of rows and let each row's formula name the
   others by their words: `(* rate depth)` writes `=Patch!$B$4*Patch!$B$5`,
   and `(last depth)` the cell as the frame before left it. A word names one
   thing, so a word that is already a macro's name, a define's word, a form of
-  the language or a reference is refused by what it already is. And
+  the language or a reference is refused by what it already is. A macro's
+  own parameter cannot be written where a binding's word goes, since a
+  parameter is never replaced at that place and the form would bind the
+  parameter's name: it is refused where the macro is read, and the refusal
+  says the two ways out, another name for the word, or the bindings
+  computed, `(bind-expand (list (list word reference)) form ...)`, which
+  binds the word the parameter holds (VLA.23). `(word? x)` is `true` for a
+  word and `false` for a text, a number and a list, so a macro that took an
+  expression or a value can take a bare word too, a row's own (VLA.24). And
   `(refuse-expand "a row is a knob, a keep, or a jack, and " row " is none of
   the three")` stops the expansion with exactly those words, a list among
   them written as it stands, so a library says what is wrong with its
-  caller's form. Every source that expanded before expands to the same text.
+  caller's form. Every source that expanded before expands to the same text,
+  but for two it now refuses: a macro whose own parameter is named `self`
+  and which binds `self` to anything other than that parameter alone, and a
+  macro or a define named `word?`, the name being the language's now. A
+  word bound to itself, `(self self)`, stands as before, and has a name,
+  Kierkegaard's Dilemma: the self as a relation which relates itself to
+  itself.
   Three of `bind-expand`'s refusals read differently, and a form that bound a
   second word, refused before, now binds it (VLA.21, VLA.22).
 - **For the crates' users**, what joins the public surface. `frazaro-core`

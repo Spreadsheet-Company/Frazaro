@@ -1,6 +1,13 @@
 Attribute VB_Name = "VLA_Tests"
 Option Explicit
-Public Const VLA_TESTS_VERSION As String = "AXM.14"
+Public Const VLA_TESTS_VERSION As String = "VLA.24"
+' VLA.24: TestWordTest, dispatched after TestBinderAsBoundWord, holds
+' (word? x), a word told from a text, a number and a list, read as every
+' primitive's argument is.
+' VLA.23: TestBinderAsBoundWord, dispatched after TestRefuseExpand, holds a
+' binder's name written as a bind-expand's word refused where the binder is
+' read, bindings that are computed read as any form, and what was never
+' refused.
 ' AXM.14 (slice 1): TestCompare, dispatched after TestControlReport, holds
 ' the runtime's VlaCompare, the order a control's comparison asks: two
 ' numbers as a cell's formula orders them, over the pairs of
@@ -837,6 +844,8 @@ Public Function VlaSelfTest() As Boolean
     TestFormulaNames
     TestBoundWords
     TestRefuseExpand
+    TestBinderAsBoundWord
+    TestWordTest
     TestAntonymSweep
     TestListopsStdlib
     TestTablespecDepthSafety
@@ -11182,6 +11191,108 @@ Private Sub TestRefuseExpand()
         "(bind-expand ((self A!B2)) (refuse-expand ""at "" self))", "vla-self-in-a-primitive"
     CheckSelfRefused "refuse: its name is no macro's", _
         "(defmacro (refuse-expand x) x)", "vla-defmacro-reserved-name"
+End Sub
+
+' VLA.23: TestBinderAsBoundWord - a binder's name written as a bind-expand's
+' word, 17 pins: refused where the binder is read, by what binds the word, a
+' macro's parameter before any call, a rest parameter, a function's parameter,
+' a loop's name and its index, a let-expand's name, any binding of the list
+' and without case, the outer definition's in a nested one, and the word
+' bound to another form of its own value; a binding's value and bindings that
+' are computed read as any form is, a parameter at a head among them refused
+' as VLA.11 refuses it; and the way the refusal names, the bindings computed,
+' with what was never refused: the word bound to the binder's own value, a
+' word of the template's own, a quote's datum and a quasiquote's shield. Each
+' expected value is the port's record of the pin's source. Wired after
+' TestRefuseExpand.
+Private Sub TestBinderAsBoundWord()
+    ' --- a binder's name written as a binding's word is refused where the binder is read, by what binds it.
+    CheckV "binder: a macro's parameter, before any call", _
+        ExpandTrimmed("(defmacro (row-at word at) (bind-expand ((word (ref ""Patch"" (&expand ""$B$"" at)))) (formula-expand (+ (last word) 1))))"), "refused: defmacro 'row-at': 'word' is the word of bind-expand's binding (word (ref ""Patch"" (&expand ""$B$"" at))), where a parameter is never replaced - give it another name to bind that word itself, or compute the bindings to bind the word it holds, (bind-expand (list (list word reference)) form ...)"
+    CheckV "binder: a rest parameter", _
+        ExpandTrimmed("(defmacro (places & word) (bind-expand ((word A!B2)) (f 1)))"), "refused: defmacro 'places': 'word' is the word of bind-expand's binding (word A!B2), where a rest parameter is never replaced - give it another name to bind that word itself, or compute the bindings to bind the word it holds, (bind-expand (list (list word reference)) form ...)"
+    CheckV "binder: a function's parameter", _
+        ExpandTrimmed("(defexpand (placed word) (bind-expand ((word A!B2)) (list word)))"), "refused: defexpand 'placed': 'word' is the word of bind-expand's binding (word A!B2), where a parameter is never replaced - give it another name to bind that word itself, or compute the bindings to bind the word it holds, (bind-expand (list (list word reference)) form ...)"
+    CheckV "binder: a loop's name", _
+        ExpandTrimmed("(each (word (quote (rate depth))) (bind-expand ((word A!B2)) (f word)))"), "refused: each: 'word' is the word of bind-expand's binding (word A!B2), where a loop's name is never replaced - give it another name to bind that word itself, or compute the bindings to bind the word it holds, (bind-expand (list (list word reference)) form ...)"
+    CheckV "binder: a loop's index", _
+        ExpandTrimmed("(each-index (k word (quote (rate depth)) 1) (bind-expand ((rate A!B2) (k A!B3)) (f word)))"), "refused: each-index: 'k' is the word of bind-expand's binding (k A!B3), where a loop's name is never replaced - give it another name to bind that word itself, or compute the bindings to bind the word it holds, (bind-expand (list (list k reference)) form ...)"
+    CheckV "binder: a let-expand's name", _
+        ExpandTrimmed("(let-expand ((word (quote rate))) (bind-expand ((word A!B2)) (f word)))"), "refused: let-expand: 'word' is the word of bind-expand's binding (word A!B2), where a let-expand's name is never replaced - give it another name to bind that word itself, or compute the bindings to bind the word it holds, (bind-expand (list (list word reference)) form ...)"
+    CheckV "binder: any binding of the list, without case", _
+        ExpandTrimmed("(defmacro (two word) (begin (f 1) (bind-expand ((rate A!B2) (WORD A!B3)) (f rate))))"), "refused: defmacro 'two': 'WORD' is the word of bind-expand's binding (WORD A!B3), where a parameter is never replaced - give it another name to bind that word itself, or compute the bindings to bind the word it holds, (bind-expand (list (list WORD reference)) form ...)"
+    CheckV "binder: the outer definition's, in a nested one", _
+        ExpandTrimmed("(defmacro (outer word) (defmacro (inner x) (bind-expand ((word A!B2)) (f word x))))"), "refused: defmacro 'outer': 'word' is the word of bind-expand's binding (word A!B2), where a parameter is never replaced - give it another name to bind that word itself, or compute the bindings to bind the word it holds, (bind-expand (list (list word reference)) form ...)"
+    CheckV "binder: bound to another form of its own value", _
+        ExpandTrimmed("(defmacro (m rate) (bind-expand ((rate (offset-expand rate 1 0))) (f rate)))"), "refused: defmacro 'm': 'rate' is the word of bind-expand's binding (rate (offset-expand rate 1 0)), where a parameter is never replaced - give it another name to bind that word itself, or compute the bindings to bind the word it holds, (bind-expand (list (list rate reference)) form ...)"
+
+    ' --- a binding's value and bindings that are computed are read as any form is.
+    CheckV "binder: a parameter at a head in a binding's value", _
+        ExpandTrimmed("(defmacro (m f) (bind-expand ((rate (f 1))) (g rate)))"), "refused: defmacro 'm': 'f' stands at the head of (f 1), where a parameter is never replaced - give it another name to write the word itself there, write (call-expand f ...) to call what it holds, or (list f ...) to build a list headed by it"
+    CheckV "binder: a parameter at a head in bindings computed", _
+        ExpandTrimmed("(defmacro (m word) (bind-expand (list (word A!B2)) (f word)))"), "refused: defmacro 'm': 'word' stands at the head of (word A!B2), where a parameter is never replaced - give it another name to write the word itself there, write (call-expand word ...) to call what it holds, or (list word ...) to build a list headed by it"
+    CheckV "binder: a parameter at the head of bindings computed", _
+        ExpandTrimmed("(defmacro (m pairs) (bind-expand (pairs 1) (f 1)))"), "refused: defmacro 'm': 'pairs' stands at the head of (pairs 1), where a parameter is never replaced - give it another name to write the word itself there, write (call-expand pairs ...) to call what it holds, or (list pairs ...) to build a list headed by it"
+
+    ' --- the way the refusal names, and what was never refused.
+    CheckV "binder: the bindings computed bind the word a parameter holds", _
+        ExpandTrimmed("(defmacro (row-at word at) (bind-expand (list (list word (ref ""Patch"" (&expand ""$B$"" at)))) (formula-expand (+ (last word) 1)))) (row-at tally 4)"), """=Patch.last!$B$4+1"""
+    CheckV "binder: the word bound to the binder's own value", _
+        ExpandTrimmed("(defmacro (m rate form) (bind-expand ((rate rate)) (f rate form))) (m Patch!B4 (g rate))"), "(f Patch!B4 (g Patch!B4))"
+    CheckV "binder: a word of the template's own beside a parameter", _
+        ExpandTrimmed("(defmacro (m at) (bind-expand ((rate (ref ""Patch"" at))) (f rate at))) (m ""B4"")"), "(f (ref ""Patch"" ""B4"") ""B4"")"
+    CheckV "binder: a quote's datum is data", _
+        ExpandTrimmed("(defmacro (m word) (f (quote (bind-expand ((word A!B2)) word)))) (m rate)"), "(f (quote (bind-expand ((rate A!B2)) rate)))"
+    CheckV "binder: a quasiquote's shield keeps the word", _
+        ExpandTrimmed("(defmacro (m word) (quasiquote (bind-expand ((word A!B2)) (f word (unquote word))))) (m rate)"), "(f A!B2 rate)"
+End Sub
+
+' VLA.24: TestWordTest - (word? x), a word told from a text, a number and a
+' list, 14 pins: a word, a text and the empty text, numbers, a list and the
+' empty list, the truth values, a keyword and a word that reads as a cell;
+' what a primitive answers told the same way; a define's word by its form's
+' kind, a word a form binds and self words; a writer that tells a bare word
+' from a value and an expression; its count, and its name the language's.
+' Each expected value is the port's record of the pin's source. Wired after
+' TestBinderAsBoundWord.
+Private Sub TestWordTest()
+    ' --- a word is an atom that is no text and no number, and a list is none.
+    CheckV "word?: a word", _
+        ExpandTrimmed("(word? (quote rate))"), "true"
+    CheckV "word?: a text", _
+        ExpandTrimmed("(word? ""rate"")"), "false"
+    CheckV "word?: the empty text", _
+        ExpandTrimmed("(word? """")"), "false"
+    CheckV "word?: numbers", _
+        ExpandTrimmed("(list (word? 5) (word? -3) (word? 2.5) (word? 1e3))"), "(false false false false)"
+    CheckV "word?: a list, the empty list and a view cdr made", _
+        ExpandTrimmed("(list (word? (quote (a b))) (word? (quote ())) (word? (cdr (quote (a b)))))"), "(false false false)"
+    CheckV "word?: the truth values, a keyword and a word that reads as a cell", _
+        ExpandTrimmed("(list (word? true) (word? false) (word? (quote :rate)) (word? (quote B5)))"), "(true true true true)"
+
+    ' --- what a primitive answers is told the same way.
+    CheckV "word?: a word fused, a text joined, a number computed and a list's first", _
+        ExpandTrimmed("(list (word? (symbol ""gate-"" 2)) (word? (&expand ""gate-"" 2)) (word? (+expand 1 2)) (word? (car (quote (a b)))))"), "(true false false true)"
+
+    ' --- read as every primitive's argument is: a define's word is its form's kind, and a word a form binds is a word.
+    CheckV "word?: a define's word, by its form", _
+        ExpandTrimmed("(define stop State!B12) (define side (ref ""Side"" ""A1"")) (define size 9) (list (word? stop) (word? side) (word? size))"), "(begin)" & vbCrLf & "(begin)" & vbCrLf & "(begin)" & vbCrLf & "(true false false)"
+    CheckV "word?: a word a form binds, and self", _
+        ExpandTrimmed("(bind-expand ((rate Patch!$B$4)) (f (word? rate) (list? rate) (word? self)))"), "(f true false true)"
+
+    ' --- what it is for: a writer that takes a bare word, a number, a text or an expression.
+    CheckV "word?: a writer tells a bare word from a value and an expression", _
+        ExpandTrimmed("(defmacro (knob address value) (quote-if (list? value) (formula ""Patch"" address (formula-expand value)) (quote-if (word? value) (formula ""Patch"" address (formula-expand value)) (cell ""Patch"" address value)))) (bind-expand ((rate Patch!$B$4)) (knob ""C2"" rate) (knob ""C3"" 0.5) (knob ""C4"" ""saw"") (knob ""C5"" (* rate 2)))"), "(begin" & vbCrLf & "    (formula ""Patch"" ""C2"" ""=Patch!$B$4"")" & vbCrLf & "    (cell ""Patch"" ""C3"" 0.5)" & vbCrLf & "    (cell ""Patch"" ""C4"" ""saw"")" & vbCrLf & "    (formula ""Patch"" ""C5"" ""=Patch!$B$4*2""))"
+
+    ' --- its count, and its name the language's.
+    CheckV "word?: no argument", _
+        ExpandTrimmed("(word?)"), "refused: word? expects exactly 1 argument(s), got 0"
+    CheckV "word?: two arguments", _
+        ExpandTrimmed("(word? (quote a) (quote b))"), "refused: word? expects exactly 1 argument(s), got 2"
+    CheckV "word?: its name is no macro's", _
+        ExpandTrimmed("(defmacro (word? x) x)"), "refused: defmacro 'word?': 'word?' is the word-test primitive and cannot be a macro name"
+    CheckV "word?: its name is no define's", _
+        ExpandTrimmed("(define word? A1)"), "refused: define 'word?': 'word?' is the word-test primitive, and a define binds a word of the source's own"
 End Sub
 
 ' VLA.8: the reference's stack, measured for a function's nested calls where a

@@ -7,7 +7,7 @@
 //! (`VLA_Tests.bas`) writes of them: each case's header, then
 //! `EXPANDED<TAB><applications fired>` and the text `VlaExpandText` prints,
 //! or `REFUSED<TAB><id><TAB><text>`. This writes the same records from the
-//! port and holds them to that file whole, so that the thirty
+//! port and holds them to that file whole, so that the thirty-one
 //! expand-time primitives, the walk's forms and the macro system around
 //! them answer one text the same way in both implementations (SD-18: the
 //! reference's file is the one that decides). And it holds the loop's

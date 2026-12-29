@@ -21,7 +21,29 @@ Option Private Module
 ' and a deliberate homage to John McCarthy's LISP 1.5 Programmer's Manual,
 ' this project's own most direct ancestor in spirit.
 Public Const VLA_RELEASE_VERSION As String = "0.15.0"
-Public Const VLA_CORE_VERSION As String = "VLA.22"
+Public Const VLA_CORE_VERSION As String = "VLA.24"
+' VLA.24: A WORD TOLD FROM A TEXT, A NUMBER AND A LIST. (word? x), the
+' thirty-first primitive: true when x resolves to a word, an atom that is no
+' text and no number (CallExpandWord, the word call-expand calls through),
+' and false for a text, a number and a list (EvalWordQ). With list? it tells
+' a value's kind and refuses none, so a writer of a library takes a bare word
+' where it took a number, a text or an expression. It joins the three
+' recognition Selects, EvalListopsPrim's Cases and ExpandReservedDesc.
+'
+' VLA.23: A BINDER'S NAME WRITTEN AS A BIND-EXPAND'S WORD. A binding's word
+' stands at its list's head, which substitution never replaces, so a
+' parameter written there bound its own name while every read of it in the
+' body was replaced by what the parameter held: a binding nothing read, and a
+' refusal at the read that named another word. RefuseNameAtHead, VLA.11's
+' check of a template, now refuses it where the binder is read, at the
+' definition for a macro's parameter or a function's and where a loop or a
+' let-expand is computed (RefuseNameAsBoundWord, vla-bind-expand-word-a-name),
+' but where the word is bound to the binder's own value, (self self), one
+' place under one word (Kierkegaard's Dilemma, a self that relates itself
+' to itself); and bindings that are computed, a call
+' (BindingsAreACall), are read as any form is, a binder's name at a head among
+' them refused as VLA.11 refuses it.
+'
 ' VLA.22: A REFUSAL A SOURCE RAISES. (refuse-expand piece ...), the thirtieth
 ' primitive: each piece resolved as every primitive's argument is and written
 ' into one text, an atom's text as &expand joins it and a list as data
@@ -3835,7 +3857,7 @@ End Function
 ' name: the one table DefineMacro refuses a macro's name by and a loop
 ' refuses a name it binds by, vla-lang's RESERVED in its order. The walks
 ' recognize each name as a form of their own (P.L5's quote, QUASIQUOTE's
-' bundle, the thirty primitives, VLA.4's formula-expand, VLA.5's
+' bundle, the thirty-one primitives, VLA.4's formula-expand, VLA.5's
 ' loop, VLA.6's define and the reference's two parts, VLA.15's list? and
 ' the reference's first cell, VLA.10's two forms), so a macro of the
 ' name could never fire, and a loop's name so spelled would stand where the
@@ -3949,6 +3971,9 @@ Private Function ExpandReservedDesc(ByVal wordFold As String) As String
         ' VLA.22: a refusal a source raises in its own words.
         Case "refuse-expand"
             ExpandReservedDesc = "expand-time refusing primitive"
+        ' VLA.24: a word told from a text, a number and a list.
+        Case "word?"
+            ExpandReservedDesc = "word-test primitive"
     End Select
 End Function
 
@@ -4588,10 +4613,10 @@ Private Function ExpandMacros(d As Variant, ByVal depth As Long, Optional ByVal 
             Case "quasiquote", "unquote", "unquote-splicing"
                 VLA_Messages.RaiseMsg "vla-quasiquote-outside-template", "head", headFold
         End Select
-        ' LISTOPS: the thirty list/arithmetic/conditional primitives
+        ' LISTOPS: the thirty-one list/arithmetic/conditional primitives
         ' (the original nine, LISTOPS-EXPAND's own seven, cond, VLA.3's ten,
-        ' VLA.5's assoc-expand, VLA.15's list? and VLA.22's refuse-expand) are
-        ' recognized standalone
+        ' VLA.5's assoc-expand, VLA.15's list?, VLA.22's refuse-expand and
+        ' VLA.24's word?) are recognized standalone
         ' too, same treatment symbol gets - none need Substitute's ambient
         ' bindings table intrinsically, since a bound-name reference inside an
         ' argument can't exist outside an enclosing macro in the first place
@@ -4601,7 +4626,7 @@ Private Function ExpandMacros(d As Variant, ByVal depth As Long, Optional ByVal 
                  "+expand", "=expand", "<>expand", ">expand", "<expand", ">=expand", "<=expand", _
                  "-expand", "*expand", "quotient-expand", "mod-expand", "&expand", "characters-expand", _
                  "address-expand", "row-expand", "column-expand", "column-letters-expand", "assoc-expand", "list?", _
-                 "refuse-expand"
+                 "refuse-expand", "word?"
                 AssignVar lprimTop, EvalListopsPrim(headFold, lst, New Collection, "", New Collection)
                 DefineNoteChosen lprimTop   ' VLA.6
                 GoTo finish
@@ -5470,7 +5495,7 @@ Private Function Substitute(t As Variant, bindings As Collection, ByVal restName
                      "+expand", "=expand", "<>expand", ">expand", "<expand", ">=expand", "<=expand", _
                      "-expand", "*expand", "quotient-expand", "mod-expand", "&expand", "characters-expand", _
                      "address-expand", "row-expand", "column-expand", "column-letters-expand", "assoc-expand", "list?", _
-                     "refuse-expand"
+                     "refuse-expand", "word?"
                     ' LISTOPS: unlike symbol, NOT recognized while
                     ' inQuasi is True - a shielded (car x) stays ordinary
                     ' shielded list data, same as everything else under
@@ -5678,9 +5703,12 @@ End Function
 ' it stands (SubstituteQuoted); never under a quasiquote's shield but where an
 ' unquote punches through; a nested definition's signature's head is the name
 ' it gives, a value's place; and the names a loop, a let-expand or a
-' bind-expand declares are no heads. words maps each folded word to what binds
-' it, "a parameter" and the like; formText names the binding form in the
-' refusal.
+' bind-expand declares are no heads. VLA.23: a bind-expand's bindings written
+' as a list declare their words, each kept as written, so one that is the
+' binder's own name is refused by name (RefuseNameAsBoundWord); its bindings
+' computed, a call, are read as any form is, a head among them. words maps
+' each folded word to what binds it, "a parameter" and the like; formText
+' names the binding form in the refusal.
 Private Sub RefuseNameAtHead(v As Variant, words As Collection, ByVal formText As String, ByVal inQuasi As Boolean)
     If Not IsObject(v) Then Exit Sub
     Dim lst As Object
@@ -5728,10 +5756,22 @@ Private Sub RefuseNameAtHead(v As Variant, words As Collection, ByVal formText A
                 Case "each-index"
                     If lst.Count >= 2 Then RefuseNameAtHeadFrom lst.Item(2), words, formText, 3
                     first = 3
-                Case "let-expand", "bind-expand"
+                Case "let-expand"
                     If lst.Count >= 2 Then
                         If IsObject(lst.Item(2)) Then
                             For i = 1 To lst.Item(2).Count
+                                RefuseNameAtHeadFrom lst.Item(2).Item(i), words, formText, 2
+                            Next
+                        End If
+                    End If
+                    first = 3
+                Case "bind-expand"
+                    If lst.Count >= 2 Then
+                        If BindingsAreACall(lst.Item(2)) Then
+                            RefuseNameAtHead lst.Item(2), words, formText, False
+                        ElseIf IsObject(lst.Item(2)) Then
+                            For i = 1 To lst.Item(2).Count
+                                RefuseNameAsBoundWord lst.Item(2).Item(i), words, formText
                                 RefuseNameAtHeadFrom lst.Item(2).Item(i), words, formText, 2
                             Next
                         End If
@@ -5743,6 +5783,48 @@ Private Sub RefuseNameAtHead(v As Variant, words As Collection, ByVal formText A
     For i = first To lst.Count
         RefuseNameAtHead lst.Item(i), words, formText, inQuasi
     Next
+End Sub
+
+' VLA.23: whether a bind-expand's bindings are computed - a list headed by a
+' word, a function's call or a primitive's - where bindings written out are a
+' list of lists. vla-lang's bindings_are_a_call.
+Private Function BindingsAreACall(bindings As Variant) As Boolean
+    If Not IsObject(bindings) Then Exit Function
+    If bindings.Count = 0 Then Exit Function
+    BindingsAreACall = IsSym(bindings.Item(1))
+End Function
+
+' VLA.23: a binder's word written as the word of a bind-expand's binding - a
+' parameter's or a rest's in a macro's template or a function's body, a
+' loop's name or a let-expand's in their forms - refused by name, the word and
+' the binding shown. A binding's word stands at its list's head, which
+' substitution never replaces, so the form would bind the word as written
+' while every read of it in the body is replaced by what the binder holds: a
+' binding nothing reads, refused where the binder is read and never at a read
+' that names another word. The way to bind the word a binder holds is the
+' bindings computed, (list (list word reference)), a function's argument
+' being a value's place. One binding passes, the word bound to the binder's
+' own value, (self self): the place a parameter holds under the word that
+' names it, one place whoever reads the word (VLA.10's parameter named self).
+' It is called Kierkegaard's Dilemma, the self being, in his definition, a
+' relation which relates itself to itself.
+' vla-lang's refuse_name_as_bound_word.
+Private Sub RefuseNameAsBoundWord(binding As Variant, words As Collection, ByVal formText As String)
+    If Not IsObject(binding) Then Exit Sub
+    If binding.Count = 0 Then Exit Sub
+    If Not IsSym(binding.Item(1)) Then Exit Sub
+    Dim wordFold As String
+    Dim found As Boolean
+    Dim what As Variant
+    wordFold = VLA_Identity.Fold(CStr(binding.Item(1)))
+    what = CollGet(words, wordFold, found)
+    If Not found Then Exit Sub
+    If binding.Count = 2 Then
+        If IsSym(binding.Item(2)) Then
+            If VLA_Identity.Fold(CStr(binding.Item(2))) = wordFold Then Exit Sub
+        End If
+    End If
+    VLA_Messages.RaiseMsg "vla-bind-expand-word-a-name", "form", formText, "what", CStr(what), "word", CStr(binding.Item(1)), "list", WriteDatum(binding)
 End Sub
 
 ' VLA.11: the words a definition binds, by their fold, each with what binds
@@ -6717,7 +6799,7 @@ fail:
     Err.Raise errNum, errSrc, errDesc
 End Function
 
-' VLA.8: whether a folded head is one of the thirty primitives, the
+' VLA.8: whether a folded head is one of the thirty-one primitives, the
 ' table Substitute's and ExpandMacros' Selects hold.
 Private Function IsListopsName(ByVal hf As String) As Boolean
     Select Case hf
@@ -6725,7 +6807,7 @@ Private Function IsListopsName(ByVal hf As String) As Boolean
              "+expand", "=expand", "<>expand", ">expand", "<expand", ">=expand", "<=expand", _
              "-expand", "*expand", "quotient-expand", "mod-expand", "&expand", "characters-expand", _
              "address-expand", "row-expand", "column-expand", "column-letters-expand", "assoc-expand", "list?", _
-             "refuse-expand"
+             "refuse-expand", "word?"
             IsListopsName = True
     End Select
 End Function
@@ -7288,14 +7370,14 @@ Private Function ExpandReferencePart(ByVal op As String, lst As Object, ByVal de
     ExpandReferencePart = Chr$(34) & FsReferencePartText(v, op)
 End Function
 
-' LISTOPS.0: shared dispatcher for the thirty expand-time list/
+' LISTOPS.0: shared dispatcher for the thirty-one expand-time list/
 ' arithmetic/conditional primitives (the original nine, LISTOPS-EXPAND's
-' own seven, cond, VLA.3's ten, VLA.5's assoc-expand, VLA.15's list? and
-' VLA.22's refuse-expand),
+' own seven, cond, VLA.3's ten, VLA.5's assoc-expand, VLA.15's list?,
+' VLA.22's refuse-expand and VLA.24's word?),
 ' called from both recognition sites (Substitute's per-template walk and
 ' ExpandMacros's standalone walk) exactly the way FuseSymbol already serves
 ' `symbol` from both. Caller has already confirmed headFold is one of the
-' thirty.
+' thirty-one.
 ' PNTH.0: lst widened Collection -> Object, same reason as FuseSymbol
 ' just above - passed straight through to whichever Eval* this
 ' dispatches to, all of which accept Object on this same parameter now.
@@ -7345,6 +7427,9 @@ Private Function EvalListopsPrim(ByVal headFold As String, lst As Object, bindin
         ' VLA.22: a refusal a source raises, which answers nothing.
         Case "refuse-expand"
             EvalRefuseExpand lst, bindings, restName, restItems
+        ' VLA.24: a word told from a text, a number and a list.
+        Case "word?"
+            result = EvalWordQ(lst, bindings, restName, restItems)
     End Select
     If IsObject(result) Then Set EvalListopsPrim = result Else EvalListopsPrim = result
 End Function
@@ -7569,6 +7654,21 @@ Private Function EvalListQ(lst As Object, bindings As Collection, ByVal restName
     Dim v As Variant
     AssignVar v, ResolveListopsArg(Nth(lst, 2), bindings, restName, restItems)
     EvalListQ = BoolSym(IsList(v))
+End Function
+
+' VLA.24: (word? x) - true iff x resolves to a word, an atom that is no text
+' and no number (CallExpandWord, the word call-expand calls through and a
+' door's value is held to), and false for a text, a number and a list: with
+' list?, a value's kind told without a refusal - a list, a word, or a value
+' written out. The truth values are words, spelled as words. Read as every
+' primitive's argument is, so a define's word is its form's kind, and a word a
+' bind-expand holds open is a word, data here as to every primitive; self
+' too, as list? says it is no list. vla-lang's eval_wordq.
+Private Function EvalWordQ(lst As Object, bindings As Collection, ByVal restName As String, restItems As Collection) As String
+    If lst.Count <> 2 Then VLA_Messages.RaiseMsg "vla-expand-arity", "op", "word?", "want", 1, "n", (lst.Count - 1)
+    Dim v As Variant
+    AssignVar v, ResolveListopsArg(Nth(lst, 2), bindings, restName, restItems)
+    EvalWordQ = BoolSym(CallExpandWord(v))
 End Function
 
 ' (eq? a b) - both must resolve to ATOMS (see AtomEqual above); either

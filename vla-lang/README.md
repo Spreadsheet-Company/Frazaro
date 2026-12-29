@@ -149,7 +149,12 @@ refused in the same words.
   `(refuse-expand piece ...)` stops the expansion with the pieces as the
   refusal's words, a list among them written as data, where a library has to
   say what is wrong with its caller's form; a branch that is not chosen never
-  reaches it.
+  reaches it. A macro's own parameter written where a binding's word goes is
+  refused where the macro is read, a parameter never being replaced at that
+  place: the bindings computed, `(bind-expand (list (list word reference))
+  form ...)`, bind the word the parameter holds. `(word? x)` is `true` for a
+  word and `false` for a text, a number and a list, so a macro's writer takes
+  a bare word where it took an expression or a value.
 
   A function computes a value while a program expands, as a primitive does,
   so that a helper that walks a list answers what it found:
