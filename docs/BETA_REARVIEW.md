@@ -72316,7 +72316,17 @@ now carries one summary paragraph per engine and points here.*
     older add-in,* which says only that it does not know the directive.
     `(requires-version "0.16.0")` in `espanol.vla`, once the three version
     strings say 0.16.0 (they do since `b5c04ef`) and not before, or the
-    edition refuses itself: minutes, at the release.
+    edition refuses itself: minutes, at the release. Done 2026-12-29 at the
+    owner's word ("Add (requires-version "0.16.0") to espanol.vla and
+    commit"): the line stands above the file's first rule, under a comment
+    in Spanish. The door of 0.8.0, installed from crates.io, refused the
+    file at its line 270, "unrecognized top-level directive
+    'negating-word'"; with the line it refuses it at its line 78, the
+    requirement, which every release since 0.5.2 reads before any form of
+    a file (`F.10`): "this phrasebook needs Frazaro 0.16.0 or newer; this
+    is 0.8.0". The door of 0.16.0 reads the edition as before. In the copy
+    over `b5db72e` with the line: the core library's tests, 377, the
+    door's, 16, and `run_checks`, 64 of 64, the edition's proofs 30 of 30.
   `~weeks`, both implementations. *Depends on:* nothing. *Pays into:* `SD-37`;
   `LX.8`; `LE.7`; `AXM.6`; `G-WORDORDER`; the EDITION line, each edition
   tutored by its own phrasebook.

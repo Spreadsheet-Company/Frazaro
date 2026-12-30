@@ -263,8 +263,10 @@
   a line, `(negating-word "nunca")`, beside `keyword-alias`; the Spanish
   edition names twelve. Nothing you see uses them yet: they are for the
   suggestions a refused sentence will be given, none of which may leave such
-  a word out. A phrasebook that names one does not load in 0.15.0 or older
-  (`LE.12`).
+  a word out. A phrasebook that names one does not load in 0.15.0 or older,
+  so the Spanish one now says `(requires-version "0.16.0")` at its top, and
+  an older copy of Frazaro refuses it by the version it needs rather than by
+  the line it does not know (`LE.12`).
 - **Undo Last Run no longer puts old instructions back over new ones.** A
   program that named its own tab after the word "sheet", if only to read a
   cell of it, had the tab copied before the run with the sheets it changes.

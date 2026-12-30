@@ -71,6 +71,12 @@
 ; regla (espanol-vla ...), no solo para quien la ejecuta. Ver el
 ; comentario propio de esa seccion para el alcance y el mecanismo.
 
+; LE.12: este archivo necesita Frazaro 0.16.0 o posterior, la primera
+; version que lee las declaraciones (negating-word ...) de mas abajo.
+; Una version anterior lo rechaza por esta linea, diciendo que version
+; necesita, en vez de tropezar con una directiva que no conoce.
+(requires-version "0.16.0")
+
 (espanol-vla
     "pon la formula {f:text} en la celda {r:cell}"
     (set-formula (range {r}) {f}))

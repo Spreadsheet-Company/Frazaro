@@ -741,7 +741,9 @@ English's own (`not`, `never`, `without` and their kin) are built in. The
 words are for the suggestions Frazaro will make when it cannot read a
 sentence: no suggestion may leave out such a word, since the sentence
 without it says the opposite. Nothing you see uses them yet. A phrasebook
-that names one does not load in Frazaro 0.15.0 or older.
+that names one does not load in Frazaro 0.15.0 or older, so put
+`(requires-version "0.16.0")` at its top, as the Spanish phrasebook does,
+and an older copy refuses the file by name (Section 2).
 
 ### What is honest to say about this today
 
