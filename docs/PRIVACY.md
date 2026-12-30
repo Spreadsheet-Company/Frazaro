@@ -92,6 +92,14 @@ Nothing, unless you send it or you run a program that does.
   and sends it nowhere. Beside each rule it lists, it names the phrasebook
   file the rule came from by its full path, and a path usually includes
   your Windows user name. Read it before you share it.
+- ***What changed?*** reads two workbooks you have open and writes a
+  list of what differs between them on a sheet of a new workbook, which
+  it does not save and sends nowhere. It changes neither workbook and
+  opens no file. The list holds what the changed cells held before and
+  after, so it is as confidential as the two workbooks are. Its links to
+  the changed cells hold the two workbooks' full paths, and a path
+  usually includes your Windows user name. Read the list before you
+  share it.
 - **A program you run does what its sentences say.** A program can open
   and save files at the places it names, print, export a PDF, and put a
   draft in Outlook for you to send; Frazaro never sends mail itself. A

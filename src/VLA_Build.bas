@@ -1,6 +1,11 @@
 Attribute VB_Name = "VLA_Build"
 Option Explicit
-Public Const VLA_BUILD_VERSION As String = "SEC.35"
+Public Const VLA_BUILD_VERSION As String = "AXM.11"
+' AXM.11 (step 2): mods array gains VLA_DiffList, beside VLA_DiffHost - the
+' comparison's rows said as the list a person reads, pure - and the
+' ribbon gains "What changed?" (VlaWhatChanged), the first button of its
+' Auditing group, which VLA_IDE.EnglishIdeWhatChanged answers. Both
+' arrays, one edit.
 ' SEC.35: a formula in a cell of any open workbook can call a public
 ' Function of a module by its name, and this module is in the development
 ' workbook whenever that is open. Its entries that a cell could call and
@@ -570,7 +575,9 @@ Private Function VlaBuildOneEdition(ByVal edition As String, ByRef note As Strin
     ' columns matched, and the reader of two open workbooks. Nothing the
     ' add-in holds calls them until the item's button does. Both arrays,
     ' one edit.
-    mods = Array("VLA_Identity", "VLA_Messages", "VLA_Digest", "VLA_Refers", "VLA_Align", "VLA_Diff", "VLA_DiffHost", "VLA_HeadTable", "VLA", "VlaFrame", "VlaSlice", "VLA_Loader", "VLA_Provenance", "VLA_English", "VLA_SentenceEngine", "VLA_Runtime", "VLA_Interpreter", "VLA_Events", "VLA_EventSink", "VLA_IDE", "VLA_Lint", "VLA_Unify", "VLA_Relation", "VLA_Datalog", "VLA_Sql", "VLA_Prolog", "VLA_OptimizeSearch", "VLA_Optimize", "VLA_Browser", "VLA_Console", "frmCLI")
+    ' AXM.11 (step 2): VLA_DiffList, beside them - the rows as the list the
+    ' button writes. Both arrays, one edit.
+    mods = Array("VLA_Identity", "VLA_Messages", "VLA_Digest", "VLA_Refers", "VLA_Align", "VLA_Diff", "VLA_DiffHost", "VLA_DiffList", "VLA_HeadTable", "VLA", "VlaFrame", "VlaSlice", "VLA_Loader", "VLA_Provenance", "VLA_English", "VLA_SentenceEngine", "VLA_Runtime", "VLA_Interpreter", "VLA_Events", "VLA_EventSink", "VLA_IDE", "VLA_Lint", "VLA_Unify", "VLA_Relation", "VLA_Datalog", "VLA_Sql", "VLA_Prolog", "VLA_OptimizeSearch", "VLA_Optimize", "VLA_Browser", "VLA_Console", "frmCLI")
 
     ' Export the current, in-project versions - the build always ships
     ' exactly what the dev workbook contains. (VLA_English and its
@@ -925,6 +932,10 @@ Public Function VlaRibbonXml() As String
     ' it: the IDE-facing reveal, the file-based translation pair, and
     ' the vocabulary-introspection exports.
     x = x & "      <group id=" & q & "FrazaroHelp" & q & " label=" & q & "Auditing" & q & ">" & vbLf
+    ' AXM.11 (step 2): what a reviewer asks of a workbook first, so it is
+    ' the group's first button; in the first person, as "What can I say?"
+    ' is.
+    x = x & RibbonBtn("VlaWhatChanged", "What changed?")
     x = x & RibbonBtn("VlaShowVba", "Show me the VBA")
     x = x & RibbonBtn("VlaTranslateVla", "Translate File to VLA")
     x = x & RibbonBtn("VlaTranslateVba", "Translate File to VBA")

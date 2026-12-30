@@ -1,7 +1,11 @@
 Attribute VB_Name = "VLA_Diff"
 Option Explicit
 Option Private Module
-Public Const VLA_DIFF_VERSION As String = "SEC.35"
+Public Const VLA_DIFF_VERSION As String = "AXM.11"
+' AXM.11, step 2: DiffRowIsTable, which tells a Table's row from a name's.
+' The two are written alike, (changed "<key>" <old> <new>), and a reader
+' that says a row in words (VLA_DiffList.bas) has to know which it is.
+' Closed to cells as the other readers of a row are.
 ' SEC.35: a formula in a cell of any open workbook can call a public
 ' Function of this module by its name. These are not for cells, and each
 ' asks VLA_Provenance.VlaClosedToCells first: DiffSheet, DiffRun,
@@ -114,6 +118,7 @@ Private mOutRow() As Long
 Private mOutCol() As Long
 Private mOutOld() As String
 Private mOutNew() As String
+Private mOutTable() As Boolean
 Private mOuts As Long
 Private mSheetsRemoved As Long
 Private mSheetsAdded As Long
@@ -179,6 +184,7 @@ Private Sub ClearRows()
     ReDim mOutCol(1 To 64)
     ReDim mOutOld(1 To 64)
     ReDim mOutNew(1 To 64)
+    ReDim mOutTable(1 To 64)
     mSheetsRemoved = 0
     mSheetsAdded = 0
     mSheetsChanged = 0
@@ -519,6 +525,7 @@ Private Sub TellNames()
             newSide = "blank"
             If sdHasNew(slot) Then newSide = Quoted(sdNew(slot))
             Emit DIFF_CHANGED, sdKey(slot), 0, 0, oldSide, newSide
+            mOutTable(mOuts) = sdTable(slot)
         End If
     Next i
 End Sub
@@ -935,6 +942,7 @@ Private Sub Emit(ByVal rowKind As Long, ByVal key As String, ByVal rowNum As Lon
         ReDim Preserve mOutCol(1 To mOuts * 2)
         ReDim Preserve mOutOld(1 To mOuts * 2)
         ReDim Preserve mOutNew(1 To mOuts * 2)
+        ReDim Preserve mOutTable(1 To mOuts * 2)
     End If
     mOutKind(mOuts) = rowKind
     mOutKey(mOuts) = key
@@ -1004,6 +1012,13 @@ End Function
 Public Function DiffRowAtColumn(ByVal i As Long) As Long
     VLA_Provenance.VlaClosedToCells "DiffRowAtColumn"
     If i >= 1 And i <= mOuts Then DiffRowAtColumn = mOutCol(i)
+End Function
+
+' Whether a changed row is a Table's. A Table's row and a name's are
+' written alike, and both have no row and no column.
+Public Function DiffRowIsTable(ByVal i As Long) As Boolean
+    VLA_Provenance.VlaClosedToCells "DiffRowIsTable"
+    If i >= 1 And i <= mOuts Then DiffRowIsTable = mOutTable(i)
 End Function
 
 ' A changed row's old side and its new, each as its datum; a sheet's old

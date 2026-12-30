@@ -1,6 +1,11 @@
 Attribute VB_Name = "VLA_DevRig"
 Option Explicit
 Public Const VLA_DEVRIG_VERSION As String = "AXM.11"
+' AXM.11 (step 2): mods array gains VLA_DiffList, beside VLA_DiffHost (the
+' comparison's rows said as the list "What changed?" writes; it ships).
+' Added to VLA_Build.bas's array in the same edit. A rig still running
+' the old copy of this module does not import it: re-import
+' VLA_DevRig.bas by hand first, then VlaDevReload.
 ' AXM.11: mods array gains VLA_Align, VLA_Diff and VLA_DiffHost (what
 ' changed between two workbooks: the comparison, its matching of rows and
 ' columns, and the reader of two open workbooks; they ship) and
@@ -224,7 +229,9 @@ Public Sub VlaDevReload(Optional ByVal folder As String = "")
     ' (the test module is in check_devrig_mods_parity.ps1's dev-only set).
     ' The warning is CLI.3's: re-import this module by hand before
     ' VlaDevReload, or the four are never imported.
-    mods = Array("VLA_Identity", "VLA_Messages", "VLA_Digest", "VLA_Refers", "VLA_Align", "VLA_Diff", "VLA_DiffHost", "VLA_HeadTable", "VLA", "VlaFrame", "VlaSlice", "VLA_Loader", "VLA_Provenance", "VLA_English", "VLA_SentenceEngine", "VLA_Runtime", "VLA_IDE", "VLA_Build", "VLA_Lint", "VLA_Tests", "VLA_Tests_Grammar", "VLA_Tests_Host", "VLA_Tests_Query", "VLA_Tests_Diff", "VLA_Interpreter", "VLA_Events", "VLA_EventSink", "VLA_Unify", "VLA_Relation", "VLA_Datalog", "VLA_Sql", "VLA_Prolog", "VLA_OptimizeSearch", "VLA_Optimize", "VLA_Browser", "VLA_Console", "frmCLI")
+    ' AXM.11 (step 2): VLA_DiffList, beside VLA_DiffHost, in the same edit
+    ' as VLA_Build.bas's array - and the same warning.
+    mods = Array("VLA_Identity", "VLA_Messages", "VLA_Digest", "VLA_Refers", "VLA_Align", "VLA_Diff", "VLA_DiffHost", "VLA_DiffList", "VLA_HeadTable", "VLA", "VlaFrame", "VlaSlice", "VLA_Loader", "VLA_Provenance", "VLA_English", "VLA_SentenceEngine", "VLA_Runtime", "VLA_IDE", "VLA_Build", "VLA_Lint", "VLA_Tests", "VLA_Tests_Grammar", "VLA_Tests_Host", "VLA_Tests_Query", "VLA_Tests_Diff", "VLA_Interpreter", "VLA_Events", "VLA_EventSink", "VLA_Unify", "VLA_Relation", "VLA_Datalog", "VLA_Sql", "VLA_Prolog", "VLA_OptimizeSearch", "VLA_Optimize", "VLA_Browser", "VLA_Console", "frmCLI")
     Dim i As Long
     Dim fp As String
     Dim comp As Object

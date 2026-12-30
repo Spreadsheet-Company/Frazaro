@@ -1,6 +1,13 @@
 Attribute VB_Name = "VLA_Tests"
 Option Explicit
-Public Const VLA_TESTS_VERSION As String = "AXM.14"
+Public Const VLA_TESTS_VERSION As String = "AXM.11"
+' AXM.11 (step 2): TestWhatChanged, dispatched after TestBuildRibbon, holds
+' which of two workbooks "What changed?" takes for the newer before it
+' asks its person (VLA_IDE.VlaIdeWhatChangedOrder), and the list's
+' sentences over the pairs VLA_Tests_Diff makes by hand (its
+' DiffTestList, which the diff self-test runs too); and TestBuildRibbon
+' counts twenty-five buttons, "What changed?" the first of the Auditing
+' group.
 ' AXM.14 (slice 2): TestControlWithin, dispatched after TestCompare, holds
 ' a control that allows a difference: the runtime's VlaControlWithin, its
 ' record and its words, a number and a percent, the edge as a cell's
@@ -786,6 +793,7 @@ Public Function VlaSelfTest() As Boolean
     TestIdeImportRouting
     TestIdeTags
     TestBuildRibbon
+    TestWhatChanged
     TestUninstallGuard
     TestAutoLoadRule
     TestUndoScan
@@ -4025,16 +4033,28 @@ Private Sub TestBuildRibbon()
                 "VlaCheck", "VlaInterpret", "VlaInterpretTrace", "VlaRun", "VlaRunTrace", "VlaShowVba", _
                 "VlaTranslateVla", "VlaTranslateVba", "VlaUndo", "VlaPhrases", "VlaLoadPhrasebook", _
                 "VlaExportExpanded", "VlaRuleCoverage", "VlaLintVla", "VlaFeedback", "VlaOpenCli", _
-                "VlaForgetPhrasebooks", "VlaOptimizeCell")
+                "VlaForgetPhrasebooks", "VlaOptimizeCell", "VlaWhatChanged")
     Dim i As Long
     Dim missing As String
     For i = LBound(ids) To UBound(ids)
         If InStr(x, "id=" & Chr$(34) & ids(i) & Chr$(34)) = 0 Then missing = missing & " " & ids(i)
     Next
-    Report "ribbon: all twenty-four command ids present", Len(missing) = 0, "missing:" & missing
+    Report "ribbon: all twenty-five command ids present", Len(missing) = 0, "missing:" & missing
     Report "ribbon: every button rides the one callback", _
-           CountOcc(x, "onAction=" & Chr$(34) & "VlaRibbonAction" & Chr$(34)) = 24, _
+           CountOcc(x, "onAction=" & Chr$(34) & "VlaRibbonAction" & Chr$(34)) = 25, _
            "got " & CountOcc(x, "onAction=" & Chr$(34) & "VlaRibbonAction" & Chr$(34))
+    ' AXM.11 (step 2): "What changed?" is the Auditing group's first
+    ' button, and its label is the question.
+    Dim groupAt As Long, changedAt As Long, vbaAt As Long
+    groupAt = InStr(x, "<group id=" & Chr$(34) & "FrazaroHelp" & Chr$(34))
+    If groupAt > 0 Then
+        changedAt = InStr(groupAt, x, "id=" & Chr$(34) & "VlaWhatChanged" & Chr$(34))
+        vbaAt = InStr(groupAt, x, "id=" & Chr$(34) & "VlaShowVba" & Chr$(34))
+    End If
+    Report "ribbon: What changed? is the Auditing group's first button", _
+           groupAt > 0 And changedAt > 0 And changedAt < vbaAt, "it does not stand before Show me the VBA"
+    CheckV "ribbon: its label is the question", _
+           CountOcc(x, "label=" & Chr$(34) & "What changed?" & Chr$(34)), 1
     ' OPTIMIZE.3 slice 5: the Logic Engines dropdown. customUI refuses the
     ' whole part when a button inside a menu carries a size, and the tab
     ' vanishes - so the menu's own button must have none.
@@ -4051,6 +4071,39 @@ Private Sub TestBuildRibbon()
            menuAt > 0 And optAt > 0 And optAt < menuEnd, "no FrazaroEngines menu around VlaOptimizeCell"
     Report "ribbon: and no button inside it carries a size", _
            btnAt > 0 And btnAt < menuEnd And Not sizedInMenu, "a button inside the menu has a size"
+End Sub
+
+' AXM.11 (step 2): which of two workbooks "What changed?" takes for the
+' newer before it asks its person: the one whose file was saved later,
+' else the one in front, else the second. And the list's sentences, over
+' the pairs VLA_Tests_Diff makes by hand: every kind of line, what a line
+' keeps beside its words, a part that keeps two lines, and a fact said in
+' the words its cell shows. The 91 cases of the door's file are the diff
+' self-test's (? VlaDiffSelfTest()), which reads a file and is slow.
+Private Sub TestWhatChanged()
+    Dim newerIs As Long, failures As Long
+    Dim findings As String
+    Dim earlier As Date, later As Date
+    earlier = DateSerial(2026, 12, 1) + TimeSerial(9, 0, 0)
+    later = DateSerial(2026, 12, 1) + TimeSerial(9, 0, 1)
+    VLA_IDE.VlaIdeWhatChangedOrder earlier, later, 1, newerIs
+    CheckV "what changed: of two files the one saved later is taken for the newer", newerIs, 2
+    VLA_IDE.VlaIdeWhatChangedOrder later, earlier, 2, newerIs
+    CheckV "what changed: whichever of the two is in front", newerIs, 1
+    VLA_IDE.VlaIdeWhatChangedOrder earlier, earlier, 1, newerIs
+    CheckV "what changed: saved at the same moment, the workbook in front is the newer", newerIs, 1
+    VLA_IDE.VlaIdeWhatChangedOrder 0, later, 1, newerIs
+    CheckV "what changed: where one has no file to ask, the workbook in front is the newer", newerIs, 1
+    VLA_IDE.VlaIdeWhatChangedOrder earlier, 0, 2, newerIs
+    CheckV "what changed: and so where the other has none", newerIs, 2
+    VLA_IDE.VlaIdeWhatChangedOrder 0, 0, 0, newerIs
+    CheckV "what changed: neither in front and no file to ask, the second is the newer", newerIs, 2
+    VLA_IDE.VlaIdeWhatChangedOrder earlier, earlier, 7, newerIs
+    CheckV "what changed: a workbook in front that is neither of the two decides nothing", newerIs, 2
+    failures = VLA_Tests_Diff.DiffTestList(findings)
+    Report "what changed: the list's sentences, over the pairs made by hand", failures = 0, findings
+    VLA_Diff.DiffBegin
+    VLA_DiffList.DiffListEmpty
 End Sub
 
 ' 0.6.1: Uninstall Frazaro deleted the dev workbook VLA.xlsm - the bare

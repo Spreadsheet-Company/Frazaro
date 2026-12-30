@@ -1883,7 +1883,7 @@ and that you have not.
 | **Testing** | Validate Instructions · Undo Last Run |
 | **Interpreter** | Interpret and Run · Interpret and Trace |
 | **Compiler** | Compile and Run · Compile and Trace |
-| **Auditing** | Show me the VBA · Translate File to VLA · Translate File to VBA · Export Expanded Phrasebook · Export Phrasebook Test Coverage · Lint VLA File |
+| **Auditing** | What changed? · Show me the VBA · Translate File to VLA · Translate File to VBA · Export Expanded Phrasebook · Export Phrasebook Test Coverage · Lint VLA File |
 | **Utilities** | Open CLI · Logic Engines · Register for Auto-Load · Uninstall Frazaro · Copy Diagnostic Report · Forget Phrasebook Approvals |
 
 Use these labels exactly when telling a person what to press.

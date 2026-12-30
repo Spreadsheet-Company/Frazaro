@@ -30206,6 +30206,181 @@ moved and what was built.
   module's head says the same since that day, a comment's change alone.
   Committed 2026-12-18 at the owner's word ("Yes, commit it and mint
   SEC.35"), step 1 alone.
+  **Step 2, built 2026-12-28: the list and the button. ✅, passed by the
+  owner in Excel and committed 2026-12-29.** At the owner's word ("proceed
+  with step 2 of AXM.11"). *The command.* `What changed?`, the first button of the ribbon's
+  Auditing group (`VlaWhatChanged`, twenty-five buttons now) and the last
+  line of the Add-ins menu, each running `VLA_IDE.EnglishIdeWhatChanged`;
+  the development workbook has no ribbon, and Alt+F8 runs it there. It
+  offers every workbook open in a window that shows, less Frazaro's own and
+  any add-in. With fewer than two it refuses, and says what does not count:
+  a workbook in Protected View until Enable Editing is chosen, a hidden
+  workbook, an add-in. With exactly two it takes for the newer the one whose
+  file was saved later, else the one in front, else the second
+  (`VlaIdeWhatChangedOrder`, pure), and asks once, in a box that names each
+  with the time its file was saved: Yes compares them that way, No the other
+  way round, Cancel stops. With more than two it asks for the older and then
+  the newer by their numbers in a list. `VlaIdeWhatChanged` is the work
+  without the questions, two workbooks in and the list's workbook out, which
+  the host test calls. All three are `Sub`s.
+  *The list* is `VLA_DiffList.bas`'s, a new module, pure, which ships: it
+  reads the comparison's rows and says them as lines in three parts. *What
+  was done:* a sheet added, deleted, hidden or shown, a name, a Table, rows
+  and columns inserted and deleted, and every cell given a value or a
+  formula or cleared. *Errors that appeared:* every changed cell that shows
+  an error and did not before, whatever was done to it. *What moved because
+  of it:* a cell whose formula is the same in both workbooks and whose value
+  is not, under a note that says so, and that a formula reading the date, a
+  random number or another workbook moves by itself; it is headed *What
+  moved* where nothing was done. A part with nothing in it is left out, and
+  each keeps at most 2,000 lines and says how many more changes it did not
+  list. A line stands under the line above it, and is folded there, when it
+  is a cell of rows or columns that were inserted, when it is one of four or
+  more like edits one under the other down a column, which a line above them
+  says once (`5 cells in a column were given values: Ledger!D2:D6.`), and
+  when it is in the third part. The summary is the comparison's own tally in
+  words (`2 rows inserted, 1 row deleted, and 14 cells changed. 54 cells
+  were compared.`).
+  *The sentences.* An instruction where the change is something a person
+  could have typed, a fact where it is not: `Put 35 in cell Ledger!B2.`,
+  `Put "freight" in cell Ledger!A6.`, `Put the formula "=B6*C6" in cell
+  Ledger!D6.`, `Clear cell Ledger!B2.`, `Insert 2 rows at row 6 of sheet
+  Ledger.`, `Delete row 8 of sheet Ledger. That is its number in the older
+  version.`, `Add a sheet called "Notes".`; and `Cell Ledger!B14 now shows
+  #REF!. Its formula lost what it referred to.`, `Cell Ledger!D11 went from
+  2000 to 2500.`, `The name Rate now refers to Ledger!$B$3. It referred to
+  Ledger!$B$2.` *Two departures from the scoping, each for a reason.* The
+  sentences are the list's own writing and not `EnglishRenderForm`'s: the
+  renderer writes a form the phrasebook holds, and half of the list is rows
+  the phrasebook has no form for (an error that appeared, a value that
+  moved, a name, a Table), so one writer says them all and the instructions
+  are held to the door by asking it. And a cell is named as Excel names one,
+  `Ledger!B2`, where the scoping's example said `J10 of sheet Invoices`,
+  because that is the one form in which the door reads every kind of
+  instruction about a cell today: asked of the built door that day, `Clear
+  cell A6 of sheet Ledger.` is refused, and so is the formula's sentence
+  with `of sheet`. *Which lines the door reads as they stand:* the four
+  about a cell above and the four about a sheet (add, delete, hide, show).
+  *Which it does not:* a row or a column said with its sheet, the phrasebook
+  having no form of those that names one. So the list is instructions in
+  form and not yet a program that makes the newer workbook from the older
+  (Found 10). A value in an instruction is the number as Frazaro reads one,
+  so a date there is the number Excel keeps for it, with the cell's own
+  showing of it in the Before and After columns (Found 11); a value in a
+  fact is said as its cell shows it, `went from 100% to 150%`.
+  *The sheet.* One sheet, `What changed`, of a new workbook, which the
+  command does not save. Its first rows say what the list is: a title; `From
+  <older> to <newer>, compared on <date> at <time>.`; the summary; what is
+  compared and what is not (`Frazaro compares what the cells hold, the
+  sheets, the names, and the Tables, and nothing else: formats, comments,
+  charts, and macros are not compared.`); what its links are; and, where a
+  line is folded, how to unfold. Row 8 is the headers, `Change`, `Sheet`,
+  `Cell or range`, `Before`, `After`, `Formula before` and `Formula after`,
+  kept in view, and a line is a row from row 9. A number before or after is
+  written as the number it is, in the number format its cell has in the
+  newer workbook, so a share reads `75%` and is still 0.75 to a formula; a
+  format under which a number shows nothing, or under which the two sides
+  show alike though they differ, is not used, and the fact then keeps the
+  numerals. A truth value is one, an error is its word as a text, and a text
+  longer than 880 characters is cut with its length said. The cell or range
+  of a line is a link to its place, in the newer workbook or, for what was
+  deleted, in the older: only where that workbook is saved in a folder of
+  this computer, since a link to an address or to another computer's share
+  asks that place for the file when it is followed, and only to a sheet that
+  shows. The list counts its dates from 1904 where the newer workbook does.
+  A list that is saved keeps the two workbooks' full paths in its links,
+  which `PRIVACY.md` now says.
+  *What the writer holds itself to.* (a) It writes to neither workbook,
+  opens no file and saves none. (b) Every text is written behind an
+  apostrophe, `SEC.4`'s rule held here to every text, so a compared cell
+  whose text begins as a formula does is a text in the list; and once the
+  list is written the writer asks Excel whether any cell of it holds a
+  formula, and where one does it closes the list unsaved and refuses. (c) No
+  statement reads `Err` after a write: every failure reaches the command by
+  a handler (`SEC.35`'s scan of the same day names six places in the add-in
+  that do read it so). (d) *Gather, let go, write.* The comparison's rows
+  and the list's lines are copied into the command's own variables, each
+  cell's number format read with them, and both stores are emptied before
+  the first cell of the list is written, and again on every way out. Excel
+  calculates the formulas of every open workbook as cells are written, and
+  whether a formula can call a `Sub` is one of `SEC.35`'s unrun probes, so
+  the writer was made not to depend on the answer: while a cell could be
+  calculating there is nothing in either store to read or to change. For
+  that, a fact's words are made by a procedure that keeps nothing
+  (`DiffListWent`). (e) Excel's screen updating and status bar are given
+  back on every way out. *Six refusals, in the catalogue:*
+  `ide-diff-needs-two-workbooks`, `ide-diff-same-workbook`,
+  `ide-diff-no-such-workbook`, `ide-diff-not-compared`, with the reader's
+  own reason, `ide-diff-list-not-written`, with Excel's, and
+  `ide-diff-list-held-a-formula`; each says that no list was made and that
+  neither workbook was changed, where that is so.
+  *The tests.* `TestWhatChanged`, pure, in `VlaSelfTest`'s list: the seven
+  cases of which workbook is taken for the newer, and `DiffTestList`, the
+  list's sentences over pairs made by hand, every kind of sentence, a column
+  of like edits said once, a part that stops at its most, a numeral written
+  out, a fact's words. `VlaDiffSelfTest` now also says each of its 91 cases
+  as a list, where every row must be told once (`ListFault`), and holds five
+  of them to their lists line by line (`ListPinned`, the two ledger pairs
+  among them); its verdict reads `PASS: 91 cases, each compared twice and
+  said as a list, the numbers' vectors, what a comparison leaves, and the
+  list's sentences`. `TestWhatChangedHost`, in the host suite's list: two
+  versions of a small ledger saved to the temporary folder and compared
+  through `VlaIdeWhatChanged`, every line of the list with its sheet, place
+  and sides pinned, a number a number in its cell's format, a text that
+  begins `=` still a text and no formula anywhere in the list, six links and
+  one read back, the folding, both stores empty, neither workbook changed;
+  one workbook named twice refused; two workbooks alike said to be alike,
+  with no workbook made. `TestBuildRibbon` counts twenty-five buttons, this
+  one the Auditing group's first. `VLA_Diff` gains `DiffRowIsTable`, closed
+  to cells as its kin are, so the host suite's list of closed entries holds
+  103.
+  *Held without Excel, and by what.* The list module and its tests under
+  Windows Script Host, by step 1's converter: the 91 cases each said as a
+  list and the pairs made by hand, no failure, on the modules as they stand
+  in the tree; 42 breaks of the list module made on purpose, a rule each,
+  every one stopped by a test; the seven cases of the order's rule, run from
+  the procedure's own text; the host test's pair fed to the list module,
+  from which its pins were taken and never typed. The reader of VBA's rules:
+  no fault in `VLA_Diff`, `VLA_DiffList` and `VLA_Tests_Diff`, and in the
+  command and the two new tests none but what that reader does not know, a
+  handler's label and Excel's and VBA's own names. No new name differs only
+  in case from a name the project has. `run_checks.ps1`, 64 of 64 with the
+  files in the tree and the catalogue's data exported.
+  *What no run outside Excel says, the owner's pass to find.* Whether the
+  new code compiles. And what Excel answers where the writer asks it: that a
+  table of values written in one statement keeps each text a text behind its
+  apostrophe (the writer's own question after the write says so either way);
+  that a link added with no text of its own leaves its cell's text, and that
+  a link may aim at whole rows or columns; that rows fold under the row
+  above them and the sheet opens folded; that the panes freeze under the
+  headers while the screen is not updating; what following a link into a
+  workbook that is open does, and whether Excel asks first; and that a click
+  on the ribbon is no cell to `SEC.35`'s guard, as the closed entries the
+  ribbon already reaches say it is. Nothing was timed: a list of 6,000 lines
+  asks Excel for a number format and a link a line.
+  *The owner's pass, 2026-12-29* ("Hand tests pass; commit as you see
+  fit"), the new code's first compile. The suites under `VlaProfileAll`,
+  `pure PASS (3448/3448), host PASS (578/578)`, `TestWhatChanged` and
+  `TestWhatChangedHost` among them; `? VlaDiffSelfTest()`, its `PASS` over
+  the 91 cases each said as a list; and the command over the two ledgers,
+  the sheet as this record says it. So the writer's questions to Excel are
+  answered: the texts written in one statement stay texts, a number in
+  Before stands as a number and an error in After as its text; a link
+  added with no text keeps its cell's text (`8:8`, `6:7`, `B14`) and may
+  aim at whole rows, `8:8` selecting row 8 of `ledger.xlsx`; rows 12 to 19
+  and 24 to 28 fold, and the sheet opens folded. `B14` went to `B14` of
+  `ledger_rows.xlsx` after a question of Excel's (Found 16). The control's
+  `999`, typed into the newer and not saved, was in the list, since the
+  comparison reads what the window holds. The built add-in's button, the
+  hand test's last step, stands in "Hand tests pass"; no shot shows the
+  panes frozen, and nothing was timed.
+  *Decided in the build, and the owner's to overrule,* each a line or two to
+  change: the label and its place, first under Auditing; three parts, the
+  third folded, the list opening folded; `Ledger!B2` for a cell; a number as
+  held in an instruction and as shown in a fact; 2,000 lines a part; 880
+  characters of a text; no link to a workbook that is not saved in a folder
+  of this computer; the file saved later taken for the newer, and asked; the
+  fifteen digits of step 1; eight rows kept in view.
   **Found, unminted.** (1) *`PORT.19`'s content number was not one number.*
   It was the standard library's hasher over a derived `Hash`, which Rust
   does not specify and may change with a release, and which feeds an
@@ -30266,7 +30441,50 @@ moved and what was built.
   `DiffText` and `DiffTally` are public and answer what the last comparison
   found, so once the button fills the store, a cell of another workbook
   could read the changes from it; step 2 empties the store when its list is
-  written, and until then nothing in the add-in fills it.
+  written, and until then nothing in the add-in fills it. *As built:* before
+  the list's first cell is written, and again on every way out.
+  *Found by step 2, unminted.* (10) *The list is not yet a program.* The
+  door reads the lines about a cell and about a sheet and refuses a row or a
+  column said with its sheet, so a list of a workbook where rows moved
+  cannot be run to make the newer workbook from the older. Forms that name a
+  sheet for the six row and column sentences are about half a day in
+  `english.vla` with their proofs, and each is a published spelling from
+  then on, so they wait for the owner's word. With them the list could be
+  held to the door by a test that translates every instruction it writes.
+  (11) *A date in an instruction is the number Excel keeps for it,* since
+  the reader takes what a cell holds and a cell holds a date as a number.
+  The line's Before and After cells show the date. To say the date in the
+  sentence too is about an hour and a choice of words. (12) *A cell whose
+  format alone changed is not in the list,* a number that now shows as a
+  date among them; the list's fourth row says formats are not compared. A
+  row for it is the comparison's to grow, in both writings. (13) *A click
+  can run the command* (`SEC.35`'s first Found): a shape of a workbook that
+  arrives can be given `EnglishIdeWhatChanged`, which then asks its question
+  before it reads anything, writes a new workbook and saves nothing; the
+  list module's entries are `Sub`s that read a store which is empty outside
+  the command. (14) *The Undo snapshot as a second source,* by which the
+  same button says what the last Run changed, is as filed and unbuilt. (15)
+  *The instruments are still in no repository* (Found 5): the list's tests
+  under Windows Script Host and its 42 breaks ran from a scratch folder.
+  *Found by the owner's pass, unminted.* (16) *A link asks Excel's
+  Security Notice first.* Clicking `B14` showed `Microsoft Office has
+  identified a potential security concern. This location may be unsafe.`,
+  the newer workbook's path, `Hyperlinks can be harmful to your computer
+  and data`, and Yes and No; Yes went to the cell. The link names the
+  workbook's file, and a link to a file is what Excel asks about; whether
+  it asks at every click, and for the older workbook's links, is not said.
+  Three ways: keep it, Excel's own guard, which names the file; a link
+  that names the open workbook rather than its file (the workbook's name
+  in the link's place and no address), which would also keep no folder's
+  path in a saved list (the release note's third thing) and do nothing
+  once the workbook is closed, whether Excel follows such a link and asks
+  being unmeasured, a probe of ten minutes and then about an hour; or a
+  command that goes to the line's cell and follows no link, keyboard-first,
+  about half a day. Frazaro turns off no question of Office's for a
+  person. (17) *The box dates the files, and the list compares what the
+  windows hold:* an edit not yet saved is in the list, as the control
+  showed, while the box says when each file was saved. `Workbook.Saved`
+  would let the box add `changed since`, about half an hour with its pin.
 - ⬜ **AXM.12 — the why-corpus: twenty explanations written by hand before
   `ABDUCE` exists (the microscope before Stage 4).** `OPTIMIZE.0.1`'s
   shape, for the owner's pet: twenty why-questions from real closes (`Why

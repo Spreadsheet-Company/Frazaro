@@ -1,6 +1,19 @@
 Attribute VB_Name = "VLA_Tests_Host"
 Option Explicit
-Public Const VLA_TESTS_HOST_VERSION As String = "AXM.14"
+Public Const VLA_TESTS_HOST_VERSION As String = "AXM.11"
+' AXM.11 (step 2): TestWhatChangedHost, dispatched after
+' TestUndoMadeSheetsHost, holds "What changed?" on two versions of a small
+' ledger, saved to the temporary folder and compared through the door the
+' ribbon's command goes through (VLA_IDE.VlaIdeWhatChanged): the list is a
+' new workbook, a line a change, each line's words, sheet, place and
+' sides; a number written as the number it is, in its cell's number
+' format, and a value that moved said as its cell shows it; a text that
+' begins as a formula does left a text, and no cell of the list holding a
+' formula; a link on each place, which leaves the place's text as it was;
+' the lines under a note folded; the comparison's rows and the list's
+' lines let go; neither workbook changed. One workbook named as both
+' versions is refused, and two workbooks alike are said to be alike with
+' no list made. ClosedEntries gains VLA_Diff.DiffRowIsTable, 103.
 ' AXM.14 (slice 2): TestControlsWithinHost, dispatched after
 ' TestCompareAsACellHost, holds on a scratch workbook the owner's row of
 ' 2026-12-28, "Sheet1!A1 must equal Sheet1!A2.": the snapshot a Run takes
@@ -575,6 +588,7 @@ Public Function VlaSelfTestHost() As Boolean
     TestUndoOwnTabHost
     TestUndoReachHost
     TestUndoMadeSheetsHost
+    TestWhatChangedHost
     ' 2026-12-23, NOT RUN, and the suite says so below. On its first run
     ' in Excel, TestCellCallersHost ended Excel twice, and the suite's
     ' whole output with it: an access violation at the first instruction
@@ -7701,6 +7715,245 @@ Private Function SheetFrameText(ByVal frame As Object, ByVal key As String) As S
     On Error GoTo 0
 End Function
 
+' ---------------------------------------------------------------------
+'  AXM.11 (step 2): "What changed?" on two versions of a small ledger,
+'  through the door the ribbon's command goes through
+'  (VLA_IDE.VlaIdeWhatChanged); the command's own questions, which two
+'  workbooks and which is the newer, are a person's and are reached only
+'  by a click. The two versions are saved to the temporary folder, since
+'  the list links only to a workbook that has a file in a folder of this
+'  computer. The newer has a price, a share and a text typed over; the
+'  text begins as a formula does in both. So one error appears and two
+'  values move, one of them a share its cell shows as a percentage. The
+'  list's lines are VLA_DiffList's own for this pair, taken from a run of
+'  that module and typed nowhere by hand. AS.6-guarded: a raise anywhere
+'  reports FAIL under this test's name, and every scratch workbook is
+'  closed unsaved and both files removed whichever way it ends.
+' ---------------------------------------------------------------------
+Private Sub TestWhatChangedHost()
+    Dim priorWb As Workbook
+    Set priorWb = ActiveWorkbook
+    Dim olderWb As Workbook, newerWb As Workbook, twinWb As Workbook
+    Dim listBook As Object
+    Dim ws As Worksheet
+    Dim said As String, refused As String, d As String, olderPath As String, newerPath As String
+    Dim barWas As String, words As String, scope As String, note As String
+    Dim scrWas As Boolean
+    Dim booksWas As Long, what As Long, part As Long, level As Long
+    On Error GoTo failed
+
+    scope = "Frazaro compares what the cells hold, the sheets, the names, and the Tables, and nothing else: " & _
+            "formats, comments, charts, and macros are not compared."
+    note = "These formulas are the same in both versions, and only their values moved. A formula that reads " & _
+           "the date, a random number, or another workbook moves by itself."
+    olderPath = WhatChangedScratchPath("Older")
+    newerPath = WhatChangedScratchPath("Newer")
+    Set olderWb = WhatChangedScratch(False, olderPath)
+    Set newerWb = WhatChangedScratch(True, newerPath)
+    Set twinWb = WhatChangedScratch(False, "")
+    scrWas = Application.ScreenUpdating
+    barWas = CStr(Application.StatusBar)
+    booksWas = Application.Workbooks.Count
+
+    ' --- one workbook named as both versions ----------------------------
+    VLA_IDE.VlaIdeWhatChanged olderWb, olderWb, listBook, said, refused
+    CheckV "what changed: one workbook named as both versions is refused", refused, _
+           "The older workbook and the newer workbook are both '" & olderWb.Name & "'. What changed? compares " & _
+           "two different workbooks. Choose What changed? again and name two."
+    Report "what changed: and no list is made of it", listBook Is Nothing, "a list came back"
+    CheckV "what changed: nor any workbook", Application.Workbooks.Count, booksWas
+
+    ' --- two workbooks alike --------------------------------------------
+    VLA_IDE.VlaIdeWhatChanged olderWb, twinWb, listBook, said, refused
+    CheckV "what changed: two workbooks alike are not refused", refused, ""
+    CheckV "what changed: they are said to be alike, with what is compared", said, _
+           "Frazaro compared " & olderWb.Name & " with " & twinWb.Name & ". Nothing changed. 13 cells were " & _
+           "compared. " & scope
+    Report "what changed: and no list is made of nothing", listBook Is Nothing, "a list came back"
+    CheckV "what changed: nor any workbook for it", Application.Workbooks.Count, booksWas
+
+    ' --- two versions: the list ------------------------------------------
+    VLA_IDE.VlaIdeWhatChanged olderWb, newerWb, listBook, said, refused
+    CheckV "what changed: two versions are compared", refused, ""
+    If listBook Is Nothing Then
+        Report "what changed: the list is a new workbook", False, "none came back"
+    Else
+        Set ws = listBook.Worksheets(1)
+        CheckV "what changed: the list is one new workbook", Application.Workbooks.Count, booksWas + 1
+        CheckV "what changed: its sheet is named for it", ws.Name, "What changed"
+        CheckV "what changed: its title", WhatChangedRead(ws, 1, 1, 1, 1), "What changed"
+        CheckV "what changed: the two workbooks it is of", _
+               Left$(WhatChangedRead(ws, 2, 1, 2, 1), 71), _
+               "From VlaWhatChangedOlder.xlsx to VlaWhatChangedNewer.xlsx, compared on "
+        CheckV "what changed: what changed, counted, and what is compared", WhatChangedRead(ws, 3, 1, 4, 1), _
+               "6 cells changed. 13 cells were compared.|" & scope
+        CheckV "what changed: what its links are", WhatChangedRead(ws, 5, 1, 5, 1), _
+               "A cell or range in this list is a link to its place: in the newer workbook, or in the older " & _
+               "workbook for what was deleted."
+        CheckV "what changed: and that the lines under another line are folded", WhatChangedRead(ws, 6, 1, 6, 1), _
+               "Lines that stand under another line are folded. Press the 2 above the row numbers to unfold " & _
+               "all of them, or the + beside a line to unfold the lines under it."
+        CheckV "what changed: its headers", WhatChangedRead(ws, 8, 1, 8, 7), _
+               "Change|Sheet|Cell or range|Before|After|Formula before|Formula after"
+        CheckV "what changed: a line a change, what was done first, then the errors, then what moved", _
+               WhatChangedRead(ws, 9, 1, 18, 1), _
+               "What was done (3)|Put 35 in cell Ledger!B2.|Put ""=SUM(1,2) stays text"" in cell Ledger!A4.|" & _
+               "Put 0.75 in cell Ledger!B4.|Errors that appeared (1)|" & _
+               "Cell Ledger!C2 now shows #DIV/0!. Its formula did not change.|What moved because of it (2)|" & _
+               note & "|Cell Ledger!B5 went from 30 to 55.|Cell Ledger!B6 went from 100% to 150%."
+        CheckV "what changed: each line's sheet", WhatChangedRead(ws, 9, 2, 18, 2), _
+               "|Ledger|Ledger|Ledger||Ledger|||Ledger|Ledger"
+        CheckV "what changed: each line's cell", WhatChangedRead(ws, 9, 3, 18, 3), "|B2|A4|B4||C2|||B5|B6"
+        CheckV "what changed: a number before and after is the number", _
+               TypeName(ws.Cells(10, 4).Value) & " " & CStr(ws.Cells(10, 4).Value) & "|" & _
+               TypeName(ws.Cells(10, 5).Value) & " " & CStr(ws.Cells(10, 5).Value), "Double 10|Double 35"
+        CheckV "what changed: a text that begins as a formula does is the text, before and after", _
+               WhatChangedRead(ws, 11, 4, 11, 5), "=not a formula|=SUM(1,2) stays text"
+        CheckV "what changed: a number is shown in its cell's number format", _
+               CStr(ws.Cells(12, 4).Text) & "|" & CStr(ws.Cells(12, 5).Text) & "|" & CStr(ws.Cells(12, 5).Value), _
+               "50%|75%|0.75"
+        CheckV "what changed: an error is its word, and a formula is its text", WhatChangedRead(ws, 14, 4, 14, 7), _
+               "-0.04|#DIV/0!|=1/(B2-35)|=1/(B2-35)"
+        CheckV "what changed: a value that moved, with the formula that moved it", WhatChangedRead(ws, 17, 4, 17, 7), _
+               "30|55|=B2+B3|=B2+B3"
+        CheckV "what changed: a share that moved, as its cell shows it", _
+               CStr(ws.Cells(18, 4).Text) & "|" & CStr(ws.Cells(18, 5).Text), "100%|150%"
+        CheckV "what changed: no cell of the list holds a formula", WhatChangedFormulas(ws), "none"
+        CheckV "what changed: every place is a link, six of them", ws.Hyperlinks.Count, 6
+        CheckV "what changed: a link goes to its cell in the newer workbook", WhatChangedLinkAt(ws, 10, 3), _
+               "VlaWhatChangedNewer.xlsx Ledger!B2"
+        CheckV "what changed: and leaves the place's text as it was", WhatChangedRead(ws, 10, 3, 10, 3), "B2"
+        CheckV "what changed: the lines under the note are folded under it", _
+               CStr(ws.Rows(16).OutlineLevel) & "|" & CStr(ws.Rows(17).OutlineLevel) & "|" & _
+               CStr(ws.Rows(18).OutlineLevel) & "|" & CStr(ws.Rows(17).Hidden) & "|" & CStr(ws.Rows(16).Hidden), _
+               "1|2|2|True|False"
+    End If
+    CheckV "what changed: the comparison's rows are let go", VLA_Diff.DiffRows(), 0
+    VLA_DiffList.DiffListLine 1, what, part, level, words
+    CheckV "what changed: and the list's lines", CStr(what) & "|" & words, "0|"
+    CheckV "what changed: Excel's screen updating is as it was found", Application.ScreenUpdating, scrWas
+    CheckV "what changed: and its status bar", CStr(Application.StatusBar), barWas
+    CheckV "what changed: neither workbook is changed", CStr(olderWb.Saved) & "|" & CStr(newerWb.Saved), "True|True"
+
+    WhatChangedCloseAll listBook, olderWb, newerWb, twinWb, priorWb, olderPath, newerPath
+    Exit Sub
+failed:
+    d = Err.Description
+    Report "what changed: unexpected error", False, d
+    On Error Resume Next
+    WhatChangedCloseAll listBook, olderWb, newerWb, twinWb, priorWb, olderPath, newerPath
+    On Error GoTo 0
+End Sub
+
+' A file of the test's own in the temporary folder, taken away first if
+' an earlier run left it.
+Private Function WhatChangedScratchPath(ByVal which As String) As String
+    Dim p As String
+    p = Environ$("TEMP") & Application.PathSeparator & "VlaWhatChanged" & which & ".xlsx"
+    On Error Resume Next
+    If Len(Dir$(p)) > 0 Then Kill p
+    On Error GoTo 0
+    WhatChangedScratchPath = p
+End Function
+
+' One version of the test's ledger as a workbook of one sheet, saved
+' where a path is given: the older version, or the newer, in which a
+' price, a share and a text that begins as a formula does are typed
+' over.
+Private Function WhatChangedScratch(ByVal isNewer As Boolean, ByVal path As String) As Workbook
+    Dim wb As Workbook
+    Dim ws As Worksheet
+    Set wb = Workbooks.Add(xlWBATWorksheet)
+    Set ws = wb.Worksheets(1)
+    ws.Name = "Ledger"
+    ws.Range("A1").Value = "item"
+    ws.Range("B1").Value = "price"
+    ws.Range("A2").Value = "belt"
+    ws.Range("A3").Value = "hat"
+    ws.Range("B3").Value = 20
+    ws.Range("A5").Value = "total"
+    ws.Range("A6").Value = "share"
+    ws.Range("B4").NumberFormat = "0%"
+    ws.Range("B6").NumberFormat = "0%"
+    If isNewer Then
+        ws.Range("B2").Value = 35
+        ws.Range("A4").Value = "'=SUM(1,2) stays text"
+        ws.Range("B4").Value = 0.75
+    Else
+        ws.Range("B2").Value = 10
+        ws.Range("A4").Value = "'=not a formula"
+        ws.Range("B4").Value = 0.5
+    End If
+    ws.Range("B5").Formula = "=B2+B3"
+    ws.Range("B6").Formula = "=B4*2"
+    ws.Range("C2").Formula = "=1/(B2-35)"
+    If Len(path) > 0 Then
+        Application.DisplayAlerts = False
+        wb.SaveAs path, 51        ' 51 = xlOpenXMLWorkbook, a workbook that can hold no macro
+        Application.DisplayAlerts = True
+    End If
+    Set WhatChangedScratch = wb
+End Function
+
+' The cells of a block of the list, row by row, as texts joined with |.
+Private Function WhatChangedRead(ByVal ws As Worksheet, ByVal firstRow As Long, ByVal firstCol As Long, _
+                                 ByVal lastRow As Long, ByVal lastCol As Long) As String
+    Dim r As Long, c As Long
+    Dim t As String
+    For r = firstRow To lastRow
+        For c = firstCol To lastCol
+            If r > firstRow Or c > firstCol Then t = t & "|"
+            t = t & CStr(ws.Cells(r, c).Value)
+        Next c
+    Next r
+    WhatChangedRead = t
+End Function
+
+' Whether a sheet holds a formula: none, some or all of its cells.
+Private Function WhatChangedFormulas(ByVal ws As Worksheet) As String
+    Dim v As Variant
+    v = ws.UsedRange.HasFormula
+    If IsNull(v) Then
+        WhatChangedFormulas = "some"
+    ElseIf CBool(v) Then
+        WhatChangedFormulas = "all"
+    Else
+        WhatChangedFormulas = "none"
+    End If
+End Function
+
+' The link on a cell of the list: its file's name and the place in it,
+' the sheet's name out of its quotes, or a word where the cell has no
+' link or more than one.
+Private Function WhatChangedLinkAt(ByVal ws As Worksheet, ByVal r As Long, ByVal c As Long) As String
+    Dim fileName As String
+    If ws.Cells(r, c).Hyperlinks.Count <> 1 Then
+        WhatChangedLinkAt = CStr(ws.Cells(r, c).Hyperlinks.Count) & " links"
+        Exit Function
+    End If
+    fileName = Replace(CStr(ws.Cells(r, c).Hyperlinks(1).Address), "/", "\")
+    fileName = Mid$(fileName, InStrRev(fileName, "\") + 1)
+    WhatChangedLinkAt = fileName & " " & Replace(CStr(ws.Cells(r, c).Hyperlinks(1).SubAddress), "'", "")
+End Function
+
+' Every workbook of the test closed unsaved, its two files removed, and
+' the workbook that was in front put back there.
+Private Sub WhatChangedCloseAll(ByVal listBook As Object, ByVal olderWb As Workbook, ByVal newerWb As Workbook, _
+                                ByVal twinWb As Workbook, ByVal priorWb As Workbook, _
+                                ByVal olderPath As String, ByVal newerPath As String)
+    Application.DisplayAlerts = False
+    On Error Resume Next
+    If Not listBook Is Nothing Then listBook.Close False
+    If Not olderWb Is Nothing Then olderWb.Close False
+    If Not newerWb Is Nothing Then newerWb.Close False
+    If Not twinWb Is Nothing Then twinWb.Close False
+    If Len(Dir$(olderPath)) > 0 Then Kill olderPath
+    If Len(Dir$(newerPath)) > 0 Then Kill newerPath
+    priorWb.Activate
+    On Error GoTo 0
+    Application.DisplayAlerts = True
+End Sub
+
 ' =====================================================================
 '  SEC.35: THE ENTRIES CLOSED TO CELLS, ASKED AS A CELL ASKS.
 '
@@ -7740,14 +7993,14 @@ End Function
 ' The closed entries of the modules that ship. A line is a module and
 ' then its entries, each a name and, after the colon, a letter for each
 ' argument it must be given: S a text, N a number, B true or false, V
-' any value, O an object (the test hands it a cell). 102 entries.
+' any value, O an object (the test hands it a cell). 103 entries.
 Private Function ClosedEntries() As String
     Dim t As String
     t = t & "VLA_Optimize OptimizeMemoRuns: OptimizeMemoCount:" & vbLf
     t = t & "VLA_Provenance VlaCellRefusals: VlaLastCellRefusal:" & vbLf
     t = t & "VLA_Align AlignNumberHex:N AlignStill:N" & vbLf
     t = t & "VLA_Diff DiffSheet:NSS DiffRun:B DiffRows: DiffRow:N DiffRowKind:N DiffRowKey:N DiffRowAtRow:N" & vbLf
-    t = t & "VLA_Diff DiffRowAtColumn:N DiffRowOld:N DiffRowNew:N DiffTally: DiffText:" & vbLf
+    t = t & "VLA_Diff DiffRowAtColumn:N DiffRowIsTable:N DiffRowOld:N DiffRowNew:N DiffTally: DiffText:" & vbLf
     t = t & "VLA_DiffHost VlaDiffWorkbooks:OO VlaDiffWhyNot:" & vbLf
     t = t & "VLA VlaProfileShapes: VlaTranspile:S VlaCompileToForms:S VlaContextDepth: VlaExpandText:SB" & vbLf
     t = t & "VLA VlaPreludeBuilds: VlaPreludeCachePrint:B VlaEmbeddedText:S VlaListHeads:S VlaMacroDoc:S" & vbLf

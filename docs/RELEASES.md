@@ -399,16 +399,36 @@
 - **`frazaro reflect` refuses a word it does not know**, where it passed over
   one, so `--look` typed for `--looks` no longer prints the wrong answer.
   Its file may now stand before or after the other words (PORT.19).
-- **The add-in can compare two open workbooks, and no button asks it yet.**
-  `frazaro diff` says what changed between two workbook files, and Excel
-  cannot always ask it: one of Defender's rules for Office, where an
-  organization has switched it on, stops Excel starting another program.
-  So the comparison is written a second time inside the add-in, and one
-  file of 91 pairs of workbooks, each with the rows it must give, holds
-  the two writings to each other. The add-in's reads two workbooks as
-  Excel holds them, so it sees an edit that is not saved yet. It opens
-  nothing and writes to no cell and no file. Nothing on the ribbon calls
-  it in this release: the button is the next step (AXM.11).
+- **What changed? A button says what is different between two versions of a
+  workbook.** Open the older workbook and the newer one and choose *What
+  changed?*, the first button of the ribbon's Auditing group. Frazaro asks
+  which of the two is the newer, and writes a list on a sheet of a new
+  workbook, a line a change, in three parts. *What was done* is said as
+  instructions, the way you would say them to Frazaro: `Put 35 in cell
+  Ledger!B2.`, `Insert 2 rows at row 6 of sheet Ledger.` *Errors that
+  appeared* names every cell that shows an error and did not before. *What
+  moved because of it* lists the cells whose formulas nobody touched and
+  whose values changed, folded away until you want them. Beside each line
+  stand what the cell held before and after, with its formulas, and the
+  line's cell is a link to its place in the workbook. A row that was put in
+  is one line, and the rows under it are not listed as changed. The list
+  reads the two workbooks as Excel holds them, so it sees an edit you have
+  not saved. It changes neither workbook and opens and saves no file: the
+  list is a new workbook, yours to save or to close. It compares what the
+  cells hold, the sheets, the names and the Tables; formats, comments,
+  charts and macros are not compared. Four things to know. A row or a
+  column in the list is said with its sheet, which is not yet a sentence
+  Frazaro runs, so the list is for reading and is not yet a program. A date
+  in an instruction is the number Excel keeps for it, with the date itself
+  beside it in the Before and After columns. A list you save keeps the two
+  workbooks' file paths in its links. And Excel may ask before it follows
+  one of those links, naming the workbook's file: choose Yes to go to the
+  cell. The comparison is the command line
+  program's, written a second time inside the add-in, because one of
+  Defender's rules for Office, where an organization has switched it on,
+  stops Excel starting another program; one file of 91 pairs of workbooks,
+  each with the rows it must give, holds the two writings to each other
+  (AXM.11).
 - **The command line program audits a phrasebook.** A proof shows that a
   rule reads its sentence. No proof shows a rule that can never fire,
   because an earlier rule reads every sentence it could: its proofs still

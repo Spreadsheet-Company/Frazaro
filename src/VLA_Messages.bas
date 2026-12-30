@@ -1,7 +1,15 @@
 Attribute VB_Name = "VLA_Messages"
 Option Explicit
 Option Private Module
-Public Const VLA_MESSAGES_VERSION As String = "AXM.14"
+Public Const VLA_MESSAGES_VERSION As String = "AXM.11"
+' AXM.11 (step 2): six under VLA-IDE, what the ribbon's "What changed?"
+' says when it makes no list. ide-diff-needs-two-workbooks - fewer than
+' two workbooks are open that it can compare; ide-diff-same-workbook -
+' one workbook named as both versions; ide-diff-no-such-workbook - what
+' was typed is no number of the list; ide-diff-not-compared - the reader
+' stopped, in the reader's own words; ide-diff-list-not-written - Excel
+' refused a write of the list; ide-diff-list-held-a-formula - a cell of
+' the list held a formula, which the list is written never to hold.
 ' AXM.14 (slice 2): english-control-tolerance says the one way a control
 ' allows a difference, "be within 5 of" and "be within 5% of", which are
 ' read now, and names the word it met, {word}: "within" out of its place,
@@ -583,6 +591,15 @@ Private Sub AddEntries(ByVal m As Collection)
     ' has checked, the second on a control of a program of controls alone
     ' that would read the program's own sheet.
     AddMsg m, "ide-control-not-run", 5, "VLA-IDE", "Not run yet."
+    ' AXM.11 (step 2): "What changed?" where it makes no list. Each says
+    ' what the person can do next, and that nothing was changed where a
+    ' person could fear it was.
+    AddMsg m, "ide-diff-needs-two-workbooks", 5, "VLA-IDE", "What changed? compares two workbooks that are open in Excel, and Frazaro found {count} that it can compare. Open the older version and the newer version, then choose What changed? again. A workbook in Protected View does not count until you choose Enable Editing, and a hidden workbook or an add-in never counts."
+    AddMsg m, "ide-diff-same-workbook", 5, "VLA-IDE", "The older workbook and the newer workbook are both '{name}'. What changed? compares two different workbooks. Choose What changed? again and name two."
+    AddMsg m, "ide-diff-no-such-workbook", 5, "VLA-IDE", "'{typed}' is not the number of a workbook in the list. Choose What changed? again and type a number from 1 to {count}."
+    AddMsg m, "ide-diff-not-compared", 5, "VLA-IDE", "Frazaro did not compare the two workbooks: {why}. No list was made, and nothing in either workbook was changed."
+    AddMsg m, "ide-diff-list-not-written", 5, "VLA-IDE", "Frazaro could not write the list of what changed ({reason}). The list was closed without being saved, and nothing in either workbook was changed."
+    AddMsg m, "ide-diff-list-held-a-formula", 5, "VLA-IDE", "Frazaro closed the list of what changed without saving it. A cell of the list held a formula, and the list holds values only. Nothing in either workbook was changed."
     AddMsg m, "ide-control-no-sheet", 5, "VLA-IDE", "This control does not say which sheet it reads, and no row above it goes to one. Put 'Go to sheet Summary.' above it, with your sheet's name, or say the sheet with each cell: 'Summary!B9 must equal GL!C4.' A row that says 'Work on sheet', 'Switch to sheet', or 'Use sheet' does not count, since each makes a sheet that is missing, and a control would then hold on an empty sheet."
     ' SEC.9 deliberately adds NO id here. Every refusal it can produce is
     ' a decision the person just made in a dialog, not a fault to report

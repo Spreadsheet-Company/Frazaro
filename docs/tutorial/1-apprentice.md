@@ -68,7 +68,7 @@ The tab has six groups. An Apprentice uses the buttons in bold.
 | **Testing** | **Validate Instructions**, **Undo Last Run** | Checking before you run, and taking a run back after. |
 | **Interpreter** | **Interpret and Run**, Interpret and Trace | Running. This is the ordinary way. |
 | **Compiler** | Compile and Run, Compile and Trace | Running by way of generated VBA. Lesson 21. |
-| **Auditing** | Show me the VBA, and the file tools | Looking underneath. Levels 2 and 3. |
+| **Auditing** | What changed?, Show me the VBA, and the file tools | Seeing what changed between two versions of a workbook, and looking underneath. Levels 2 and 3. |
 | **Utilities** | Open CLI, Logic Engines, Register for Auto-Load, Uninstall Frazaro, **Copy Diagnostic Report**, Forget Phrasebook Approvals | Housekeeping. |
 
 ### The Frazaro sheet
@@ -1594,6 +1594,33 @@ a run. Whatever a program did to automatic calculation, the status bar or
 screen updating, the run puts back as it found it the moment it ends,
 finished or stopped. To leave Excel in manual calculation, use Excel's
 Formulas tab, or type `Turn off automatic calculation.` into **Open CLI**.
+
+### What changed between two versions
+
+A workbook you sent out comes back, or last month's close sits beside this
+month's. Open both and press **What changed?**, the first button of the
+Auditing group. Frazaro asks which of the two is the newer, then writes a
+list on a sheet of a new workbook, a line a change, in three parts:
+
+| Part | What it lists |
+|---|---|
+| **What was done** | Each thing somebody did, as a sentence: `Put 35 in cell Ledger!B2.`, `Insert 2 rows at row 6 of sheet Ledger.` |
+| **Errors that appeared** | Each cell that shows an error now and did not before. |
+| **What moved because of it** | Each cell whose formula nobody touched and whose value changed. These lines are folded until you unfold them. |
+
+Beside each line stand what the cell held before and after, and its
+formulas, and the line's cell is a link that takes you to it. Excel may ask
+first whether to follow the link, naming the workbook's file; choose **Yes**.
+A row that was put in is one line with its cells folded under it, and the
+rows below it are not listed as changed.
+
+Neither workbook is changed, and no file is opened or saved: the list is a
+new workbook, yours to save or to close. It reads the workbooks as they
+stand open, so an edit you have not saved is in it. It compares what the
+cells hold, the sheets, the names and the Tables. It does not compare
+formats, comments, charts or macros. A row or a column in the list is said
+with its sheet, which is not yet a sentence Frazaro runs, so the list is for
+reading.
 
 ### Several programs in one workbook
 

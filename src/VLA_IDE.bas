@@ -1,6 +1,28 @@
 Attribute VB_Name = "VLA_IDE"
 Option Explicit
-Public Const VLA_IDE_VERSION As String = "AXM.14"
+Public Const VLA_IDE_VERSION As String = "AXM.11"
+' AXM.11 (step 2): "What changed?", the first button of the ribbon's
+' Auditing group (EnglishIdeWhatChanged). A person says which two open
+' workbooks are the older and the newer version, the reader of two open
+' workbooks compares them (VLA_DiffHost), and what changed is written as
+' a list on a sheet of a new workbook, a line a change: what was done
+' first, as instructions, then the errors that appeared, then the values
+' that moved because of it, folded (VLA_DiffList says the lines). A cell
+' or range of a line is a link to its place where the workbook has a file
+' on this computer. The command writes to neither workbook and opens and
+' saves no file. Every text of the list is written behind an apostrophe
+' and the list is refused if a cell of it holds a formula all the same,
+' so a compared cell that holds text beginning as a formula does stays
+' text; no statement reads Err after a write, each failure coming by a
+' handler; and the comparison's rows and the list's lines are copied and
+' let go before the first cell of the list is written, and again on
+' every way out, since Excel calculates the formulas of every open
+' workbook as cells are written and a cell can call the functions that
+' read the rows (SEC.35). VlaIdeWhatChanged is the door the host suite
+' goes through (TestWhatChangedHost), VlaIdeWhatChangedOrder the rule for
+' which of two workbooks is taken for the newer before the person is
+' asked. Both are Subs.
+'
 ' AXM.14 (slice 2): a Run's scan of the sheets a program names no longer
 ' stops on a program that begins with the letters "sheet". ScanSheetNames
 ' looked at the character before each "sheet" it found by "p = 1 Or ...
@@ -348,6 +370,37 @@ Public Const VLA_IDE_VERSION As String = "AXM.14"
 Private Const IDE_SHEET As String = "Frazaro"
 Private Const IDE_SHEET_LEGACY As String = "English"   ' pre-naming workspaces migrate in place
 Private Const PHRASEBOOK_SHEET As String = "Phrasebook"
+' AXM.11 (step 2): the sheet "What changed?" writes its list to, the row
+' its headers stand on, the most lines a part of the list keeps, the
+' longest text a cell of the list is given, and what the comparison
+' covers, which the list and the answer that nothing changed both say.
+Private Const WHAT_CHANGED_SHEET As String = "What changed"
+Private Const WHAT_CHANGED_HEAD_ROW As Long = 8
+Private Const WHAT_CHANGED_MOST As Long = 2000
+Private Const WHAT_CHANGED_TEXT_MOST As Long = 880
+Private Const WHAT_CHANGED_SCOPE As String = "Frazaro compares what the cells hold, the sheets, the names, " & _
+    "and the Tables, and nothing else: formats, comments, charts, and macros are not compared."
+' One line of that list as its writer keeps it: copied from VLA_DiffList
+' before the first cell is written, with the number format its cell has
+' in the newer workbook, so that the writer reads nothing a formula of
+' an open workbook could reach while cells are written.
+Private Type WhatChangedLine
+    what As Long
+    level As Long
+    words As String
+    sheetName As String
+    place As String
+    side As Long
+    linkTo As String
+    factCell As String
+    oldKind As Long
+    oldText As String
+    oldFormula As String
+    newKind As Long
+    newText As String
+    newFormula As String
+    cellFormat As String
+End Type
 Private Const VBA_SHEET As String = "Generated VBA"   ' IN.4: "Show me the VBA"
 ' IO.6: was "EN_Sheet" - renamed to prevent, not just catch (IO.1),
 ' a collision with a foreign module of the same name. No external
@@ -7200,6 +7253,613 @@ Public Sub VlaUninstallCloseDeferred()
 End Sub
 
 ' =====================================================================
+'  AXM.11, step 2: What changed? Two workbooks that are open are
+'  compared as they stand (VLA_DiffHost), what changed between them is
+'  said as a list (VLA_DiffList), and the list is written to a sheet of
+'  a new workbook, a line a change, each linked to its cell. Nothing is
+'  written to either workbook, and no file is opened or saved.
+' =====================================================================
+
+' The ribbon's "What changed?": the person says which two workbooks, and
+' the list is made, or the reason it was not is shown.
+Public Sub EnglishIdeWhatChanged()
+    On Error GoTo failed
+    Dim olderBook As Workbook, newerBook As Workbook
+    Dim listBook As Object
+    Dim said As String, refused As String
+    If Not WhatChangedChosen(olderBook, newerBook) Then Exit Sub
+    VlaIdeWhatChanged olderBook, newerBook, listBook, said, refused
+    If Len(refused) > 0 Then
+        VlaShowError refused
+    ElseIf Len(said) > 0 Then
+        VlaShowInfo said
+    End If
+    Exit Sub
+failed:
+    VlaShowError Err.Description
+End Sub
+
+' Two workbooks compared, and what changed written as a list on a sheet
+' of a new workbook, which comes back as listBook. Where nothing changed
+' no workbook is made and said has the words for it; where the two were
+' not compared or the list was not written, refused has the reason and
+' nothing is left behind. Raises nothing: a refusal comes back as its
+' words, and a failure of Excel's as what it stopped, with Excel's
+' reason. The comparison's rows and the list's lines are copied and let
+' go before the first cell of the list is written, and again on every
+' way out; Excel's screen and status bar are given back. A Sub, for the
+' ribbon's command and the host suite (TestWhatChangedHost).
+Public Sub VlaIdeWhatChanged(ByVal olderBook As Object, ByVal newerBook As Object, _
+                             ByRef listBook As Object, ByRef said As String, ByRef refused As String)
+    Dim entries() As WhatChangedLine
+    Dim scr As Boolean, writing As Boolean
+    Dim barWas As String, rowsText As String, why As String, summary As String
+    Dim lineCount As Long, doneCount As Long, errorCount As Long, movedCount As Long, comparedCount As Long
+    Dim made As Object
+    Set listBook = Nothing
+    said = ""
+    refused = ""
+    scr = Application.ScreenUpdating
+    barWas = CStr(Application.StatusBar)
+    On Error GoTo failed
+    If olderBook Is Nothing Then VLA_Messages.RaiseMsg "ide-diff-needs-two-workbooks", "count", "0"
+    If newerBook Is Nothing Then VLA_Messages.RaiseMsg "ide-diff-needs-two-workbooks", "count", "1"
+    If olderBook Is newerBook Then VLA_Messages.RaiseMsg "ide-diff-same-workbook", "name", CStr(olderBook.Name)
+    Application.StatusBar = "Frazaro: comparing " & CStr(olderBook.Name) & " with " & CStr(newerBook.Name) & "..."
+    rowsText = VLA_DiffHost.VlaDiffWorkbooks(olderBook, newerBook)
+    rowsText = ""
+    why = VLA_DiffHost.VlaDiffWhyNot()
+    If Len(why) > 0 Then VLA_Messages.RaiseMsg "ide-diff-not-compared", "why", why
+    VLA_DiffList.DiffListBuild WHAT_CHANGED_MOST, lineCount
+    VLA_DiffList.DiffListCounts doneCount, errorCount, movedCount, comparedCount
+    VLA_DiffList.DiffListSummary summary
+    If doneCount + errorCount + movedCount > 0 Then WhatChangedGather entries, lineCount, newerBook
+    ' Everything the list needs is copied by now. The comparison's rows
+    ' and the list's lines go before the first cell is written: Excel
+    ' calculates the formulas of every open workbook as cells are
+    ' written, and none of them finds either to read or to change
+    ' (SEC.35).
+    VLA_Diff.DiffBegin
+    VLA_DiffList.DiffListEmpty
+    If doneCount + errorCount + movedCount = 0 Then
+        said = "Frazaro compared " & CStr(olderBook.Name) & " with " & CStr(newerBook.Name) & ". " & summary & _
+               " " & WHAT_CHANGED_SCOPE
+    Else
+        writing = True
+        Application.StatusBar = "Frazaro: writing the list of what changed..."
+        Application.ScreenUpdating = False
+        Set made = Application.Workbooks.Add(xlWBATWorksheet)
+        WhatChangedWrite made, olderBook, newerBook, entries, lineCount, summary
+        Set listBook = made
+        Set made = Nothing
+    End If
+letGo:
+    On Error Resume Next
+    VLA_Diff.DiffBegin
+    VLA_DiffList.DiffListEmpty
+    If Not made Is Nothing Then made.Close False
+    Set made = Nothing
+    Application.ScreenUpdating = scr
+    Application.StatusBar = VlaIdeStatusBarBack(barWas)
+    On Error GoTo 0
+    ' A failure that is no refusal of the catalogue's is Excel's own, and
+    ' is said as what it stopped.
+    If Len(refused) > 0 Then
+        If refused <> VLA_Messages.VlaLastRaisedMsgText() Then refused = WhatChangedExcelSaid(writing, refused)
+    End If
+    Exit Sub
+failed:
+    refused = Err.Description
+    If Len(refused) = 0 Then refused = "Excel gave no reason"
+    Resume letGo
+End Sub
+
+' A failure of Excel's own as the catalogue says it: what it stopped, the
+' reading of the two workbooks or the writing of the list, with Excel's
+' reason. The refusal is raised here and its words taken.
+Private Function WhatChangedExcelSaid(ByVal writing As Boolean, ByVal reason As String) As String
+    On Error GoTo worded
+    If Right$(reason, 1) = "." Then reason = Left$(reason, Len(reason) - 1)
+    If writing Then
+        VLA_Messages.RaiseMsg "ide-diff-list-not-written", "reason", reason
+    Else
+        VLA_Messages.RaiseMsg "ide-diff-not-compared", "why", "Excel stopped the reading (" & reason & ")"
+    End If
+    Exit Function
+worded:
+    WhatChangedExcelSaid = Err.Description
+End Function
+
+' Every line of the list copied from VLA_DiffList, with the number format
+' its cell has in the newer workbook, so that the list's writer reads
+' nothing that is kept. Reads, and writes no cell.
+Private Sub WhatChangedGather(ByRef entries() As WhatChangedLine, ByVal lineCount As Long, ByVal newerBook As Object)
+    Dim i As Long, what As Long, part As Long, level As Long, side As Long, rowAt As Long, colAt As Long
+    Dim oldKind As Long, newKind As Long
+    Dim sentence As String, sheetName As String, place As String, linkTo As String, factCell As String
+    Dim oldText As String, oldFormula As String, newText As String, newFormula As String
+    ReDim entries(1 To lineCount)
+    For i = 1 To lineCount
+        VLA_DiffList.DiffListLine i, what, part, level, sentence
+        VLA_DiffList.DiffListPlace i, sheetName, place, side, linkTo, rowAt, colAt
+        VLA_DiffList.DiffListSides i, oldKind, oldText, oldFormula, newKind, newText, newFormula
+        VLA_DiffList.DiffListFact i, factCell
+        entries(i).what = what
+        entries(i).level = level
+        entries(i).words = sentence
+        entries(i).sheetName = sheetName
+        entries(i).place = place
+        entries(i).side = side
+        entries(i).linkTo = linkTo
+        entries(i).factCell = factCell
+        entries(i).oldKind = oldKind
+        entries(i).oldText = oldText
+        entries(i).oldFormula = oldFormula
+        entries(i).newKind = newKind
+        entries(i).newText = newText
+        entries(i).newFormula = newFormula
+        entries(i).cellFormat = ""
+        If rowAt > 0 Then
+            If oldKind = VLA_Diff.DIFF_NUMBER Or newKind = VLA_Diff.DIFF_NUMBER Then
+                entries(i).cellFormat = WhatChangedFormat(newerBook, sheetName, rowAt, colAt)
+            End If
+        End If
+    Next i
+End Sub
+
+' Which of two workbooks is taken for the newer before the person is
+' asked: the one whose file was saved later, where both have files that
+' say and they differ; else the one in front; else the second. A time
+' that is 0 is a workbook with no file to ask, and activeIs is 1 or 2
+' for the workbook in front and 0 where neither is. Pure, and a Sub, for
+' the self-test (TestWhatChangedOrder).
+Public Sub VlaIdeWhatChangedOrder(ByVal firstSaved As Date, ByVal secondSaved As Date, ByVal activeIs As Long, _
+                                  ByRef newerIs As Long)
+    Dim bySaved As Boolean
+    bySaved = (firstSaved <> 0)
+    If bySaved Then bySaved = (secondSaved <> 0)
+    If bySaved Then bySaved = (firstSaved <> secondSaved)
+    If bySaved Then
+        If firstSaved > secondSaved Then newerIs = 1 Else newerIs = 2
+    ElseIf activeIs = 1 Or activeIs = 2 Then
+        newerIs = activeIs
+    Else
+        newerIs = 2
+    End If
+End Sub
+
+' The two workbooks a person means, of every workbook open in a window
+' but this one and the add-ins. With two, one is taken for the newer
+' (VlaIdeWhatChangedOrder) and the person is asked whether that is the
+' right way round; with more, the person names each by its number.
+' False where the person stopped.
+Private Function WhatChangedChosen(ByRef olderBook As Workbook, ByRef newerBook As Workbook) As Boolean
+    Dim offered() As Workbook
+    Dim wb As Workbook
+    Dim n As Long, k As Long, olderIs As Long, newerIs As Long, activeIs As Long, answer As Long
+    Dim ask As String, listed As String
+    ReDim offered(1 To Application.Workbooks.Count + 1)
+    For Each wb In Application.Workbooks
+        If WhatChangedOffers(wb) Then
+            n = n + 1
+            Set offered(n) = wb
+        End If
+    Next wb
+    If n < 2 Then VLA_Messages.RaiseMsg "ide-diff-needs-two-workbooks", "count", CStr(n)
+    If n = 2 Then
+        If Not ActiveWorkbook Is Nothing Then
+            If ActiveWorkbook Is offered(1) Then activeIs = 1
+            If ActiveWorkbook Is offered(2) Then activeIs = 2
+        End If
+        VlaIdeWhatChangedOrder WhatChangedSavedAt(offered(1)), WhatChangedSavedAt(offered(2)), activeIs, newerIs
+        olderIs = 3 - newerIs
+        ask = "Frazaro will list what changed from the older workbook to the newer workbook." & vbCrLf & vbCrLf & _
+              "Older: " & WhatChangedNamed(offered(olderIs)) & vbCrLf & _
+              "Newer: " & WhatChangedNamed(offered(newerIs)) & vbCrLf & vbCrLf & _
+              "Choose Yes to compare them this way, No to compare them the other way round, or Cancel to stop."
+        answer = MsgBox(ask, vbYesNoCancel Or vbQuestion, "Frazaro - What changed?")
+        If answer = vbCancel Then Exit Function
+        If answer = vbNo Then
+            k = olderIs
+            olderIs = newerIs
+            newerIs = k
+        End If
+    Else
+        For k = 1 To n
+            listed = listed & vbCrLf & CStr(k) & ". " & WhatChangedNamed(offered(k))
+        Next k
+        olderIs = WhatChangedAsked("Which workbook is the older version? Type its number." & vbCrLf & listed, n)
+        If olderIs = 0 Then Exit Function
+        newerIs = WhatChangedAsked("Which workbook is the newer version? Type its number." & vbCrLf & listed, n)
+        If newerIs = 0 Then Exit Function
+        If newerIs = olderIs Then
+            VLA_Messages.RaiseMsg "ide-diff-same-workbook", "name", CStr(offered(olderIs).Name)
+        End If
+    End If
+    Set olderBook = offered(olderIs)
+    Set newerBook = offered(newerIs)
+    WhatChangedChosen = True
+End Function
+
+' Whether a workbook is one a person can mean: it is open in a window
+' that shows, and it is neither this workbook nor an add-in.
+Private Function WhatChangedOffers(ByVal wb As Workbook) As Boolean
+    Dim w As Window
+    If wb Is ThisWorkbook Then Exit Function
+    If wb.IsAddin Then Exit Function
+    For Each w In wb.Windows
+        If w.Visible Then WhatChangedOffers = True
+    Next w
+End Function
+
+' When a workbook's file was last saved, or 0 where it has no file on
+' this computer to ask: it was never saved, or it is kept at an address
+' and not in a folder.
+Private Function WhatChangedSavedAt(ByVal wb As Workbook) As Date
+    On Error GoTo unread
+    If Len(wb.Path) = 0 Then Exit Function
+    If InStr(1, wb.FullName, "://", vbBinaryCompare) > 0 Then Exit Function
+    WhatChangedSavedAt = FileDateTime(wb.FullName)
+    Exit Function
+unread:
+    WhatChangedSavedAt = 0
+End Function
+
+' A workbook as a question names it: its name, and when it was saved.
+Private Function WhatChangedNamed(ByVal wb As Workbook) As String
+    Dim savedAt As Date
+    Dim shownName As String
+    shownName = wb.Name
+    If Len(shownName) > 60 Then shownName = Left$(shownName, 57) & "..."
+    savedAt = WhatChangedSavedAt(wb)
+    If Len(wb.Path) = 0 Then
+        WhatChangedNamed = shownName & " (not saved yet)"
+    ElseIf savedAt = 0 Then
+        WhatChangedNamed = shownName
+    Else
+        WhatChangedNamed = shownName & " (saved " & Format$(savedAt, "yyyy-mm-dd hh:nn") & ")"
+    End If
+End Function
+
+' The number a person typed for one of n workbooks, 0 where the person
+' stopped. Anything else typed is refused by name.
+Private Function WhatChangedAsked(ByVal ask As String, ByVal n As Long) As Long
+    Dim typed As String
+    Dim k As Long, c As Long, chosen As Long
+    typed = Trim$(InputBox(ask, "Frazaro - What changed?"))
+    If Len(typed) = 0 Then Exit Function
+    If Len(typed) <= 4 Then
+        For k = 1 To Len(typed)
+            c = AscW(Mid$(typed, k, 1))
+            If c < 48 Or c > 57 Then Exit For
+        Next k
+        If k > Len(typed) Then chosen = CLng(typed)
+    End If
+    If chosen < 1 Or chosen > n Then
+        VLA_Messages.RaiseMsg "ide-diff-no-such-workbook", "typed", typed, "count", CStr(n)
+    End If
+    WhatChangedAsked = chosen
+End Function
+
+' The list written to the first sheet of a new workbook: five lines about
+' the list and a sixth where lines are folded, the headers, then a row a
+' line of it. It reads its copy of
+' the lines and nothing kept. Every text is written behind an apostrophe,
+' so that no cell of the list holds a formula whatever a compared cell
+' held (SEC.4's rule, held here to every text), and a number is written
+' as the number it is, in the number format its cell has in the newer
+' workbook. The lines that stand under another are folded under it.
+' Raises where Excel refuses a write, and where the sheet ends up holding
+' a formula all the same.
+Private Sub WhatChangedWrite(ByVal listBook As Object, ByVal olderBook As Object, ByVal newerBook As Object, _
+                             ByRef entries() As WhatChangedLine, ByVal lineCount As Long, ByVal summary As String)
+    Dim ws As Worksheet
+    Dim held() As Variant, sentences() As Variant
+    Dim i As Long, r As Long, firstLine As Long, lastLine As Long, foldFrom As Long, folds As Long
+    Dim sentence As String, linksLine As String, oldShown As String, newShown As String
+    Dim olderLinks As Boolean, newerLinks As Boolean, asHeld As Boolean, anyFolded As Boolean
+    Dim stamp As Date
+
+    WhatChangedDates listBook, newerBook
+    Set ws = listBook.Worksheets(1)
+    ws.Name = WHAT_CHANGED_SHEET
+    firstLine = WHAT_CHANGED_HEAD_ROW + 1
+    lastLine = WHAT_CHANGED_HEAD_ROW + lineCount
+    olderLinks = WhatChangedLinks(olderBook)
+    newerLinks = WhatChangedLinks(newerBook)
+    ws.Columns(1).ColumnWidth = 90
+    ws.Columns(2).ColumnWidth = 18
+    ws.Columns(3).ColumnWidth = 14
+    ws.Range(ws.Columns(4), ws.Columns(5)).ColumnWidth = 28
+    ws.Range(ws.Columns(6), ws.Columns(7)).ColumnWidth = 36
+    ws.Range(ws.Columns(1), ws.Columns(7)).VerticalAlignment = xlTop
+    ws.Range(ws.Cells(firstLine, 1), ws.Cells(lastLine, 1)).WrapText = True
+
+    ' What the list is, above its headers.
+    stamp = Now
+    If olderLinks And newerLinks Then
+        linksLine = "A cell or range in this list is a link to its place: in the newer workbook, or in the " & _
+                    "older workbook for what was deleted."
+    ElseIf newerLinks Then
+        linksLine = "A cell or range in this list is a link to its place in the newer workbook. Nothing links " & _
+                    "to the older workbook, which is not saved in a folder of this computer."
+    ElseIf olderLinks Then
+        linksLine = "A cell or range in this list is a link only for what was deleted. Nothing links to the " & _
+                    "newer workbook, which is not saved in a folder of this computer."
+    Else
+        linksLine = "No cell or range in this list is a link, since neither workbook is saved in a folder of " & _
+                    "this computer."
+    End If
+    WhatChangedPut ws, 1, 1, "What changed"
+    WhatChangedPut ws, 2, 1, "From " & CStr(olderBook.Name) & " to " & CStr(newerBook.Name) & ", compared on " & _
+                             Format$(stamp, "yyyy-mm-dd") & " at " & Format$(stamp, "hh:nn") & "."
+    WhatChangedPut ws, 3, 1, summary
+    WhatChangedPut ws, 4, 1, WHAT_CHANGED_SCOPE
+    WhatChangedPut ws, 5, 1, linksLine
+    For i = 1 To lineCount
+        If entries(i).level > 0 Then anyFolded = True
+    Next i
+    If anyFolded Then
+        WhatChangedPut ws, 6, 1, "Lines that stand under another line are folded. Press the 2 above the row " & _
+                                 "numbers to unfold all of them, or the + beside a line to unfold the lines " & _
+                                 "under it."
+    End If
+    ws.Cells(1, 1).Font.Bold = True
+    ws.Cells(1, 1).Font.Size = 14
+    WhatChangedPut ws, WHAT_CHANGED_HEAD_ROW, 1, "Change"
+    WhatChangedPut ws, WHAT_CHANGED_HEAD_ROW, 2, "Sheet"
+    WhatChangedPut ws, WHAT_CHANGED_HEAD_ROW, 3, "Cell or range"
+    WhatChangedPut ws, WHAT_CHANGED_HEAD_ROW, 4, "Before"
+    WhatChangedPut ws, WHAT_CHANGED_HEAD_ROW, 5, "After"
+    WhatChangedPut ws, WHAT_CHANGED_HEAD_ROW, 6, "Formula before"
+    WhatChangedPut ws, WHAT_CHANGED_HEAD_ROW, 7, "Formula after"
+    ws.Range(ws.Cells(WHAT_CHANGED_HEAD_ROW, 1), ws.Cells(WHAT_CHANGED_HEAD_ROW, 7)).Font.Bold = True
+
+    ' Each line's sheet, place, sides and formulas, in one write.
+    ReDim held(1 To lineCount, 1 To 6)
+    For i = 1 To lineCount
+        If Len(entries(i).sheetName) > 0 Then held(i, 1) = "'" & entries(i).sheetName
+        If Len(entries(i).place) > 0 Then held(i, 2) = "'" & entries(i).place
+        held(i, 3) = WhatChangedHeld(entries(i).oldKind, entries(i).oldText)
+        held(i, 4) = WhatChangedHeld(entries(i).newKind, entries(i).newText)
+        If Len(entries(i).oldFormula) > 0 Then held(i, 5) = "'" & WhatChangedCut(entries(i).oldFormula)
+        If Len(entries(i).newFormula) > 0 Then held(i, 6) = "'" & WhatChangedCut(entries(i).newFormula)
+    Next i
+    ws.Range(ws.Cells(firstLine, 2), ws.Cells(lastLine, 7)).Value = held
+
+    ' A number in the format of its cell in the newer workbook, and a
+    ' value that moved then said as its cell shows it. A format under
+    ' which a number shows nothing, or under which two different numbers
+    ' show alike, is not used: the list shows those as they are held.
+    For i = 1 To lineCount
+        If Len(entries(i).cellFormat) > 0 Then
+            r = WHAT_CHANGED_HEAD_ROW + i
+            oldShown = ""
+            newShown = ""
+            asHeld = False
+            If entries(i).oldKind = VLA_Diff.DIFF_NUMBER Then
+                WhatChangedShape ws.Cells(r, 4), entries(i).cellFormat
+                oldShown = WhatChangedShown(ws.Cells(r, 4))
+                If Len(oldShown) = 0 Then asHeld = True
+            End If
+            If entries(i).newKind = VLA_Diff.DIFF_NUMBER Then
+                WhatChangedShape ws.Cells(r, 5), entries(i).cellFormat
+                newShown = WhatChangedShown(ws.Cells(r, 5))
+                If Len(newShown) = 0 Then asHeld = True
+            End If
+            If entries(i).oldKind = VLA_Diff.DIFF_NUMBER And entries(i).newKind = VLA_Diff.DIFF_NUMBER Then
+                If oldShown = newShown And entries(i).oldText <> entries(i).newText Then asHeld = True
+            End If
+            If asHeld Then
+                WhatChangedShape ws.Cells(r, 4), "General"
+                WhatChangedShape ws.Cells(r, 5), "General"
+            ElseIf Len(entries(i).factCell) > 0 Then
+                VLA_DiffList.DiffListWent entries(i).factCell, entries(i).oldKind, entries(i).oldText, oldShown, _
+                                          entries(i).newKind, entries(i).newText, newShown, sentence
+                entries(i).words = sentence
+            End If
+        End If
+    Next i
+
+    ' Each line's words, in one write, and how a line stands.
+    ReDim sentences(1 To lineCount, 1 To 1)
+    For i = 1 To lineCount
+        sentences(i, 1) = "'" & entries(i).words
+    Next i
+    ws.Range(ws.Cells(firstLine, 1), ws.Cells(lastLine, 1)).Value = sentences
+    For i = 1 To lineCount
+        r = WHAT_CHANGED_HEAD_ROW + i
+        If entries(i).what = VLA_DiffList.LINE_HEADING Then ws.Cells(r, 1).Font.Bold = True
+        If entries(i).what = VLA_DiffList.LINE_NOTE Then ws.Cells(r, 1).Font.Italic = True
+        If entries(i).level > 0 Then ws.Cells(r, 1).IndentLevel = 2
+    Next i
+
+    ' A link from each place to its cell, where the workbook has a file
+    ' in a folder of this computer and the sheet shows.
+    For i = 1 To lineCount
+        If Len(entries(i).linkTo) > 0 Then
+            r = WHAT_CHANGED_HEAD_ROW + i
+            If entries(i).side = VLA_DiffList.LIST_IN_NEWER And newerLinks Then
+                WhatChangedLink ws, r, entries(i).place, newerBook, entries(i).sheetName, entries(i).linkTo
+            ElseIf entries(i).side = VLA_DiffList.LIST_IN_OLDER And olderLinks Then
+                WhatChangedLink ws, r, entries(i).place, olderBook, entries(i).sheetName, entries(i).linkTo
+            End If
+        End If
+    Next i
+
+    ' The rows fitted to their words, then the lines that stand under
+    ' another folded under it.
+    ws.Range(ws.Cells(1, 1), ws.Cells(lastLine, 1)).EntireRow.AutoFit
+    For i = 1 To lineCount
+        r = WHAT_CHANGED_HEAD_ROW + i
+        If entries(i).level > 0 Then
+            If foldFrom = 0 Then foldFrom = r
+        ElseIf foldFrom > 0 Then
+            ws.Range(ws.Cells(foldFrom, 1), ws.Cells(r - 1, 1)).EntireRow.Group
+            folds = folds + 1
+            foldFrom = 0
+        End If
+    Next i
+    If foldFrom > 0 Then
+        ws.Range(ws.Cells(foldFrom, 1), ws.Cells(lastLine, 1)).EntireRow.Group
+        folds = folds + 1
+    End If
+    If folds > 0 Then
+        ws.Outline.SummaryRow = xlSummaryAbove
+        ws.Outline.ShowLevels 1
+    End If
+    WhatChangedFreeze listBook, ws
+
+    If WhatChangedHoldsFormula(ws) Then VLA_Messages.RaiseMsg "ide-diff-list-held-a-formula"
+End Sub
+
+' The list counts its dates as the newer workbook does, from 1900 or from
+' 1904, so that a number of the newer workbook shows as the date it is
+' there. Left as it is where Excel will not say or will not take it.
+Private Sub WhatChangedDates(ByVal listBook As Object, ByVal newerBook As Object)
+    Dim fromOhFour As Boolean
+    On Error GoTo asItIs
+    fromOhFour = CBool(newerBook.Date1904)
+    If CBool(listBook.Date1904) <> fromOhFour Then listBook.Date1904 = fromOhFour
+    Exit Sub
+asItIs:
+End Sub
+
+' One text of the list written to its cell, behind an apostrophe.
+Private Sub WhatChangedPut(ByVal ws As Worksheet, ByVal r As Long, ByVal c As Long, ByVal s As String)
+    ws.Cells(r, c).Value = "'" & s
+End Sub
+
+' What a side of a line held, as the list's cell is given it: nothing,
+' the number, True or False, or its text behind an apostrophe. A numeral
+' that spells no number a cell holds is written as the text it is.
+Private Function WhatChangedHeld(ByVal valueKind As Long, ByVal valueText As String) As Variant
+    Dim asNumber As Double
+    Dim fits As Boolean
+    WhatChangedHeld = Empty
+    Select Case valueKind
+        Case VLA_Diff.DIFF_NONE
+        Case VLA_Diff.DIFF_NUMBER
+            VLA_DiffList.DiffListNumber valueText, asNumber, fits
+            If fits Then
+                WhatChangedHeld = asNumber
+            Else
+                WhatChangedHeld = "'" & valueText
+            End If
+        Case VLA_Diff.DIFF_BOOL
+            WhatChangedHeld = (valueText = "true")
+        Case Else
+            WhatChangedHeld = "'" & WhatChangedCut(valueText)
+    End Select
+End Function
+
+' A text as a cell of the list holds it: whole, or its beginning and how
+' long it is where it is longer than a list's cell is given.
+Private Function WhatChangedCut(ByVal s As String) As String
+    If Len(s) <= WHAT_CHANGED_TEXT_MOST Then
+        WhatChangedCut = s
+    Else
+        WhatChangedCut = Left$(s, WHAT_CHANGED_TEXT_MOST) & "... (" & CStr(Len(s)) & " characters)"
+    End If
+End Function
+
+' Whether a place in a workbook can be linked to: the workbook is saved
+' as a file in a folder of this computer. A workbook kept at an address,
+' or on another computer's share, gets no link, since following one
+' would ask that address or that computer for the file.
+Private Function WhatChangedLinks(ByVal book As Object) As Boolean
+    On Error GoTo unread
+    If Len(CStr(book.Path)) = 0 Then Exit Function
+    If InStr(1, CStr(book.FullName), "://", vbBinaryCompare) > 0 Then Exit Function
+    If Left$(CStr(book.FullName), 2) = "\\" Then Exit Function
+    WhatChangedLinks = True
+    Exit Function
+unread:
+    WhatChangedLinks = False
+End Function
+
+' The number format of a cell of the newer workbook, or empty where it
+' is General or could not be read.
+Private Function WhatChangedFormat(ByVal book As Object, ByVal sheetName As String, ByVal rowAt As Long, _
+                                   ByVal colAt As Long) As String
+    Dim v As Variant
+    On Error GoTo unread
+    v = book.Worksheets(sheetName).Cells(rowAt, colAt).NumberFormat
+    If IsNull(v) Then Exit Function
+    If CStr(v) = "General" Then Exit Function
+    WhatChangedFormat = CStr(v)
+    Exit Function
+unread:
+    WhatChangedFormat = ""
+End Function
+
+' A number format given to a cell of the list; a format Excel will not
+' take leaves the cell as it was.
+Private Sub WhatChangedShape(ByVal target As Range, ByVal cellFormat As String)
+    On Error GoTo unshaped
+    target.NumberFormat = cellFormat
+    Exit Sub
+unshaped:
+End Sub
+
+' The words a cell of the list shows its number in, runs of spaces made
+' one; empty where it shows none, or only the signs of a column too
+' narrow for it.
+Private Function WhatChangedShown(ByVal target As Range) As String
+    Dim t As String
+    On Error GoTo unread
+    t = Trim$(CStr(target.Text))
+    Do While InStr(1, t, "  ", vbBinaryCompare) > 0
+        t = Replace(t, "  ", " ")
+    Loop
+    If Len(Replace(t, "#", "")) = 0 Then Exit Function
+    WhatChangedShown = t
+    Exit Function
+unread:
+    WhatChangedShown = ""
+End Function
+
+' A link from a line of the list to its place in a workbook: on the
+' line's cell or range, or on its sheet's name where the line has none.
+' Only where the sheet shows, since Excel follows no link to a hidden
+' sheet. A link Excel will not make leaves the line as it was.
+Private Sub WhatChangedLink(ByVal ws As Worksheet, ByVal r As Long, ByVal place As String, ByVal book As Object, _
+                            ByVal sheetName As String, ByVal linkTo As String)
+    Dim c As Long
+    On Error GoTo unlinked
+    If book.Sheets(sheetName).Visible <> xlSheetVisible Then Exit Sub
+    If Len(place) > 0 Then c = 3 Else c = 2
+    ws.Hyperlinks.Add ws.Cells(r, c), CStr(book.FullName), "'" & Replace(sheetName, "'", "''") & "'!" & linkTo
+    Exit Sub
+unlinked:
+End Sub
+
+' The headers kept in view and the first line selected. What Excel will
+' not do of it is left undone: the list is the same list.
+Private Sub WhatChangedFreeze(ByVal listBook As Object, ByVal ws As Worksheet)
+    On Error GoTo asItIs
+    listBook.Activate
+    ws.Activate
+    ws.Rows(WHAT_CHANGED_HEAD_ROW + 1).Select
+    ActiveWindow.FreezePanes = True
+    ws.Cells(WHAT_CHANGED_HEAD_ROW + 1, 1).Select
+    Exit Sub
+asItIs:
+End Sub
+
+' Whether any cell of the list's sheet holds a formula. The list is
+' written so that none does; this is what says so.
+Private Function WhatChangedHoldsFormula(ByVal ws As Worksheet) As Boolean
+    Dim v As Variant
+    v = ws.UsedRange.HasFormula
+    If IsNull(v) Then
+        WhatChangedHoldsFormula = True
+    Else
+        WhatChangedHoldsFormula = CBool(v)
+    End If
+End Function
+
+' =====================================================================
 '  Add-in menu: appears under the ribbon's Add-ins tab. Wired up by
 '  the built add-in's Workbook_Open; safe to call manually too.
 ' =====================================================================
@@ -7233,6 +7893,7 @@ Public Sub VlaAddinMenu()
     AddMenuBtn pop, "Lint VLA...", "EnglishIdeLintVla"
     AddMenuBtn pop, "Copy Feedback", "EnglishIdeCopyFeedback"
     AddMenuBtn pop, "Optimize Selected Cell", "VlaOptimizeSelectedCell"
+    AddMenuBtn pop, "What changed?", "EnglishIdeWhatChanged"
 End Sub
 
 ' V5: the ribbon's single callback - every Frazaro tab button
@@ -7269,6 +7930,7 @@ Public Sub VlaRibbonAction(control As IRibbonControl)
         Case "VlaForgetPhrasebooks": EnglishIdeForgetPhrasebookApprovals
         Case "VlaOpenCli": VlaOpenCli
         Case "VlaOptimizeCell": VlaOptimizeSelectedCell
+        Case "VlaWhatChanged": EnglishIdeWhatChanged
         Case Else
             VlaShowError "Unknown ribbon command: " & control.ID
     End Select

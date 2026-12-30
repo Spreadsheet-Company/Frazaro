@@ -79,9 +79,11 @@ action needed there beyond them being in place at the expected path.
    `align.rs` changed (`AXM.11`): also `? VlaDiffSelfTest()`, which
    `VlaSelfTests` does not run. It hands the comparison each pair of
    workbooks in `scripts\reflect\diff_cases.txt`, which the core writes
-   with the door's rows under each, and its last line is its verdict:
-   `PASS: N cases, each compared twice, the numbers' vectors, and what a
-   comparison leaves`.
+   with the door's rows under each, says each pair as the list *What
+   changed?* writes (`VLA_DiffList.bas`, whose change asks for this test
+   too), and its last line is its verdict: `PASS: N cases, each compared
+   twice and said as a list, the numbers' vectors, what a comparison
+   leaves, and the list's sentences`.
    When `VLA_DiffHost.bas` changed, the reader's pass too. Open
    `scripts\reflect\ledger.xlsx` and `ledger_rows.xlsx`, then click
    into a module of `VLA.xlsm`: the Immediate window answers for the
@@ -93,6 +95,28 @@ action needed there beyond them being in place at the expected path.
    `scripts\reflect\ledger_rows_diff.vla` must say `FC: no differences
    encountered`. `ledger_columns.xlsx` against
    `ledger_columns_diff.vla` the same way.
+   When `VLA_DiffList.bas` or the command in `VLA_IDE.bas` changed
+   (`AXM.11`'s step 2), the list's pass too. `TestWhatChanged` and
+   `TestWhatChangedHost` run in `? VlaSelfTests()`, their pins beginning
+   `what changed:`. Then by hand, with `scripts\reflect\ledger.xlsx` and
+   `ledger_rows.xlsx` open and no other workbook but `VLA.xlsm`: press
+   Alt+F8 and run `VLA.xlsm!EnglishIdeWhatChanged` (the development
+   workbook has no ribbon; in a built add-in the command is **What
+   changed?**, the first button of the Auditing group). A box titled
+   *Frazaro - What changed?* names `ledger.xlsx` as the older and
+   `ledger_rows.xlsx` as the newer, by the times their files were saved;
+   choose **Yes**. A new workbook comes to the front, its sheet named
+   *What changed*. Cell A3 reads `2 rows inserted, 1 row deleted, and 14
+   cells changed. 54 cells were compared.` From row 9, column A reads
+   `What was done (11)`, `Delete row 8 of sheet Ledger. That is its
+   number in the older version.`, `Insert 2 rows at row 6 of sheet
+   Ledger.` with eight lines folded under it, `Errors that appeared
+   (1)`, `Cell Ledger!B14 now shows #REF!. Its formula lost what it
+   referred to.`, `What moved because of it (5)`, and a note with five
+   lines folded under it. Click `B14` in column C: Excel may ask first
+   in its *Microsoft Excel Security Notice*, naming the file; choose
+   **Yes**, and Excel goes to cell B14 of `ledger_rows.xlsx`. Close the
+   list without saving it.
 6. When a public `Function` was added to a module, or the first
    statement of one or what it calls changed (`SEC.35`):
    `tools\check_sec35_cell_callers.ps1` decides first, outside Excel.
