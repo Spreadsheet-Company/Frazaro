@@ -552,6 +552,10 @@
   caught on the day and not at the release. What the script does not
   see is a sentence whose reading turns on a value that no rule's
   shape, no proof, and no line of that file tried (CO.2).
+- **Frazaro has a privacy policy, in effect from this release.**
+  `docs/PRIVACY.md` says what Frazaro keeps on your computer and inside
+  your workbooks, how to remove each, and what reaches Spreadsheet Company:
+  nothing, unless you send it yourself.
 - **The installer says who publishes it, and its uninstaller is signed.**
   Windows lists Frazaro under *Installed apps* with the publisher
   `Spreadsheet Company LLC`, where it read `Frazaro`. The uninstaller the

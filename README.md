@@ -817,11 +817,11 @@ someone reports is the point.
 
 ## Today
 
-*This section is dated, 2026-12-22 at `0.15.0`, and expects to be
+*This section is dated, 2026-12-29 at `0.16.0`, and expects to be
 rewritten as the project moves. The sections above it should barely
 change; this one should.*
 
-- **Three doors, one core, at `0.15.0` (2026-11-24):** the Excel add-in;
+- **Three doors, one core, at `0.16.0`:** the Excel add-in;
   `frazaro`, the command-line door, on crates.io beside its two
   libraries; and the web page, <https://frazaro.spreadsheet.company>,
   which runs in a browser with nothing installed. A sentence means the
@@ -831,27 +831,36 @@ change; this one should.*
   sentences arrives with its values, and the core has since learned
   Excel's lookups and its text, date, criteria and array functions
   (`0.11.0`), conditional formats (`0.13.0`), `LET` and `LAMBDA`
-  (`0.14.0`), and dynamic arrays with their spills (`0.15.0`).
+  (`0.14.0`), dynamic arrays with their spills (`0.15.0`), and `SIN`,
+  `COS`, `^`, `EXP`, `LN` and `LOG` that are the same number on every
+  machine (`0.16.0`).
 - **A workbook read as rows.** `frazaro reflect`, `diff` and `audit`, and
   the page's *Reflect* pane, read an `.xlsx` or `.ods` file: what it
   holds, what changed between two versions of it, and where its risks
   are ([cli/README.md](cli/README.md), [web/README.md](web/README.md)).
+  Since `0.16.0` git asks the door what changed in a workbook, and the
+  add-in's *What changed?* says it as sentences on a sheet of a new
+  workbook.
 - **Works now, owner-verified:** the English → VLA → interpret or
   compile pipeline; the ribbon (Validate, Interpret, Compile, Trace,
-  Undo, What can I say?); `<Frazaro>` sections in Word documents and
+  Undo, What can I say?, What changed?); controls, a row that says
+  `must` or `should`, checked when its program runs; thirteen sentences
+  about sheets; *Undo Last Run* over every sheet a run made;
+  `<Frazaro>` sections in Word documents and
   text files; the nine sample procedures on one sample workbook; the
   English and Spanish editions and the Windows installer; `=SQL()`,
   `=DATALOG()` and `=PROLOG()`; policies and questions written as
   sentences; the first four of the eleven `OPTIMIZE` items; a CLI with
   history; the build that produces the add-ins and refuses a defective
   phrasebook.
-- **Next, `0.16.0`,** the release prepared for the Microsoft Store: an
+- **In `0.16.0`,** the release prepared for the Microsoft Store: an
   installer that names Spreadsheet Company LLC as its publisher and
-  signs its uninstaller, the fixes from the security review before the
-  submission, thirteen sentences that rename, copy, move, add, hide,
-  show, clear and count sheets, *Undo Last Run* reaching sheets it used
-  to miss, and git asking what changed in a workbook. Its notes are
-  written ahead, in [docs/RELEASES.md](docs/RELEASES.md).
+  signs its uninstaller, the fixes from the security review, and a
+  privacy policy in effect ([docs/PRIVACY.md](docs/PRIVACY.md)). Its
+  notes are in [docs/RELEASES.md](docs/RELEASES.md), with the security
+  items that stay open.
+- **Next:** the submission to the Microsoft Store, and those open
+  security items measured and closed.
 - **Honest limits:** Windows desktop Excel is the platform. Mac runs
   the interpreted path and cannot export VBA. PDF intake was measured
   and deferred; use Word. The page and the door build and read

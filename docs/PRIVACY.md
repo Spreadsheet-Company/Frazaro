@@ -1,7 +1,6 @@
 # Frazaro privacy policy
 
-*Draft of 2026-12-11, not yet in effect. The day it is published stands
-here as its effective date.*
+*In effect from the release of Frazaro 0.16.0. Last changed on 2026-12-29.*
 
 Frazaro is an add-in for Microsoft Excel, published by Spreadsheet Company
 LLC ("we"). This policy says what Frazaro keeps, where it keeps it, what
