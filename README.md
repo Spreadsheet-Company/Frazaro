@@ -58,10 +58,10 @@ CLI (Rust crates): [`frazaro`](https://crates.io/crates/frazaro), [`frazaro-core
 
 Microsoft Excel:
 
-1. Download
+1. Either [download the installer for Windows](https://github.com/Spreadsheet-Company/Frazaro/releases/download/v0.16.0/FrazaroSetup.exe); or, if your computer's admin privileges block installers: download the 
    [Frazaro_English.xlam](https://github.com/Spreadsheet-Company/Frazaro/releases/latest/download/Frazaro_English.xlam), right-click > Properties > Unblock > OK.
 2. Open [`examples/Frazaro Sample Data.xlsx`](https://github.com/Spreadsheet-Company/Frazaro/raw/main/examples/Frazaro%20Sample%20Data.xlsx).
-3. Double-click the downloaded add-in. Excel asks once whether to trust the publisher; 
+3. If you downloaded Frazaro_English.xlam: double-click the downloaded add-in. Excel asks once whether to trust the publisher; 
    then a **Frazaro** tab appears on the ribbon. (Click **Register for
    Auto-Load** if you want it there every time Excel opens; 
    the [Install](#install) section has the longer story.)
