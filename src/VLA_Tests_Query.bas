@@ -1,6 +1,27 @@
 Attribute VB_Name = "VLA_Tests_Query"
 Option Explicit
-Public Const VLA_TESTS_QUERY_VERSION As String = "METAPROOF.4"
+Public Const VLA_TESTS_QUERY_VERSION As String = "PORT.18"
+' PORT.18: PROLOG'S PROOFS, WRITTEN BY THE REFERENCE. ? VlaWritePrologProofs()
+' (new, Public) runs this suite with VLA_Prolog's recorder set, so that every
+' run the solver is asked for is kept with what it was handed and what it
+' answered, and writes scripts/proofs/prolog.vla, a (test-prolog ...) form a
+' run: the tables as datalog.vla writes them, the clauses as one raw text,
+' the answer held character for character with the kinds of its cells, or
+' the refusal's id with its words, and the work the run spent. A run made
+' twice is written once; each proof is read back from its own text and held
+' before it is written, and what no proof says is left out and listed with
+' its reason in target\prolog_proofs_report.txt. Nothing is written unless
+' the suite it recorded was green. TestPrologProofs (new) runs the file
+' inside TestDSLs on the shared judge (ProofAnswerVerdict), then holds what
+' is PROLOG's own, after forty controls of the judge shown both ways; its
+' floor, one proof until the first writing said how many there are, is that
+' writing's 816 (the owner's pass, 2026-12-29). The same call judges fifteen proofs predicted by hand before any run, and
+' takes two measures the scoping asked for: a number written with an
+' exponent (its Found 10) and two defined names for one range (its Found
+' 11). Report gains one line, by which a recorded run takes the name of the
+' assertion that follows it. No handler added here tests Err after a call:
+' each is one only a raise enters. No assertion of the suite moved.
+'
 ' METAPROOF.4: (tables ...) - A PROOF HANDS ITS PROGRAM TABLE ARGUMENTS. A
 ' proof in scripts/proofs/datalog.vla may carry the tables its program
 ' reads, each written as an answer is: a name, a header list (an Excel
@@ -414,7 +435,23 @@ Private mPass As Long
 Private mFail As Long
 Private mFailedNames As Collection
 
+' PORT.18: PROLOG's proofs (the section after ParityLabel has the whole of
+' it). mProofSink is VLA_Prolog's recorder while VlaWritePrologProofs runs
+' the suite, Nothing at every other time, and mProofNames the name each
+' recorded run took, in step with it. mProofLastWork and mProofLastSays are
+' what the last proof judged spent and refused with, for a control to state.
+' A proof past PROLOG_PROOF_MAX_CHARS characters is not written: one of the
+' suite's runs over a table of ten thousand rows would be most of the file.
+Private mProofSink As Collection
+Private mProofNames As Collection
+Private mProofLastWork As Long
+Private mProofLastSays As String
+Private Const PROLOG_PROOF_MAX_CHARS As Long = 20000
+
 Private Sub Report(ByVal name As String, ByVal ok As Boolean, ByVal detail As String)
+    ' PORT.18: while the proofs' writer records the suite, the runs kept
+    ' since the last assertion take this one's name.
+    If Not mProofSink Is Nothing Then ProofNameRuns name
     If ok Then
         mPass = mPass + 1
         Debug.Print "  PASS  " & name
@@ -437,6 +474,7 @@ Public Function TestDSLs() As Boolean
     Debug.Print "===== VLA SELF-TEST (QUERY AND LOGIC / DSLs) ====="
 
     TestDatalogProofs
+    TestPrologProofs
     TestExactMap
     TestDatalogUnknownPredicate
     TestDatalogGroundQuery
@@ -1561,6 +1599,1868 @@ Private Function ParityLabel(ByVal pc As Variant) As String
     If Len(label) > 64 Then label = Left$(label, 64) & "..."
     If Not pc(1) Is Nothing Then label = "with tables, " & label
     ParityLabel = label
+End Function
+
+' ---------------------------------------------------------------------
+'  PORT.18: PROLOG'S PROOFS - scripts/proofs/prolog.vla, the judge that
+'  holds the reference to it, and the writer that makes it.
+'
+'  THE REFERENCE WRITES THE CORPUS; NO HAND DOES. VlaWritePrologProofs runs
+'  this suite with VLA_Prolog's recorder set (PrologRecordInto), so that
+'  every run the solver is asked for - through =PROLOG(...) or straight
+'  through PrologRun - is kept with what it was handed and what it
+'  answered, and writes each run as one (test-prolog ...) form, named for
+'  the assertion that followed it (Report's hook, ProofNameRuns). A run made
+'  twice is written once. The file's own header has the notation.
+'
+'  WHAT A PROOF HOLDS THAT DATALOG'S DOES NOT. The clauses as one text, as
+'  =PROLOG's first argument is one, in a raw string (VLA.18), so that not a
+'  character of a program is respelled on its way through the file. The
+'  answer exactly: every cell of a PROLOG answer is a text, and the shared
+'  judge's match by value, under which 7 and "007" are one number, is held
+'  again character for character (PrologRowsExact). The kinds of the cells,
+'  which the text no longer tells - a number, an atom, a quoted text, a
+'  compound term, a variable left unbound - because the port answers a
+'  number as a number (PORT.18's third decision) and must know which cells
+'  were. A refusal's words beside its id, because the port shows the
+'  reference's text (its fourth). And the work the run spent, the count the
+'  budget is charged in, at the answer or at the refusal: the port carries
+'  the same budget, so the same count.
+'
+'  EVERY PROOF WRITTEN IS ONE THE REFERENCE HOLDS. Before a proof goes to
+'  the file it is read back from its own text and judged as the corpus is
+'  judged, its tables made into facts as =PROLOG makes a live table's
+'  (VLA_Prolog.PrologTableFacts). One that does not hold - a run whose
+'  setup no proof's notation says - is left out and listed with its reason
+'  in the writer's report, beside the runs left out before that: tables a
+'  test built by hand out of what no table's cell gives, a text holding a
+'  carriage return or a control character, a proof past
+'  PROLOG_PROOF_MAX_CHARS. A table argument's own refusals never reach the
+'  solver, so no recording carries them: they stay host tests.
+'
+'  THE WRITER WRITES NOTHING UNLESS THE SUITE IS GREEN in the run it
+'  recorded: the corpus's witness is that run.
+'
+'  NO HANDLER HERE TESTS Err AFTER A CALL. A procedure below that must
+'  survive a raise does it in a handler only a raise enters (PrologProofRun,
+'  ProofFormsRead, ProofSuiteRuns), since an error some callee trapped for
+'  itself and left in Err would otherwise read as a refusal of a run that
+'  answered.
+' ---------------------------------------------------------------------
+
+' While the proofs' writer records the suite, each run the recorder kept
+' since the last assertion takes that assertion's name: a test runs, then
+' says what it showed. Called by Report, and by the writer for its own runs.
+Private Sub ProofNameRuns(ByVal runName As String)
+    Do While mProofNames.Count < mProofSink.Count
+        mProofNames.Add runName
+    Loop
+End Sub
+
+Private Sub TestPrologProofs()
+    ' While the proofs' writer records the suite, the corpus is the thing
+    ' being written: nothing here runs, so that no control's run is kept as
+    ' a proof, and the suite it records is the suite without its corpus.
+    If Not mProofSink Is Nothing Then
+        Debug.Print "  ....  prolog proofs: not run while their writer records the suite"
+        Exit Sub
+    End If
+
+    Dim twoFacts As String, oneFact As String, quoted007 As String, threeKinds As String
+    Dim mixedRows As String, noQuery As String, oneGoal As String, divZero As String
+    Dim noRow As String, staffTable As String, pairTable As String, brokenLine As String
+    twoFacts = "(test-prolog ""c"" (program #""(fact (p 1)) (fact (p 2)) (query (p X))""#) "
+    oneFact = "(test-prolog ""c"" (program #""(fact (p a)) (query (p a))""#) "
+    quoted007 = "(test-prolog ""c"" (program #""(query (= X ""007""))""#) "
+    threeKinds = "(test-prolog ""c"" (program #""(query (= X 5) (= Y five) (= Z ""5""))""#) "
+    mixedRows = "(test-prolog ""c"" (program #""(fact (p 1)) (fact (p a)) (query (p X))""#) "
+    noQuery = "(test-prolog ""c"" (program #""(fact (p a))""#) "
+    oneGoal = "(test-prolog ""c"" (program #""(query (= X 1))""#) "
+    divZero = "(test-prolog ""c"" (program #""(fact (p 1)) (query (p X) (is Y (/ X 0)))""#) "
+    noRow = "(test-prolog ""c"" (program #""(fact (p a)) (query (p b) (= X 1))""#) "
+    staffTable = "(test-prolog ""c"" (tables (staff (Name Level) (ann 3) (bob 5))) (program #""(query (staff (level L)))""#) "
+    pairTable = "(test-prolog ""c"" (tables (pair headless (x 1) (y 2))) (program #""(query (pair A B))""#) "
+    brokenLine = "(test-prolog ""c"" (program #""(query (= X ""a" & vbCrLf & "b""))""#) "
+
+    ' --- the controls: the judge itself, shown both ways -----------------
+    ' @W is the work the control's own run spent and @SAYS the words it
+    ' refused with (PrologProofControl), so that a control shows what the
+    ' judge does with a number or a text, and no count guessed by hand
+    ' stands between the suite and its verdict. The counts and words that
+    ' ARE written out are the ones no reading of the solver leaves in doubt.
+    PrologProofControl "an answer in the solver's order holds", "", _
+        twoFacts & "(rows (X) (1) (2)) (kinds (number)) (work @W))"
+    PrologProofControl "the same rows in another order fail", "row 2 differs", _
+        twoFacts & "(rows (X) (2) (1)) (kinds (number)) (work @W))"
+    PrologProofControl "...and rows-in-any-order is not PROLOG's", "one order", _
+        twoFacts & "(rows-in-any-order (X) (2) (1)) (kinds (number)) (work @W))"
+    PrologProofControl "(rows headless ...) is not PROLOG's either", "always has its header", _
+        twoFacts & "(rows headless (1) (2)) (kinds (number)) (work @W))"
+    PrologProofControl "work one more than the run spent fails", "the work differs", _
+        twoFacts & "(rows (X) (1) (2)) (kinds (number)) (work @W))", 1
+    PrologProofControl "a proof that does not say its work fails", "no (work N) clause", _
+        twoFacts & "(rows (X) (1) (2)) (kinds (number)))"
+    PrologProofControl "work that is no number fails", "one whole number", _
+        twoFacts & "(rows (X) (1) (2)) (kinds (number)) (work many))"
+    PrologProofControl "an answer never spends no work", "the work differs", _
+        oneGoal & "(rows (X) (1)) (kinds (number)) (work 0))"
+    PrologProofControl "a question with no variable answers true", "", _
+        oneFact & "(answer true) (work @W))"
+    PrologProofControl "...and (answer false) of it fails", "expected (answer false)", _
+        oneFact & "(answer false) (work @W))"
+    PrologProofControl "a quoted 007 is a text, held as written", "", _
+        quoted007 & "(rows (X) (""007"")) (kinds (text)) (work @W))"
+    PrologProofControl "...and 7 is another answer, though the shared judge takes the two for one number", "not exactly", _
+        quoted007 & "(rows (X) (7)) (kinds (text)) (work @W))"
+    PrologProofControl "a number, an atom and a text are three kinds", "", _
+        threeKinds & "(rows (X Y Z) (5 five ""5"")) (kinds (number atom text)) (work @W))"
+    PrologProofControl "...and a wrong kind fails", "the kinds differ", _
+        threeKinds & "(rows (X Y Z) (5 five ""5"")) (kinds (number atom atom)) (work @W))"
+    PrologProofControl "a kind that is no kind fails", "is one of number", _
+        threeKinds & "(rows (X Y Z) (5 five ""5"")) (kinds (number atom word)) (work @W))"
+    PrologProofControl "rows of different kinds give a list a row", "", _
+        mixedRows & "(rows (X) (1) (a)) (kinds (number) (atom)) (work @W))"
+    PrologProofControl "...and one list for both fails", "the kinds differ", _
+        mixedRows & "(rows (X) (1) (a)) (kinds (number)) (work @W))"
+    PrologProofControl "rows without their kinds fail", "needs a (kinds ...) clause", _
+        twoFacts & "(rows (X) (1) (2)) (work @W))"
+    PrologProofControl "kinds beside an answer of true fail", "goes with (rows ...) alone", _
+        oneFact & "(answer true) (kinds) (work @W))"
+    PrologProofControl "an answer of no row has its header, and no kinds", "", _
+        noRow & "(rows (X)) (kinds) (work @W))"
+    PrologProofControl "...and kinds for a row it lacks fail", "the kinds differ", _
+        noRow & "(rows (X)) (kinds (number)) (work @W))"
+    PrologProofControl "a refusal named by its id, with its words and its work, holds", "", _
+        noQuery & "(refuses prolog-query-missing) (says @SAYS) (work @W))"
+    PrologProofControl "...and the wrong id fails", "expected the refusal", _
+        noQuery & "(refuses prolog-clauses-empty) (says @SAYS) (work @W))"
+    PrologProofControl "...and its words one character off fail", "words differ", _
+        noQuery & "(refuses prolog-query-missing) (says @SAYS) (work @W))", 0, "."
+    PrologProofControl "a refusal without its words fails", "needs a (says ...) clause", _
+        noQuery & "(refuses prolog-query-missing) (work 0))"
+    PrologProofControl "words beside an answer fail", "goes with (refuses ...) alone", _
+        oneFact & "(answer true) (says #""x""#) (work @W))"
+    PrologProofControl "a refusal before any goal is tried spends no work", "", _
+        noQuery & "(refuses prolog-query-missing) (says @SAYS) (work 0))"
+    PrologProofControl "a refusal in the middle of a run keeps the work spent before it", "", _
+        divZero & "(refuses prolog-arith-divide-by-zero) (says @SAYS) (work @W))"
+    PrologProofControl "...and one more than that fails", "the work differs", _
+        divZero & "(refuses prolog-arith-divide-by-zero) (says @SAYS) (work @W))", 1
+    PrologProofControl "a headed table is read by a keyed atom, its numbers numbers", "", _
+        staffTable & "(rows (L) (3) (5)) (kinds (number)) (work @W))"
+    PrologProofControl "a headless table's word is a text, never an atom", "", _
+        pairTable & "(rows (A B) (""x"" 1) (""y"" 2)) (kinds (text number)) (work @W))"
+    PrologProofControl "...and (atom number) of it fails", "the kinds differ", _
+        pairTable & "(rows (A B) (""x"" 1) (""y"" 2)) (kinds (atom number)) (work @W))"
+    PrologProofControl "a wholly blank row of a table is no fact", "", _
+        "(test-prolog ""c"" (tables (t headless (""a"") ("""") (""b""))) (program #""(query (t X))""#) " & _
+        "(rows (X) (""a"") (""b"")) (kinds (text)) (work @W))"
+    PrologProofControl "a table named for a goal is refused before the run, which spends no work", "", _
+        "(test-prolog ""c"" (tables (between headless (1 3))) (program #""(query (between 1 3 X))""#) " & _
+        "(refuses prolog-reserved-predicate-name) (says @SAYS) (work 0))"
+    PrologProofControl "a raw text's line break is one line feed, however the file's lines end", "", _
+        brokenLine & "(rows (X) (#""a" & vbCrLf & "b""#)) (kinds (text)) (work @W))"
+    PrologProofControl "...and the same cell quoted keeps its carriage return, which is another text", "row 2 differs", _
+        brokenLine & "(rows (X) (""a" & vbCrLf & "b"")) (kinds (text)) (work @W))"
+    ' Each malformed proof below would pass if the judge let it through.
+    PrologProofControl "two (program ...) clauses fail", "two (program ...) clauses", _
+        oneFact & "(program #""(query (= X 1))""#) (answer true) (work 1))"
+    PrologProofControl "a program written as forms fails: the clauses are one text", "one text", _
+        "(test-prolog ""c"" (program (fact (p a)) (query (p a))) (answer true) (work 1))"
+    PrologProofControl "a proof with no expectation fails rather than passing by default", "no expectation", _
+        oneGoal & "(work 1))"
+    PrologProofControl "a test-datalog form is not this file's", "(test-prolog ...) forms only", _
+        "(test-datalog ""c"" (program (fact (p a)) (query p)) (rows (Col1) (a)))"
+
+    ' --- the corpus ------------------------------------------------------
+    Dim proofs As Collection
+    Dim formLines As Collection
+    Dim loadErr As String
+    loadErr = PrologProofsRead(proofs, formLines)
+    If Len(loadErr) > 0 Then
+        Report "prolog proofs: scripts/proofs/prolog.vla is present and reads", False, _
+               loadErr & " (? VlaWritePrologProofs() writes it)"
+        Exit Sub
+    End If
+
+    Dim seenNames As Collection
+    Set seenNames = New Collection
+    Dim ix As Long
+    Dim proofName As String
+    Dim verdict As String
+    Dim f As Variant
+    For Each f In proofs
+        ix = ix + 1
+        verdict = PrologProofVerdict(f, proofName)
+        If Len(verdict) = 0 Then
+            If ProofNameTaken(seenNames, proofName) Then
+                verdict = "a proof above already has this name - two lines no one could tell apart"
+            End If
+        End If
+        Report "prolog proof: " & proofName, Len(verdict) = 0, _
+               "prolog.vla line " & CStr(formLines.Item(ix)) & ": " & verdict
+    Next f
+    ' The floor, so the loop cannot pass by reading nothing: one until the
+    ' writer's first run said how many the corpus holds, and eight hundred
+    ' and sixteen since, that run's count (the owner's pass, 2026-12-29).
+    ' Raise it as proofs arrive.
+    Report "prolog proofs: the corpus holds at least its eight hundred and sixteen proofs", ix >= 816, "read " & ix
+End Sub
+
+' One control: proofText is judged exactly as a corpus proof is. It must
+' hold when failsWith is "", and otherwise fail with a verdict that holds
+' failsWith, so that a control fails for its own reason and no other. Where
+' proofText says @W or @SAYS, the proof is run once first and they become
+' the work that run spent, plus workOff, and the words it refused with,
+' plus saysMore, written as a raw string. One suite line either way.
+Private Sub PrologProofControl(ByVal what As String, ByVal failsWith As String, ByVal proofText As String, _
+                               Optional ByVal workOff As Long = 0, Optional ByVal saysMore As String = "")
+    Dim filled As String
+    Dim verdict As String
+    Dim shown As String
+    filled = proofText
+    If InStr(1, proofText, "@", vbBinaryCompare) > 0 Then
+        ' The first run's verdict is not the control's: it is run for its
+        ' work and its words alone.
+        verdict = PrologProofTextVerdict(Replace(Replace(proofText, "@W", "0"), "@SAYS", "#""""#"))
+        filled = Replace(proofText, "@W", CStr(mProofLastWork + workOff))
+        filled = Replace(filled, "@SAYS", ProofRawWords(mProofLastSays & saysMore))
+    End If
+    verdict = PrologProofTextVerdict(filled)
+    If Len(failsWith) = 0 Then
+        Report "prolog proofs control: " & what, Len(verdict) = 0, verdict
+    Else
+        shown = verdict
+        If Len(shown) = 0 Then shown = "that it holds"
+        Report "prolog proofs control: " & what, InStr(1, verdict, failsWith, vbBinaryCompare) > 0, _
+               "expected a verdict saying """ & failsWith & """, and the judge said: " & shown
+    End If
+End Sub
+
+' A proof held in a string (the controls, the writer's predictions, and
+' each proof before it is written), read and judged. A reader failure is a
+' verdict too, never a raise out of the suite.
+Private Function PrologProofTextVerdict(ByVal proofText As String) As String
+    Dim forms As Collection
+    Dim readErr As String
+    Dim proofName As String
+    Set forms = ProofFormsRead(proofText, readErr)
+    If Len(readErr) > 0 Then
+        PrologProofTextVerdict = "the proof did not read: " & readErr
+        Exit Function
+    End If
+    If forms.Count <> 1 Then
+        PrologProofTextVerdict = "expected one proof form, read " & forms.Count
+        Exit Function
+    End If
+    PrologProofTextVerdict = PrologProofVerdict(forms.Item(1), proofName)
+End Function
+
+' A text's forms, or Nothing and why it did not read.
+Private Function ProofFormsRead(ByVal proofText As String, ByRef readErr As String) As Collection
+    readErr = ""
+    On Error GoTo unread
+    Set ProofFormsRead = VLA.VlaReadForms(proofText)
+    Exit Function
+unread:
+    readErr = Err.Description
+    If Len(readErr) = 0 Then readErr = "error " & CStr(Err.Number)
+End Function
+
+' The corpus read: its forms and the line each begins on, or why not.
+Private Function PrologProofsRead(ByRef proofs As Collection, ByRef formLines As Collection) As String
+    On Error GoTo unread
+    Set proofs = VLA.VlaReadFormsWithLines(VLA_Loader.VlaReadFile(PrologProofPath()), formLines)
+    Exit Function
+unread:
+    PrologProofsRead = Err.Description
+    If Len(PrologProofsRead) = 0 Then PrologProofsRead = "error " & CStr(Err.Number)
+End Function
+
+' The corpus file, found by the corpus family's own resolver (FindDevFile,
+' VLA_Tests.bas), which raises when it is missing.
+Private Function PrologProofPath() As String
+    PrologProofPath = FindDevFile("proofs" & Application.PathSeparator & "prolog.vla")
+End Function
+
+' The verdict on one proof: "" when it holds, otherwise what went wrong, in
+' words - a malformed proof as much as a wrong answer. Returns rather than
+' raises. proofName comes back as the proof's own name, or a stand-in when
+' the form is too malformed to carry one. It leaves the work the run spent
+' and the words it refused with in mProofLastWork and mProofLastSays, for a
+' control to state (PrologProofControl).
+Private Function PrologProofVerdict(ByVal proof As Variant, ByRef proofName As String) As String
+    Dim pl As Collection
+    Dim programClause As Collection
+    Dim tablesClause As Collection
+    Dim expect As Collection
+    Dim kindsClause As Collection
+    Dim saysClause As Collection
+    Dim workClause As Collection
+    Dim clause As Collection
+    Dim clauseHead As String
+    Dim expectKind As String
+    Dim ci As Long
+    Dim programText As String
+    Dim wantWork As Long
+    Dim wantSays As String
+    Dim wantKinds As Collection
+    Dim headerRow As Collection
+    Dim tables As Collection
+    Dim bad As String
+    Dim answer As Variant
+    Dim ran As Boolean
+    Dim errNo As Long
+    Dim errDesc As String
+    Dim gotWork As Long
+    Dim gotKinds As Collection
+    Dim verdict As String
+
+    mProofLastWork = 0
+    mProofLastSays = ""
+    proofName = "(a proof with no name)"
+    If Not IsObject(proof) Then
+        PrologProofVerdict = "malformed proof: a bare word where a (test-prolog ...) form belongs"
+        Exit Function
+    End If
+    Set pl = proof
+    If ProofHead(pl) <> "test-prolog" Then
+        PrologProofVerdict = "malformed proof: this file holds (test-prolog ...) forms only"
+        Exit Function
+    End If
+    If pl.Count < 2 Then
+        PrologProofVerdict = "malformed proof: (test-prolog ...) needs a ""quoted"" name"
+        Exit Function
+    End If
+    If IsObject(pl.Item(2)) Then
+        PrologProofVerdict = "malformed proof: (test-prolog ...) needs a ""quoted"" name"
+        Exit Function
+    End If
+    If Left$(CStr(pl.Item(2)), 1) <> Chr$(34) Then
+        PrologProofVerdict = "malformed proof: (test-prolog ...) needs a ""quoted"" name"
+        Exit Function
+    End If
+    proofName = Mid$(CStr(pl.Item(2)), 2)
+
+    For ci = 3 To pl.Count
+        If Not IsObject(pl.Item(ci)) Then
+            PrologProofVerdict = "malformed proof: a bare word where a clause belongs"
+            Exit Function
+        End If
+        Set clause = pl.Item(ci)
+        clauseHead = ProofHead(clause)
+        Select Case clauseHead
+        Case "program"
+            If Not programClause Is Nothing Then
+                PrologProofVerdict = "malformed proof: two (program ...) clauses"
+                Exit Function
+            End If
+            Set programClause = clause
+        Case "tables"
+            If Not tablesClause Is Nothing Then
+                PrologProofVerdict = "malformed proof: two (tables ...) clauses - one holds every table"
+                Exit Function
+            End If
+            Set tablesClause = clause
+        Case "rows", "answer", "refuses"
+            If Not expect Is Nothing Then
+                PrologProofVerdict = "malformed proof: two expectations - a proof states one answer"
+                Exit Function
+            End If
+            Set expect = clause
+        Case "rows-in-any-order"
+            PrologProofVerdict = "malformed proof: (rows-in-any-order ...) is not PROLOG's - its rows come in one order, the solver's"
+            Exit Function
+        Case "kinds"
+            If Not kindsClause Is Nothing Then
+                PrologProofVerdict = "malformed proof: two (kinds ...) clauses"
+                Exit Function
+            End If
+            Set kindsClause = clause
+        Case "says"
+            If Not saysClause Is Nothing Then
+                PrologProofVerdict = "malformed proof: two (says ...) clauses"
+                Exit Function
+            End If
+            Set saysClause = clause
+        Case "work"
+            If Not workClause Is Nothing Then
+                PrologProofVerdict = "malformed proof: two (work ...) clauses"
+                Exit Function
+            End If
+            Set workClause = clause
+        Case Else
+            PrologProofVerdict = "malformed proof: (" & clauseHead & " ...) is not a clause a proof has"
+            Exit Function
+        End Select
+    Next ci
+
+    ' The program: one text, never forms. =PROLOG takes its clauses as a
+    ' text, and a program read into forms and written out again is another
+    ' text, so the proof hands the solver the very characters a cell would.
+    If programClause Is Nothing Then
+        PrologProofVerdict = "malformed proof: no (program ...) clause"
+        Exit Function
+    End If
+    bad = "malformed proof: (program ...) holds the clauses as one text, as =PROLOG's first argument is one"
+    If programClause.Count <> 2 Then
+        PrologProofVerdict = bad
+        Exit Function
+    End If
+    If IsObject(programClause.Item(2)) Then
+        PrologProofVerdict = bad
+        Exit Function
+    End If
+    If Left$(CStr(programClause.Item(2)), 1) <> Chr$(34) Then
+        PrologProofVerdict = bad
+        Exit Function
+    End If
+    programText = Mid$(CStr(programClause.Item(2)), 2)
+
+    If expect Is Nothing Then
+        PrologProofVerdict = "malformed proof: no expectation - (rows ...), (answer ...) or (refuses ...)"
+        Exit Function
+    End If
+    expectKind = ProofHead(expect)
+
+    If workClause Is Nothing Then
+        PrologProofVerdict = "malformed proof: no (work N) clause - a proof says the work its run spends"
+        Exit Function
+    End If
+    wantWork = PrologWorkRead(workClause)
+    If wantWork < 0 Then
+        PrologProofVerdict = "malformed proof: (work N) holds one whole number, the work the run spends"
+        Exit Function
+    End If
+
+    ' (kinds ...) goes with (rows ...), and with nothing else.
+    If expectKind = "rows" Then
+        If expect.Count < 2 Then
+            PrologProofVerdict = "malformed proof: (rows ...) needs a header first, the list of the query's variables"
+            Exit Function
+        End If
+        If Not IsObject(expect.Item(2)) Then
+            PrologProofVerdict = "malformed proof: a PROLOG answer always has its header row - (rows headless ...) is not PROLOG's"
+            Exit Function
+        End If
+        Set headerRow = expect.Item(2)
+        If kindsClause Is Nothing Then
+            PrologProofVerdict = "malformed proof: (rows ...) needs a (kinds ...) clause - what each cell of the answer is"
+            Exit Function
+        End If
+        bad = PrologKindsRead(kindsClause, headerRow.Count, wantKinds)
+        If Len(bad) > 0 Then
+            PrologProofVerdict = bad
+            Exit Function
+        End If
+    ElseIf Not kindsClause Is Nothing Then
+        PrologProofVerdict = "malformed proof: (kinds ...) goes with (rows ...) alone"
+        Exit Function
+    End If
+
+    ' (says ...) goes with (refuses ...), and with nothing else.
+    If expectKind = "refuses" Then
+        If saysClause Is Nothing Then
+            PrologProofVerdict = "malformed proof: (refuses ...) needs a (says ...) clause - the words the refusal shows"
+            Exit Function
+        End If
+        bad = "malformed proof: (says ...) holds the refusal's words as one text"
+        If saysClause.Count <> 2 Then
+            PrologProofVerdict = bad
+            Exit Function
+        End If
+        If IsObject(saysClause.Item(2)) Then
+            PrologProofVerdict = bad
+            Exit Function
+        End If
+        If Left$(CStr(saysClause.Item(2)), 1) <> Chr$(34) Then
+            PrologProofVerdict = bad
+            Exit Function
+        End If
+        wantSays = Mid$(CStr(saysClause.Item(2)), 2)
+    ElseIf Not saysClause Is Nothing Then
+        PrologProofVerdict = "malformed proof: (says ...) goes with (refuses ...) alone"
+        Exit Function
+    End If
+
+    ' The tables, read before anything runs, by the reader DATALOG's proofs
+    ' read theirs by (ProofTablesRead): a malformed table is the verdict.
+    If Not tablesClause Is Nothing Then
+        bad = ProofTablesRead(tablesClause, tables)
+        If Len(bad) > 0 Then
+            PrologProofVerdict = bad
+            Exit Function
+        End If
+    End If
+
+    ' Run it, keeping the kinds of its answer. The work and the kinds are
+    ' the run's own only when the solver was reached: a table whose loading
+    ' refused never entered it, and what a run before it left is not this
+    ' proof's.
+    VLA_Messages.VlaClearLastRaisedMsg
+    VLA_Prolog.PrologKeepKinds True
+    answer = PrologProofRun(programText, tables, ran, errNo, errDesc)
+    VLA_Prolog.PrologKeepKinds False
+    If ran Then VLA_Prolog.PrologLastRunInto gotWork, gotKinds
+    mProofLastWork = gotWork
+    mProofLastSays = errDesc
+
+    ' The shared judge first, which knows nothing of PROLOG; then what is
+    ' PROLOG's own: the cells exactly, their kinds, a refusal's words, and
+    ' the work.
+    verdict = ProofAnswerVerdict(expect, answer, errNo, errDesc)
+    If Len(verdict) = 0 Then
+        Select Case expectKind
+        Case "rows"
+            verdict = PrologRowsExact(expect, answer)
+            If Len(verdict) = 0 Then verdict = PrologKindsVerdict(wantKinds, gotKinds)
+        Case "refuses"
+            If StrComp(errDesc, wantSays, vbBinaryCompare) <> 0 Then
+                verdict = "the refusal's words differ: it said " & ProofRawWords(errDesc)
+            End If
+        End Select
+    End If
+    If Len(verdict) = 0 Then
+        If gotWork <> wantWork Then
+            verdict = "the work differs: the run spent " & CStr(gotWork) & ", and the proof says (work " & CStr(wantWork) & ")"
+        End If
+    End If
+    PrologProofVerdict = verdict
+End Function
+
+' One run of the solver from a proof's parts: each table made into facts
+' as =PROLOG makes a live table's (VLA_Prolog.PrologTableFacts), afresh for
+' every run, then PrologRun over the clauses' text. ran comes back True
+' once the solver was reached, so that a refusal of a table's own loading
+' is told from a refusal of the run. Empty, and the error in errNo and
+' errDesc, when it refused. The handler is one only a raise enters.
+Private Function PrologProofRun(ByVal programText As String, ByVal tables As Collection, _
+                                ByRef ran As Boolean, ByRef errNo As Long, ByRef errDesc As String) As Variant
+    Dim clauseDict As Object
+    Dim headerMap As Object
+    Dim t As Variant
+    Dim grid As Variant
+    ran = False
+    errNo = 0
+    errDesc = ""
+    On Error GoTo refused
+    Set clauseDict = VLA_Runtime.VlaDictNew()
+    Set headerMap = VLA_Runtime.VlaDictNew()
+    If Not tables Is Nothing Then
+        For Each t In tables
+            grid = t(1)
+            VLA_Prolog.PrologTableFacts clauseDict, headerMap, CStr(t(0)), grid, Not CBool(t(2))
+        Next t
+    End If
+    ran = True
+    PrologProofRun = VLA_Prolog.PrologRun(programText, clauseDict, headerMap)
+    Exit Function
+refused:
+    errNo = Err.Number
+    errDesc = Err.Description
+End Function
+
+' (work N): N, a whole number from 0, or -1 when the clause is not that.
+Private Function PrologWorkRead(ByVal workClause As Collection) As Long
+    Dim s As String
+    Dim i As Long
+    Dim ch As String
+    PrologWorkRead = -1
+    If workClause.Count <> 2 Then Exit Function
+    If IsObject(workClause.Item(2)) Then Exit Function
+    s = CStr(workClause.Item(2))
+    If Len(s) = 0 Then Exit Function
+    If Len(s) > 9 Then Exit Function
+    For i = 1 To Len(s)
+        ch = Mid$(s, i, 1)
+        If ch < "0" Then Exit Function
+        If ch > "9" Then Exit Function
+    Next i
+    PrologWorkRead = CLng(s)
+End Function
+
+' The (kinds ...) clause read into wantKinds, one text a list, a letter a
+' column (PrologKindLetter). Each list is as wide as the header. "" when it
+' reads, otherwise what is malformed.
+Private Function PrologKindsRead(ByVal kindsClause As Collection, ByVal wide As Long, ByRef wantKinds As Collection) As String
+    Dim li As Long, ki As Long
+    Dim oneList As Collection
+    Dim letters As String
+    Dim letter As String
+    Set wantKinds = New Collection
+    For li = 2 To kindsClause.Count
+        If Not IsObject(kindsClause.Item(li)) Then
+            PrologKindsRead = "malformed proof: (kinds ...) holds lists of kinds - one list for every row, or one a row"
+            Exit Function
+        End If
+        Set oneList = kindsClause.Item(li)
+        If oneList.Count <> wide Then
+            PrologKindsRead = "malformed proof: a list of " & oneList.Count & " kind(s) under a header " & wide & " wide"
+            Exit Function
+        End If
+        letters = ""
+        For ki = 1 To wide
+            letter = ""
+            If Not IsObject(oneList.Item(ki)) Then letter = PrologKindLetter(CStr(oneList.Item(ki)))
+            If Len(letter) = 0 Then
+                PrologKindsRead = "malformed proof: a kind is one of number, atom, text, compound and variable"
+                Exit Function
+            End If
+            letters = letters & letter
+        Next ki
+        wantKinds.Add letters
+    Next li
+End Function
+
+' A kind's word as the letter VLA_Prolog's AnswerKinds keeps it by, or ""
+' for a word that is no kind.
+Private Function PrologKindLetter(ByVal kindWord As String) As String
+    Select Case VLA_Identity.Fold(kindWord)
+    Case "number"
+        PrologKindLetter = "n"
+    Case "atom"
+        PrologKindLetter = "a"
+    Case "text"
+        PrologKindLetter = "t"
+    Case "compound"
+        PrologKindLetter = "c"
+    Case "variable"
+        PrologKindLetter = "v"
+    End Select
+End Function
+
+' ...and a letter as its word.
+Private Function PrologKindWord(ByVal letter As String) As String
+    Select Case letter
+    Case "n"
+        PrologKindWord = "number"
+    Case "a"
+        PrologKindWord = "atom"
+    Case "t"
+        PrologKindWord = "text"
+    Case "c"
+        PrologKindWord = "compound"
+    Case "v"
+        PrologKindWord = "variable"
+    Case Else
+        PrologKindWord = "unknown"
+    End Select
+End Function
+
+' One row's kinds as a proof writes them: (number atom).
+Private Function PrologKindWords(ByVal letters As String) As String
+    Dim i As Long
+    Dim s As String
+    For i = 1 To Len(letters)
+        If i > 1 Then s = s & " "
+        s = s & PrologKindWord(Mid$(letters, i, 1))
+    Next i
+    PrologKindWords = "(" & s & ")"
+End Function
+
+' A run's kinds as a proof's clause, for a line of the writer's report.
+Private Function PrologKindsShown(ByVal kinds As Collection) As String
+    Dim k As Variant
+    Dim s As String
+    If kinds Is Nothing Then
+        PrologKindsShown = "(no kinds kept)"
+        Exit Function
+    End If
+    For Each k In kinds
+        s = s & " " & PrologKindWords(CStr(k))
+    Next k
+    PrologKindsShown = "(kinds" & s & ")"
+End Function
+
+' (rows ...) held exactly, once the shared judge has held it by value and
+' found the answer as tall and as wide as the proof says: every cell of a
+' PROLOG answer is a text, its header's among them, and the proof's cell is
+' that text character for character, however the proof writes it. So "007"
+' and 7, which the shared judge takes for one number, are two answers here.
+Private Function PrologRowsExact(ByVal expect As Collection, ByRef answer As Variant) As String
+    Dim r0 As Long, c0 As Long
+    Dim r As Long, c As Long
+    Dim wantV As Variant
+    Dim wantRow As Collection
+    Dim wantText As String
+    Dim got As Variant
+    r0 = LBound(answer, 1) - 1
+    c0 = LBound(answer, 2) - 1
+    ' expect is (rows HEADER ROW ...): its head word, then the answer's rows.
+    r = -1
+    For Each wantV In expect
+        r = r + 1
+        If r >= 1 Then
+            Set wantRow = wantV
+            For c = 1 To wantRow.Count
+                got = answer(r0 + r, c0 + c)
+                If VarType(got) <> vbString Then
+                    PrologRowsExact = "row " & r & ", column " & c & " of the answer is not a text: it answered " & ProofDescribe(answer)
+                    Exit Function
+                End If
+                wantText = ProofWordText(wantRow.Item(c))
+                If StrComp(CStr(got), wantText, vbBinaryCompare) <> 0 Then
+                    PrologRowsExact = "row " & r & ", column " & c & " is not exactly " & ProofQuotedWords(wantText) & _
+                                      ": it answered " & ProofDescribe(answer)
+                    Exit Function
+                End If
+            Next c
+        End If
+    Next wantV
+End Function
+
+' The kinds the run kept against the kinds the proof gives: none for an
+' answer of its header alone, one list for every row, or a list a row.
+Private Function PrologKindsVerdict(ByVal wantKinds As Collection, ByVal gotKinds As Collection) As String
+    Dim wants() As String
+    Dim k As Variant
+    Dim i As Long
+    Dim r As Long
+    Dim want As String
+    If gotKinds Is Nothing Then
+        PrologKindsVerdict = "the kinds differ: the run kept none"
+        Exit Function
+    End If
+    If gotKinds.Count = 0 Then
+        If wantKinds.Count <> 0 Then
+            PrologKindsVerdict = "the kinds differ: the answer has no row, and the proof gives kinds for one"
+        End If
+        Exit Function
+    End If
+    If wantKinds.Count = 0 Then
+        PrologKindsVerdict = "the kinds differ: the answer has " & gotKinds.Count & " row(s), and the proof gives no kinds"
+        Exit Function
+    End If
+    If wantKinds.Count <> 1 Then
+        If wantKinds.Count <> gotKinds.Count Then
+            PrologKindsVerdict = "the kinds differ: " & wantKinds.Count & " lists of kinds for an answer of " & gotKinds.Count & _
+                                 " row(s) - one list for every row, or one a row"
+            Exit Function
+        End If
+    End If
+    ReDim wants(1 To wantKinds.Count)
+    For Each k In wantKinds
+        i = i + 1
+        wants(i) = CStr(k)
+    Next k
+    For Each k In gotKinds
+        r = r + 1
+        If i = 1 Then want = wants(1) Else want = wants(r)
+        If StrComp(CStr(k), want, vbBinaryCompare) <> 0 Then
+            PrologKindsVerdict = "the kinds differ: row " & r & " of the answer is " & PrologKindWords(CStr(k)) & _
+                                 ", and the proof says " & PrologKindWords(want)
+            Exit Function
+        End If
+    Next k
+End Function
+
+' ---------------------------------------------------------------------
+'  PORT.18: the proofs' writer - what a recorded run is as a proof's text.
+' ---------------------------------------------------------------------
+
+' A text as a raw string, #"..."#, with as few # as keep its closer out of
+' the text (VLA.18). Nothing inside one is an escape, and a line break
+' written CR LF reads back as the one LF it was.
+Private Function ProofRawWords(ByVal s As String) As String
+    Dim k As Long
+    k = 1
+    Do While InStr(1, s, Chr$(34) & String$(k, "#"), vbBinaryCompare) > 0
+        k = k + 1
+    Loop
+    ProofRawWords = String$(k, "#") & Chr$(34) & s & Chr$(34) & String$(k, "#")
+End Function
+
+' A text as a "quoted string": \ and " escaped, the two escapes the reader
+' takes.
+Private Function ProofQuotedWords(ByVal s As String) As String
+    ProofQuotedWords = Chr$(34) & Replace(Replace(s, "\", "\\"), Chr$(34), "\" & Chr$(34)) & Chr$(34)
+End Function
+
+' Whether the file carries a text as itself: no carriage return, which a
+' file's line ends would add to or take from; no control character but a
+' tab and a line feed; no half of a surrogate pair, which UTF-8 has no
+' bytes for. why says the first thing found.
+Private Function ProofTextCarries(ByVal s As String, ByRef why As String) As Boolean
+    Dim b() As Byte
+    Dim n As Long, i As Long
+    Dim code As Long, nextCode As Long
+    why = ""
+    n = Len(s)
+    If n = 0 Then
+        ProofTextCarries = True
+        Exit Function
+    End If
+    b = s                                    ' UTF-16LE, two bytes a unit
+    Do While i < n
+        code = b(2 * i) + b(2 * i + 1) * 256&
+        If code < 32 Then
+            If code = 13 Then
+                why = "a carriage return, which a file's line ends would change"
+                Exit Function
+            End If
+            If code <> 9 Then
+                If code <> 10 Then
+                    why = "the control character " & CStr(code)
+                    Exit Function
+                End If
+            End If
+        ElseIf code >= &HD800& Then
+            If code <= &HDBFF& Then
+                nextCode = 0
+                If i + 1 < n Then nextCode = b(2 * i + 2) + b(2 * i + 3) * 256&
+                If nextCode < &HDC00& Then
+                    why = "half of a surrogate pair, which is no character"
+                    Exit Function
+                End If
+                If nextCode > &HDFFF& Then
+                    why = "half of a surrogate pair, which is no character"
+                    Exit Function
+                End If
+                i = i + 1
+            ElseIf code <= &HDFFF& Then
+                why = "half of a surrogate pair, which is no character"
+                Exit Function
+            End If
+        End If
+        i = i + 1
+    Loop
+    ProofTextCarries = True
+End Function
+
+' One cell of an answer as a proof writes it, by its kind: a number bare; a
+' quoted text quoted, always; an atom, a compound term or a variable bare
+' when it is a plain word and quoted when not; and any cell that holds a
+' line break raw, so that the break is one line feed whatever the file's
+' line ends. The judge holds the text whichever way it is written.
+Private Function PrologProofCellWords(ByVal cellText As String, ByVal kindLetter As String) As String
+    If InStr(1, cellText, vbLf, vbBinaryCompare) > 0 Then
+        PrologProofCellWords = ProofRawWords(cellText)
+    ElseIf kindLetter = "t" Then
+        PrologProofCellWords = ProofQuotedWords(cellText)
+    ElseIf kindLetter = "n" Then
+        If VLA_Relation.IsInvariantNumericString(cellText) Then
+            PrologProofCellWords = cellText
+        Else
+            PrologProofCellWords = ProofQuotedWords(cellText)
+        End If
+    Else
+        PrologProofCellWords = ProofCellWords(cellText)
+    End If
+End Function
+
+' Lines joined by line feeds, the writer's line end until the file is made.
+Private Function ProofLinesText(ByVal outLines As Collection) As String
+    Dim parts() As String
+    Dim v As Variant
+    Dim i As Long
+    If outLines.Count = 0 Then Exit Function
+    ReDim parts(1 To outLines.Count)
+    For Each v In outLines
+        i = i + 1
+        parts(i) = CStr(v)
+    Next v
+    ProofLinesText = Join(parts, vbLf)
+End Function
+
+' One recorded run as a proof's clauses, everything after its name, the
+' form's closing parenthesis at its end. why comes back "" when the run is
+' written, otherwise the reason a proof cannot say it. rec is the record
+' VLA_Prolog.PrologRunRecorded keeps:
+'   Array(clauses text, tables, tables note, answer, kinds,
+'         error number, error text, message id, work)
+Private Function PrologProofBody(ByRef rec As Variant, ByRef why As String) As String
+    Dim outLines As Collection
+    Dim total As Long
+    Dim programText As String
+    Dim tables As Collection
+    Dim errNo As Long
+    Dim errDesc As String
+    Dim msgId As String
+    Dim part As String
+    Dim body As String
+
+    why = ""
+    If Len(CStr(rec(2))) > 0 Then
+        why = CStr(rec(2))
+        Exit Function
+    End If
+    programText = CStr(rec(0))
+    If Not ProofTextCarries(programText, part) Then
+        why = "its clauses hold " & part
+        Exit Function
+    End If
+    If Len(programText) > PROLOG_PROOF_MAX_CHARS Then
+        why = "its clauses are " & Len(programText) & " characters, past the " & PROLOG_PROOF_MAX_CHARS & " a proof keeps"
+        Exit Function
+    End If
+    Set outLines = New Collection
+    Set tables = rec(1)
+    If tables.Count > 0 Then
+        why = PrologProofTablesInto(tables, outLines, total)
+        If Len(why) > 0 Then Exit Function
+    End If
+    outLines.Add "  (program " & ProofRawWords(programText) & ")"
+    total = total + Len(programText) + 16
+
+    errNo = CLng(rec(5))
+    errDesc = CStr(rec(6))
+    msgId = CStr(rec(7))
+    If errNo <> 0 Then
+        If Len(msgId) = 0 Then
+            why = "it raised an error no catalogued refusal names: " & Left$(errDesc, 160)
+            Exit Function
+        End If
+        If Not ProofIsPlainWord(msgId) Then
+            why = "its refusal's id, " & Left$(msgId, 60) & ", is not a word a proof writes bare"
+            Exit Function
+        End If
+        If Not ProofTextCarries(errDesc, part) Then
+            why = "its refusal's words hold " & part
+            Exit Function
+        End If
+        outLines.Add "  (refuses " & msgId & ")"
+        outLines.Add "  (says " & ProofRawWords(errDesc) & ")"
+        total = total + Len(errDesc) + Len(msgId) + 24
+    ElseIf VarType(rec(3)) = vbBoolean Then
+        If CBool(rec(3)) Then
+            outLines.Add "  (answer true)"
+        Else
+            outLines.Add "  (answer false)"
+        End If
+    Else
+        why = PrologProofRowsInto(rec, outLines, total)
+        If Len(why) > 0 Then Exit Function
+    End If
+    outLines.Add "  (work " & CStr(CLng(rec(8))) & "))"
+
+    body = ProofLinesText(outLines)
+    If Len(body) > PROLOG_PROOF_MAX_CHARS Then
+        why = "it is " & Len(body) & " characters as a proof, past the " & PROLOG_PROOF_MAX_CHARS & " one keeps"
+        Exit Function
+    End If
+    PrologProofBody = body
+End Function
+
+' The (tables ...) clause of a recorded run, as lines added to outLines,
+' each table as RecordedTables read it back: Array(name, headed, header,
+' rows). "" when every table is one a proof's table says, otherwise why one
+' is not. A number's cell is written as the leaf it became, which reads back
+' as the number; a text's cell bare when it is a plain word, quoted when
+' not, and raw when it holds a line break.
+Private Function PrologProofTablesInto(ByVal tables As Collection, ByVal outLines As Collection, ByRef total As Long) As String
+    Dim t As Variant
+    Dim tName As String
+    Dim headed As Boolean
+    Dim header As Collection
+    Dim tableRows As Collection
+    Dim wide As Long
+    Dim rowWide As Long
+    Dim h As Variant
+    Dim rowV As Variant
+    Dim cellV As Variant
+    Dim c As Long
+    Dim s As String
+    Dim part As String
+    Dim colName As String
+    Dim seenCols As Object
+    Dim pending As String
+
+    pending = "  (tables"
+    For Each t In tables
+        tName = CStr(t(0))
+        headed = CBool(t(1))
+        Set header = t(2)
+        Set tableRows = t(3)
+        If Not ProofIsBareWord(tName) Then
+            PrologProofTablesInto = "its table's name, " & Left$(tName, 60) & ", is not a word a proof writes bare"
+            Exit Function
+        End If
+        If headed Then
+            wide = header.Count
+            If wide = 0 Then
+                PrologProofTablesInto = "its table " & tName & " has a header of no column"
+                Exit Function
+            End If
+            Set seenCols = VLA_Runtime.VlaDictNew()
+            s = ""
+            For Each h In header
+                colName = CStr(h)
+                If Len(colName) = 0 Then
+                    PrologProofTablesInto = "a column of its table " & tName & " has no name"
+                    Exit Function
+                End If
+                If Not ProofTextCarries(colName, part) Then
+                    PrologProofTablesInto = "a column's name in its table " & tName & " holds " & part
+                    Exit Function
+                End If
+                If InStr(1, colName, vbLf, vbBinaryCompare) > 0 Then
+                    PrologProofTablesInto = "a column's name in its table " & tName & " holds a line break"
+                    Exit Function
+                End If
+                If VLA_Runtime.VlaDictHas(seenCols, VLA_Identity.Fold(colName)) Then
+                    PrologProofTablesInto = "two columns of its table " & tName & " are named " & colName & ", whatever their case"
+                    Exit Function
+                End If
+                VLA_Runtime.VlaDictSet seenCols, VLA_Identity.Fold(colName), True
+                If Len(s) > 0 Then s = s & " "
+                s = s & ProofCellWords(colName)
+            Next h
+            s = "(" & s & ")"
+        Else
+            If tableRows.Count = 0 Then
+                PrologProofTablesInto = "its table " & tName & " has neither a header nor a row, so nothing gives a proof its width"
+                Exit Function
+            End If
+            wide = -1
+            s = "headless"
+        End If
+        outLines.Add pending
+        pending = "    (" & tName & " " & s
+        total = total + Len(pending) + 2
+        For Each rowV In tableRows
+            rowWide = UBound(rowV) - LBound(rowV) + 1
+            If wide < 0 Then wide = rowWide
+            If rowWide <> wide Then
+                PrologProofTablesInto = "a row of its table " & tName & " is " & rowWide & " wide in a table " & wide & " wide"
+                Exit Function
+            End If
+            s = ""
+            For c = LBound(rowV) To UBound(rowV)
+                cellV = rowV(c)
+                If c > LBound(rowV) Then s = s & " "
+                If VarType(cellV) = vbString Then
+                    If Not ProofTextCarries(CStr(cellV), part) Then
+                        PrologProofTablesInto = "a cell of its table " & tName & " holds " & part
+                        Exit Function
+                    End If
+                    If InStr(1, CStr(cellV), vbLf, vbBinaryCompare) > 0 Then
+                        s = s & ProofRawWords(CStr(cellV))
+                    Else
+                        s = s & ProofCellWords(CStr(cellV))
+                    End If
+                Else
+                    s = s & VLA_Relation.InvariantNumberText(CDbl(cellV))
+                End If
+            Next c
+            outLines.Add pending
+            pending = "      (" & s & ")"
+            total = total + Len(pending) + 2
+            If total > PROLOG_PROOF_MAX_CHARS Then
+                PrologProofTablesInto = "its tables are past the " & PROLOG_PROOF_MAX_CHARS & " characters a proof keeps"
+                Exit Function
+            End If
+        Next rowV
+        pending = pending & ")"
+    Next t
+    outLines.Add pending & ")"
+End Function
+
+' Whether s reads back as one word, itself, when a proof writes it bare
+' where a name belongs: something, none of it a space, a control character,
+' a parenthesis, a semicolon or a quote, and not beginning with #, which
+' opens a raw string or is refused.
+Private Function ProofIsBareWord(ByVal s As String) As Boolean
+    Dim i As Long
+    Dim ch As String
+    If Len(s) = 0 Then Exit Function
+    If Left$(s, 1) = "#" Then Exit Function
+    For i = 1 To Len(s)
+        ch = Mid$(s, i, 1)
+        If AscW(ch) >= 0 Then
+            If AscW(ch) <= 32 Then Exit Function
+        End If
+        If ch = "(" Then Exit Function
+        If ch = ")" Then Exit Function
+        If ch = ";" Then Exit Function
+        If ch = Chr$(34) Then Exit Function
+    Next i
+    ProofIsBareWord = True
+End Function
+
+' The (rows ...) and (kinds ...) clauses of a recorded answer, as lines
+' added to outLines. "" when the answer is written, otherwise why it is not.
+Private Function PrologProofRowsInto(ByRef rec As Variant, ByVal outLines As Collection, ByRef total As Long) As String
+    Dim answer As Variant
+    Dim kinds As Collection
+    Dim kindRows() As String
+    Dim sameKinds As Boolean
+    Dim nRows As Long, nCols As Long
+    Dim r As Long, c As Long
+    Dim r0 As Long, c0 As Long
+    Dim k As Variant
+    Dim s As String
+    Dim part As String
+    Dim cellText As String
+    Dim pending As String
+
+    answer = rec(3)
+    If Not ProofGridSize(answer, nRows, nCols) Then
+        PrologProofRowsInto = "its answer is neither a spill nor TRUE or FALSE"
+        Exit Function
+    End If
+    If IsObject(rec(4)) Then Set kinds = rec(4)
+    If kinds Is Nothing Then
+        PrologProofRowsInto = "its run kept no kinds"
+        Exit Function
+    End If
+    If kinds.Count <> nRows - 1 Then
+        PrologProofRowsInto = "its kinds are for " & kinds.Count & " row(s), and its answer has " & (nRows - 1)
+        Exit Function
+    End If
+    sameKinds = True
+    If nRows > 1 Then
+        ReDim kindRows(1 To nRows - 1)
+        For Each k In kinds
+            r = r + 1
+            kindRows(r) = CStr(k)
+            If Len(kindRows(r)) <> nCols Then
+                PrologProofRowsInto = "a row's kinds are not as wide as its answer"
+                Exit Function
+            End If
+            If kindRows(r) <> kindRows(1) Then sameKinds = False
+        Next k
+    End If
+
+    r0 = LBound(answer, 1) - 1
+    c0 = LBound(answer, 2) - 1
+    s = ""
+    For c = 1 To nCols
+        cellText = CStr(answer(r0 + 1, c0 + c))
+        If Not ProofTextCarries(cellText, part) Then
+            PrologProofRowsInto = "its answer's header holds " & part
+            Exit Function
+        End If
+        If c > 1 Then s = s & " "
+        s = s & PrologProofCellWords(cellText, "a")
+    Next c
+    pending = "  (rows (" & s & ")"
+    total = total + Len(pending) + 2
+    For r = 2 To nRows
+        s = ""
+        For c = 1 To nCols
+            cellText = CStr(answer(r0 + r, c0 + c))
+            If Not ProofTextCarries(cellText, part) Then
+                PrologProofRowsInto = "a cell of its answer holds " & part
+                Exit Function
+            End If
+            If c > 1 Then s = s & " "
+            s = s & PrologProofCellWords(cellText, Mid$(kindRows(r - 1), c, 1))
+        Next c
+        outLines.Add pending
+        pending = "    (" & s & ")"
+        total = total + Len(pending) + 2
+        If total > PROLOG_PROOF_MAX_CHARS Then
+            PrologProofRowsInto = "its answer is past the " & PROLOG_PROOF_MAX_CHARS & " characters a proof keeps"
+            Exit Function
+        End If
+    Next r
+    outLines.Add pending & ")"
+
+    If nRows = 1 Then
+        outLines.Add "  (kinds)"
+    ElseIf sameKinds Then
+        outLines.Add "  (kinds " & PrologKindWords(kindRows(1)) & ")"
+    Else
+        pending = "  (kinds"
+        For r = 1 To nRows - 1
+            outLines.Add pending
+            pending = "    " & PrologKindWords(kindRows(r))
+            total = total + Len(pending) + 2
+        Next r
+        outLines.Add pending & ")"
+    End If
+End Function
+
+' A run's name as a proof's: one line, and a text the file carries.
+Private Function PrologProofNameText(ByVal runName As String) As String
+    Dim s As String
+    Dim part As String
+    s = Trim$(Replace(Replace(Replace(runName, vbCr, " "), vbLf, " "), vbTab, " "))
+    If Len(s) = 0 Then s = "a run with no name"
+    If Not ProofTextCarries(s, part) Then s = "a run whose name the file does not carry"
+    PrologProofNameText = s
+End Function
+
+' base when no proof has it yet, otherwise base (2), base (3) and on, the
+' first not taken by ProofNameTaken's rule, the rule the corpus is held to.
+' nextSuffix keeps, a base, the number to try next, so that a name a
+' hundred runs share is not tried a hundred times each.
+Private Function ProofUniqueName(ByVal seenNames As Collection, ByVal nextSuffix As Object, ByVal base As String) As String
+    Dim n As Long
+    Dim candidate As String
+    If Not ProofNameTaken(seenNames, base) Then
+        ProofUniqueName = base
+        Exit Function
+    End If
+    n = 2
+    If VLA_Runtime.VlaDictHas(nextSuffix, base) Then n = CLng(VLA_Runtime.VlaDictGet(nextSuffix, base))
+    Do
+        candidate = base & " (" & CStr(n) & ")"
+        n = n + 1
+    Loop While ProofNameTaken(seenNames, candidate)
+    VLA_Runtime.VlaDictSet nextSuffix, base, n
+    ProofUniqueName = candidate
+End Function
+
+' Every recorded run, in order, as a proof's text or a line saying why it
+' is none: proofTexts gains each proof that holds when read back from its
+' own text, notCarried a line for each run left out, and repeats counts the
+' runs whose proof an earlier run already wrote.
+Private Sub PrologProofsCompose(ByVal sink As Collection, ByVal runNames As Collection, _
+                                ByVal proofTexts As Collection, ByVal notCarried As Collection, ByRef repeats As Long)
+    Dim n As Long
+    Dim nameArr() As String
+    Dim bodies() As String
+    Dim bodyCount As Long
+    Dim seenNames As Collection
+    Dim nextSuffix As Object
+    Dim v As Variant
+    Dim recV As Variant
+    Dim i As Long, j As Long
+    Dim body As String
+    Dim why As String
+    Dim isRepeat As Boolean
+    Dim proofName As String
+    Dim proofText As String
+    Dim verdict As String
+
+    repeats = 0
+    n = sink.Count
+    If n = 0 Then Exit Sub
+    ReDim nameArr(1 To n)
+    ReDim bodies(1 To n)
+    For Each v In runNames
+        i = i + 1
+        If i <= n Then nameArr(i) = CStr(v)
+    Next v
+    Set seenNames = New Collection
+    Set nextSuffix = VLA_Runtime.VlaDictNew()
+    i = 0
+    For Each recV In sink
+        i = i + 1
+        If Len(nameArr(i)) = 0 Then nameArr(i) = "a run no assertion followed"
+        body = PrologProofBody(recV, why)
+        If Len(why) > 0 Then
+            notCarried.Add nameArr(i) & " - " & why
+        Else
+            isRepeat = False
+            For j = 1 To bodyCount
+                If Len(bodies(j)) = Len(body) Then
+                    If StrComp(bodies(j), body, vbBinaryCompare) = 0 Then
+                        isRepeat = True
+                        Exit For
+                    End If
+                End If
+            Next j
+            If isRepeat Then
+                repeats = repeats + 1
+            Else
+                bodyCount = bodyCount + 1
+                bodies(bodyCount) = body
+                proofName = ProofUniqueName(seenNames, nextSuffix, PrologProofNameText(nameArr(i)))
+                proofText = "(test-prolog " & ProofQuotedWords(proofName) & vbLf & body
+                verdict = PrologProofTextVerdict(proofText)
+                If Len(verdict) = 0 Then
+                    proofTexts.Add proofText
+                Else
+                    notCarried.Add nameArr(i) & " - it does not hold when read back: " & verdict
+                End If
+            End If
+        End If
+    Next recV
+End Sub
+
+' The file's text: its header, then the proofs, a blank line between, every
+' line ended CR LF. No text a proof carries holds a carriage return
+' (ProofTextCarries), so each line feed becomes exactly one line end, and a
+' raw string's reads back as the line feed it was.
+Private Function PrologProofFileText(ByVal proofTexts As Collection) As String
+    Dim parts() As String
+    Dim v As Variant
+    Dim i As Long
+    ReDim parts(0 To proofTexts.Count)
+    parts(0) = PrologProofFileHeader()
+    For Each v In proofTexts
+        i = i + 1
+        parts(i) = CStr(v)
+    Next v
+    PrologProofFileText = Replace(Join(parts, vbLf & vbLf) & vbLf, vbLf, vbCrLf)
+End Function
+
+' The comment the corpus opens with: what a proof is, for whoever reads
+' the file, the port's author first.
+Private Function PrologProofFileHeader() As String
+    Dim h As Collection
+    Set h = New Collection
+    h.Add "; SPDX-License-Identifier: Apache-2.0"
+    h.Add "; ====================================================================="
+    h.Add ";  prolog.vla - PROLOG's proofs, written by the reference (PORT.18)."
+    h.Add ";"
+    h.Add ";  WRITTEN BY A RUN, NEVER BY HAND. ? VlaWritePrologProofs(), in"
+    h.Add ";  src/VLA_Tests_Query.bas, runs the query-and-logic suite with a"
+    h.Add ";  recorder set in src/VLA_Prolog.bas, keeps every run the solver is"
+    h.Add ";  asked for, and writes each one here as it ran, a run made twice"
+    h.Add ";  written once. Each proof was read back from its own text and held"
+    h.Add ";  before it was written. git diff is the witness of a change."
+    h.Add ";"
+    h.Add ";  A proof is one form:"
+    h.Add ";"
+    h.Add ";    (test-prolog ""the assertion that followed the run"""
+    h.Add ";      (tables <the tables the run was handed, when it was handed any>)"
+    h.Add ";      (program #""<the clauses, exactly>""#)"
+    h.Add ";      <what the run answered>"
+    h.Add ";      (work N))"
+    h.Add ";"
+    h.Add ";  and what the run answered is exactly one of:"
+    h.Add ";"
+    h.Add ";    (rows HEADER ROW ...) (kinds ...)    the spill, in the solver's order"
+    h.Add ";    (answer true)  (answer false)        a query with no variable"
+    h.Add ";    (refuses MESSAGE-ID) (says #""...""#)  a refusal: its id in"
+    h.Add ";                                         src/VLA_Messages.bas, and the"
+    h.Add ";                                         words the cell shows after"
+    h.Add ";                                         #PROLOG!"
+    h.Add ";"
+    h.Add ";  THE PROGRAM is one text, as =PROLOG's first argument is one: a raw"
+    h.Add ";  string, #""...""#, in which nothing is an escape and a line break is one"
+    h.Add ";  line feed however this file's lines end. One that holds a quote"
+    h.Add ";  followed by # takes ##""...""##, and so on."
+    h.Add ";"
+    h.Add ";  A CELL of an answer is a text, and it is held character for"
+    h.Add ";  character: ""007"" and 7 are two answers. A cell is written bare when"
+    h.Add ";  it is a number or a plain word, ""quoted"" when it is a quoted text or"
+    h.Add ";  holds anything else, and raw when it holds a line break. The header"
+    h.Add ";  row, the query's variables in the order it first names them, is held"
+    h.Add ";  the same way."
+    h.Add ";"
+    h.Add ";  THE KINDS say what each cell was before it was written as a text,"
+    h.Add ";  which the text alone no longer tells: number, atom, text (a ""quoted"""
+    h.Add ";  value, or a table's text), compound (a term, a list among them) or"
+    h.Add ";  variable (one the answer left unbound, spelled with the step that"
+    h.Add ";  renamed it). One list is every row's; otherwise there is a list a"
+    h.Add ";  row; (kinds) alone goes with an answer of its header and no row."
+    h.Add ";"
+    h.Add ";  THE WORK is the count the solver charges against its budget, at the"
+    h.Add ";  answer or at the refusal: 0 when the run was refused before a goal"
+    h.Add ";  was tried."
+    h.Add ";"
+    h.Add ";  TABLES are written as datalog.vla writes them and made into facts as"
+    h.Add ";  =PROLOG makes a live table's: a header's list is an Excel Table, whose"
+    h.Add ";  columns a keyed atom may name, and headless is a plain named range. A"
+    h.Add ";  number's cell is a number, and a text's cell is a text, never an"
+    h.Add ";  atom; a row wholly blank is no fact."
+    h.Add ";"
+    h.Add ";  WHAT IS NOT HERE. A run refused before the solver was reached, a"
+    h.Add ";  table argument's own refusals among them; a run a test handed what no"
+    h.Add ";  table's cell gives; a text holding a carriage return or a control"
+    h.Add ";  character; a proof past 20,000 characters. The writer's report lists"
+    h.Add ";  each with its reason, and they stay tests of the reference."
+    h.Add ";"
+    h.Add ";  WHO RUNS THEM. TestPrologProofs, in src/VLA_Tests_Query.bas, inside"
+    h.Add ";  TestDSLs: one PASS or FAIL line a proof, a failure naming this file's"
+    h.Add ";  line. tools/check_proofs.ps1 holds the file's shape without Excel."
+    h.Add "; ====================================================================="
+    PrologProofFileHeader = ProofLinesText(h)
+End Function
+
+' The file read back as the corpus is read: "" when it holds as many forms
+' as were written, otherwise what it holds instead.
+Private Function PrologProofFileHolds(ByVal proofsPath As String, ByVal wrote As Long) As String
+    Dim proofs As Collection
+    Dim formLines As Collection
+    On Error GoTo unread
+    Set proofs = VLA.VlaReadFormsWithLines(VLA_Loader.VlaReadFile(proofsPath), formLines)
+    If proofs.Count <> wrote Then
+        PrologProofFileHolds = "the file reads back as " & proofs.Count & " form(s), and " & wrote & " were written"
+    End If
+    Exit Function
+unread:
+    PrologProofFileHolds = "the file does not read back: " & Err.Description
+End Function
+
+' A text written as a file's bytes, UTF-8 and no mark before it, by the
+' loader's byte-exact writer (U.20).
+Private Sub ProofWriteText(ByVal filePath As String, ByVal fileText As String)
+    Dim b() As Byte
+    Dim n As Long
+    n = VLA_Loader.VlaUtf8Encode(fileText, b)
+    VLA_Loader.VlaWriteFileBytes filePath, b, n
+End Sub
+
+' A file's folder, its last separator kept.
+Private Function ProofFolderOf(ByVal filePath As String) As String
+    ProofFolderOf = Left$(filePath, InStrRev(filePath, Application.PathSeparator))
+End Function
+
+' Where the writer's report goes: target\prolog_proofs_report.txt at the
+' repository's root, beside cargo's own output and ignored as that is, the
+' folder made when it is not there; the temporary folder when the root
+' cannot be told from where the proofs are.
+Private Function PrologProofReportPath(ByVal proofsFolder As String) As String
+    Dim sep As String
+    Dim tail As String
+    Dim root As String
+    sep = Application.PathSeparator
+    tail = "scripts" & sep & "proofs" & sep
+    If Len(proofsFolder) > Len(tail) Then
+        If StrComp(Right$(proofsFolder, Len(tail)), tail, vbTextCompare) = 0 Then
+            root = Left$(proofsFolder, Len(proofsFolder) - Len(tail))
+        End If
+    End If
+    If Len(root) > 0 Then
+        If ProofFolderMade(root & "target") Then
+            PrologProofReportPath = root & "target" & sep & "prolog_proofs_report.txt"
+            Exit Function
+        End If
+    End If
+    PrologProofReportPath = Environ$("TEMP") & sep & "prolog_proofs_report.txt"
+End Function
+
+' Whether folder is there, made when it was not.
+Private Function ProofFolderMade(ByVal folder As String) As Boolean
+    On Error GoTo notMade
+    If Len(Dir$(folder, vbDirectory)) = 0 Then MkDir folder
+    ProofFolderMade = True
+    Exit Function
+notMade:
+End Function
+
+' The suite, run for the writer: its verdict, or False and why when a test
+' raised out of it.
+Private Function ProofSuiteRuns(ByRef raisedWith As String) As Boolean
+    raisedWith = ""
+    On Error GoTo raised
+    ProofSuiteRuns = TestDSLs()
+    Exit Function
+raised:
+    raisedWith = "error " & CStr(Err.Number) & ": " & Err.Description
+End Function
+
+' ---------------------------------------------------------------------
+'  PORT.18: ? VlaWritePrologProofs() - run once in Excel, it writes
+'  scripts/proofs/prolog.vla and target\prolog_proofs_report.txt.
+'
+'  It runs the whole suite with the recorder set, then its own runs while
+'  the recorder is still set: fifteen proofs predicted by hand from a
+'  reading of the solver, before any run of them was seen
+'  (PrologProofPredictions - a prediction that differs is said, and fails
+'  nothing), and the programs of the scoping's Found 10, a number written
+'  with an exponent (PrologProofFoundTen). It takes the recorder away, and
+'  measures Found 11 with no run of the solver at all, two defined names
+'  for one range (PrologProofMeasureNames). Then, only if the suite was
+'  green, it writes each run as a proof (PrologProofsCompose) and the file.
+'  The report says what was written, each run left out and why, each
+'  prediction, and both Founds.
+'
+'  The recorder is taken away on every way out. A run stopped by hand
+'  resets the project, which takes it away too.
+'
+'  The corpus is CR LF, UTF-8, no mark: git diff is the witness of what a
+'  second run changes. Run it again whenever a PROLOG test is added or an
+'  answer, a refusal's words or the work of a goal is meant to change, and
+'  raise TestPrologProofs' floor and tools/check_proofs.ps1's to the count
+'  it prints.
+' ---------------------------------------------------------------------
+Public Function VlaWritePrologProofs() As Boolean
+    Dim sink As Collection
+    Dim runNames As Collection
+    Dim proofsFolder As String
+    Dim proofsPath As String
+    Dim reportPath As String
+    Dim suiteGreen As Boolean
+    Dim suiteRaised As String
+    Dim passed As Long
+    Dim failedCount As Long
+    Dim failedNames As Collection
+    Dim suiteRuns As Long
+    Dim allRuns As Long
+    Dim predicted As Collection
+    Dim asPredicted As Long
+    Dim differing As Long
+    Dim foundTen As Collection
+    Dim foundEleven As Collection
+    Dim notCarried As Collection
+    Dim proofTexts As Collection
+    Dim repeats As Long
+    Dim written As Boolean
+    Dim readBack As String
+    Dim verdictLine As String
+    Dim rep As Collection
+    Dim v As Variant
+    Dim shown As Long
+    Dim stage As String
+    Dim failNo As Long
+    Dim failText As String
+
+    On Error GoTo failed
+    Debug.Print "===== WRITE PROLOG PROOFS (scripts/proofs/prolog.vla) ====="
+    stage = "finding scripts/proofs, beside datalog.vla"
+    proofsFolder = ProofFolderOf(DatalogProofPath())
+    proofsPath = proofsFolder & "prolog.vla"
+    reportPath = PrologProofReportPath(proofsFolder)
+
+    stage = "running the suite with the recorder set"
+    Set sink = New Collection
+    Set mProofSink = sink
+    Set mProofNames = New Collection
+    VLA_Prolog.PrologRecordInto sink
+    suiteGreen = ProofSuiteRuns(suiteRaised)
+    passed = mPass
+    failedCount = mFail
+    Set failedNames = mFailedNames
+    ProofNameRuns "a run no assertion followed"
+    suiteRuns = sink.Count
+
+    stage = "judging the predictions"
+    Set predicted = New Collection
+    PrologProofPredictions predicted, asPredicted, differing
+    stage = "running Found 10's programs"
+    Set foundTen = New Collection
+    PrologProofFoundTen foundTen
+    allRuns = sink.Count
+
+    VLA_Prolog.PrologRecordInto Nothing
+    Set runNames = mProofNames
+    Set mProofSink = Nothing
+    Set mProofNames = Nothing
+
+    stage = "measuring Found 11"
+    Set foundEleven = New Collection
+    PrologProofMeasureNames foundEleven
+
+    Set notCarried = New Collection
+    Set proofTexts = New Collection
+    If suiteGreen Then
+        stage = "writing each run as a proof"
+        PrologProofsCompose sink, runNames, proofTexts, notCarried, repeats
+        If proofTexts.Count > 0 Then
+            stage = "writing " & proofsPath
+            ProofWriteText proofsPath, PrologProofFileText(proofTexts)
+            readBack = PrologProofFileHolds(proofsPath, proofTexts.Count)
+            written = (Len(readBack) = 0)
+        End If
+    End If
+
+    If written Then
+        verdictLine = "===== PROLOG PROOFS WRITTEN: " & proofTexts.Count & " proofs ====="
+    ElseIf Not suiteGreen Then
+        verdictLine = "===== PROLOG PROOFS NOT WRITTEN: the suite was not green ====="
+    ElseIf proofTexts.Count = 0 Then
+        verdictLine = "===== PROLOG PROOFS NOT WRITTEN: no run could be written as a proof ====="
+    Else
+        verdictLine = "===== PROLOG PROOFS WRITTEN, AND NOT READ BACK: " & readBack & " ====="
+    End If
+
+    ' The report: everything, in a file, since the Immediate window keeps
+    ' some two hundred lines and the suite alone prints more.
+    stage = "writing the report"
+    Set rep = New Collection
+    rep.Add "PROLOG's proofs, as ? VlaWritePrologProofs() wrote them (PORT.18)"
+    rep.Add ""
+    rep.Add "the suite: " & passed & " passed, " & failedCount & " failed"
+    If Len(suiteRaised) > 0 Then rep.Add "a test raised out of the suite: " & suiteRaised
+    rep.Add "runs the solver was asked for: " & allRuns & " (" & suiteRuns & " by the suite, " & (allRuns - suiteRuns) & " by the writer)"
+    rep.Add "proofs written: " & proofTexts.Count & " -> " & proofsPath
+    rep.Add "runs whose proof an earlier run had written: " & repeats
+    rep.Add "runs not carried: " & notCarried.Count
+    rep.Add verdictLine
+    If Not suiteGreen Then
+        rep.Add ""
+        rep.Add "FAILED TESTS - nothing is written while one fails"
+        If Not failedNames Is Nothing Then
+            For Each v In failedNames
+                rep.Add "  " & CStr(v)
+            Next v
+        End If
+    End If
+    rep.Add ""
+    rep.Add "PREDICTED BY HAND, before any run: " & asPredicted & " as predicted, " & differing & " differing"
+    ProofLinesAdd rep, predicted
+    rep.Add ""
+    rep.Add "FOUND 10 - a number written with an exponent: each program, then what it answered"
+    ProofLinesAdd rep, foundTen
+    rep.Add ""
+    rep.Add "FOUND 11 - two defined names for one range: which one Excel answers, and the table's name"
+    ProofLinesAdd rep, foundEleven
+    rep.Add ""
+    rep.Add "NOT CARRIED - each run left out of the corpus, by the assertion that followed it, and why"
+    ProofLinesAdd rep, notCarried
+    ProofWriteText reportPath, Replace(ProofLinesText(rep) & vbLf, vbLf, vbCrLf)
+
+    ' The Immediate window: what fits, the verdict last.
+    Debug.Print "===== PROLOG PROOFS: the writer's summary ====="
+    Debug.Print "  the suite: " & passed & " passed, " & failedCount & " failed"
+    If Len(suiteRaised) > 0 Then Debug.Print "  a test raised out of the suite: " & suiteRaised
+    Debug.Print "  runs the solver was asked for: " & allRuns
+    Debug.Print "  proofs written: " & proofTexts.Count
+    Debug.Print "  runs whose proof an earlier run had written: " & repeats
+    Debug.Print "  runs not carried: " & notCarried.Count & " (each with its reason in the report)"
+    Debug.Print "  predicted by hand: " & asPredicted & " as predicted, " & differing & " differing"
+    For Each v In predicted
+        If InStr(1, CStr(v), "DIFFERS", vbBinaryCompare) > 0 Then
+            shown = shown + 1
+            If shown <= 15 Then Debug.Print Left$(CStr(v), 400)
+        End If
+    Next v
+    Debug.Print "  Found 10, a number written with an exponent:"
+    For Each v In foundTen
+        Debug.Print Left$(CStr(v), 300)
+    Next v
+    Debug.Print "  Found 11, two defined names for one range:"
+    For Each v In foundEleven
+        Debug.Print Left$(CStr(v), 300)
+    Next v
+    Debug.Print "  -> " & proofsPath
+    Debug.Print "  -> " & reportPath
+    If written Then Debug.Print "  (git diff scripts\proofs\prolog.vla is the witness of a second run)"
+    Debug.Print verdictLine
+    VlaWritePrologProofs = written
+    Exit Function
+failed:
+    failNo = Err.Number
+    failText = Err.Description
+    VLA_Prolog.PrologRecordInto Nothing
+    Set mProofSink = Nothing
+    Set mProofNames = Nothing
+    Debug.Print "  FAILED while " & stage & ": error " & failNo & ": " & failText
+    Debug.Print "===== PROLOG PROOFS NOT WRITTEN: the writer failed while " & stage & " ====="
+    VlaWritePrologProofs = False
+End Function
+
+' Every line of src added to dest, in order.
+Private Sub ProofLinesAdd(ByVal dest As Collection, ByVal src As Collection)
+    Dim v As Variant
+    If src.Count = 0 Then
+        dest.Add "  (none)"
+        Exit Sub
+    End If
+    For Each v In src
+        dest.Add CStr(v)
+    Next v
+End Sub
+
+' Fifteen proofs predicted by hand, from a reading of VLA_Prolog.bas made
+' before the recorder had run once: the answer, the kinds, the refusal's
+' words and the work of each. Each is judged while the recorder is set, so
+' the run is kept and written like any other; a prediction that differs is
+' said in the report and the Immediate window, and fails nothing - it is
+' the reading that was wrong, and the corpus says what the solver does.
+Private Sub PrologProofPredictions(ByVal outLines As Collection, ByRef asPredicted As Long, ByRef differing As Long)
+    PrologProofPredict outLines, asPredicted, differing, "one goal that binds a number spends one unit", _
+        "(test-prolog ""p"" (program #""(query (= X 1))""#) (rows (X) (1)) (kinds (number)) (work 1))"
+    PrologProofPredict outLines, asPredicted, differing, "two facts are two rows and two units", _
+        "(test-prolog ""p"" (program #""(fact (p 1)) (fact (p 2)) (query (p X))""#) (rows (X) (1) (2)) (kinds (number)) (work 2))"
+    PrologProofPredict outLines, asPredicted, differing, "a question with no variable, true, tries its one fact", _
+        "(test-prolog ""p"" (program #""(fact (p a)) (query (p a))""#) (answer true) (work 1))"
+    PrologProofPredict outLines, asPredicted, differing, "...and false, having tried it", _
+        "(test-prolog ""p"" (program #""(fact (p a)) (query (p b))""#) (answer false) (work 1))"
+    PrologProofPredict outLines, asPredicted, differing, "a rule over two facts tries five clauses", _
+        "(test-prolog ""p"" (program #""(fact (parent tom bob)) (fact (parent bob ann)) (rule (grand X Z) (parent X Y) (parent Y Z)) (query (grand tom W))""#) " & _
+        "(rows (W) (ann)) (kinds (atom)) (work 5))"
+    PrologProofPredict outLines, asPredicted, differing, "arithmetic is one unit, and its answer a number", _
+        "(test-prolog ""p"" (program #""(query (is X (+ 2 3)))""#) (rows (X) (5)) (kinds (number)) (work 1))"
+    PrologProofPredict outLines, asPredicted, differing, "a text, a compound term and an atom in one row", _
+        "(test-prolog ""p"" (program #""(query (= X ""hello"") (= Y (pair a 1)) (= Z world))""#) " & _
+        "(rows (X Y Z) (""hello"" ""(pair a 1)"" world)) (kinds (text compound atom)) (work 3))"
+    PrologProofPredict outLines, asPredicted, differing, "a program with no query is refused before any work", _
+        "(test-prolog ""p"" (program #""(fact (p a))""#) (refuses prolog-query-missing) " & _
+        "(says #""this program has no (query ...) - PROLOG needs exactly one, naming what to answer.""#) (work 0))"
+    PrologProofPredict outLines, asPredicted, differing, "a division by zero is refused with the work spent before it", _
+        "(test-prolog ""p"" (program #""(fact (p 1)) (query (p X) (is Y (/ X 0)))""#) (refuses prolog-arith-divide-by-zero) " & _
+        "(says #""(is ...) tried to divide by zero.""#) (work 2))"
+    PrologProofPredict outLines, asPredicted, differing, "between spends a unit, and one more a value", _
+        "(test-prolog ""p"" (program #""(query (between 1 3 X))""#) (rows (X) (1) (2) (3)) (kinds (number)) (work 4))"
+    PrologProofPredict outLines, asPredicted, differing, "findall's bag is one cell, a compound term", _
+        "(test-prolog ""p"" (program #""(fact (p 1)) (fact (p 2)) (query (findall X (p X) L))""#) " & _
+        "(rows (L) (""(list 1 2)"")) (kinds (compound)) (work 3))"
+    PrologProofPredict outLines, asPredicted, differing, "a cut stops at the first fact", _
+        "(test-prolog ""p"" (program #""(fact (p 1)) (fact (p 2)) (rule (first X) (p X) !) (query (first X))""#) " & _
+        "(rows (X) (1)) (kinds (number)) (work 3))"
+    PrologProofPredict outLines, asPredicted, differing, "a headed table read by a keyed atom", _
+        "(test-prolog ""p"" (tables (staff (Name Level) (ann 3) (bob 5))) (program #""(query (staff (level L)))""#) " & _
+        "(rows (L) (3) (5)) (kinds (number)) (work 2))"
+    PrologProofPredict outLines, asPredicted, differing, "a headless table's word is a text", _
+        "(test-prolog ""p"" (tables (pair headless (x 1) (y 2))) (program #""(query (pair A B))""#) " & _
+        "(rows (A B) (""x"" 1) (""y"" 2)) (kinds (text number)) (work 2))"
+    PrologProofPredict outLines, asPredicted, differing, "negation spends its own unit and the goal's", _
+        "(test-prolog ""p"" (program #""(fact (p a)) (query (not (p b)))""#) (answer true) (work 2))"
+End Sub
+
+' One prediction judged, its run named, and its line.
+Private Sub PrologProofPredict(ByVal outLines As Collection, ByRef asPredicted As Long, ByRef differing As Long, _
+                               ByVal what As String, ByVal proofText As String)
+    Dim verdict As String
+    verdict = PrologProofTextVerdict(proofText)
+    ProofNameRuns "predicted: " & what
+    If Len(verdict) = 0 Then
+        asPredicted = asPredicted + 1
+        outLines.Add "  as predicted: " & what
+    Else
+        differing = differing + 1
+        outLines.Add "  DIFFERS: " & what & " - " & verdict
+    End If
+End Sub
+
+' Found 10 of PORT.18's scoping, seen live: a number Str$ writes with an
+' exponent. NumberToTerm's named limit (PROLOG.18) says such a number reads
+' as that text, so the leaf (is ...) binds would be one the next goal takes
+' for an atom; the scoping read that from the code and had not seen it.
+' Seven programs, each recorded and written as a proof like any run, and
+' the same two numbers as a table's cells, which no proof's table says and
+' which are in the report alone.
+Private Sub PrologProofFoundTen(ByVal outLines As Collection)
+    Dim grid(1 To 1, 1 To 2) As Variant
+    Dim tables As Collection
+    PrologProofProbe outLines, "found 10: one hundred-thousandth, computed", _
+        "(query (is X (/ 1 100000)))", Nothing
+    PrologProofProbe outLines, "found 10: one hundred-thousandth, asked whether it is a number", _
+        "(query (is X (/ 1 100000)) (number? X))", Nothing
+    PrologProofProbe outLines, "found 10: one hundred-thousandth, used in arithmetic", _
+        "(query (is X (/ 1 100000)) (is Y (* X 2)))", Nothing
+    PrologProofProbe outLines, "found 10: ten to the fifteenth, computed", _
+        "(query (is X (* 1000000 1000000000)))", Nothing
+    PrologProofProbe outLines, "found 10: ten to the fifteenth, asked whether it is a number", _
+        "(query (is X (* 1000000 1000000000)) (number? X))", Nothing
+    PrologProofProbe outLines, "found 10: ten to the fourteenth, the largest written without an exponent", _
+        "(query (is X (* 100000 1000000000)))", Nothing
+    PrologProofProbe outLines, "found 10: one ten-thousandth, the smallest written without one", _
+        "(query (is X (/ 1 10000)))", Nothing
+    grid(1, 1) = 1E+15
+    grid(1, 2) = 0.00001
+    Set tables = New Collection
+    tables.Add Array("big", grid, True)
+    PrologProofProbe outLines, "found 10: both numbers as a table's cells", _
+        "(query (big A B))", tables
+    PrologProofProbe outLines, "found 10: the table's large number asked whether it is a number", _
+        "(query (big A B) (number? A))", tables
+End Sub
+
+' One program run as a proof's is, while the recorder is set, named, and
+' said in two lines: the program, then its answer, kinds and work, or the
+' refusal.
+Private Sub PrologProofProbe(ByVal outLines As Collection, ByVal what As String, _
+                             ByVal programText As String, ByVal tables As Collection)
+    Dim answer As Variant
+    Dim ran As Boolean
+    Dim errNo As Long
+    Dim errDesc As String
+    Dim work As Long
+    Dim kinds As Collection
+    Dim said As String
+    VLA_Messages.VlaClearLastRaisedMsg
+    answer = PrologProofRun(programText, tables, ran, errNo, errDesc)
+    If ran Then VLA_Prolog.PrologLastRunInto work, kinds
+    ProofNameRuns what
+    If errNo <> 0 Then
+        said = "refused" & ProofRefusalWords(errDesc)
+    Else
+        said = ProofDescribe(answer) & " " & PrologKindsShown(kinds)
+    End If
+    outLines.Add "    " & what & ": " & programText
+    outLines.Add "        -> " & said & "; work " & CStr(work)
+End Sub
+
+' Found 11 of PORT.18's scoping, measured with no run of the solver: one
+' range under two defined names, which of them Excel answers for
+' rng.Name.Name, and so what a plain range's table is called
+' (VLA_Relation.TableArgResolve). Six ranges, so that the order the names
+' were made in, their order in the alphabet and whether a name is the
+' workbook's or the sheet's own each change alone: two workbook names made
+' Zed then Alpha, and Alpha then Zed; a workbook's name then the sheet's
+' own, the workbook's later in the alphabet, and earlier; the sheet's own
+' then a workbook's, the same two ways. Its sheet and its names are taken
+' away on every way out.
+Private Sub PrologProofMeasureNames(ByVal outLines As Collection)
+    Dim prior As Object
+    Dim wb As Workbook
+    Dim ws As Worksheet
+    Dim prevAlerts As Boolean
+    Dim bookNames As Variant
+    Dim ref As String
+    Dim failText As String
+
+    bookNames = Array("VlaProofZed1", "VlaProofAlpha1", "VlaProofAlpha2", "VlaProofZed2", _
+                      "VlaProofZed3", "VlaProofAlpha4", "VlaProofAlpha5", "VlaProofZed6")
+    On Error GoTo failed
+    Set prior = ActiveSheet
+    Set wb = ActiveWorkbook
+    PrologProofNamesGone wb, bookNames
+    VlaEnsureSheet "VlaPrologProofSheet"
+    Set ws = wb.Worksheets("VlaPrologProofSheet")
+    ws.Cells.Clear
+    ws.Range("A1:K2").Value = 1
+    ref = "='VlaPrologProofSheet'!"
+
+    wb.Names.Add Name:="VlaProofZed1", RefersTo:=ref & "$A$1:$A$2"
+    wb.Names.Add Name:="VlaProofAlpha1", RefersTo:=ref & "$A$1:$A$2"
+    outLines.Add PrologProofNameMeasure("two workbook names, Zed1 made before Alpha1", ws.Range("A1:A2"))
+
+    wb.Names.Add Name:="VlaProofAlpha2", RefersTo:=ref & "$C$1:$C$2"
+    wb.Names.Add Name:="VlaProofZed2", RefersTo:=ref & "$C$1:$C$2"
+    outLines.Add PrologProofNameMeasure("two workbook names, Alpha2 made before Zed2", ws.Range("C1:C2"))
+
+    wb.Names.Add Name:="VlaProofZed3", RefersTo:=ref & "$E$1:$E$2"
+    ws.Names.Add Name:="VlaProofAlpha3", RefersTo:=ref & "$E$1:$E$2"
+    outLines.Add PrologProofNameMeasure("the workbook's Zed3 made before the sheet's own Alpha3", ws.Range("E1:E2"))
+
+    wb.Names.Add Name:="VlaProofAlpha4", RefersTo:=ref & "$G$1:$G$2"
+    ws.Names.Add Name:="VlaProofZed4", RefersTo:=ref & "$G$1:$G$2"
+    outLines.Add PrologProofNameMeasure("the workbook's Alpha4 made before the sheet's own Zed4", ws.Range("G1:G2"))
+
+    ws.Names.Add Name:="VlaProofZed5", RefersTo:=ref & "$I$1:$I$2"
+    wb.Names.Add Name:="VlaProofAlpha5", RefersTo:=ref & "$I$1:$I$2"
+    outLines.Add PrologProofNameMeasure("the sheet's own Zed5 made before the workbook's Alpha5", ws.Range("I1:I2"))
+
+    ws.Names.Add Name:="VlaProofAlpha6", RefersTo:=ref & "$K$1:$K$2"
+    wb.Names.Add Name:="VlaProofZed6", RefersTo:=ref & "$K$1:$K$2"
+    outLines.Add PrologProofNameMeasure("the sheet's own Alpha6 made before the workbook's Zed6", ws.Range("K1:K2"))
+    GoTo tidy
+failed:
+    failText = Err.Description
+    outLines.Add "    not measured past this line: " & failText
+    Resume tidy
+tidy:
+    On Error Resume Next
+    PrologProofNamesGone wb, bookNames
+    If Not ws Is Nothing Then
+        prevAlerts = Application.DisplayAlerts
+        Application.DisplayAlerts = False
+        ws.Delete
+        Application.DisplayAlerts = prevAlerts
+    End If
+    If Not prior Is Nothing Then prior.Activate
+    On Error GoTo 0
+End Sub
+
+' Each of the workbook's names in bookNames deleted, where it is there.
+Private Sub PrologProofNamesGone(ByVal wb As Workbook, ByVal bookNames As Variant)
+    Dim nm As Variant
+    If wb Is Nothing Then Exit Sub
+    On Error Resume Next
+    For Each nm In bookNames
+        wb.Names(CStr(nm)).Delete
+    Next nm
+    On Error GoTo 0
+End Sub
+
+' One range's line: the name Excel answers for it, as Excel spells it, and
+' what TableArgResolve then calls the table, or why it refuses.
+Private Function PrologProofNameMeasure(ByVal what As String, ByVal rng As Object) As String
+    Dim rawName As String
+    Dim ok As Boolean
+    Dim reason As String
+    Dim detail As String
+    Dim resolved As String
+    On Error GoTo unread
+    rawName = rng.Name.Name
+    resolved = VLA_Relation.TableArgResolve(rng, ok, reason, detail)
+    If ok Then
+        PrologProofNameMeasure = "    " & what & ": rng.Name.Name is " & rawName & ", and the table is " & resolved
+    Else
+        PrologProofNameMeasure = "    " & what & ": rng.Name.Name is " & rawName & ", and the table is refused (" & reason & ")"
+    End If
+    Exit Function
+unread:
+    PrologProofNameMeasure = "    " & what & ": not read - " & Err.Description
 End Function
 
 ' ---------------------------------------------------------------------

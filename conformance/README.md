@@ -3040,3 +3040,45 @@ the seven of 2^27 and past it; two whole powers; and the power at 1E+300.
 written with more than fifteen digits or past 9.99999999999999E+307; an argument or an answer under
 2.2250738585072014E-308 in size but 0; an angle of 2^27 or more outside the column that asks; and a call of too few or
 too many arguments, which Excel refuses at entry and the language answers `#VALUE!`, held by a unit test.
+
+## Amendment of 2026-12-29: oracle 4's second engine, PROLOG's proofs (`PORT.18`)
+
+Oracle 4 gains its second engine. `scripts/proofs/prolog.vla` holds PROLOG's proofs and is the reference's own
+writing, never a hand's: `? VlaWritePrologProofs()` (`src/VLA_Tests_Query.bas`) runs the suite of the query engines
+with a recorder set in `src/VLA_Prolog.bas`, keeps each run of the solver with what it was handed and what it
+answered, and writes a proof a run, a run made twice written once, each read back from its own text and held before
+it is written, and nothing unless the suite was green. Its first writing, the owner's of 2026-12-29: 855 runs, 831
+of the suite's and 24 of the writer's own; 816 proofs; 35 runs that repeated an earlier one; and four not carried,
+each named with its reason in the writer's report.
+
+- **The proof.** `(test-prolog "<the assertion that followed the run>" (tables ...) (program #"..."#) <answer>
+  (work N))`. The tables are written as `datalog.vla` writes them. The program is one text, a raw string, the
+  characters `=PROLOG`'s first argument would be: a program read into forms and written out again is another text,
+  and a refusal can be of the reading itself. The answer is one of `(rows HEADER ROW ...)` with `(kinds ...)`, the
+  spill in the solver's one order under the query's variables; `(answer true)` or `(answer false)`, for a query that
+  names no variable; or `(refuses <id>)` with `(says #"..."#)`, a refusal by its catalogued id and the words its cell
+  shows after `#PROLOG! `. `(work N)` is on every proof.
+- **What an implementation answers to.** Each cell of an answer as a text, character for character, so `"007"` and
+  `7` are two answers; each cell's kind, `number`, `atom`, `text`, `compound` or `variable`; a refusal's id and its
+  words whole; and the work its run spent, a unit a candidate tried, counted as the reference counts it. A port
+  passes a proof only with the reference's work.
+- **A number's text.** A number a goal computes, or a table's numeric cell, is the text `Str$` writes, fifteen
+  digits, a fraction's leading zero restored. At 1E+15 and above that text carries an exponent, `1E+15`, which the
+  next goal reads as an atom: `(number? X)` fails on it, and its kind is `atom`. 1E+14 is `100000000000000`, a
+  number, and so are `0.0001` and `0.00001`, the smallest measured (the first writing's probes).
+- **Two names for one range.** Where two defined names cover the range a table is given as, the table is named by the
+  one first in the alphabet by its own name, the sheet's prefix aside, whichever was made first and whichever scope
+  each has, and folded as any table's name is (measured six ways in the first writing). A spill with two is refused,
+  `relation-spill-two-names`.
+- **What no proof carries.** A program past 20,000 characters (two of the suite's, of 100,027 and 40,031 characters,
+  which the suite holds alone); a run handed a table no proof's table can say, a cell of a number with an exponent or
+  a rule or a compound among a predicate's clauses; a text holding a carriage return, a control character other than
+  a tab and a line feed, or half a surrogate pair; and an error no catalogued refusal raised. A variable an answer
+  leaves unbound is spelled as the reference renames it, with the step, `Y#3`, which a port carries with the work or
+  names among its differences. A table's Boolean, error or date cell becomes a text in the reference, and no proof's
+  table says a cell's type: a port's rule for those is held by the tests of its seam, not here.
+- **The floors.** `tools/check_proofs.ps1` holds `prolog.vla` at 816 proofs and its clingo export at none: clingo is
+  DATALOG's second lineage alone, and no PROLOG proof is exported. `TestPrologProofs`, inside `TestDSLs`, runs each
+  proof on the shared judge and then holds what is PROLOG's own, after forty controls of the judge shown both ways,
+  at the same floor. A test added, an answer meant to change, a goal's work moved or a refusal reworded moves the
+  corpus: the writer runs again, and the floors rise with its count.

@@ -4,7 +4,9 @@ checked without Excel.
 
 WHY THIS EXISTS. scripts/proofs/*.vla hold proofs as forms - DATALOG
 programs beside the answers they must give - and TestDatalogProofs
-(VLA_Tests_Query.bas) runs them inside TestDSLs. That run needs Excel, and
+(VLA_Tests_Query.bas) runs them inside TestDSLs. Since PORT.18 PROLOG's
+stand beside them, in prolog.vla, which the reference writes itself
+(? VlaWritePrologProofs()) and TestPrologProofs runs. That run needs Excel, and
 the owner at the keyboard. Much of what can go wrong with a proof, though,
 is its SHAPE, and shape is text: a paren left open, two proofs sharing a
 name, a row narrower than its header, a (refuses ...) naming a message id
@@ -15,11 +17,15 @@ proofs-in-VBA never could: a second reader.
 WHAT IS CHECKED, in every scripts/proofs/*.vla:
   1. It reads: every paren closed, every string closed, by a tokenizer that
      follows VLA.bas's own Tokenize - a ; comment runs to the end of its
-     line, "..." takes \" and \\ as escapes, and every other run of
-     characters up to a paren, a space, a ; or a " is one atom. The reader
-     lives in tools\proofs_lib.ps1, which the exporter below reads with.
+     line, "..." takes \" and \\ as escapes, a raw string #"..."# takes
+     none, and every other run of characters up to a paren, a space, a ;
+     or a " is one atom. The reader lives in tools\proofs_lib.ps1, which
+     the exporter below reads with.
   2. Every top-level form is (test-<engine> "name" clause ...), for an
-     engine this corpus has a runner for (today: datalog).
+     engine this corpus has a runner for (today: datalog and prolog), and
+     for the engine its file is named for: datalog.vla holds
+     (test-datalog ...) forms and prolog.vla (test-prolog ...) forms, as
+     each runner holds its own file to its own forms.
   3. Every proof's name is a quoted string, unique in its file (compared
      without case, as the runner's own name check compares them).
   4. Every proof has exactly one (program ...) clause and exactly one
@@ -51,11 +57,28 @@ WHAT IS CHECKED, in every scripts/proofs/*.vla:
      asked is always the one the corpus asks now. Each proof file also
      has a floor of proofs its export must carry (the second baseline
      below), so a translation that starts declining proofs it used to take
-     fails too.
+     fails too. clingo is an oracle for DATALOG alone: another engine's
+     proofs are counted in one line and never exported.
+ 10. PORT.18: a (test-prolog ...) proof is held to what its runner refuses
+     (PrologProofVerdict, VLA_Tests_Query.bas), so a proof edited into a
+     shape the runner would call malformed fails here first. Its
+     (program ...) is one text, the characters =PROLOG's first argument
+     would be, and never forms: a program read into forms and written out
+     again is another text. Its expectation is (rows ...), (answer ...) or
+     (refuses ...): never (rows-in-any-order ...), since a PROLOG answer's
+     rows come in one order, the solver's, and never (rows headless ...),
+     since it always has its header row. (rows ...) comes with (kinds ...),
+     what each cell of the answer is: lists of number, atom, text, compound
+     and variable, each as wide as the header, one list for every row or
+     one a row, and none for an answer of its header alone. (refuses id)
+     comes with (says "..."), the words the refusal shows, as one text.
+     And every proof says the work its run spends, (work N), a whole
+     number. None of the three is a clause of a DATALOG proof.
 
 WHAT IT DOES NOT DO: run a proof, or run clingo. Whether an answer is RIGHT
-is TestDatalogProofs' question, and - for every proof the translation can
-state - clingo's, run by the owner by hand (tools\proofs_lp.ps1 says how).
+is TestDatalogProofs' question and TestPrologProofs', and - for every
+DATALOG proof the translation can state - clingo's, run by the owner by
+hand (tools\proofs_lp.ps1 says how).
 This checks that a proof is well-formed enough to be asked, and that
 clingo is being asked the current question.
 
@@ -91,9 +114,13 @@ if ($ClingoDir -eq '') { $ClingoDir = Join-Path $PSScriptRoot 'clingo' }
 # 2026-09-29, DATALOG.16: ninety-eight - four proofs that keep "Bob" and "bob"
 # apart, in a join and in count, sum and textjoin. 2026-09-30, METAPROOF.4: a
 # hundred and twenty-four - twenty-six proofs that carry their tables, for the
-# twenty-nine pins that waited on a table argument.
+# twenty-nine pins that waited on a table argument. 2026-12-29, PORT.18:
+# prolog.vla, eight hundred and sixteen - the reference's first writing of it,
+# at the owner's pass. Its proofs are never written by hand: the floor rises
+# when the writer runs again over new tests.
 $floors = [ordered]@{
     'datalog.vla' = 124
+    'prolog.vla'  = 816
 }
 # --- rule 9's baseline: every proof file, and the fewest of its proofs its
 # clingo export may carry (0 for an engine clingo cannot check) ---
@@ -103,14 +130,21 @@ $floors = [ordered]@{
 # 2026-09-29, DATALOG.16: still twenty-three - its four proofs need a quoted
 # "Bob", which the translation declines. 2026-09-30, METAPROOF.4: still
 # twenty-three - its twenty-six proofs each read a (tables ...) clause, which
-# the translation declines.
+# the translation declines. 2026-12-29, PORT.18: prolog.vla, none - clingo is
+# DATALOG's second lineage alone, and no PROLOG proof is exported.
 $clingoFloors = [ordered]@{
     'datalog.vla' = 23
+    'prolog.vla'  = 0
 }
 # The engines a (test-<engine> ...) head may name: one per runner that
-# exists. A proof for any other would be read by nothing.
-$proofEngines = @('datalog')
+# exists. A proof for any other would be read by nothing. 2026-12-06,
+# PORT.18: prolog, whose runner is TestPrologProofs.
+$proofEngines = @('datalog', 'prolog')
 $expectHeads = @('rows', 'rows-in-any-order', 'answer', 'refuses')
+# Rule 10: the clauses that are a PROLOG proof's alone, and the kinds a cell
+# of its answer may be (PrologKindLetter, VLA_Tests_Query.bas).
+$prologClauses = @('kinds', 'says', 'work')
+$prologKinds = @('number', 'atom', 'text', 'compound', 'variable')
 
 $failures = New-Object System.Collections.Generic.List[string]
 
@@ -160,7 +194,99 @@ function Test-ProofRows($expect, [string]$where, $fails) {
             }
         }
     }
-    if ($wide -eq 0) { $fails.Add("${where}: a row with no cells - DATALOG has no zero-width answer") }
+    if ($wide -eq 0) { $fails.Add("${where}: a row with no cells - neither engine has a zero-width answer") }
+}
+
+# Rule 10 (PORT.18): what is a PROLOG proof's own, held to what its runner
+# refuses (PrologProofVerdict, VLA_Tests_Query.bas). $own maps kinds, says
+# and work to the clauses of that name the proof has; $expectNode is its one
+# expectation, or $null when it states none or several, which rule 4 has
+# said already.
+function Test-PrologProof($programNode, $expectNode, $own, $kindWords, [string]$where, $fails) {
+    foreach ($w in @($own.Keys | Sort-Object)) {
+        if ($own[$w].Count -gt 1) {
+            $fails.Add("${where}: a proof has at most one ($w ...) clause, this one has $($own[$w].Count)")
+        }
+    }
+    # The program, one text: the characters =PROLOG's first argument would be.
+    if ($null -ne $programNode) {
+        if ($programNode.Items.Count -ne 2 -or $programNode.Items[1].Kind -ne 'str') {
+            $fails.Add("${where}: (program ...) holds the clauses as one text, as =PROLOG's first argument is one (line $($programNode.Line))")
+        }
+    }
+    # The work, on every proof.
+    if ($own['work'].Count -eq 0) {
+        $fails.Add("${where}: no (work N) clause - a proof says the work its run spends")
+    } else {
+        $workNode = $own['work'][0]
+        if ($workNode.Items.Count -ne 2 -or $workNode.Items[1].Kind -ne 'atom' -or
+            -not [regex]::IsMatch([string]$workNode.Items[1].Text, '^[0-9]{1,9}$')) {
+            $fails.Add("${where}: (work N) holds one whole number, the work the run spends (line $($workNode.Line))")
+        }
+    }
+    if ($null -eq $expectNode) { return }
+    $expectWord = Get-ProofHeadWord $expectNode
+    # (rows-in-any-order ...) is refused whole where the expectations are
+    # read; what would go with it is not asked.
+    if ($expectWord -ceq 'rows-in-any-order') { return }
+    # (kinds ...) goes with (rows ...), and with nothing else.
+    if ($expectWord -ceq 'rows') {
+        if ($own['kinds'].Count -eq 0) {
+            $fails.Add("${where}: (rows ...) needs a (kinds ...) clause - what each cell of the answer is")
+        } elseif ($expectNode.Items.Count -ge 2 -and $expectNode.Items[1].Kind -eq 'list') {
+            $kindsNode = $own['kinds'][0]
+            $wide = $expectNode.Items[1].Items.Count
+            $rowCount = $expectNode.Items.Count - 2
+            $listCount = $kindsNode.Items.Count - 1
+            $kindsRead = $true
+            for ($ki = 1; $ki -lt $kindsNode.Items.Count; $ki++) {
+                $kindList = $kindsNode.Items[$ki]
+                if ($kindList.Kind -ne 'list') {
+                    $fails.Add("${where}: (kinds ...) holds lists of kinds - one list for every row, or one a row (line $($kindList.Line))")
+                    $kindsRead = $false
+                    break
+                }
+                if ($kindList.Items.Count -ne $wide) {
+                    $fails.Add("${where}: a list of $($kindList.Items.Count) kind(s) under a header $wide wide (line $($kindList.Line))")
+                    $kindsRead = $false
+                    break
+                }
+                $badKind = $false
+                foreach ($kindNode in $kindList.Items) {
+                    if ($kindNode.Kind -ne 'atom' -or $kindWords -cnotcontains ([string]$kindNode.Text).ToLowerInvariant()) { $badKind = $true; break }
+                }
+                if ($badKind) {
+                    $fails.Add("${where}: a kind is one of $($kindWords -join ', ') (line $($kindList.Line))")
+                    $kindsRead = $false
+                    break
+                }
+            }
+            if ($kindsRead) {
+                if ($rowCount -eq 0) {
+                    if ($listCount -ne 0) {
+                        $fails.Add("${where}: (rows ...) holds its header alone, and (kinds ...) gives kinds for a row (line $($kindsNode.Line))")
+                    }
+                } elseif ($listCount -ne 1 -and $listCount -ne $rowCount) {
+                    $fails.Add("${where}: $listCount list(s) of kinds for $rowCount row(s) - one list for every row, or one a row (line $($kindsNode.Line))")
+                }
+            }
+        }
+    } elseif ($own['kinds'].Count -gt 0) {
+        $fails.Add("${where}: (kinds ...) goes with (rows ...) alone (line $($own['kinds'][0].Line))")
+    }
+    # (says ...) goes with (refuses ...), and with nothing else.
+    if ($expectWord -ceq 'refuses') {
+        if ($own['says'].Count -eq 0) {
+            $fails.Add("${where}: (refuses ...) needs a (says ...) clause - the words the refusal shows")
+        } else {
+            $saysNode = $own['says'][0]
+            if ($saysNode.Items.Count -ne 2 -or $saysNode.Items[1].Kind -ne 'str') {
+                $fails.Add("${where}: (says ...) holds the refusal's words as one text (line $($saysNode.Line))")
+            }
+        }
+    } elseif ($own['says'].Count -gt 0) {
+        $fails.Add("${where}: (says ...) goes with (refuses ...) alone (line $($own['says'][0].Line))")
+    }
 }
 
 # Rule 5, for (tables ...) (METAPROOF.4): each table is (name header row ...),
@@ -269,6 +395,13 @@ $clingoReady = New-Object System.Collections.Generic.List[object]
 
 foreach ($pf in $present) {
     $label = "scripts/proofs/$pf"
+    # rule 2: a file is its engine's, by its name.
+    $fileEngine = [IO.Path]::GetFileNameWithoutExtension($pf).ToLowerInvariant()
+    if ($proofEngines -cnotcontains $fileEngine) {
+        $failures.Add("${label}: a proof file is named for its engine, one of: $($proofEngines -join ', ') - each runner reads its own file")
+        Write-Output ("  FAIL  {0}: named for no engine" -f $label)
+        continue
+    }
     $src = [IO.File]::ReadAllText((Join-Path $ProofsDir $pf))
     try {
         $toks = Get-ProofTokens $src $label
@@ -287,10 +420,11 @@ foreach ($pf in $present) {
         $where = "$label line $($form.Line)"
         # rule 2
         $head = Get-ProofHeadWord $form
-        if ($head -notmatch '^test-(.+)$' -or $proofEngines -cnotcontains $Matches[1]) {
-            $failures.Add("${where}: a top-level form must be (test-<engine> ...) for one of: $($proofEngines -join ', ')")
+        if ($head -cne ('test-' + $fileEngine)) {
+            $failures.Add("${where}: a top-level form of $pf must be (test-$fileEngine ...) - its runner holds the file to its own forms")
             continue
         }
+        $engine = $fileEngine
         # rule 3
         if ($form.Items.Count -lt 2 -or $form.Items[1].Kind -ne 'str') {
             $failures.Add("${where}: a proof's name is a ""quoted string"", right after its head")
@@ -302,21 +436,28 @@ foreach ($pf in $present) {
         }
         # rule 4
         $programs = 0
+        $programNode = $null
         $expectNode = $null
         $expectCount = 0
         $tablesNode = $null
         $tablesCount = 0
+        # rule 10: the clauses that are a PROLOG proof's alone, by name.
+        $own = @{}
+        foreach ($ownWord in $prologClauses) { $own[$ownWord] = New-Object System.Collections.Generic.List[object] }
         for ($ci = 2; $ci -lt $form.Items.Count; $ci++) {
             $clauseNode = $form.Items[$ci]
             $clauseWord = Get-ProofHeadWord $clauseNode
             if ($clauseWord -eq 'program') {
                 $programs++
+                $programNode = $clauseNode
             } elseif ($clauseWord -eq 'tables') {
                 $tablesCount++
                 $tablesNode = $clauseNode
             } elseif ($expectHeads -ccontains $clauseWord) {
                 $expectCount++
                 $expectNode = $clauseNode
+            } elseif ($engine -ceq 'prolog' -and $prologClauses -ccontains $clauseWord) {
+                $own[$clauseWord].Add($clauseNode)
             } else {
                 $failures.Add("${where}: (${clauseWord} ...) is not a clause a proof has (line $($clauseNode.Line))")
             }
@@ -328,6 +469,15 @@ foreach ($pf in $present) {
         } elseif ($null -ne $tablesNode) {
             Test-ProofTables $tablesNode $where $failures
         }
+        # rule 10, whatever the expectation: the program, the work, and what
+        # goes with which expectation when the proof states exactly one.
+        if ($engine -ceq 'prolog') {
+            $oneProgram = $null
+            if ($programs -eq 1) { $oneProgram = $programNode }
+            $oneExpect = $null
+            if ($expectCount -eq 1) { $oneExpect = $expectNode }
+            Test-PrologProof $oneProgram $oneExpect $own $prologKinds $where $failures
+        }
         if ($expectCount -ne 1) {
             $failures.Add("${where}: a proof states exactly one expectation, this one states $expectCount")
             continue
@@ -335,8 +485,20 @@ foreach ($pf in $present) {
         # rules 5-7
         $expectWord = Get-ProofHeadWord $expectNode
         switch -CaseSensitive ($expectWord) {
-            'rows' { Test-ProofRows $expectNode $where $failures }
-            'rows-in-any-order' { Test-ProofRows $expectNode $where $failures }
+            'rows' {
+                if ($engine -ceq 'prolog' -and $expectNode.Items.Count -ge 2 -and $expectNode.Items[1].Kind -ne 'list') {
+                    $failures.Add("${where}: a PROLOG answer always has its header row - (rows headless ...) is not PROLOG's")
+                } else {
+                    Test-ProofRows $expectNode $where $failures
+                }
+            }
+            'rows-in-any-order' {
+                if ($engine -ceq 'prolog') {
+                    $failures.Add("${where}: (rows-in-any-order ...) is not PROLOG's - its rows come in one order, the solver's")
+                } else {
+                    Test-ProofRows $expectNode $where $failures
+                }
+            }
             'answer' {
                 if ($expectNode.Items.Count -ne 2 -or $expectNode.Items[1].Kind -ne 'atom' -or
                     @('true', 'false') -cnotcontains $expectNode.Items[1].Text.ToLowerInvariant()) {
@@ -389,8 +551,14 @@ foreach ($cr in $clingoReady) {
         $failures.Add("$($cr.Label): its clingo export carries $($ex.Exported) proof(s), below its floor of $clingoFloor - is the translation declining proofs it used to take?")
         $mark = 'FAIL'
     }
+    if (($ex.Exported + $ex.Refusals + $ex.Skipped.Count) -eq 0 -and $ex.Others -gt 0) {
+        # A file of another engine's proofs alone (prolog.vla): one line.
+        Write-Output ("  {0}  clingo: {1}: {2} proof(s) of another engine, none of them clingo's to check - it is an oracle for DATALOG only; floor {3}" -f $mark, $cr.Label, $ex.Others, $clingoFloor)
+        continue
+    }
     Write-Output ("  {0}  clingo: {1}: {2} proof(s) exported and {3} control(s), floor {4}; {5} refusal(s) not exported" -f $mark, $cr.Label, $ex.Exported, ($ex.Files.Count - $ex.Exported), $clingoFloor, $ex.Refusals)
     foreach ($s in $ex.Skipped) { Write-Output ("          not exported: ""{0}"" - {1}" -f $s.Proof, $s.Reason) }
+    if ($ex.Others -gt 0) { Write-Output ("          not clingo's to check: {0} proof(s) of another engine - clingo is an oracle for DATALOG only" -f $ex.Others) }
 }
 # The files themselves, only once every proof file is translated - a file
 # that failed an earlier rule would make every one of its exports look stale.

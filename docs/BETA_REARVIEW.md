@@ -11956,6 +11956,236 @@ written against.
   order of Excel's own; a spill with two is refused
   (`relation-spill-two-names`) and a plain range is not. Measured in the
   corpus's pass, before the port picks.
+
+  **The corpus, built 2026-12-06; the owner's pass wrote it on 2026-12-29,
+  816 proofs, and it was committed then.** Decision 1
+  as taken: the recorder, the corpus's writer and its runner in the
+  reference, and the proof tools' reading of the new form. Nothing of the
+  solver moved but its counter's home, and the corpus itself is the owner's
+  run to write. What landed:
+  - *The reference, the engine's half.* `VLA_Prolog.bas`, nine procedures
+    and a few lines of `PrologRun`, its version `PORT.18`. The work a run
+    spends was `stepsTaken`, a local of `PrologRun`; it is the module's
+    `mWork`, the same counter handed to `SolveGoalList` by reference, so
+    that it outlives a refusal, and no charge moved. `PrologRecordInto`
+    hands the module a Collection, and while it holds one a run goes round
+    by `PrologRunRecorded`: the tables read back from the dictionary the run
+    was handed, before the program's own clauses join them
+    (`RecordedTables`), the run made as it would have been made, and one
+    record kept, the clauses' text, the tables, the answer with its cells'
+    kinds, or the error with the id `VLA_Messages` remembers raising it by,
+    and the work. A refusal is read into locals by a handler only a raise
+    enters (`PrologRunCaught`) and raised again as it came, its number,
+    source and words, so the caller sees what it would have seen: the
+    module's one raw `Err.Raise`. The id is taken only when the text
+    `VLA_Messages` remembers is inside the error caught, the proof judge's
+    own rule, and nothing is cleared, so a test that reads the last refusal
+    after a run reads what it read before. `PrologKeepKinds` asks a run to
+    keep a letter a cell of its answer (`AnswerKinds`): a number, an atom, a
+    quoted text, a compound, or a variable left unbound; `PrologLastRunInto`
+    hands back the work and the kinds. `PrologTableFacts` makes one
+    Table-shaped array the facts `PROLOG()` makes of a live table, its lines
+    repeated and `PROLOG()` left as it stood. Each of the four is a Sub that
+    takes an argument, so none is a name a cell can call or the Macros list
+    shows. A run with no recorder pays one test of a reference that is
+    Nothing, one of a flag and two assignments.
+  - *The reference, the tests' half.* `VLA_Tests_Query.bas`, 46 procedures,
+    `PORT.18`; no assertion of the suite moved. `TestPrologProofs` stands in
+    `TestDSLs`' list after `TestDatalogProofs`: forty controls of the judge,
+    each a proof that must hold or must fail by a named fragment, then the
+    corpus, a line a proof, each name unique and each failure saying the
+    file's line. The judge (`PrologProofVerdict`) reads a proof's tables by
+    the reader DATALOG's proofs use (`ProofTablesRead`), makes them facts by
+    `PrologTableFacts`, runs `PrologRun` over the program's text, and asks
+    the shared `ProofAnswerVerdict` first; then it holds what is PROLOG's
+    own: every cell a text compared character for character, so that `"007"`
+    and `7`, one number to the shared judge, are two answers here; the
+    kinds; a refusal's words whole; and the work. `VlaWritePrologProofs`
+    sets the recorder, runs `TestDSLs()` whole, names each run by the
+    assertion that followed it (`Report`'s one new line), adds fifteen runs
+    predicted by hand and nine probes of Found 10, takes the recorder away
+    on every way out, and writes the file only if that run of the suite was
+    green. A run made twice is written once, by its whole body, and each
+    proof is read back from its own text and judged before it is kept, so
+    the file holds nothing the reference does not hold on the day it is
+    written. Its report, `target\prolog_proofs_report.txt`, says the suite's
+    counts, the runs, the proofs written, the repeats, each prediction
+    beside what was recorded, Found 10's and Found 11's measures, and every
+    run not carried with its reason; the Immediate window, which keeps about
+    two hundred lines, gets a summary whose last line is the verdict.
+  - *The corpus's form.* `(test-prolog "name" (tables ...) (program #"..."#)
+    <expectation> (work N))`: `datalog.vla`'s form with three clauses more.
+    `(program ...)` is one text, `VLA.18`'s raw string, the characters
+    `=PROLOG`'s first argument would be, since a program read into forms and
+    written out again is another text, and a refusal can be of the reading
+    itself. The expectation is `(rows (X Y) (...) ...)` with `(kinds ...)`,
+    lists of `number`, `atom`, `text`, `compound` and `variable`, one list
+    for every row or one a row, and none for an answer of its header alone;
+    or `(answer true)` or `(answer false)`; or `(refuses id)` with
+    `(says #"..."#)`, the refusal's words. `(work N)` is on every proof.
+    `(rows-in-any-order ...)` and `(rows headless ...)` are malformed here: a
+    PROLOG answer's rows come in the solver's one order, under their header.
+  - *The checks.* `check_raise_ratchet`: `VLA_Prolog` 0 to 1, the re-raise.
+    `check_proofs`: `prolog` a second engine; a file held to the engine it
+    is named for, as each runner holds its own (rule 2); and rule 10, what
+    the runner calls malformed refused here first. `prolog.vla`'s two floors
+    wait for the count the owner's run writes. `proofs_lib.ps1`: the raw
+    string read as `VlaRawStringAt` reads it; a word beginning with `#`
+    refused as the reader refuses one; another engine's proofs counted in
+    one line, where clingo is asked nothing; and the forms built in one pass
+    over the tokens, where a call a token took 6.5 s over 1,500 proofs and
+    the pass takes 3.1 (*measurement*). `proofs_lp.ps1`: the one line.
+
+  **What the build chose, where the scoping left room.** The writer runs
+  `TestDSLs()` whole, and not the PROLOG tests by a second list: one list
+  cannot drift, and the runs other tests of it make are recorded too
+  (`TestTer8EmptyRules`, `TestSpillHeaders`, `TestSpillHostTable`).
+  `TestPrologProofs` stands down by one line while the writer records, so
+  its controls are never recorded and a control gone wrong cannot stop a
+  corpus being written. The kinds are more than the scoped corpus: decision
+  3 types the port's answers, and what the port must type is what the
+  reference took a leaf for, which no cell of an answer that is all text
+  says. A refusal's words are held whole, the item's own line being "to the
+  cell and to a refusal's words". Fifteen predictions where the scoping said
+  a dozen. Found 11 is measured six ways, so that the order two names were
+  made in, their alphabet's and their scope each change alone, on a scratch
+  sheet the measure adds and removes. The runner stays in
+  `VLA_Tests_Query.bas` beside DATALOG's: `METAPROOF.8` gains its runner and
+  its corpus and stays open.
+
+  **What no proof carries, each run named in the report with its reason.** A
+  run whose tables do not read back as a table's cells: a rule or a compound
+  among a predicate's clauses, a header's name kept under a key that is not
+  its fold, or a number `Str$` writes with an exponent, each a table a test
+  built by hand. A headless table of no row, a table's name that is no bare
+  word, rows of different widths, a column's name empty, repeated by fold or
+  holding a line break. A text holding a carriage return, a control
+  character other than a tab and a line feed, or half a surrogate pair,
+  which no notation of the file says; no program of the suite holds a
+  carriage return today (grep). An error no catalogued refusal raised.
+  Anything past 20,000 characters as a proof. And a run that does not hold
+  when read back from its own text.
+
+  **Found while building, left as found.** Numbered on from the scoping's
+  eleven, each unminted.
+  12. **An unbound variable in an answer is spelled with the step that
+  renamed it**, `Y#3`, since `FreshenTerm` renames a clause's variables by
+  the work count. The corpus pins the spelling; the port carries the work
+  and can say the same, or names those proofs in its list of differences.
+  13. **A table's Boolean cell is a text.** `TableCellToTerm` writes a cell
+  that is no number through `CStr`, so TRUE becomes the quoted text `True`,
+  in the language of the machine's Windows as `CStr` writes it (read, not
+  run on another). A proof's table says the leaf and never the cell's type,
+  so the port's rule for a Boolean, an error and a date in a table's cell
+  is held by the tests of its seam and not by the corpus.
+  14. **Found 10's other half.** A table's cell holding a number at 1E+15 or
+  above, or below 1E-4, becomes a leaf with an exponent that no proof's
+  table can say, so such a run is not carried; two of the nine probes build
+  that table by hand and are in the report alone.
+  15. **A refusal reworded moves the corpus.** `(says ...)` holds the words,
+  so rewording a `prolog-*` refusal now needs the writer run again, beside
+  the refusal golden.
+  16. **The suite's time.** A proof is a run and a line, so the corpus about
+  doubles the PROLOG part of `TestDSLs` (*prediction*; the owner's pass
+  measures it).
+  17. **`TestDSLs` fails by the missing file until the writer has run
+  once**, by a line that names the command.
+
+  **Verified** on `b9b201d` plus this item, the peer's uncommitted work in
+  the tree beside it: `run_checks`, 60 of 60. A desk check of the VBA by
+  four scripts, since nothing here compiles it, over `PrologRun` and the
+  nine, and over the 46, each script first shown to catch its own mistakes
+  planted in a copy: every name declared, every block closed, every Function
+  assigning its own name, each call of the module's own procedures given a
+  count of arguments it takes; each variable handed to a ByRef parameter one
+  of the parameter's own type, in a call of the module's procedures or of
+  another module's; `Set` on every object assigned and on nothing else, and
+  no Sub called with its arguments in parentheses; and what else a compile
+  refuses, a `For Each` over a variable that is neither a Variant nor an
+  object, a `Next` naming another variable than its `For`'s, an `Exit` of
+  the wrong kind, a label twice, a local above its `Dim`, `Is` asked of a
+  text, a module's name before a name it does not make public, a call into
+  another module by a wrong count, a procedure written twice, a declaration
+  below the module's first procedure. Nothing left to read. No line the two
+  modules add names anything the peer's uncommitted hunks add or respell, so
+  the two compile beside `HEAD`'s other modules as beside the tree's. Both
+  modules CR LF by their bytes, plain ASCII, no line ending in a space. The
+  proof
+  tools against scratch folders: nine well-formed proofs clean but for the
+  two floors; thirty malformed, a shape each, every one drawing its failure
+  at the line predicted; a raw string never closed and a word beginning with
+  `#` refused; a form in the other engine's file refused; 1,500 proofs read
+  and held in 7.4 s; and the one-pass reader held to the recursive one over
+  thirteen texts, the forms the same text and each refusal the same words.
+  *Not verified then:* nothing was compiled or run in Excel, which was the
+  owner's pass, below.
+
+  **For the owner's pass, as it was set:** `VlaDevReload`, Debug > Compile;
+  `? VlaWritePrologProofs()`, its last line `===== PROLOG PROOFS WRITTEN: N
+  proofs =====`, writing `scripts\proofs\prolog.vla` and
+  `target\prolog_proofs_report.txt`; then `? TestDSLs()`, forty `prolog
+  proofs control` lines and a `prolog proof:` line a proof, every one
+  passing. After it, here: the report read, the fifteen predictions compared
+  with what was recorded, the runs not carried reviewed, Found 10 and Found
+  11 written down as measured, the floors raised to the count
+  (`TestPrologProofs`' and `check_proofs`' two), and the treaty's line for
+  an engine's proofs written from what the corpus holds.
+
+  **The owner's pass, 2026-12-29.** The two modules were already in
+  `VLA.xlsm`, brought in by the `VlaDevReload` of the owner's passes for
+  other items, which compiled them and ran the suite green that day (pure
+  3,448 and host 578), so the pass skipped the reload, which would also have
+  brought in SEC.35's Found 8, landed minutes before and not yet passed.
+  `? VlaWritePrologProofs()`: the suite under the recorder, 2,346 passed and
+  0 failed, `TestPrologProofs` standing down; 855 runs of the solver, 831
+  the suite's and 24 the writer's own; 816 proofs written, 35 runs repeating
+  an earlier run's proof, 4 not carried; its last line `===== PROLOG PROOFS
+  WRITTEN: 816 proofs =====`. Then `? TestDSLs()`: 3,203 passed, 0 failed,
+  the 816 proofs, the forty controls and the floor among them, where the
+  owner's run of 2026-12-26 had failed one line for the missing file.
+  - *The fifteen predictions,* written by hand from a reading of the solver
+    before any run: all fifteen as recorded, each answer, its kinds and its
+    work.
+  - *The four runs not carried,* each a case the build foresaw. `prolog.18`'s
+    boundary, a program of 100,027 characters refused by name before any
+    work, and `prolog.28`'s answer too long for a cell, a program of 40,031,
+    are past the 20,000 characters a proof keeps: the suite holds them
+    alone, and a port's own tests must hold those two refusals. Two of Found
+    10's probes were handed a table holding the leaf `1E+15`, which no
+    proof's table can say.
+  - *Found 10, measured: half of the scoping's reading holds.* At 1E+15 the
+    text a number becomes carries an exponent, `1E+15`, which the next goal
+    takes for an atom: `(is X (* 1000000 1000000000))` answers `"1E+15"` of
+    the kind `atom`, `(number? X)` after it answers no row, and a table's
+    cell of 1E+15 is an atom too. The other half does not hold: 1E-5
+    computed (`(is X (/ 1 100000))`), asked `number?`, used in arithmetic
+    and given as a table's cell is `0.00001`, a number in plain digits, and
+    1E-4 is `0.0001`; `Str$` writes no exponent there. So Found 14's "or
+    below 1E-4" falls with it: a table's cell is lost to the corpus only at
+    1E+15 and above. `100000000000000`, 1E+14, stays a number. The port
+    follows the reference: a number at 1E+15 or more is written with an
+    exponent and read back as an atom.
+  - *Found 11, measured six ways.* Of two defined names for one range,
+    `rng.Name.Name` answers the one first in the alphabet by its own name,
+    the sheet's prefix aside: `VlaProofAlpha` over `VlaProofZed`, whichever
+    was made first, two workbook names or one of each scope, a sheet's own
+    name answered with its prefix, `VlaPrologProofSheet!VlaProofAlpha3`. The
+    table takes the name without its prefix, folded, `vlaproofalpha3`. The
+    port picks so.
+  - *Found 16 and 17.* The suite's time was not taken at the pass, so what
+    the corpus costs `TestDSLs` stays a prediction. `TestDSLs` no longer
+    fails by the missing file.
+  - *After it, here, at the owner's word ("Do PORT.18's follow-up and commit
+    it"):* the floors raised to the count, `TestPrologProofs`' to 816 (one
+    line of `VLA_Tests_Query.bas` written after the pass, a number and its
+    words, which the next `TestDSLs` runs) and `check_proofs.ps1`'s
+    `prolog.vla` to 816 with its clingo floor 0, clingo being DATALOG's
+    second lineage alone; and the treaty's amendment of 2026-12-29, oracle
+    4's second engine (`conformance/README.md`), written from what the
+    corpus holds. On the commit's tree, checked out alone: 64 of 64 checks,
+    `check_proofs` reading the 816 proofs and its two floors. Committed with
+    this record, not pushed. The item stays open: the port itself is next,
+    slice 1 the seam and the core.
 - *Together, and why now rather than later:* SD-18 (register, above) needed
   infrastructure to be more than a sentence — a port with no purity guarantee
   and no intrinsics reference would re-litigate both from scratch the day

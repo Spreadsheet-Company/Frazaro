@@ -1,6 +1,54 @@
 Attribute VB_Name = "VLA_Prolog"
 Option Explicit
-Public Const VLA_PROLOG_VERSION As String = "PROLOG.30"
+Public Const VLA_PROLOG_VERSION As String = "PORT.18"
+'
+' PORT.18: THE RECORDER, the first build of the port. The solver is to be
+' ported into vla-lang, and the port's oracle is a corpus this module writes:
+' scripts/proofs/prolog.vla, a (test-prolog ...) form a run, each with its
+' tables, its answer whole or its refusal, and the work it spent.
+' VLA_Tests_Query's VlaWritePrologProofs writes it from the suite's own runs,
+' and TestPrologProofs holds this module to it on every run after. Four
+' things here, and a run made without them pays for one test of a reference
+' that is Nothing, one of a flag, and two assignments:
+'
+'   THE WORK IS READABLE. stepsTaken was a local of PrologRun; it is mWork
+'   now, the same counter handed to SolveGoalList by reference as before, so
+'   that it outlives a refusal and PrologLastRunInto can say what a run
+'   spent. No charge moved and no check: check_prolog_budgets.ps1 reads them
+'   where they were.
+'   THE RECORDER. PrologRecordInto hands this module a Collection; while it
+'   holds one, PrologRun goes round by PrologRunRecorded, which reads the
+'   tables back from the dictionary it was handed, before the program's own
+'   clauses join them, runs the run as it would have run, and adds one record
+'   to the Collection: the clauses' text, the tables, the answer and its
+'   cells' kinds, or the error and the id VLA_Messages remembers raising it
+'   by, and the work. A refusal is read into locals by a handler only a raise
+'   enters (PrologRunCaught) and raised again from them once the record is
+'   kept, so the caller sees what it would have seen: the module's one raw
+'   Err.Raise (check_raise_ratchet.ps1's ceiling, 0 to 1). That handler, and
+'   the one that keeps tables which would not read back from stopping a run
+'   (RecordedTables), are the module's second and third On Error, and no
+'   plain run reaches either. A run refused before it reaches PrologRun, a
+'   table argument's own refusals among them, is recorded by nothing and
+'   stays a host test.
+'   A CELL'S KIND. Every cell of an answer is a text (BuildSpilledArray), so
+'   a number, an atom and a quoted text that spell alike spill alike; the
+'   port writes a number as a number (PORT.18's third decision), and what it
+'   must type is what this module took the leaf for. PrologKeepKinds asks a
+'   run to keep, for each row of its answer, a letter a column: n a number
+'   (LeafIsNumberTerm), a an atom, t a quoted text, c a compound, v a
+'   variable left unbound. PrologLastRunInto hands them back with the work.
+'   A TABLE FROM AN ARRAY. PrologTableFacts loads one Table-shaped array as
+'   PROLOG() loads a live table, its lines repeated and not shared, since
+'   PROLOG() is the worksheet's door and is left as it stood: the reserved
+'   name refused, the key made though no row follows, the header row taken
+'   off, a wholly blank row dropped (RangeToRows), a cell made a leaf
+'   (TableCellToTerm), and a header's names kept as RangeColumnNames pairs
+'   them. A proof's (tables ...) clause reaches the solver through it, and
+'   every proof recorded from a live table holds the two to each other.
+'
+' Each of the four is a Sub that takes an argument, so that none is a name a
+' worksheet's cell can call or the Macros list shows.
 '
 ' PROLOG.30: THE THREE TEXT TESTS, DATALOG.11's twins - (text-starts-with
 ' Text Start), (text-ends-with Text End) and (text-contains Text Part).
@@ -1341,7 +1389,10 @@ Public Const VLA_PROLOG_VERSION As String = "PROLOG.30"
 ' parameter, so no recursive frame grows: SolveGoalList counts itself in
 ' on entry and out at its single exit, and PrologRun zeroes it, since a
 ' raise abandons the whole query (nothing in the solver traps an error;
-' PROLOG()'s own handler is the only On Error in this module).
+' PROLOG()'s own handler was the only On Error in this module until
+' PORT.18's recorder, whose two more are outside the solver: one traps a
+' recorded run's refusal only for it to be raised again, and one keeps
+' tables that would not read back from stopping the run).
 '
 ' Item headers in this module written before PROLOG.28 say
 ' PROLOG_MAX_STEPS, and are left as written, because they record what was
@@ -1365,6 +1416,15 @@ Private Const PROLOG_MAX_LIST As Long = 1000
 Private Const PROLOG_MAX_DEPTH As Long = 120
 Private Const PROLOG_MAX_WORK As Long = 100000
 Private mDepth As Long
+' PORT.18: the work the run in hand has spent, which was PrologRun's local
+' and is handed to SolveGoalList by reference as it was, kept here so that it
+' outlives a refusal; and the recorder's state, each Nothing or False unless
+' a test set it: the Collection a recorded run adds its record to, whether a
+' run keeps its answer's kinds, and the kinds the last run kept.
+Private mWork As Long
+Private mRecorder As Collection
+Private mKeepKinds As Boolean
+Private mKinds As Collection
 ' PROLOG.13: the empty list. An ordinary lowercase ATOM, not a Collection
 ' and not a sentinel object - which is the whole reason `(atomic? nil)`
 ' and `(compound? nil)` come out the ISO way with no change to
@@ -7875,9 +7935,20 @@ End Function
 ' is what makes TestPrologKeyedAtoms a PURE test of the desugaring
 ' mechanism itself.
 Public Function PrologRun(ByVal clausesText As String, ByVal clauseDict As Object, ByVal headerMap As Object) As Variant
+    ' PORT.18: a run made while a recorder is set goes round by
+    ' PrologRunRecorded, which sets the recorder aside and comes back here.
+    If Not mRecorder Is Nothing Then
+        PrologRun = PrologRunRecorded(clausesText, clauseDict, headerMap)
+        Exit Function
+    End If
     ' PROLOG.28: a query that raised left mDepth counted in (SolveGoalList's
     ' own entry comment), so every query starts from zero.
     mDepth = 0
+    ' PORT.18: and so does its work, which was a local here (stepsTaken) and
+    ' is the module's, so that a refusal does not take the count with it; and
+    ' no run answers with the kinds another kept.
+    mWork = 0
+    Set mKinds = Nothing
     Dim queryConjuncts As Collection, freeVarNames As Collection
     ParseProgram clausesText, clauseDict, queryConjuncts, freeVarNames, headerMap
 
@@ -7885,9 +7956,8 @@ Public Function PrologRun(ByVal clausesText As String, ByVal clauseDict As Objec
     Set envN = New Collection
     Set envT = New Collection
     Dim solutions As New Collection
-    Dim stepsTaken As Long
     Dim cutActive As Boolean, cutTargetBarrier As Long
-    SolveGoalList queryConjuncts, clauseDict, envN, envT, freeVarNames, solutions, stepsTaken, cutActive, cutTargetBarrier
+    SolveGoalList queryConjuncts, clauseDict, envN, envT, freeVarNames, solutions, mWork, cutActive, cutTargetBarrier
 
     ' PROLOG.12: only when the whole query found NOTHING. This is the
     ' half PROLOG.10 deliberately left open, closed the one way that does
@@ -7908,6 +7978,320 @@ Public Function PrologRun(ByVal clausesText As String, ByVal clauseDict As Objec
     If solutions.Count = 0 Then DiagnoseQuotedVersusBare queryConjuncts, clauseDict
 
     PrologRun = BuildSpilledArray(freeVarNames, solutions)
+    ' PORT.18: after the answer is made, since making it can refuse (a text
+    ' too long for a cell) and a refusal keeps no kinds.
+    If mKeepKinds Then Set mKinds = AnswerKinds(freeVarNames, solutions)
+End Function
+
+' ---------------------------------------------------------------------
+'  PORT.18: the recorder, and what a proof of the corpus needs of this
+'  module (scripts/proofs/prolog.vla; this module's own header has the
+'  four parts). Nothing below runs unless a test asked for it.
+' ---------------------------------------------------------------------
+
+' The recorder set, a Collection, or taken away, Nothing. While one is set,
+' every run PrologRun is asked for adds one record to it (PrologRunRecorded
+' has its shape). The caller that sets one takes it away on every way out:
+' nothing here does, and a recorder left set keeps every later run's answer.
+Public Sub PrologRecordInto(ByVal sink As Collection)
+    Set mRecorder = sink
+End Sub
+
+' Whether a run keeps the kinds of its answer's cells (AnswerKinds).
+Public Sub PrologKeepKinds(ByVal keep As Boolean)
+    mKeepKinds = keep
+End Sub
+
+' What the last run left: the work it spent, the count SolveGoalList charges
+' (0 when the run was refused before a goal was tried), and the kinds it
+' kept, Nothing when it kept none or was refused.
+Public Sub PrologLastRunInto(ByRef work As Long, ByRef kinds As Collection)
+    work = mWork
+    Set kinds = mKinds
+End Sub
+
+' One table as PROLOG() makes one from a live table argument, from a
+' Table-shaped array: grid's first row its header when headed, every other
+' row a row. PROLOG()'s own lines, repeated here and not shared (this
+' module's PORT.18 header says why): the reserved name refused, the
+' predicate's key made whether or not a row follows (PROLOG.22), every row
+' RangeToRows keeps a fact, which drops a row wholly blank, and a header's
+' names in headerMap as RangeColumnNames pairs them, (folded, original). The
+' header row is taken off before RangeToRows reads the rest, as a live
+' Table's is by its DataBodyRange, so that no header is ever read as a row
+' or dropped as a blank one. tableName arrives folded, as TableArgResolve
+' hands a live table's.
+Public Sub PrologTableFacts(ByVal clauseDict As Object, ByVal headerMap As Object, _
+                            ByVal tableName As String, ByRef grid As Variant, ByVal headed As Boolean)
+    If IsReservedPredicateName(tableName) Then VLA_Messages.RaiseMsg "prolog-reserved-predicate-name", "name", tableName
+    Dim tableClauses As Collection
+    Set tableClauses = GetOrCreateClauseList(clauseDict, tableName)
+    Dim firstRow As Long, lastRow As Long
+    Dim firstCol As Long, lastCol As Long
+    firstRow = LBound(grid, 1)
+    lastRow = UBound(grid, 1)
+    firstCol = LBound(grid, 2)
+    lastCol = UBound(grid, 2)
+    Dim r As Long, c As Long
+    Dim rows As Collection
+    Dim body() As Variant
+    If Not headed Then
+        Set rows = VLA_Relation.RangeToRows(grid)
+    ElseIf lastRow > firstRow Then
+        ReDim body(1 To lastRow - firstRow, firstCol To lastCol)
+        For r = firstRow + 1 To lastRow
+            For c = firstCol To lastCol
+                body(r - firstRow, c) = grid(r, c)
+            Next c
+        Next r
+        Set rows = VLA_Relation.RangeToRows(body)
+    Else
+        Set rows = New Collection
+    End If
+    Dim rw As Variant
+    For Each rw In rows
+        tableClauses.Add MakeClause(TableRowToFact(tableName, rw), New Collection)
+    Next rw
+    If Not headed Then Exit Sub
+    Dim cols As Collection
+    Set cols = New Collection
+    Dim pair As Collection
+    For c = firstCol To lastCol
+        Set pair = New Collection
+        pair.Add VLA_Identity.Fold(CStr(grid(firstRow, c)))
+        pair.Add CStr(grid(firstRow, c))
+        cols.Add pair
+    Next c
+    VLA_Runtime.VlaDictSet headerMap, tableName, cols
+End Sub
+
+' One recorded run: PrologRun's own, with what it was handed and what it
+' answered kept beside it. The record is
+'   Array(clauses text, tables, tables note, answer, kinds,
+'         error number, error text, message id, work)
+' where tables is RecordedTables' Collection, the note says why the tables
+' could not be read back as a table's cells ("" when they could), answer is
+' Empty and kinds Nothing when the run refused, and the message id is the
+' one VLA_Messages remembers raising, taken only when the text it remembers
+' is inside the error caught, the proof judge's own rule, so that an id left
+' by an earlier refusal never answers for this one ("" for an error no
+' catalogued refusal raised).
+'
+' The recorder is set aside while the run runs, so that the PrologRun asked
+' for below is the plain one, and put back before anything is raised. A
+' refusal is read into locals (PrologRunCaught) and raised again as it came,
+' its number, its source and its words, once the record is kept: the caller,
+' PROLOG()'s handler or a test's own, sees what it would have seen. The
+' tables are read back BEFORE the run, because the run adds the program's
+' own clauses to the dictionary it is handed.
+Private Function PrologRunRecorded(ByVal clausesText As String, ByVal clauseDict As Object, ByVal headerMap As Object) As Variant
+    Dim sink As Collection
+    Dim keptKinds As Boolean
+    Dim tables As Collection
+    Dim tablesNote As String
+    Dim answer As Variant
+    Dim errNo As Long
+    Dim errSrc As String
+    Dim errDesc As String
+    Dim msgId As String
+
+    Set sink = mRecorder
+    Set mRecorder = Nothing
+    keptKinds = mKeepKinds
+    mKeepKinds = True
+
+    Set tables = RecordedTables(clauseDict, headerMap, tablesNote)
+    answer = PrologRunCaught(clausesText, clauseDict, headerMap, errNo, errSrc, errDesc)
+
+    mKeepKinds = keptKinds
+    If errNo <> 0 Then
+        If Len(VLA_Messages.VlaLastRaisedMsgText()) > 0 Then
+            If InStr(1, errDesc, VLA_Messages.VlaLastRaisedMsgText(), vbBinaryCompare) > 0 Then
+                msgId = VLA_Messages.VlaLastRaisedMsgId()
+            End If
+        End If
+    End If
+    sink.Add Array(clausesText, tables, tablesNote, answer, mKinds, errNo, errDesc, msgId, mWork)
+    Set mRecorder = sink
+    If errNo <> 0 Then Err.Raise errNo, errSrc, errDesc
+    PrologRunRecorded = answer
+End Function
+
+' PrologRun's answer, or Empty and the refusal it raised read into the three
+' locals handed in. The handler is one only a raise enters, never a test of
+' Err after the call: an error some procedure below trapped for itself and
+' left in Err would otherwise read as a refusal of a run that answered.
+Private Function PrologRunCaught(ByVal clausesText As String, ByVal clauseDict As Object, ByVal headerMap As Object, _
+                                 ByRef errNo As Long, ByRef errSrc As String, ByRef errDesc As String) As Variant
+    errNo = 0
+    errSrc = ""
+    errDesc = ""
+    On Error GoTo refused
+    PrologRunCaught = PrologRun(clausesText, clauseDict, headerMap)
+    Exit Function
+refused:
+    errNo = Err.Number
+    errSrc = Err.Source
+    errDesc = Err.Description
+End Function
+
+' The tables a run was handed, read back from what PROLOG() made of them:
+' each predicate clauseDict holds, in its order, then each headerMap alone
+' holds (a test that hands the solver a header and no row), as
+'   Array(name, headed, header, rows)
+' header a Collection of the columns' names as written, empty when the table
+' has none, and rows a Collection of arrays of cells, a quoted leaf the text
+' it marks and a number's leaf the number. note comes back "" when every
+' clause read back is a row a proof's table can say, and otherwise says the
+' first that is not: a rule, a compound term, a leaf a proof's table has no
+' cell for, or a header's pair whose first name is not its second's fold. A
+' table's cell becomes a quoted leaf or NumberToTerm's text, and a proof's
+' table says each of those but a number Str$ writes with an exponent
+' (PROLOG.18's named limit), so a run with a note is one a test built by
+' hand, or one over a number that large or that small, and the corpus does
+' not carry it. It never raises: what it could not read is the note.
+Private Function RecordedTables(ByVal clauseDict As Object, ByVal headerMap As Object, ByRef note As String) As Collection
+    Dim tables As Collection
+    Dim names As Collection
+    Dim nm As Variant
+    Dim clauses As Collection
+    Dim clauseV As Variant
+    Dim oneClause As Collection
+    Dim headTerm As Collection
+    Dim bodyItems As Collection
+    Dim rowCells() As Variant
+    Dim rows As Collection
+    Dim header As Collection
+    Dim pairs As Collection
+    Dim pairV As Variant
+    Dim pair As Collection
+    Dim headed As Boolean
+    Dim c As Long
+    Dim leaf As String
+
+    note = ""
+    Set tables = New Collection
+    Set RecordedTables = tables
+    If clauseDict Is Nothing Then Exit Function
+    On Error GoTo unread
+
+    Set names = VLA_Runtime.VlaDictKeys(clauseDict)
+    If Not headerMap Is Nothing Then
+        For Each nm In VLA_Runtime.VlaDictKeys(headerMap)
+            If Not VLA_Runtime.VlaDictHas(clauseDict, nm) Then names.Add nm
+        Next nm
+    End If
+    For Each nm In names
+        Set rows = New Collection
+        If VLA_Runtime.VlaDictHas(clauseDict, nm) Then
+            Set clauses = VLA_Runtime.VlaDictGet(clauseDict, nm)
+            For Each clauseV In clauses
+                Set oneClause = clauseV
+                Set bodyItems = oneClause.Item(2)
+                If bodyItems.Count > 0 Then
+                    note = "it was handed a rule of " & CStr(nm) & " before its program was read, which no table gives"
+                    Exit Function
+                End If
+                If Not IsObject(oneClause.Item(1)) Then
+                    note = "it was handed a fact of " & CStr(nm) & " with no argument before its program was read, which no table's row gives"
+                    Exit Function
+                End If
+                Set headTerm = oneClause.Item(1)
+                If headTerm.Count < 2 Then
+                    note = "it was handed a fact of " & CStr(nm) & " with no argument before its program was read, which no table's row gives"
+                    Exit Function
+                End If
+                ReDim rowCells(1 To headTerm.Count - 1)
+                For c = 2 To headTerm.Count
+                    If IsObject(headTerm.Item(c)) Then
+                        note = "it was handed a fact of " & CStr(nm) & " holding a compound term before its program was read, which no table's cell gives"
+                        Exit Function
+                    End If
+                    leaf = CStr(headTerm.Item(c))
+                    If Left$(leaf, 1) = Chr$(34) Then
+                        rowCells(c - 1) = Mid$(leaf, 2)
+                    ElseIf RecordedLeafIsNumber(leaf) Then
+                        rowCells(c - 1) = VLA_Relation.InvariantVal(leaf)
+                    Else
+                        note = "it was handed a fact of " & CStr(nm) & " holding the leaf " & leaf & " before its program was read, which a proof's table has no cell for"
+                        Exit Function
+                    End If
+                Next c
+                rows.Add rowCells
+            Next clauseV
+        End If
+        Set header = New Collection
+        headed = False
+        If Not headerMap Is Nothing Then
+            If VLA_Runtime.VlaDictHas(headerMap, nm) Then
+                headed = True
+                Set pairs = VLA_Runtime.VlaDictGet(headerMap, nm)
+                For Each pairV In pairs
+                    Set pair = pairV
+                    If VLA_Identity.Fold(CStr(pair.Item(2))) <> CStr(pair.Item(1)) Then
+                        note = "it was handed a column of " & CStr(nm) & " whose folded name is not its name's fold, which no table's header gives"
+                        Exit Function
+                    End If
+                    header.Add CStr(pair.Item(2))
+                Next pairV
+            End If
+        End If
+        tables.Add Array(CStr(nm), headed, header, rows)
+    Next nm
+    Exit Function
+unread:
+    note = "its tables could not be read back: " & Err.Description
+End Function
+
+' Whether an unmarked leaf is one a number's cell becomes: a number's text,
+' and the very text NumberToTerm writes for the number it reads as, so that
+' the cell read back makes the same leaf again. 007 is a number's text and
+' no cell's leaf: a cell holding 7 becomes 7.
+Private Function RecordedLeafIsNumber(ByVal leaf As String) As Boolean
+    If Not VLA_Relation.IsInvariantNumericString(leaf) Then Exit Function
+    RecordedLeafIsNumber = (NumberToTerm(VLA_Relation.InvariantVal(leaf)) = leaf)
+End Function
+
+' The kinds of an answer's cells, for PrologKeepKinds: one text a row of the
+' answer, in the answer's order, a letter a column - n a number, a leaf
+' LeafIsNumberTerm takes for one, which (number? ...) asks too; t a quoted
+' text, a leaf under the marker; c a compound term, a list among them; v a
+' variable the answer left unbound (IsVarAtom); a an atom, every other
+' leaf. Empty when the query has no variable, whose answer is TRUE or FALSE.
+' It reads the leaves BuildSpilledArray is about to write as texts, where a
+' number, an atom and a quoted text that spell alike can no longer be told
+' apart.
+Private Function AnswerKinds(freeVarNames As Collection, solutions As Collection) As Collection
+    Dim kinds As Collection
+    Set kinds = New Collection
+    Set AnswerKinds = kinds
+    If freeVarNames.Count = 0 Then Exit Function
+    Dim solV As Variant
+    Dim sol As Collection
+    Dim cellV As Variant
+    Dim rowKinds As String
+    Dim raw As String
+    For Each solV In solutions
+        Set sol = solV
+        rowKinds = ""
+        For Each cellV In sol
+            If IsObject(cellV) Then
+                rowKinds = rowKinds & "c"
+            Else
+                raw = CStr(cellV)
+                If Left$(raw, 1) = Chr$(34) Then
+                    rowKinds = rowKinds & "t"
+                ElseIf LeafIsNumberTerm(raw) Then
+                    rowKinds = rowKinds & "n"
+                ElseIf VLA_Unify.IsVarAtom(raw) Then
+                    rowKinds = rowKinds & "v"
+                Else
+                    rowKinds = rowKinds & "a"
+                End If
+            End If
+        Next cellV
+        kinds.Add rowKinds
+    Next solV
 End Function
 
 ' The worksheet-facing entry point - =PROLOG(clauses, table1, table2,

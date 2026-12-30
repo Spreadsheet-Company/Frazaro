@@ -27,6 +27,8 @@ changed proof shows in the diff:
     at all), each of which must show vla_verdict(caught).
 A proof the translation cannot state faithfully is not exported, and the
 run says which and why; tools\proofs_lib.ps1 has the translation's rules.
+Another engine's proofs (PROLOG's, in prolog.vla since PORT.18) are counted
+in one line and never exported: clingo is an oracle for DATALOG alone.
 A file no proof makes any more is removed. tools\check_proofs.ps1 (rule 9)
 fails whenever these files fall behind the corpus.
 
@@ -69,8 +71,14 @@ foreach ($pf in $proofFiles) {
     $toks = Get-ProofTokens ([IO.File]::ReadAllText($pf.FullName)) $label
     $forms = ConvertTo-ProofForms $toks $label
     $ex = ConvertTo-ClingoExport $forms ([IO.Path]::GetFileNameWithoutExtension($pf.Name)) $label
+    if (($ex.Exported + $ex.Refusals + $ex.Skipped.Count) -eq 0 -and $ex.Others -gt 0) {
+        # A file of another engine's proofs alone (prolog.vla): one line.
+        Write-Output ("{0}: {1} proof(s) of another engine, none of them clingo's to check - it is an oracle for DATALOG only" -f $label, $ex.Others)
+        continue
+    }
     Write-Output ("{0}: {1} proof(s) exported and {2} control(s); {3} refusal(s) not exported - a refusal is DATALOG's own policy, and no other lineage raises its message ids" -f $label, $ex.Exported, ($ex.Files.Count - $ex.Exported), $ex.Refusals)
     foreach ($s in $ex.Skipped) { Write-Output ("    not exported: ""{0}"" - {1}" -f $s.Proof, $s.Reason) }
+    if ($ex.Others -gt 0) { Write-Output ("    not clingo's to check: {0} proof(s) of another engine - clingo is an oracle for DATALOG only" -f $ex.Others) }
     foreach ($fl in $ex.Files) { $all.Add($fl) }
 }
 

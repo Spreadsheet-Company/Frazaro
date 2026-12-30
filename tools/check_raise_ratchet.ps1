@@ -186,6 +186,13 @@ function Get-RawRaiseCount([string]$path) {
 # such file, a password) is caught in line so that Excel's AutomationSecurity
 # can be given back, and Excel's error is then raised again as it came, its
 # number, source and words. No new English text; nothing an id could name.
+# 2026-12-06 (PORT.18): VLA_Prolog 0->1. Its one site is PrologRunRecorded's,
+# the same cleanup re-raise: while a test's recorder is set, a run's refusal
+# (its id already recorded by RaiseMsg) is caught in a handler only a raise
+# enters, kept in the record with the work the run had spent, and raised again
+# as it came, its number, source and words, so that PROLOG()'s handler or the
+# test's own sees what it would have seen. No plain run reaches the line. No
+# new English text; nothing an id could name.
 # 2026-12-11 (SEC.24): VLA_Interpreter 2->1 and VLA_Runtime 4->5. SEC.20's
 # site moved, whole, with the open it belongs to: VlaOpenAsByHand left the
 # interpreter and stands in the runtime as VlaOpenWorkbook, the one open of
@@ -199,6 +206,7 @@ $ceilings = @{
     'VLA_Runtime'        = 5
     'VLA_IDE'            = 0
     'VLA_Messages'       = 4
+    'VLA_Prolog'         = 1
 }
 
 $failed      = New-Object System.Collections.Generic.List[string]

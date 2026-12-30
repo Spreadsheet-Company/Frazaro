@@ -7,7 +7,12 @@ THE READER (METAPROOF.1, moved here unchanged from check_proofs.ps1, so the
 file that checks the corpus and the file that exports it read it one way).
 VLA.bas's Tokenize, followed rule for rule: a ; comment runs to the end of
 its line, "..." takes \" and \\ as escapes, and every other run of
-characters up to a paren, a space, a ; or a " is one atom.
+characters up to a paren, a space, a ; or a " is one atom. Since PORT.18,
+when PROLOG's proofs brought the first, VLA.18's raw string too
+(VlaRawStringAt): one # or more right before a quote, closed by the first
+quote followed by as many #, nothing inside it an escape and each CR LF
+read as the one LF. A word never begins with #, so one that does is refused
+here as the reader refuses it.
 
 THE TRANSLATION (METAPROOF.2). A DATALOG proof is very nearly an ASP
 program, so clingo - the Potassco answer-set solver, written by other
@@ -125,42 +130,61 @@ function Get-ProofTokens([string]$src, [string]$label) {
             $toks.Add([pscustomobject]@{ Kind = 'str'; Text = $sb.ToString(); Line = $startLine })
             continue
         }
+        if ($ch -eq '#') {
+            # VLA.18's raw string, as VlaRawStringAt reads one: its text is
+            # every character between its quotes, a CR LF read as LF, and it
+            # is a string like any other to whatever reads the token.
+            $hashes = 0
+            while ($i + $hashes -lt $n -and $src[$i + $hashes] -eq '#') { $hashes++ }
+            if ($i + $hashes -lt $n -and $src[$i + $hashes] -eq '"') {
+                $closer = '"' + ('#' * $hashes)
+                $from = $i + $hashes + 1
+                $closeAt = $src.IndexOf($closer, $from, [StringComparison]::Ordinal)
+                if ($closeAt -lt 0) { throw "${label}: a raw string opened on line $lineNo is never closed - its closer is $closer" }
+                $raw = $src.Substring($from, $closeAt - $from)
+                $toks.Add([pscustomobject]@{ Kind = 'str'; Text = $raw.Replace("`r`n", "`n"); Line = $lineNo })
+                $lineNo += $raw.Length - $raw.Replace("`n", '').Length
+                $i = $closeAt + $closer.Length
+                continue
+            }
+        }
         $start = $i
         while ($i -lt $n) {
             $c3 = $src[$i]
             if ($c3 -eq '(' -or $c3 -eq ')' -or $c3 -eq ' ' -or $c3 -eq "`t" -or $c3 -eq "`r" -or $c3 -eq "`n" -or $c3 -eq ';' -or $c3 -eq '"') { break }
             $i++
         }
-        $toks.Add([pscustomobject]@{ Kind = 'atom'; Text = $src.Substring($start, $i - $start); Line = $lineNo })
+        $word = $src.Substring($start, $i - $start)
+        if ($word.StartsWith('#')) { throw "${label}: the word $word on line $lineNo begins with # - no word does, and a raw string is one # or more right before its quote" }
+        $toks.Add([pscustomobject]@{ Kind = 'atom'; Text = $word; Line = $lineNo })
     }
     return ,$toks
 }
 
-# Tokens into forms: a node is a list (Items), an atom or a string.
+# Tokens into forms: a node is a list (Items), an atom or a string. One pass
+# over the tokens, the lists still open kept on a stack: a call a token, as
+# this was written until PORT.18, cost five seconds on the 1,500 proofs a
+# recorded corpus can hold, and the pass reads the same forms and refuses
+# the same two things with the same words.
 function ConvertTo-ProofForms($toks, [string]$label) {
     $forms = New-Object System.Collections.Generic.List[object]
-    $script:ptPos = 0
-    while ($script:ptPos -lt $toks.Count) {
-        $forms.Add((Read-ProofForm $toks $label))
-    }
-    return ,$forms
-}
-
-function Read-ProofForm($toks, [string]$label) {
-    $t = $toks[$script:ptPos]
-    if ($t.Kind -eq ')') { throw "${label}: a ')' on line $($t.Line) closes nothing" }
-    if ($t.Kind -eq '(') {
-        $node = [pscustomobject]@{ Kind = 'list'; Text = ''; Line = $t.Line; Items = (New-Object System.Collections.Generic.List[object]) }
-        $script:ptPos++
-        while ($true) {
-            if ($script:ptPos -ge $toks.Count) { throw "${label}: the '(' on line $($t.Line) is never closed" }
-            if ($toks[$script:ptPos].Kind -eq ')') { $script:ptPos++; break }
-            $node.Items.Add((Read-ProofForm $toks $label))
+    $open = New-Object System.Collections.Generic.Stack[object]
+    foreach ($t in $toks) {
+        if ($t.Kind -eq ')') {
+            if ($open.Count -eq 0) { throw "${label}: a ')' on line $($t.Line) closes nothing" }
+            [void]$open.Pop()
+            continue
         }
-        return $node
+        if ($t.Kind -eq '(') {
+            $node = [pscustomobject]@{ Kind = 'list'; Text = ''; Line = $t.Line; Items = (New-Object System.Collections.Generic.List[object]) }
+        } else {
+            $node = [pscustomobject]@{ Kind = $t.Kind; Text = $t.Text; Line = $t.Line; Items = $null }
+        }
+        if ($open.Count -eq 0) { $forms.Add($node) } else { $open.Peek().Items.Add($node) }
+        if ($t.Kind -eq '(') { $open.Push($node) }
     }
-    $script:ptPos++
-    return [pscustomobject]@{ Kind = $t.Kind; Text = $t.Text; Line = $t.Line; Items = $null }
+    if ($open.Count -gt 0) { throw "${label}: the '(' on line $($open.Peek().Line) is never closed" }
+    return ,$forms
 }
 
 function Get-ProofHeadWord($node) {
@@ -464,13 +488,17 @@ function Get-ClingoFileText([string]$fileName, $about, $proof, $want, [bool]$isC
 
 # Every proof in one file's forms -> Files (Name, Text), in the corpus's
 # order, then its three controls; Exported, the proofs written; Refusals,
-# the refusal proofs passed over; Skipped (Proof, Reason), the rest.
+# the refusal proofs passed over; Skipped (Proof, Reason), the rest; Others,
+# the count of another engine's proofs. clingo is an oracle for DATALOG
+# alone, and a file of several hundred PROLOG proofs (PORT.18) says so by a
+# count, where a line a proof would bury what the run has to say.
 function ConvertTo-ClingoExport($forms, [string]$fileBase, [string]$label) {
     $files = New-Object System.Collections.Generic.List[object]
     $skipped = New-Object System.Collections.Generic.List[object]
     $names = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
     $refusals = 0
     $exported = 0
+    $others = 0
     $base = $null
     foreach ($form in $forms) {
         # A form without a head and a quoted name is check_proofs.ps1's to report.
@@ -480,7 +508,7 @@ function ConvertTo-ClingoExport($forms, [string]$fileBase, [string]$label) {
         $head = Get-ProofHeadWord $form
         $name = [string]$form.Items[1].Text
         if ($head -cne 'test-datalog') {
-            $skipped.Add([pscustomobject]@{ Proof = $name; Reason = "($head ...) - clingo is an oracle for DATALOG only" })
+            $others++
             continue
         }
         $proof = $null
@@ -531,5 +559,5 @@ function ConvertTo-ClingoExport($forms, [string]$fileBase, [string]$label) {
             $files.Add([pscustomobject]@{ Name = $fileName; Text = (Get-ClingoFileText $fileName $about $base $ct.Rows $true) })
         }
     }
-    return [pscustomobject]@{ Files = $files; Exported = $exported; Refusals = $refusals; Skipped = $skipped }
+    return [pscustomobject]@{ Files = $files; Exported = $exported; Refusals = $refusals; Skipped = $skipped; Others = $others }
 }
