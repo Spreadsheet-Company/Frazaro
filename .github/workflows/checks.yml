@@ -44,7 +44,7 @@ jobs:
   ratchets:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           # The whole history, with its tags: check_corpus_grows holds the
           # program to the last release's, and says SKIPPED where a clone
@@ -58,7 +58,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
@@ -72,7 +72,7 @@ jobs:
   package:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
       - name: the language's published package runs its own tests, outside this repository (VLA.1), optimized as the workspace's tests are (AS.10)
         env:
@@ -87,7 +87,7 @@ jobs:
   wasm:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
@@ -109,19 +109,19 @@ jobs:
           pwsh -NoProfile -File tools/build_web.ps1 -NoBuild
           pwsh -NoProfile -File tools/check_web_offline.ps1
       - name: keep the wasm core
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: frazaro_core.wasm
           path: target/wasm32-unknown-unknown/release/frazaro_core.wasm
       - name: keep the web page
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: index.html
           path: web/index.html
   door:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
       - name: build the door, optimized as the workspace's tests are (AS.10)
         run: cargo build -p frazaro
@@ -171,7 +171,7 @@ jobs:
   floors:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
       - name: build the recalculation floors' two runners, in the dev profile (AS.10)
         run: cargo build -p frazaro-core --example recalc --example memory
