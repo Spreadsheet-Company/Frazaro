@@ -35,7 +35,7 @@ use super::dense::Dense;
 use super::formula::{self, BinOp, Expr, RangeExpr, RefExpr};
 use super::graph::{areas_found, clamped, places, Area, Areas, CellId, Extent, Names, Walked};
 use super::index::Indexes;
-use super::value::{round15, text_to_number, ErrorKind, Value};
+use super::value::{round15_away, text_to_number, ErrorKind, Value};
 
 /// Why a cell was not computed: the honest static label, named. A list that
 /// may grow (KERNEL.8's decision 9).
@@ -1720,7 +1720,9 @@ pub(crate) fn compares(op: BinOp, ordering: Ordering) -> bool {
 /// digits, as Excel's save of the lookups' fixture holds `0.1+0.2=0.3` TRUE
 /// and `COUNTIF` of `0.1+0.2` against 0.3 one (`Criteria!H30`, `H32`), and
 /// otherwise by value, as rounding to fifteen digits never reverses an
-/// order. Two numbers apart by more than [`NEAR`] of the larger, or of two
+/// order. A number exactly half way between two numbers of fifteen digits
+/// is the one further from 0 (`round15_away`, AXM.14), as Excel's own `=`
+/// holds it. Two numbers apart by more than [`NEAR`] of the larger, or of two
 /// signs, are further apart than fifteen digits can merge (two numbers
 /// merged differ by at most a unit of their fifteenth digit, 10^-14 of the
 /// larger), so that only the rare pair near enough is rounded, out of line.
@@ -1770,7 +1772,7 @@ pub(crate) fn near_bounds(y: f64) -> (f64, f64) {
 #[cold]
 #[inline(never)]
 fn to_fifteen_digits(x: f64, y: f64, o: Ordering) -> Ordering {
-    if round15(x) == round15(y) {
+    if round15_away(x) == round15_away(y) {
         Ordering::Equal
     } else {
         o
@@ -2053,7 +2055,7 @@ mod tests {
                 2 => 0.1 * (next() % 100) as f64 + 0.2,
                 _ => -f64::from_bits(next() & 0x7FEF_FFFF_FFFF_FFFF) * 1e-200,
             };
-            let mut others = vec![0.0, -x, round15(x)];
+            let mut others = vec![0.0, -x, round15_away(x)];
             let mut up = x;
             let mut down = x;
             for _ in 0..300 {
@@ -2062,9 +2064,9 @@ mod tests {
                 others.push(up);
                 others.push(down);
             }
-            let rx = round15(x);
+            let rx = round15_away(x);
             for y in others.into_iter().filter(|y| y.is_finite()) {
-                let want = if rx == round15(y) {
+                let want = if rx == round15_away(y) {
                     Ordering::Equal
                 } else {
                     x.partial_cmp(&y).unwrap()
@@ -2075,6 +2077,68 @@ mod tests {
             }
         }
         assert!(merged > 5_000, "the pairs merged: {merged}");
+    }
+
+    #[test]
+    fn a_half_at_the_sixteenth_digit_is_the_fifteen_digits_above_it() {
+        // AXM.14: Excel 365's own `=`, `<` and `>`, asked on 2026-12-28 about
+        // each number here that stands half way between two numbers of
+        // fifteen digits: it is equal to the one above and greater than the
+        // one below, whether its fifteenth digit is even (the first, the
+        // fourth and the three fractions) or odd (the second and the third),
+        // and the doubles either side of it go to the nearer.
+        use Ordering::{Equal, Greater, Less};
+        let read = |text: &str| text.parse::<f64>().unwrap();
+        for (half, below, above) in [
+            (
+                1_000_000_000_000_005.0,
+                1_000_000_000_000_000.0,
+                1_000_000_000_000_010.0,
+            ),
+            (
+                1_000_000_000_000_015.0,
+                1_000_000_000_000_010.0,
+                1_000_000_000_000_020.0,
+            ),
+            (
+                1_234_567_890_123_455.0,
+                1_234_567_890_123_450.0,
+                1_234_567_890_123_460.0,
+            ),
+            (
+                9_007_199_254_740_985.0,
+                9_007_199_254_740_980.0,
+                9_007_199_254_740_990.0,
+            ),
+            (
+                1_234_567_890_123.125,
+                read("1234567890123.12"),
+                read("1234567890123.13"),
+            ),
+            (
+                123_456_789_012.312_5,
+                read("123456789012.312"),
+                read("123456789012.313"),
+            ),
+            (
+                12_345.0 / 65_536.0,
+                read("0.188369750976562"),
+                read("0.188369750976563"),
+            ),
+        ] {
+            assert_eq!(compare_numbers(half, above), Equal, "{half:?}");
+            assert_eq!(compare_numbers(half, below), Greater, "{half:?}");
+            assert_eq!(compare_numbers(below, above), Less, "{half:?}");
+            let over = f64::from_bits(half.to_bits() + 1);
+            let under = f64::from_bits(half.to_bits() - 1);
+            assert_eq!(compare_numbers(over, above), Equal, "{over:?}");
+            assert_eq!(compare_numbers(over, below), Greater, "{over:?}");
+            assert_eq!(compare_numbers(under, below), Equal, "{under:?}");
+            assert_eq!(compare_numbers(under, above), Less, "{under:?}");
+            // Under 0 the same, by its size: asked of no Excel yet.
+            assert_eq!(compare_numbers(-half, -above), Equal, "-{half:?}");
+            assert_eq!(compare_numbers(-half, -below), Less, "-{half:?}");
+        }
     }
 
     #[test]

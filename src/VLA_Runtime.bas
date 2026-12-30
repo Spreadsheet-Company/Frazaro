@@ -10,6 +10,12 @@ Option Explicit
 ' it travels with the code it licenses; tools/check_spdx.ps1 fails if
 ' it ever drifts below the boundary.
 Public Const VLA_RUNTIME_VERSION As String = "AXM.14"
+' AXM.14 (a half): a number that stands exactly half way between two
+' numbers of fifteen digits goes to the one further from 0 in a
+' comparison, where it went to the even digit. Excel's own = holds
+' 1E+15 + 5 equal to 1E+15 + 10 and greater than 1E+15 (the owner's
+' measurement and his word, 2026-12-28). FifteenDigits moves with the
+' language's rule, and scripts\compare.txt with both.
 ' AXM.14 (slice 2): a control that allows a difference, and two texts
 ' compared as a cell's formula compares them. VlaControlWithin is the one
 ' call "Cell B9 must be within 5 of cell C4." and "... within 5% of cell
@@ -572,7 +578,10 @@ End Function
 
 ' The fifteen significant digits of a number above 0, as a text: the
 ' power of ten of the first digit, a colon, and the fifteen digits, the
-' number rounded to them to the nearest and a half to the even digit.
+' number rounded to them to the nearest, and a number exactly half way
+' between two of them to the greater, which a number under 0, handed
+' here by its size, takes as the one further from 0. Excel's own =
+' holds such a number so, whether the fifteenth digit is even or odd.
 ' The number is taken apart as a whole number times a power of two, by
 ' doublings and halvings; that product is written out as a whole number
 ' of as many digits as it takes, seven to a part, with the decimal places
@@ -659,18 +668,8 @@ Private Function FifteenDigits(ByVal a As Double) As String
         head = digits & String$(15 - Len(digits), "0")
     Else
         head = Left$(digits, 15)
-        d = Asc(Mid$(digits, 16, 1)) - 48
-        If d > 5 Then
-            up = True
-        ElseIf d = 5 Then
-            ' A half goes up where anything stands after it, and to the
-            ' even digit where nothing does.
-            If Len(Replace(Mid$(digits, 17), "0", "")) > 0 Then
-                up = True
-            Else
-                up = ((Asc(Right$(head, 1)) - 48) Mod 2 = 1)
-            End If
-        End If
+        ' From a half on, up: the sixteenth digit alone says so.
+        up = (Asc(Mid$(digits, 16, 1)) - 48 >= 5)
         If up Then
             i = 15
             Do While i >= 1

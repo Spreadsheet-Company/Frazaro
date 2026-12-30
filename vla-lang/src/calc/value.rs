@@ -254,6 +254,69 @@ pub fn round15(v: f64) -> f64 {
     format!("{v:.14e}").parse().unwrap_or(v)
 }
 
+/// A number at the fifteen significant digits a comparison holds it by
+/// (`super::eval::compare_numbers`, KERNEL.8): [`round15`]'s, but for a
+/// number that stands exactly half way between two numbers of fifteen
+/// digits, which goes to the one further from 0 here, where [`round15`]
+/// sends it to the even digit (AXM.14, the owner's word of 2026-12-28).
+/// Measured: Excel 365's own `=`, `<` and `>` over seven such numbers, from
+/// 0.1883697509765625 to 9007199254740985, the fifteenth digit even in five
+/// and odd in two, hold each equal to the fifteen digits above it and
+/// greater than the fifteen below (the add-in's host suite,
+/// `TestCompareAsACellHost`, over `testdata/compare.txt`). A comparison's
+/// alone: what Excel draws of such a number goes toward 0, by its own
+/// measurement (`crate::numfmt`), and `ROUND` and `&` keep [`round15`],
+/// which is not moved here.
+pub fn round15_away(v: f64) -> f64 {
+    match half_at_sixteen(v) {
+        Some(further) => further,
+        None => round15(v),
+    }
+}
+
+/// For a number whose digits are exactly sixteen, the last a 5, the number
+/// of fifteen digits further from 0; nothing for any other number. Found in
+/// whole numbers alone, so that no rounding of a library's decides it. A
+/// double is an odd whole number times a power of two. Under 2^0, say
+/// 2^-n, its digits are those of the odd number times 5^n, a number that
+/// ends in 5, so it is a half exactly where that product has sixteen
+/// digits, and n is 22 at most. At 2^0 it is the odd number itself, of
+/// sixteen digits and ending in 5; at 2^1 it is ten times such a number,
+/// which is a fifth of the odd one; and from 2^2 on no double has the
+/// digits for one.
+fn half_at_sixteen(v: f64) -> Option<f64> {
+    /// The least number of sixteen digits.
+    const SIXTEEN: u128 = 1_000_000_000_000_000;
+    if v == 0.0 || !v.is_finite() {
+        return None;
+    }
+    let bits = v.to_bits();
+    let exponent = ((bits >> 52) & 0x7FF) as i32;
+    let fraction = bits & ((1 << 52) - 1);
+    let (whole, two) = if exponent == 0 {
+        (fraction, -1074)
+    } else {
+        (fraction | (1 << 52), exponent - 1075)
+    };
+    let zeros = whole.trailing_zeros();
+    let odd = u128::from(whole >> zeros);
+    let two = two + zeros as i32;
+    // The sixteen digits, and the power of ten their last one counts.
+    let (digits, ten) = match two {
+        1 if odd % 5 == 0 => (odd / 5, 1),
+        0 => (odd, 0),
+        -22..=-1 => (odd * 5u128.pow(two.unsigned_abs()), two),
+        _ => return None,
+    };
+    if digits % 10 != 5 || !(SIXTEEN..10 * SIXTEEN).contains(&digits) {
+        return None;
+    }
+    let sign = if v < 0.0 { "-" } else { "" };
+    format!("{sign}{}e{}", digits / 10 + 1, ten + 1)
+        .parse()
+        .ok()
+}
+
 /// A number's text as Excel's General format spells it for `&` and for a
 /// text argument: fifteen significant digits at most, fixed while the
 /// decimal exponent is between -14 and 14, and Excel's scientific spelling
@@ -426,6 +489,162 @@ mod tests {
         assert!(!fifteen_digits(1e30, 5.0));
         assert!(!fifteen_digits(1e300, 1e-300));
         assert!(!fifteen_digits(f64::MAX, f64::from_bits(1)));
+    }
+
+    /// The seven numbers Excel was asked (AXM.14, 2026-12-28), each with the
+    /// fifteen digits above it, and three more of other shapes: a whole
+    /// number of seventeen digits, a power of two, and three of them.
+    const HALVES: [(f64, &str); 10] = [
+        (1_000_000_000_000_005.0, "1000000000000010"),
+        (1_000_000_000_000_015.0, "1000000000000020"),
+        (1_234_567_890_123_455.0, "1234567890123460"),
+        (9_007_199_254_740_985.0, "9007199254740990"),
+        (1_234_567_890_123.125, "1234567890123.13"),
+        (123_456_789_012.312_5, "123456789012.313"),
+        (12_345.0 / 65_536.0, "0.188369750976563"),
+        (10_000_000_000_000_050.0, "10000000000000100"),
+        (1.0 / 4_194_304.0, "0.000000238418579101563"),
+        (3.0 / 4_194_304.0, "0.000000715255737304688"),
+    ];
+
+    #[test]
+    fn a_half_at_the_sixteenth_digit_goes_away_from_zero() {
+        for (half, further) in HALVES {
+            let further: f64 = further.parse().unwrap();
+            assert_eq!(round15_away(half), further, "{half:?}");
+            assert_eq!(round15_away(-half), -further, "{half:?}");
+            // The doubles beside it are no half, and go where they went.
+            for beside in [
+                f64::from_bits(half.to_bits() + 1),
+                f64::from_bits(half.to_bits() - 1),
+            ] {
+                assert_eq!(half_at_sixteen(beside), None, "{beside:?}");
+                assert_eq!(round15_away(beside), round15(beside), "{beside:?}");
+            }
+        }
+        for plain in [
+            0.0,
+            -0.0,
+            0.1 + 0.2,
+            1.0,
+            1e15,
+            1e15 + 4.0,
+            1e16,
+            0.5,
+            0.25,
+            5e-324,
+            f64::MAX,
+            f64::INFINITY,
+        ] {
+            assert_eq!(half_at_sixteen(plain), None, "{plain:?}");
+            assert_eq!(
+                round15_away(plain).to_bits(),
+                round15(plain).to_bits(),
+                "{plain:?}"
+            );
+        }
+        assert!(round15_away(f64::NAN).is_nan());
+    }
+
+    /// A number's own digits, every one of them, and the power of ten its
+    /// first digit counts: what a half is said in, read here from the
+    /// standard library's exact writing of a double and from nothing the
+    /// rule computes.
+    fn digits_of(v: f64) -> (String, i32) {
+        let written = format!("{:.800e}", v.abs());
+        let (digits, ten) = written.split_once('e').unwrap();
+        let digits = digits.replace('.', "");
+        (
+            digits.trim_end_matches('0').to_string(),
+            ten.parse().unwrap(),
+        )
+    }
+
+    /// What [`half_at_sixteen`] should say of a number, by its digits.
+    fn half_by_digits(v: f64) -> Option<f64> {
+        let (digits, ten) = digits_of(v);
+        if digits.len() != 16 || !digits.ends_with('5') {
+            return None;
+        }
+        let fifteen: u64 = digits[..15].parse().unwrap();
+        let sign = if v < 0.0 { "-" } else { "" };
+        Some(
+            format!("{sign}{}e{}", fifteen + 1, ten - 14)
+                .parse()
+                .unwrap(),
+        )
+    }
+
+    #[test]
+    fn a_half_is_found_as_its_digits_say() {
+        let mut state = 0x2545_F491_4F6C_DD1Du64;
+        let mut next = || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            state
+        };
+        let (mut asked, mut halves) = (0usize, 0usize);
+        let mut hold = |v: f64| {
+            let want = half_by_digits(v);
+            assert_eq!(
+                half_at_sixteen(v).map(f64::to_bits),
+                want.map(f64::to_bits),
+                "{v:?}"
+            );
+            asked += 1;
+            halves += usize::from(want.is_some());
+        };
+        // Halves made as the rule's comment says they are: an odd number over a
+        // power of two, where its product with that power of five has sixteen
+        // digits; and with each the doubles beside it, and the same odd number
+        // over the powers of two beside that one.
+        for n in 0u32..=22 {
+            let five = 5u128.pow(n);
+            for _ in 0..400 {
+                let low = 1_000_000_000_000_000u128.div_ceil(five);
+                let high = (9_999_999_999_999_999u128 / five).min((1u128 << 53) - 1);
+                let odd = (low + u128::from(next()) % (high - low + 1)) | 1;
+                let v = odd as f64 / (1u64 << n) as f64;
+                for w in [
+                    v,
+                    -v,
+                    f64::from_bits(v.to_bits() + 1),
+                    f64::from_bits(v.to_bits() - 1),
+                    v * 2.0,
+                    v * 4.0,
+                    v / 2.0,
+                    v * 1024.0,
+                    v / 1024.0,
+                ] {
+                    hold(w);
+                }
+            }
+        }
+        // Whole numbers of sixteen and seventeen digits, where a half is a number
+        // ending in 5 or in 50.
+        for _ in 0..4_000 {
+            let whole = 1_000_000_000_000_000 + next() % 8_000_000_000_000_000;
+            for w in [
+                whole as f64,
+                (whole / 10 * 10 + 5) as f64,
+                ((whole / 10 * 10 + 5) * 10) as f64,
+                ((whole / 100 * 100 + 50) * 2) as f64,
+            ] {
+                hold(w);
+            }
+        }
+        // And doubles of any bits at all.
+        for _ in 0..20_000 {
+            let v = f64::from_bits(next());
+            if v.is_finite() {
+                hold(v);
+            }
+        }
+        assert!(
+            asked > 80_000 && halves > 8_000,
+            "{asked} asked, {halves} halves"
+        );
     }
 
     #[test]

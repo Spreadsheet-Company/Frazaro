@@ -151,8 +151,10 @@
   - *Two numbers are compared as a formula in a cell compares them.* They
     are equal where they are equal to fifteen significant digits, which is
     the precision Excel keeps. A cell that holds `=0.1+0.2` equals 0.3 to a
-    control, as it does to `=A1=A2` in a cell. An `If` still compares two
-    numbers to the last digit, as VBA does. (`AXM.14`.)
+    control, as it does to `=A1=A2` in a cell. A number that stands exactly
+    half way between two numbers of fifteen digits counts as the one
+    further from 0, as Excel counts it. An `If` still compares two numbers
+    to the last digit, as VBA does. (`AXM.14`.)
   - *Two texts are compared as a formula in a cell compares them, too:*
     capitals are set aside. `Cell G1 must equal "paid".` holds where G1
     says `Paid` or `PAID`, as `=G1="paid"` is TRUE in a cell, and `apple`
@@ -602,6 +604,18 @@
   else, a save still prints the formula with its name, and a name of any other
   text, a formula or a reference that moves with its reader, is read as before
   (KERNEL.78).
+- **A comparison sends an exact half where Excel's `=` sends it.** For a
+  program that computes with the command line program or the crates: two
+  numbers are equal to `=`, `<`, `>`, `COUNTIF` and their kin where their
+  fifteen significant digits are equal, and a number that stands exactly
+  half way between two numbers of fifteen digits now counts as the one
+  further from 0, where it counted as the one whose last digit is even.
+  `12345/65536` is 0.1883697509765625: it now equals 0.188369750976563 and
+  is greater than 0.188369750976562, as Excel 365 holds the three. Few
+  numbers are such a half, since its digits must end at the sixteenth, in
+  a 5. What a cell shows of such a number, and what `ROUND` makes of it,
+  are as they were. (`AXM.14`.)
+
 - **`SIN`, `COS`, `^`, `EXP`, `LN` and `LOG` are the same number on every
   machine, and each is the nearest number there is.** For a program built on
   the language's machine

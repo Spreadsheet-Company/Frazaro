@@ -29578,8 +29578,8 @@ moved and what was built.
   the greatest number rests on three pairs, and more of them would be asked
   before a rule is written. Not made at the first slice: the language's rule
   is the owner's to move. His word at the second slice's pass: "yes to the
-  exact half going up in both comparison rules"; it is the item's next
-  work, with the third slice. (5) A control whose subject is a place written bare, `Sheet1!A1
+  exact half going up in both comparison rules"; built that day, under
+  *The half sent up* below. (5) A control whose subject is a place written bare, `Sheet1!A1
   must equal Sheet1!A2.`, is read as a control by *Validate Instructions*
   (column C, `Not run yet.`) and stops a Run before it begins: "it could
   not save the sheet 'VLAs_Main_Sheets' (Invalid procedure call or
@@ -29602,6 +29602,77 @@ moved and what was built.
   small letter; a wide digit, and a kana beside its other width, were not. A
   rule that sets capitals aside and keeps width is more than a flag of
   `StrComp`, and would be measured before it is written. Not made.
+  **The half sent up, built 2026-12-28 at the owner's word; the owner's Excel
+  pass green and committed 2026-12-29.** His word at the second slice's pass:
+  "yes to the exact half going up in both comparison rules"; and at the next,
+  "Hand tests pass; commit the half and slice 3".
+  *What a half is.* A number whose digits are exactly sixteen, the last a 5:
+  it stands half way between two numbers of fifteen digits. Both rules sent
+  it to the one whose last digit is even. Excel's own `=` holds each of the
+  seven it was asked equal to the one above and greater than the one below,
+  the fifteenth digit even in five of them and odd in two (the first slice's
+  measurement). Both rules now send it to the one further from 0.
+  *The language's rule.* `compare_numbers` rounds a near pair by
+  `round15_away` (`vla-lang/src/calc/value.rs`), which is `round15` but for
+  a half, and a half is found in whole numbers alone (`half_at_sixteen`): a
+  double is an odd whole number times a power of two, and its digits are
+  sixteen, the last a 5, only where that power is from 2^-22 to 2^1 and the
+  odd number's product with the power of five has sixteen digits. So the
+  standard library's own rounding of a number written to fifteen digits is
+  asked nothing about a half, and a change of it could move no comparison.
+  The criteria's index keys a number by the same rounding (`index.rs`), the
+  scan being its meaning.
+  *Judged here, the owner's to overturn:* `round15` itself is as it was, and
+  with it what `&` and `ROUND` make of a number. Excel is not of one mind
+  about a half: what it draws of 1,234,567,890,123,455 under the format `0`
+  is `1234567890123450`, toward 0 (`KERNEL.47`'s measurement, `numfmt.rs`),
+  and its `=` holds that number equal to 1,234,567,890,123,460. A comparison
+  alone moved, a comparison alone having been measured. And a half under 0
+  goes by its size, further from 0, which no Excel was asked.
+  *The add-in's rule.* `FifteenDigits` in `VLA_Runtime.bas`, the digits
+  rounded as a text: from a 5 in the sixteenth place on, up, whatever stands
+  after it. It is handed a number's size, so under 0 a half goes further
+  from 0, as the language's does.
+  *What moved.* `vla-lang/testdata/compare.txt`, written again by the rule,
+  and its copy `scripts/compare.txt`. Of the 296 pairs the orders of ten
+  moved, the ten Excel ordered otherwise, each now as Excel orders it. And
+  45 pairs are new, 341 in all, 165 of them equal: the nine halves under 0,
+  each beside its two neighbours; two more halves, a whole number of
+  seventeen digits and 2^-22, with their seven pairs each; and thirteen
+  pairs of a new family, `top`, numbers whose fifteen digits stand at or
+  past the greatest double, where Excel ordered three pairs otherwise than
+  the rule and more is asked before a rule is written. No golden moved: the
+  recalc goldens, the shapes and the floors stand as they stood.
+  *What holds it.* In the language, `value.rs`'s two tests: ten halves by
+  name, and a half found as its digits say over more than 80,000 numbers, a
+  number's digits read from the standard library's exact writing of a double
+  and from nothing the rule computes. `eval.rs`'s
+  `a_half_at_the_sixteenth_digit_is_the_fifteen_digits_above_it`, Excel's
+  seven by name. `compare_held`'s three, with the counts 341 and 165. Four
+  mutants of the rule were tried: three are caught, and the fourth, a guard
+  written more strictly than it needed, changed no answer, so the guard was
+  written the plainer way. In the add-in, `TestCompare`'s six pins of a half
+  and its two counts.
+  *Measured without Excel.* The add-in's rule as it stands, under VBScript,
+  over the 341 pairs: each ordered as the file says, both ways about, 165 of
+  them equal; and the rule as it stood, a control, 56 of the 682 answers
+  wrong. In a scratch worktree at `27532cc`: the workspace's tests, the
+  three lint lines and the 64 checks, green. *Measured in Excel, 2026-12-29,
+  at the owner's pass,* which compiled the add-in's rule and ran both
+  suites green, `TestCompare`'s six pins of a half among them. Excel's own
+  answers about the 341 pairs, which `TestCompareAsACellHost` asked and
+  wrote to `compare_as_a_cell.txt`: a cell keeps 294 of them, and Excel
+  orders 279 as the rule does and 15 otherwise, none of them a person's own
+  sum, the 22 pairs of the family `plain` agreeing. Each of the 81 pairs of
+  the family `tie` is ordered as the rule orders it, the 18 under 0 among
+  them: Excel sends a half under 0 further from 0 as well, and the rule by
+  size stands. The fifteen are the three pairs at the top of the family
+  `digits` that the first slice measured and twelve of the thirteen of
+  `top`, each a pair of numbers of 9.99999999999999E+307 or more in size
+  whose fifteen digits are the same, which Excel holds apart: it held no
+  pair of that size equal. Where that begins is not measured, no pair
+  between 1E+307 and 9.99999999999999E+307 having been asked, so (4)'s
+  greatest numbers stay a finding, measured further and not ruled.
 - ⬜ **AXM.15 — a control over many cells: `every`, `no`, `some`, `at most
   N`, `at least N` and `exactly one`, then reconciliation (Stages 1.2 and
   1.4).** *Minted 2026-12-28 at the owner's word ("mint tolerances,

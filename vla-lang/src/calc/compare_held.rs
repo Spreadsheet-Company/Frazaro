@@ -34,8 +34,12 @@ fn read(text: &str) -> f64 {
 /// The pairs, each under its family: `plain`, what a person's own sums meet;
 /// `digits`, a number and the doubles a few steps from it, at sizes from the
 /// least to the greatest; `tie`, a number that stands exactly half way
-/// between two numbers of fifteen digits, beside each of them; and `far`,
-/// pairs no fifteen digits merge, the two ends of the range among them.
+/// between two numbers of fifteen digits, beside each of them, and the same
+/// under 0; `top`, numbers whose fifteen digits stand at or past the greatest
+/// double, where Excel was found to order the greatest number's nearest
+/// neighbours otherwise than the rule does (2026-12-28) and more is asked
+/// before a rule is written; and `far`, pairs no fifteen digits merge, the
+/// two ends of the range among them.
 fn pairs() -> Vec<(&'static str, f64, f64)> {
     let mut all = Vec::new();
     let a_tenth_ten_times = (0..10).fold(0.0, |sum, _| sum + 0.1);
@@ -129,6 +133,17 @@ fn pairs() -> Vec<(&'static str, f64, f64)> {
             read("0.188369750976562"),
             read("0.188369750976563"),
         ),
+        // A whole number of seventeen digits, and a power of two.
+        (
+            10_000_000_000_000_050.0,
+            10_000_000_000_000_000.0,
+            10_000_000_000_000_100.0,
+        ),
+        (
+            1.0 / 4_194_304.0,
+            read("0.000000238418579101562"),
+            read("0.000000238418579101563"),
+        ),
     ] {
         all.push(("tie", tie, low));
         all.push(("tie", tie, high));
@@ -137,6 +152,35 @@ fn pairs() -> Vec<(&'static str, f64, f64)> {
         all.push(("tie", stepped(tie, 1), low));
         all.push(("tie", stepped(tie, -1), low));
         all.push(("tie", stepped(tie, -1), high));
+        // Under 0, where the rule goes by a number's size.
+        all.push(("tie", -tie, -low));
+        all.push(("tie", -tie, -high));
+    }
+    let top = f64::MAX;
+    // The greatest number of fifteen digits a double reaches.
+    let last = read("1.79769313486231e308");
+    for (x, y) in [
+        (stepped(top, -1), stepped(top, -2)),
+        (stepped(top, -2), stepped(top, -3)),
+        (stepped(top, -3), stepped(top, -4)),
+        (stepped(top, -4), stepped(top, -5)),
+        (stepped(top, -3), top),
+        (last, stepped(last, 1)),
+        (last, stepped(last, -1)),
+        (stepped(last, 2), stepped(last, -2)),
+        (
+            read("1.7976931348623e308"),
+            stepped(read("1.7976931348623e308"), 1),
+        ),
+        (
+            read("9.99999999999999e307"),
+            stepped(read("9.99999999999999e307"), 1),
+        ),
+        (read("1e308"), stepped(read("1e308"), -1)),
+        (-stepped(top, -1), -stepped(top, -2)),
+        (-last, -stepped(last, 1)),
+    ] {
+        all.push(("top", x, y));
     }
     for (x, y) in [
         (1.0, 2.0),
@@ -171,10 +215,11 @@ fn written() -> String {
          # first number and the second by their bits, sixteen hexadecimal digits each,\n\
          # the order of the first to the second (< = >), and the two numbers as they\n\
          # are read, which no reader takes a number from. Two numbers are equal where\n\
-         # they are equal to fifteen significant digits, a half going to the even\n\
-         # digit. Written by vla-lang's tests from the language's own rule and never\n\
-         # by hand: VLA_BLESS=1 cargo test -p vla-lang --lib compare_held, then a copy\n\
-         # to scripts/compare.txt, which the add-in's tests read (VlaCompare's).\n",
+         # they are equal to fifteen significant digits, a number exactly half way\n\
+         # between two numbers of fifteen digits going to the one further from 0.\n\
+         # Written by vla-lang's tests from the language's own rule and never by\n\
+         # hand: VLA_BLESS=1 cargo test -p vla-lang --lib compare_held, then a copy to\n\
+         # scripts/compare.txt, which the add-in's tests read (VlaCompare's).\n",
     );
     for (family, x, y) in pairs() {
         let order = sign(compare_numbers(x, y));
@@ -238,8 +283,8 @@ mod tests {
     }
 
     /// The pairs of the file and those among them a cell holds equal.
-    const PAIRS: usize = 296;
-    const EQUAL: usize = 138;
+    const PAIRS: usize = 341;
+    const EQUAL: usize = 165;
 
     /// Fifteen digits merge only what is near: a pair the rule holds equal and
     /// VBA's own `=` would not is equal to a part in a hundred million million.

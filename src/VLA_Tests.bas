@@ -1,6 +1,10 @@
 Attribute VB_Name = "VLA_Tests"
 Option Explicit
-Public Const VLA_TESTS_VERSION As String = "AXM.11"
+Public Const VLA_TESTS_VERSION As String = "AXM.14"
+' AXM.14 (a half): TestCompare holds a number half way between two numbers
+' of fifteen digits to the one further from 0, six pins, and the counts of
+' scripts\compare.txt as it is written again, 341 pairs and 165 of them
+' equal.
 ' AXM.11 (step 2): TestWhatChanged, dispatched after TestBuildRibbon, holds
 ' which of two workbooks "What changed?" takes for the newer before it
 ' asks its person (VLA_IDE.VlaIdeWhatChangedOrder), and the list's
@@ -3773,8 +3777,8 @@ End Function
 Private Sub TestCompare()
     ' The pairs of scripts\compare.txt and those among them a cell holds
     ' equal, the language's pins too (compare_held.rs's PAIRS and EQUAL).
-    Const COMPARE_PAIRS As Long = 296
-    Const COMPARE_EQUAL As Long = 138
+    Const COMPARE_PAIRS As Long = 341
+    Const COMPARE_EQUAL As Long = 165
     Dim text As String, got As String, firstWrong As String
     Dim lines() As String, fields() As String
     Dim i As Long, pairs As Long, equal As Long, wrong As Long
@@ -3795,6 +3799,19 @@ Private Sub TestCompare()
     CheckV "compare: 100.1 less 100 is under 0.1, to a formula too", VLA_Runtime.VlaCompare(100.1 - 100, 0.1), -1
     CheckV "compare: no number is equal to 0 but 0", VLA_Runtime.VlaCompare(1E-20, 0), 1
     CheckV "compare: a number and its negative are apart", VLA_Runtime.VlaCompare(-5, 5), -1
+
+    ' --- a number half way between two numbers of fifteen digits ---------
+    ' It is the one further from 0, as Excel's own = holds it (the owner's
+    ' measurement, 2026-12-28). A number of sixteen digits is a sum here,
+    ' since the editor keeps fifteen digits of a number typed.
+    CheckV "compare: a half at the sixteenth digit is the fifteen digits above it", _
+           VLA_Runtime.VlaCompare(1E+15 + 5, 1E+15 + 10), 0
+    CheckV "compare: and more than the fifteen digits below it", VLA_Runtime.VlaCompare(1E+15 + 5, 1E+15), 1
+    CheckV "compare: a half over an odd digit goes up too", VLA_Runtime.VlaCompare(1E+15 + 15, 1E+15 + 20), 0
+    CheckV "compare: and is more than the fifteen digits below it", _
+           VLA_Runtime.VlaCompare(1E+15 + 15, 1E+15 + 10), 1
+    CheckV "compare: a half of a fraction", VLA_Runtime.VlaCompare(12345 / 65536, 0.188369750976563), 0
+    CheckV "compare: a half under 0, by its size", VLA_Runtime.VlaCompare(-(1E+15 + 5), -(1E+15 + 10)), 0
 
     ' --- every kind of number is a number, and a date is one -------------
     CheckV "compare: a date and its number", VLA_Runtime.VlaCompare(CDate(45000), 45000), 0

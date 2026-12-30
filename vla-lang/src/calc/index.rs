@@ -54,7 +54,7 @@ use super::criteria::{cells_of, criterion_wildcard, Criterion, Target};
 use super::eval::{exact_order, finite, Ctx, Reason};
 use super::graph::{clamped, Area, CellId};
 use super::order;
-use super::value::{round15, text_to_number, ErrorKind, Value};
+use super::value::{round15_away, text_to_number, ErrorKind, Value};
 
 /// A row or a column of cells a lookup searches; a single cell is a column
 /// of one.
@@ -197,7 +197,7 @@ fn fifteen(n: f64) -> u64 {
     if n.fract() == 0.0 && n.abs() < 1e15 {
         bits(n)
     } else {
-        bits(round15(n))
+        bits(round15_away(n))
     }
 }
 
