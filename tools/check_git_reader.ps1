@@ -235,7 +235,12 @@ function Measure-Reader() {
 
 $kept = @{}
 $names = @('GIT_CONFIG_GLOBAL', 'GIT_CONFIG_NOSYSTEM', 'GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_AUTHOR_DATE', 'GIT_COMMITTER_DATE', 'GIT_EXTERNAL_DIFF', 'GIT_PAGER')
-foreach ($n in $names) { $kept[$n] = [Environment]::GetEnvironmentVariable($n); [Environment]::SetEnvironmentVariable($n, $null) }
+# A variable is taken away by Remove-Item, never by SetEnvironmentVariable(name,
+# $null): under PowerShell 7 that leaves it in a child's environment as the
+# empty string, and git refuses an empty GIT_DIR ("The empty string is not a
+# valid path"), so every git command here failed under pwsh (CI's door job,
+# 2026-12-29) while Windows PowerShell 5.1 passed.
+foreach ($n in $names) { $kept[$n] = [Environment]::GetEnvironmentVariable($n); Remove-Item -Path "Env:$n" -ErrorAction SilentlyContinue }
 try {
     New-Item -ItemType Directory -Path $tmp | Out-Null
     $none = Join-Path $tmp 'no.gitconfig'
@@ -289,7 +294,10 @@ try {
     $r | ForEach-Object { Write-Output ('  ' + ($_ -replace $esc, '<ESC>')) }
     exit 1
 } finally {
-    foreach ($n in $names) { [Environment]::SetEnvironmentVariable($n, $kept[$n]) }
+    foreach ($n in $names) {
+        if ($null -eq $kept[$n]) { Remove-Item -Path "Env:$n" -ErrorAction SilentlyContinue }
+        else { Set-Item -Path "Env:$n" -Value $kept[$n] }
+    }
     if (Test-Path $tmp) {
         # Git writes its objects read-only.
         Get-ChildItem $tmp -Recurse -Force -File | ForEach-Object { $_.Attributes = 'Normal' }
