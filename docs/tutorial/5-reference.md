@@ -471,7 +471,10 @@ and stops nothing.
 
 A control's test holds what the same test holds in a cell's formula.
 Between two numbers, those that are equal to fifteen significant digits
-are equal, so a cell that holds `=0.1+0.2` equals 0.3. Between two texts,
+are equal, so a cell that holds `=0.1+0.2` equals 0.3. A number that
+stands exactly half way between two numbers of fifteen digits counts as
+the one further from 0, as Excel's `=` counts it: `12345/65536`, which is
+0.1883697509765625, equals 0.188369750976563. Between two texts,
 capitals are set aside, so `Paid` equals `PAID` and `apple` stands before
 `Banana`. A condition under `If` (R6) compares the same way.
 

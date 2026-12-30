@@ -214,7 +214,9 @@
   the Apprentice's. The Reference lists the forms a control takes, with
   `must` and `should` among the reserved words, and the Wizard says how
   Frazaro tells an instruction, a control and a question apart before it
-  reads a word of the sentence (AXM.2).
+  reads a word of the sentence (AXM.2). Lesson 21 shows *What changed?*
+  (AXM.11), and Lesson 12 and the Reference say how an `If` and a control
+  compare two values (AXM.14).
 - **Thirteen new sentences about sheets.** `Rename sheet Jan to January.`
   `Copy sheet Jan.` puts a copy right after the sheet it copies, under the
   name Excel gives it (`Jan (2)`), and `Copy sheet Jan and call it Feb.`

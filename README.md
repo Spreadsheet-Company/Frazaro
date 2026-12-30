@@ -135,7 +135,9 @@ word, drops filler such as "the" and "please", and tries its sentence
 shapes in order. Each shape has typed holes: a hole marked as a cell
 must look like a cell, a hole marked as an expression is read by a small
 built-in arithmetic grammar. A row that fits turns green. A row that
-does not gets a note beside it in column C. Definitions are checked
+does not gets a note beside it in column C. A control, a row that says
+`must` or `should`, is marked `Not run yet.`, since only a run can say
+whether it holds ([Checking](#checking)). Definitions are checked
 against their uses, so a misspelled step name is caught here, not in a
 crash later. Nothing has run.
 
@@ -179,7 +181,11 @@ turns that log into a report you can paste into an email. A sentence that
 names a password or another secret is not kept, and the report names
 files, not the folders they are in. That log is
 the raw material for new sentences. **What can I say?** lists every
-sentence shape currently loaded.
+sentence shape currently loaded. **What changed?** compares two versions
+of a workbook, both open, and lists what differs on a sheet of a new
+workbook: what was done, said as instructions such as `Put 35 in cell
+Ledger!B2.`, the errors that appeared, and what moved because of it. It
+changes neither workbook.
 
 The two ways of running are held to agreement by a test corpus: the same
 programs are compiled and interpreted, and the two results must match,
@@ -191,9 +197,9 @@ or a test fails. More on that [under the hood](#under-the-hood).
 
 Every sentence below is one the grammar proves it accepts, taken from
 the phrasebook's own proofs, the sample procedures, or the regression
-corpus. References are bare, exactly as formulas write them: `cell B2`,
-`range A1:C50`, `column C`, `sheet Data`. Quotes are for text, and for a
-name with a space in it.
+corpus, and a control from Frazaro's own tests. References are bare,
+exactly as formulas write them: `cell B2`, `range A1:C50`, `column C`,
+`sheet Data`. Quotes are for text, and for a name with a space in it.
 
 ### Cells and values
 
@@ -345,6 +351,12 @@ Otherwise:
   Set region-label to "unknown".
 ```
 
+Two values are compared as a formula in a cell compares them. Two
+numbers are equal where they are equal to fifteen significant digits, so
+a cell that holds `=0.1+0.2` is 0.3; two texts are equal whatever their
+capitals; and a number is never the text of its digits, as `=5="5"` is
+FALSE in a cell.
+
 ### Repeating
 
 ```text
@@ -440,6 +452,33 @@ If that fails:
 
 Sample 05 uses this to delete last week's pivot tables, which do not
 exist the first time it runs.
+
+### Checking
+
+A row that says `must` or `should` is a control. It changes nothing: a
+run checks it on the way past and stops at none, and when the run has
+finished, column C says each control's result beside its sentence.
+`Holds.` is green. A `must` that does not hold is red, and the run counts
+as failed; a `should` that does not hold is yellow. Each says what was
+found, such as `Does not hold: 1240 against 1250.`, and one message at
+the end lists the controls that need a look.
+
+```text
+Go to sheet Summary.
+Cell B9 must equal cell C4.
+Cell D2 should not be empty.
+Column G should not contain "Unpaid".
+Summary!B9 must equal GL!C4.
+Cell B9 must be within 5 of cell C4.
+Cell B9 should be within 5% of cell C4.
+```
+
+A control takes every comparison an `If` takes and compares as an `If`
+does. `within` allows a difference: a number, a cell, or a percent of
+the value after `of`. `roughly` and `about` are refused, since a
+tolerance nobody wrote down is one nobody can check. Frazaro reads a
+control itself, before any phrasebook rule, so `must` and `should` are
+reserved words.
 
 ---
 
