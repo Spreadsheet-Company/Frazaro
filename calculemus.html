@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculemus: English to VLA to VBA</title>
+<meta name="claude:search" content="A long technical blog article that follows one English sentence, and then a twenty-line program, through Frazaro&#x27;s pipeline from English to VLA, a Lisp, and on to VBA, with the engine&#x27;s real output at every stage. It reads like an academic paper or a compiler-internals write-up: an abstract, numbered sections, a pipeline diagram, tables, and code boxes with copy buttons.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Libre+Franklin:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffe3dc,#1c1512);--ink:light-dark(#1a1817,#f3e6e0);
+--muted:light-dark(#5c4a44,#c9b3ab);--teal:light-dark(#0d7680,#5cc0c8);--claret:light-dark(#990f3d,#ff8aa8);
+--panel:light-dark(#fff4ef,#271d19);--line:light-dark(#efc4b9,#43322b);--bar:light-dark(#ffe9e2,#2f2420)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.62 "Libre Franklin",Arial,sans-serif;overflow-x:clip}
+main{max-width:780px;margin:0 auto;padding:40px 20px 96px}
+.draft{font-size:13px;color:var(--muted);margin:0 0 18px}
+h1{font-weight:800;font-size:clamp(32px,6vw,50px);line-height:1.05;margin:0 0 26px;letter-spacing:-.01em}
+h2{font-weight:800;font-size:27px;line-height:1.15;margin:56px 0 14px}
+h3{font-weight:700;font-size:20px;line-height:1.25;margin:34px 0 10px}
+p,li{max-width:68ch}
+a{color:var(--teal)}
+code{font-family:"IBM Plex Mono",Consolas,monospace;font-size:.86em;overflow-wrap:anywhere}
+blockquote{margin:0 0 26px;padding:0 0 0 22px;font-style:italic}
+blockquote p:last-child{font-style:normal;color:var(--muted);font-size:15px}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;white-space:nowrap;padding:10px 0;margin:0 0 26px;border-block:1px solid var(--line);background:var(--bg)}
+nav.scroll a{flex:none;font-size:14px;font-weight:700;text-decoration:none;padding:8px 10px;border-radius:6px;min-height:40px;display:inline-flex;align-items:center}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--bar)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:2}}
+.code{margin:14px 0 22px;border:1px solid var(--line);border-radius:8px;background:var(--panel);overflow:hidden}
+.code .bar{display:flex;justify-content:space-between;align-items:center;padding:4px 6px 4px 14px;background:var(--bar);border-bottom:1px solid var(--line);font-size:13px;color:var(--muted);font-weight:700}
+.code button{font:700 13px "Libre Franklin",Arial,sans-serif;color:var(--teal);background:transparent;border:1px solid var(--line);border-radius:6px;padding:6px 12px;min-height:36px;cursor:pointer}
+.code button:focus-visible,nav.scroll a:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+pre{margin:0;padding:14px 16px;overflow-x:auto;font:14px/1.5 "IBM Plex Mono",Consolas,monospace}
+pre code{font-size:inherit;overflow-wrap:normal}
+.code.wrap pre{white-space:pre-wrap}
+.code.wrap pre code{overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;margin:12px 0 24px;font-size:15px;line-height:1.45}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:800;border-bottom:2px solid var(--ink)}
+td code{font-size:.84em}
+.fig{margin:30px auto 10px;max-width:540px;color:var(--ink)}
+.fig svg{width:100%;height:auto;display:block}
+.fig .acc{fill:var(--teal)}
+.fig .ref{fill:var(--claret)}
+figcaption{font-size:14px;color:var(--muted);margin-top:10px}
+strong{font-weight:800}
+@media(max-width:600px){body{font-size:16px}main{padding-top:24px}h2{font-size:23px}pre{font-size:13px}table{font-size:13px}}
+</style>
+</head>
+<body>
+<main>
+<p class="draft">Draft for the Spreadsheet Company blog, 20 December 2026.</p>
+<h1 id="top">Calculemus; or, “On How a Sentence Becomes a Sub”</h1>
+<nav class="scroll" aria-label="Sections"><a href="#abstract">Abstract</a><a href="#s0">§0 One sentence</a><a href="#s1">§1 Two engines</a><a href="#s2">§2 Characters</a><a href="#s3">§3 Aliases</a><a href="#s4">§4 Phrasebooks</a><a href="#s5">§5 Statements</a><a href="#s6">§6 The matcher</a><a href="#s7">§7 Values</a><a href="#s8">§8 Names</a><a href="#s9">§9 Refusals</a><a href="#s10">§10 The frame</a><a href="#s11">§11 VLA</a><a href="#s12">§12 Expansion</a><a href="#s13">§13 Emission</a><a href="#s14">§14 Running</a><a href="#s15">§15 Guarantees</a><a href="#s16">§16 Coda</a><a href="#appendix-a">Code map</a><a href="#appendix-b">Reading</a></nav>
+<blockquote><p>If controversies were to arise, there would be no more need of disputation between two philosophers than between two accountants. It would suffice to take pens in hand, to sit down at the counting-boards, and to say to each other (with a friend as witness, if they liked): <em>calculemus</em>. Let us calculate.</p><p>Gottfried Wilhelm Leibniz (our translation of his Latin)</p></blockquote>
+<p>Every box in this paper is the engine’s own output. The sentences were run through Frazaro 0.15.0’s English phrasebook and its prelude, by the Rust port of the engine, which is held byte for byte to the VBA that runs inside Excel. Where a box leaves something out, it says what.</p>
+<h2 id="abstract">Abstract</h2>
+<p>Frazaro is an Excel add-in that reads a procedure written as English sentences and runs it. Between the English and Excel stand two more languages: VLA (Visual Lisp for Applications), a Lisp that says one-for-one what VBA says, and VBA itself. This paper follows one sentence, <code>Make cell A1 bold.</code>, and then a program of twenty lines, through every stage of that trip: characters to tokens; tokens to the one rule of a phrasebook that fits them; the rule’s template to VLA text; the text to a whole program with its own error handling; the program to forms; the forms through a macro expander to a fixed point; and the expanded forms to VBA that Excel compiles, or to effects an interpreter performs in place.</p>
+<p>Each stage is deterministic, and each stage can refuse, in words. The sentence grammar is an ordered list of patterns in which the first match is final: in the literature’s terms, a parsing expression grammar over words; in the project’s own, “a Definite Clause Grammar with a cut after every clause, on purpose.” The middle language is a template-macro Lisp with no gensym and no eval, whose expander computes nothing that two compiles could see differently. We give the algorithms, the data structures, the counts, the error messages and the places where the design stops, with the procedure names of both implementations, so that any claim here can be checked against the source.</p>
+<p><strong>Keywords:</strong> controlled natural language; parsing expression grammars; definite clause grammars; Lisp macros; template substitution; VBA; spreadsheets; refusal.</p>
+<figure class="fig">
+<svg viewBox="0 0 520 980" role="img" aria-label="The pipeline from an English sentence to VBA: tokenize, parse against the phrasebook, frame the program, read, expand, then either emit VBA or interpret the forms. Every stage can refuse in words." xmlns="http://www.w3.org/2000/svg" font-family="Libre Franklin, Arial, sans-serif">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker>
+  </defs>
+  <g fill="none" stroke="currentColor" stroke-width="1.4">
+    <rect x="10" y="10" width="500" height="64" rx="6"/>
+    <rect x="10" y="122" width="500" height="84" rx="6"/>
+    <rect x="10" y="254" width="500" height="84" rx="6"/>
+    <rect x="10" y="386" width="500" height="84" rx="6"/>
+    <rect x="10" y="518" width="500" height="84" rx="6"/>
+    <rect x="10" y="650" width="500" height="84" rx="6"/>
+    <rect x="10" y="806" width="240" height="164" rx="6"/>
+    <rect x="270" y="806" width="240" height="164" rx="6"/>
+    <line x1="260" y1="74" x2="260" y2="120" marker-end="url(#ah)"/>
+    <line x1="260" y1="206" x2="260" y2="252" marker-end="url(#ah)"/>
+    <line x1="260" y1="338" x2="260" y2="384" marker-end="url(#ah)"/>
+    <line x1="260" y1="470" x2="260" y2="516" marker-end="url(#ah)"/>
+    <line x1="260" y1="602" x2="260" y2="648" marker-end="url(#ah)"/>
+    <polyline points="260,734 260,770 130,770 130,804" marker-end="url(#ah)"/>
+    <polyline points="260,770 390,770 390,804" marker-end="url(#ah)"/>
+  </g>
+  <g fill="currentColor" font-size="12">
+    <text x="272" y="102" font-style="italic">characters</text>
+    <text x="272" y="234" font-style="italic">tokens, each with its line</text>
+    <text x="272" y="366" font-style="italic">VLA text, one statement</text>
+    <text x="272" y="498" font-style="italic">a VLA program</text>
+    <text x="272" y="630" font-style="italic">forms, each list with its line</text>
+    <text x="272" y="762" font-style="italic">expanded forms</text>
+  </g>
+  <g fill="currentColor">
+    <text x="24" y="34" font-size="14" font-weight="800">A sentence</text>
+    <text x="24" y="52" font-size="12">a row of column B, or a line of a .txt or .docx</text>
+    <text x="24" y="146" font-size="14" font-weight="800">1 · Tokenize</text>
+    <text x="24" y="164" font-size="12">EnTokenize; then the phrasebooks' aliases</text>
+    <text x="24" y="278" font-size="14" font-weight="800">2 · Parse</text>
+    <text x="24" y="296" font-size="12">ParseStmt, TryPhrase: 251 rules, tried in order</text>
+    <text x="24" y="410" font-size="14" font-weight="800">3 · Frame</text>
+    <text x="24" y="428" font-size="12">EnglishToVla: sub main, the step table, carried macros</text>
+    <text x="24" y="542" font-size="14" font-weight="800">4 · Read</text>
+    <text x="24" y="560" font-size="12">Tokenize, ParseAll, with the prelude in front</text>
+    <text x="24" y="674" font-size="14" font-weight="800">5 · Expand</text>
+    <text x="24" y="692" font-size="12">ExpandMacros, to a fixed point, form by form</text>
+    <text x="24" y="830" font-size="14" font-weight="800">6a · Emit</text>
+    <text x="24" y="848" font-size="12">EmitTop, EmitStmt, EmitExpr</text>
+    <text x="24" y="930" font-size="12">Compile and Run: a module</text>
+    <text x="24" y="946" font-size="12">and Frazaro_EN_Runtime</text>
+    <text x="24" y="962" font-size="12">written into the workbook</text>
+    <text x="284" y="830" font-size="14" font-weight="800">6b · Interpret</text>
+    <text x="284" y="848" font-size="12">VlaInterpret</text>
+    <text x="284" y="930" font-size="12">Interpret and Run: the forms</text>
+    <text x="284" y="946" font-size="12">walked in place, members by</text>
+    <text x="284" y="962" font-size="12">CallByName; no code written</text>
+  </g>
+  <g fill="#0d7680" class="acc" font-family="IBM Plex Mono, Consolas, monospace" font-size="12">
+    <text x="24" y="66">Make cell A1 bold.</text>
+    <text x="24" y="186">make · cell · a1 · bold · .</text>
+    <text x="24" y="318">(make-bold (range "a1"))</text>
+    <text x="24" y="450">(sub main () … (at-line 1 (make-bold …)) …)</text>
+    <text x="24" y="582">list (make-bold (range "a1")), line 8</text>
+    <text x="24" y="714">(set! (. (range "a1") font.bold) true)</text>
+    <text x="24" y="874">range("a1")</text>
+    <text x="24" y="890">  .font.bold = True</text>
+    <text x="284" y="874">the font's Bold set,</text>
+    <text x="284" y="890">late-bound, at once</text>
+  </g>
+  <g fill="#990f3d" class="ref" font-size="11.5" font-style="italic">
+    <text x="24" y="198">refuses a stray character, with a hint</text>
+    <text x="24" y="330">refuses what no rule fits, saying how far it read</text>
+    <text x="24" y="462">refuses a call with a parameter the action lacks</text>
+    <text x="24" y="594">refuses unbalanced parentheses</text>
+    <text x="24" y="726">refuses a macro given the wrong number of forms</text>
+    <text x="24" y="910">refuses an operator as a statement</text>
+    <text x="284" y="910">stops at a step, naming its sentence</text>
+  </g>
+</svg>
+<figcaption>Figure 1. One sentence through the eight stages, its form at each in teal and what each stage refuses in red. Interpret and Compile share everything up to the expanded forms.</figcaption>
+</figure>
+<h2 id="s0">§0. The trip in one sentence</h2>
+<p><strong>Box 1.</strong> The short version. Each line is the previous line’s output.</p>
+<div class="code wrap"><div class="bar"><span></span><button type="button" class="copy">Copy</button></div><pre><code>English    Make cell A1 bold.
+Tokens     make · cell · a1 · bold · .
+Rule       make cell {r:cell} {d:bold|italic}   -&gt;   (make-{d} (range {r}))
+VLA        (make-bold (range "a1"))
+Expanded   (set! (. (range "a1") font.bold) true)
+VBA        range("a1").font.bold = True</code></pre></div>
+<p>Read down the left-hand column and you have the whole idea. The sentence is cut into words. The words fit one pattern of a phrasebook. The pattern’s template is filled in, and the template is a call to a macro. The macro is a template too, and its result is printed as VBA.</p>
+<p>That is the version for a slide, and it hides almost everything this paper is about. The VLA that Frazaro writes for that one sentence is 253 lines long, and the VBA it compiles to is 31 lines:</p>
+<p><strong>Box 2.</strong> The complete VBA for <code>Make cell A1 bold.</code>, as <code>Show me the VBA</code> shows it. <code>Compile and Run</code> writes the same text into a module of its own, under one marker line: <code>' Frazaro-managed module - rewritten on every Check/Run/compile; edits here do not persist.</code></p>
+<div class="code "><div class="bar"><span>VBA</span><button type="button" class="copy">Copy</button></div><pre><code>Option Explicit
+
+Dim vla_step As Long
+
+Public Sub main()
+    On Error GoTo vla_fail ' vla:4
+    vla_step = 1 ' vla:5
+    If vlatraceon() Then ' vla:6
+        Call vlatracestep(1, vla_step_text(1)) ' vla:6
+    End If
+    range("a1").font.bold = True
+    Exit Sub ' vla:9
+vla_fail: ' vla:10
+    Call vla_report_error ' vla:11
+End Sub
+
+Public Sub vla_report_error()
+    Call vlareportstop(vla_step, vla_step_text(vla_step), err.description) ' vla:14
+End Sub
+
+Public Function vla_step_text(ByVal n As Long) As String
+    Select Case n ' vla:17
+        Case 1
+            vla_step_text = "Make cell A1 bold. [line 1]" ' vla:18
+            Exit Function
+        Case Else
+            vla_step_text = "an unknown step" ' vla:19
+            Exit Function
+    End Select
+End Function</code></pre></div>
+<p>One of those lines is yours: <code>range("a1").font.bold = True</code>. The rest is the frame of §10: a step counter, a hook for the tracer, an error handler that names the sentence that failed, and a table of your sentences as you wrote them, with their line numbers. Of the 253 lines of VLA, 20 are that program, one is a comment, and 231 are macros that the English phrasebook carries into every translation, one macro a line. This program calls one of them. A macro that is never called produces no VBA at all, which is how 253 lines become 31.</p>
+<p>The rest of this paper takes the trip slowly. Table 1 is the map.</p>
+<p><strong>Table 1.</strong> The stages. “The reference” is the VBA inside the add-in; “the port” is the Rust in the public repository.</p>
+<div class="scroll"><table><thead><tr><th>Stage</th><th>Takes</th><th>Gives</th><th>The reference</th><th>The port</th><th>Refuses, for example</th></tr></thead><tbody><tr><td>1. Tokenize</td><td>characters</td><td>tokens, each with its line</td><td><code>EnTokenize</code></td><td><code>core/src/english/tokenize.rs</code></td><td>a character outside the alphabet</td></tr><tr><td>2. Alias</td><td>tokens</td><td>tokens</td><td><code>CanonicalizeStructuralWords</code></td><td><code>matcher.rs</code>, <code>set_tokens</code></td><td>nothing</td></tr><tr><td>3. Parse</td><td>tokens</td><td>VLA text, one statement</td><td><code>ParseStmt</code>, <code>TryPhrase</code></td><td><code>stmt.rs</code>, <code>matcher.rs</code>, <code>expr.rs</code></td><td>a sentence no rule fits</td></tr><tr><td>4. Frame</td><td>statements</td><td>a VLA program</td><td><code>EnglishToVla</code>, <code>BuildSub</code>, <code>BuildStepInfra</code></td><td><code>program.rs</code></td><td>a call naming a parameter the action lacks</td></tr><tr><td>5. Read</td><td>VLA text</td><td>forms</td><td><code>Tokenize</code>, <code>ParseAll</code></td><td><code>vla-lang/src/reader.rs</code></td><td>unbalanced parentheses</td></tr><tr><td>6. Expand</td><td>forms</td><td>forms</td><td><code>ExpandMacros</code>, <code>ExpandOne</code>, <code>Substitute</code></td><td><code>vla-lang/src/expand.rs</code></td><td>a macro given the wrong number of forms</td></tr><tr><td>7. Emit</td><td>forms</td><td>VBA text</td><td><code>EmitTop</code>, <code>EmitStmt</code>, <code>EmitExpr</code></td><td><code>core/src/emit/</code></td><td>an operator standing as a statement</td></tr><tr><td>8. Run</td><td>a module, or the forms</td><td>effects in the workbook</td><td><code>VlaInjectRuntime</code>, <code>VlaCompileToModule</code>, or <code>VlaInterpret</code></td><td>none (Excel only)</td><td>an error at run time, reported by step</td></tr></tbody></table></div>
+<p>Stages 1 to 4 live in <code>VLA_SentenceEngine.bas</code> and <code>VLA_English.bas</code>; stages 5 to 7 in <code>VLA.bas</code>; stage 8 in <code>VLA_IDE.bas</code>, <code>VLA_Runtime.bas</code> and <code>VLA_Interpreter.bas</code>.</p>
+<h2 id="s1">§1. Two engines held to one meaning</h2>
+<p>The engine exists twice. The reference implementation is VBA: the modules in <code>src/</code> of the repository, which ship inside the add-in and run in Excel. The second implementation is Rust, three crates published on crates.io: <code>vla-lang</code> (the language: reader, expander, head table), <code>frazaro-core</code> (English, the emitters, the file formats) and <code>frazaro</code>, a command line the project calls <em>the door</em>. The Rust was ported “arm for arm,” in the words of its own header: each <code>Select Case</code> arm of the VBA is one <code>match</code> arm in Rust, each table of words the same table (exported from the VBA as data, never typed twice), and each refusal the catalogue’s same id, raised in the same situation.</p>
+<p>The reference cannot run outside Excel, so it testifies in writing. The owner runs it in Excel, it writes <em>goldens</em>, and the goldens are committed beside the code. The port must reproduce every golden byte for byte, which is the only arrangement under which a VBA program and a Rust crate can be held to one meaning on every push. The conformance treaty, <code>conformance/README.md</code>, names the oracles. Four matter here:</p>
+<ul><li><strong>Oracle 1.</strong> <code>scripts/instructions.txt</code>, 1,444 lines of English, must translate to <code>instructions_golden.vla</code> (4,788 lines of VLA) and compile to <code>instructions_golden.vba</code> (7,303 lines of VBA), compared after line endings are normalized.</li><li><strong>Oracle 3.</strong> Every <code>test-success</code> and <code>test-fail</code> proof in every source phrasebook must pass.</li><li><strong>Oracle 5.</strong> Every refusal id must be raised in the same situation, with the same words.</li><li><strong>The token golden</strong>, written in Excel by the reference’s <code>VlaWriteTokenGolden</code>, holds the tokenizer to the reference on a fixture of tricky programs. §2 quotes it.</li></ul>
+<p>The boxes in this paper were made with the door, from the phrasebook and the prelude of the tag <code>v0.15.0</code>, the current release:</p>
+<p><strong>Box 3.</strong> The English phrasebook of 0.15.0, loaded and proved.</p>
+<div class="code wrap"><div class="bar"><span></span><button type="button" class="copy">Copy</button></div><pre><code>$ frazaro load english.vla --prelude prelude.vla
+loaded: 240 rules, 231 macros, 460 tests (22 expected fails) from english.vla
+
+$ frazaro prove english.vla --prelude prelude.vla
+PASS 482/482</code></pre></div>
+<p>With the engine’s eleven built-in rules, that is 251 sentence shapes, the number a refusal quotes when it sends you to the <code>What can I say?</code> button.</p>
+<h2 id="s2">§2. Characters; or, “The Quoting Liberation”</h2>
+<p>The tokenizer, <code>EnTokenize</code>, makes one pass over the text, a character at a time. It keeps a cursor, a line number, and a count of the line feeds seen since the last character that was not one. It never looks back. It looks ahead at most four characters to decide what a comma or a period is, and, for an apostrophe, as far as the closing quote on the same line. Its output is two parallel arrays, the token texts and the line each token began on (in the port, one struct, <code>Tokens</code>). Positions are 1-based because the VBA’s are, and every reader of the array is total: past either end it answers the empty string.</p>
+<p>Before the pass begins, one substitution: curly double quotes, <code>“</code> and <code>”</code>, become straight ones. Word’s autocorrect puts them there, and a procedure pasted from a Word document should not fail for it.</p>
+<p><strong>Table 2.</strong> What becomes of each character.</p>
+<div class="scroll"><table><thead><tr><th>Character</th><th>Becomes</th></tr></thead><tbody><tr><td>line feed</td><td>counts a line; a second one with nothing between puts down one paragraph marker, <code>|</code></td></tr><tr><td>carriage return, space, tab</td><td>nothing</td></tr><tr><td><code>#</code></td><td>a comment to the end of its line: nothing, but it counts as content</td></tr><tr><td><code>"</code></td><td>opens a quoted text, closed by the next lone <code>"</code>; inside, <code>""</code> is one quote mark</td></tr><tr><td><code>.</code> <code>!</code> <code>?</code></td><td>the end of the sentence, always the one token <code>.</code></td></tr><tr><td><code>,</code> <code>%</code> <code>:</code></td><td>themselves</td></tr><tr><td><code>(</code> as a row’s first character</td><td>a raw VLA form, captured whole as one token</td></tr><tr><td><code>'</code></td><td>Excel’s spaced-sheet syntax, <code>'Q1 Data'!A1</code>, or else refused</td></tr><tr><td><code>A</code>–<code>Z</code> <code>a</code>–<code>z</code> <code>0</code>–<code>9</code> <code>_</code> <code>-</code></td><td>a word</td></tr><tr><td>anything else</td><td>refused, with a hint</td></tr></tbody></table></div>
+<h3 id="four-marks-with-two-jobs">Four marks with two jobs</h3>
+<p>A word runs while the next character is a word character. Four marks are glued into a word, and only when what stands on both sides of them says so. Every decision is made on the spot, by adjacency; none waits for the grammar.</p>
+<ul><li>A <strong>colon</strong> between word characters is a range’s colon: <code>A1:B10</code>, <code>C:D</code>. Anywhere else it opens a block.</li><li>A <strong>bang</strong> between word characters is Excel’s sheet qualifier: <code>Data!B2</code>. Anywhere else it ends the sentence.</li><li>A <strong>period</strong> after a digit and before a digit is a decimal point: <code>3.14159</code>. After any other word it ends the sentence, so <code>Log x.5</code> is four tokens: <code>log</code>, <code>x</code>, <code>.</code>, <code>5</code>.</li><li>A <strong>comma</strong> after a digit, followed by exactly three digits and then something that is not a digit, is a thousands separator and is dropped: <code>1,000,000</code> is <code>1000000</code>. Any looser shape stays a comma: <code>1,00</code> is <code>1</code>, <code>,</code>, <code>00</code>.</li></ul>
+<p>The last rule is stricter than it needs to be, on purpose. A looser rule would read the typo <code>1,00</code> as one hundred. In a tool that moves money, a silent error of two orders of magnitude is the worst failure on offer, so the typo is made to fail loudly a stage later:</p>
+<div class="code wrap"><div class="bar"><span></span><button type="button" class="copy">Copy</button></div><pre><code>Set n to 1,00.
+I understood 'set n to 1' - then I expected '.' to end the sentence but found ','.</code></pre></div>
+<p>The project calls these four rules, with the rule for spaced sheet names, <em>the quoting liberation</em>: the grammar began with every reference in quotation marks, and each rule freed one kind of reference. What is left fits in half a sentence. Quote it only if it has a space in it.</p>
+<h3 id="words">Words</h3>
+<p>A bare word is folded to lower case before anything else reads it. The fold is ASCII only, <code>A</code> to <code>Z</code> by code point (<code>Fold</code> in <code>VLA_Identity.bas</code>; standing decision <code>SD-8</code>), because a name must be the same name on every computer, and a locale’s fold is not: under Turkish rules the capital of <code>i</code> is dotted. Three more things happen to a word, in this order:</p>
+<ol><li><strong>Two words are dropped.</strong> <code>the</code> and <code>please</code> leave no token at all. They can never be a reference, so nothing is lost.</li><li><strong>Two words are kept.</strong> <code>a</code> and <code>an</code> stay, because there is a column A. The matcher skips them only where it expects a grammar word, never where it expects a reference.</li><li><strong>Number words become digits.</strong> <code>zero</code> to <code>twenty</code> are rewritten as <code>0</code> to <code>20</code>. Beyond twenty, write digits. The same rewrite is applied to a phrasebook’s patterns when they load, so that a pattern containing <code>one</code> still meets a sentence containing <code>one</code>.</li></ol>
+<p>A hyphen is a word character, so <code>last-row</code> is one word, and so is <code>1-2</code>, which is a name and not a subtraction. English here has no symbolic operators at all: a sentence is words.</p>
+<h3 id="quoted-text">Quoted text</h3>
+<p>A double quote opens a text that runs to the next lone double quote, and the only escape is VBA’s own: a doubled quote mark is one quote mark. The token keeps the text behind a leading <code>"</code>, which is how every later stage knows that the token was quoted. That leading mark is the VBA’s own string tag, kept in the port so that the two token streams are identical. A text left open runs to the end of the program. Inside quotes, nothing is folded, dropped or rewritten: a quoted text keeps its capitals, its articles and its <code>+</code>.</p>
+<h3 id="raw-rows">Raw rows</h3>
+<p>A row whose first character is <code>(</code> is VLA, not English. The tokenizer captures it whole, as one token, across as many lines as it takes. It counts parentheses while honoring VLA’s own strings, whose escapes are backslashes, so that a <code>)</code> inside a string does not close the form, and it skips VLA’s <code>;</code> comments. A trailing period, and a trailing comment after that, are consumed politely. A form still open at the end of the program is refused, and a <code>(</code> anywhere but the start of a row is refused too, because English has no parentheses.</p>
+<h3 id="spaced-sheets">Spaced sheets</h3>
+<p>An apostrophe is accepted in exactly one shape, Excel’s own: <code>'Q1 Data'!A1</code>. The quote must close on the same line and be followed at once by <code>!</code> and a reference. The whole reference becomes one quoted token, case kept, since a sheet’s name is data. Any other apostrophe is refused, with a hint that names this shape.</p>
+<h3 id="the-token-golden">The token golden</h3>
+<p>Box 4 is the reference’s own reading of four lines of the fixture, from <code>scripts/tokenize_golden.txt</code>. The golden holds one token a line; here the tokens of each sentence are joined with a middle dot.</p>
+<p><strong>Box 4.</strong> Four sentences and their tokens, as <code>EnTokenize</code> reads them in Excel.</p>
+<div class="code wrap"><div class="bar"><span></span><button type="button" class="copy">Copy</button></div><pre><code>Set n to 1,000,000 and m to 3.14159 and k to 1,00 and p to 15% and q to 7.
+  set · n · to · 1000000 · and · m · to · 3.14159 · and · k · to · 1 · , · 00 · and · p · to · 15 · % · and · q · to · 7 · .
+
+Log x.5 and 12,345,678,901 and 1,234.5 and 1-2.
+  log · x · . · 5 · and · 12345678901 · and · 1234.5 · and · 1-2 · .
+
+Copy Data!A1:B10 to 'Q1 Data'!C1 and column C:D and cell b2.
+  copy · data!a1:b10 · to · "'Q1 Data'!C1 · and · column · c:d · and · cell · b2 · .
+
+Put "Sheet 1"!A1 into Output!H16.
+  put · "Sheet 1 · . · a1 · into · output!h16 · .</code></pre></div>
+<p>The last line is a trap, and the golden records it on purpose. In <code>"Sheet 1"!A1</code> the bang follows a quote mark, not a word character, so it is the end of a sentence, and what follows it is a new one. Excel’s spelling, <code>'Sheet 1'!A1</code>, is the one that reads as a reference.</p>
+<h3 id="what-the-tokenizer-refuses">What the tokenizer refuses</h3>
+<p>A character the tokenizer does not understand is refused, never skipped. The refusal names the character, adds a hint for the sixteen that people type by habit, and gives the line. Three from the golden:</p>
+<p><strong>Box 5.</strong> Three refusals of the tokenizer.</p>
+<div class="code wrap"><div class="bar"><span></span><button type="button" class="copy">Copy</button></div><pre><code>Set price to $5.
+I don't understand the character '$' - write the plain number (or 'Format ... as currency.' for display) (line 1)
+
+Set z to 3 + 4.
+I don't understand the character '+' - write 'plus' for addition (line 3)
+
+Set x to 5 — done.
+I don't understand the character '—' - use a plain hyphen - (Word may have autocorrected it) (line 1)</code></pre></div>
+<p>The other hints cover <code>*</code>, <code>/</code>, <code>\</code>, <code>=</code>, <code>&lt;</code>, <code>&gt;</code>, <code>&amp;</code>, <code>;</code>, <code>(</code>, <code>)</code>, the apostrophe in two spellings and the en dash; anything else is told to go, or to go inside quotes.</p>
+<h2 id="s3">§3. Aliases: the one rewrite before the grammar</h2>
+<p>Between the tokenizer and the parser stands one more pass, <code>CanonicalizeStructuralWords</code> in <code>VLA_English.bas</code>. A phrasebook may declare a keyword alias, <code>(keyword-alias "si" "if")</code>, and then every bare word token that some loaded phrasebook aliased is replaced by its canonical English spelling before any rule sees it.</p>
+<p>This is how a second language reuses the engine’s structural sentences, <code>If</code>, <code>Repeat</code>, <code>While</code> and the rest of §5, which are code and not data. The code reads English words, and the alias turns the Spanish word into the English one. The Spanish phrasebook of 0.15.0 declares five: <code>si</code> for <code>if</code>, <code>es</code> for <code>is</code>, <code>repetir</code> for <code>repeat</code>, <code>veces</code> for <code>times</code>, <code>mientras</code> for <code>while</code>.</p>
+<p><strong>Box 6.</strong> A Spanish sentence, read through its aliases and the Spanish phrasebook alone.</p>
+<div class="code wrap"><div class="bar"><span></span><button type="button" class="copy">Copy</button></div><pre><code>Si 5 es 5, pon 1 en la barra de estado.
+
+(if (= 5 5) (then (set-status-bar 1)))</code></pre></div>
+<p>The rewrite is global: every token, in every position. That makes it simple, and it is also its limit. The Spanish file explains, in Spanish, why it does not alias <code>para cada ... en ...</code> (<em>for each ... in ...</em>): <code>en</code> and <code>para</code> are ordinary words of its own sentences (<code>... en la celda</code>, <code>envía un correo para ...</code>), and a global rewrite would break them. The fix it names, and does not build, is to rewrite a word only in a structural position. Two consequences are enforced at load. A quoted text is never rewritten, since it is not a bare word. And a function phrase (§4) whose words include an alias is refused, whichever is declared first, because the alias would rewrite the phrase’s word before the phrase could ever be read.</p>
+<h2 id="s4">§4. The phrasebook; or, “Rules as Data”</h2>
+<p>A phrasebook is a VLA file. Each top-level form is a directive, dispatched by its head, so the reader that reads programs also reads grammars, and a phrasebook can carry the code its rules call. <code>EnglishLoadVocabularyText</code> reads the file into forms, each with its line, and hands each form to <code>DispatchVocabForm</code>.</p>
+<p><strong>Table 3.</strong> The directives.</p>
+<div class="scroll"><table><thead><tr><th>Head</th><th>Does</th></tr></thead><tbody><tr><td><code>&lt;lingua&gt;-vla</code></td><td>registers a rule: a pattern and its template. The language rides in the head on purpose: <code>english-vla</code>, <code>espanol-vla</code>, <code>pirate-vla</code>.</td></tr><tr><td><code>&lt;lingua&gt;-vla-override</code></td><td>replaces exactly one earlier rule of the same shape</td></tr><tr><td><code>test-success</code></td><td>a proof: this sentence must translate to this VLA</td></tr><tr><td><code>test-fail</code></td><td>a proof: this sentence must be refused, and the refusal must contain this fragment</td></tr><tr><td><code>defmacro</code></td><td>a macro, carried into every translation</td></tr><tr><td><code>&lt;lingua&gt;-function</code></td><td>a function word (<code>sum of</code>) or a function phrase (<code>standard deviation of … as sample|population</code>)</td></tr><tr><td><code>keyword-alias</code></td><td>§3</td></tr><tr><td><code>requires-version</code>, <code>requires-capability</code></td><td>read from the text before anything loads; one not met refuses the file</td></tr><tr><td><code>begin</code>, <code>at-row</code></td><td>wrappers</td></tr><tr><td>anything else</td><td>tried once as a call to a macro the file carries, whose expansion must itself be directives</td></tr></tbody></table></div>
+<p>The last row deserves a sentence. A phrasebook can define a macro that <em>writes rules</em>, and call it: its expansion is dispatched again as directives, once, with no second attempt. The English file has three such generators, which write, among others, the rule <code>set style of table {n:text} to {s:text}</code> and its proofs. Grammar written by a program, read by the same loader as grammar written by hand.</p>
+<p>Box 7 is a rule as the file holds it, with its proofs and the macro its template calls.</p>
+<p><strong>Box 7.</strong> A rule of <code>english.vla</code>, two proofs, and the carried macro.</p>
+<div class="code "><div class="bar"><span>VLA</span><button type="button" class="copy">Copy</button></div><pre><code>(english-vla
+    "make cell {r:cell} {d:bold|italic}"
+    (make-{d} (range {r})))
+(test-success
+    "Make cell A1 bold."
+    (make-bold (range "a1")))
+(test-success
+    "Make cell A1 italic."
+    (make-italic (range "a1")))
+
+(defmacro
+    (make-bold r)
+    "turn a range's font bold"
+    (set! (. r font.bold) true))</code></pre></div>
+<h3 id="the-pattern-language">The pattern language</h3>
+<p>A pattern is a string of items separated by spaces. When it loads, each item is folded, the noise words <code>the</code>, <code>a</code>, <code>an</code> and <code>please</code> are removed, and number words become digits, exactly as the tokenizer treats a sentence. What remains are the rule’s items, of five kinds.</p>
+<p><strong>Table 4.</strong> Pattern items.</p>
+<div class="scroll"><table><thead><tr><th>Item</th><th>Example</th><th>Matches</th><th>Binds</th></tr></thead><tbody><tr><td>literal</td><td><code>cell</code></td><td>that word, after skipping <code>a</code> and <code>an</code></td><td>nothing</td></tr><tr><td>slot</td><td><code>{r:cell}</code></td><td>what its category’s grammar accepts</td><td>the slot’s text, by name</td></tr><tr><td>slot with a default</td><td><code>{n:expr=1}</code></td><td>its category, or nothing at all</td><td>the default, when absent</td></tr><tr><td>optional word</td><td><code>[at]</code>, <code>[in|into]</code></td><td>the word, if present</td><td>nothing</td></tr><tr><td>bare alternation</td><td><code>into|in</code></td><td>one of the words</td><td>nothing</td></tr><tr><td>braced alternation</td><td><code>{d:bold|italic}</code></td><td>one of the words</td><td>the word matched</td></tr><tr><td>surface pair</td><td><code>center/ed</code>, <code>decimal/s</code></td><td><code>center</code> or <code>centered</code></td><td>the stem, <code>center</code></td></tr></tbody></table></div>
+<p>The rule of thumb is printed in the file’s own header: <em>braces capture, bare words just match.</em> A slot with no category, <code>{n}</code>, is a name. A slot’s name is spliced into the template wherever <code>{n}</code> stands, and also where it is glued inside a larger symbol, which is how <code>(make-{d} (range {r}))</code> becomes <code>(make-bold (range "a1"))</code> and how <code>(set-fill-color (range {r}) vb{d})</code> becomes <code>vbred</code>. A slot glued into an identifier must have bound a bare word; a quoted text or a list there is refused by name, since no VBA identifier can contain one.</p>
+<p><strong>Table 5.</strong> Slot categories, with the description a refusal prints when one is missing.</p>
+<div class="scroll"><table><thead><tr><th>Category</th><th>Accepts</th><th>Binds</th></tr></thead><tbody><tr><td><code>name</code>, <code>var</code></td><td>a name (one word, like total)</td><td>the word; a <code>var</code> also makes the name</td></tr><tr><td><code>text</code></td><td>a reference (like B2 or “Sheet1”)</td><td>a VLA string literal</td></tr><tr><td><code>cell</code></td><td>a cell (like B2 or Data!B2 - quotes for a named cell)</td><td>a string literal, shape-checked</td></tr><tr><td><code>range</code></td><td>a range (like A1:C50, B2, or Data!A1:B10 - quotes for a named range)</td><td>a string literal, shape-checked</td></tr><tr><td><code>column</code></td><td>a column letter (like C or AA)</td><td>a string literal, shape-checked</td></tr><tr><td><code>sheet</code></td><td>a sheet name (like Data)</td><td>a string literal</td></tr><tr><td><code>color</code></td><td>a color (like red or yellow - quotes for a code like “#FF69B4”)</td><td>a string literal</td></tr><tr><td><code>path</code></td><td>a quoted path, or a variable name</td><td>a string literal, or the name</td></tr><tr><td><code>expr</code></td><td>a value (like 5, “text”, or total plus 1)</td><td>the value’s VLA, §7</td></tr><tr><td><code>cond</code></td><td>a condition (like total is greater than 5)</td><td>the condition’s VLA, §7</td></tr><tr><td><code>text-list</code>, <code>range-list</code>, <code>cell-list</code>, <code>column-list</code>, <code>sheet-list</code>, <code>color-list</code></td><td>a comma-separated list, the Oxford comma required</td><td><code>(array "a" "b" "c")</code></td></tr><tr><td><code>role</code>, <code>relation</code>, <code>conditions</code>, <code>clause</code>, <code>question</code></td><td>the sentences of rules and questions that <code>=PROLOG()</code> and <code>=DATALOG()</code> answer</td><td>text for the logic engines</td></tr></tbody></table></div>
+<p>The typed reference categories check the shape of a bare token. A cell is one to three letters followed by one to seven digits (<code>IsCellPart</code>), optionally behind a sheet’s name and a bang. A range is a cell, or two cells, two runs of column letters or two runs of row digits around one colon. A column is one to three letters. A color is one of eight words. A sheet is anything: any word can name a sheet, and the category exists so that a rule declares what it touches. A quoted token passes every shape check, because quotes are the door for named ranges and spaced sheet names. A bare reference reaches the template folded, <code>"a1"</code>; a quoted one as written, <code>"B2"</code>.</p>
+<h3 id="registration-and-its-one-hard-check">Registration and its one hard check</h3>
+<p><code>AddPhraseRule</code> registers a rule in five steps: it splits and folds the pattern into items; validates each item (a known category, no empty branch, at most one slash in a surface); computes the rule’s <em>signatures</em>; checks them against every earlier rule; and parses the template into VLA forms once, refusing a template that is not well-formed VLA. The rule is stored with its items, its pre-parsed template, its text, its signatures and its provenance, the file it came from.</p>
+<p>A signature is one shape the rule can present, with every alternation branch, every surface and every include-or-omit choice expanded, and every category slot written as an opaque <code>{category}</code>:</p>
+<p><strong>Box 8.</strong> One pattern, four signatures (from the port’s tests).</p>
+<div class="code wrap"><div class="bar"><span></span><button type="button" class="copy">Copy</button></div><pre><code>store {e:expr} into|in {r:text="a1"}
+
+  store|{expr}|into|{text}
+  store|{expr}|into
+  store|{expr}|in|{text}
+  store|{expr}|in</code></pre></div>
+<p>A table maps each signature to the earliest rule that claims it. A new rule any of whose signatures is already owned is refused at load, with directions:</p>
+<p><strong>Box 9.</strong> Two rules of one shape in one file.</p>
+<div class="code wrap"><div class="bar"><span></span><button type="button" class="copy">Copy</button></div><pre><code>(demo-vla "warm cell {r:cell}" (debug-print 1))
+(demo-vla "warm cell {r:cell}" (debug-print 2))
+
+pattern 'warm cell {r:cell}' duplicates 'warm cell {r:cell}' (same shape: warm|cell|{cell}) - the earlier rule always wins
+  If this replacement is intentional, use this rule's own &lt;lingua&gt;-vla-override directive instead of &lt;lingua&gt;-vla.</code></pre></div>
+<p>An override is earned: it must replace exactly one earlier rule, never one of the engine’s eleven built-in rules, and it takes that rule’s place in the order. The provenance records both files, <code>dialect.vla (overrides english.vla)</code>, so that the IDE can say which file won every sentence.</p>
+<h3 id="what-the-check-proves-and-what-it-does-not">What the check proves, and what it does not</h3>
+<p>It is tempting to read the shape check as a proof that no two rules overlap. It is narrower than that, and the difference is instructive. The check proves that no two rules present an <em>identical</em> shape, a slot counted as its category. It does not decide whether two rules can accept a common sentence. <code>stamp today into cell {r:cell}</code> and <code>stamp {e:expr} into cell {r:cell}</code> have different shapes, but <code>today</code> is a perfectly good value. Both rules load. Which one reads <code>Stamp today into cell A1.</code> is decided by order alone, and if the general rule comes first, the specific one can never be reached.</p>
+<p>What catches that is the proof that ships with the rule:</p>
+<p><strong>Box 10.</strong> The specific rule placed after the general one. The rules load; the proof does not.</p>
+<div class="code wrap"><div class="bar"><span></span><button type="button" class="copy">Copy</button></div><pre><code>(demo-vla "stamp {e:expr} into cell {r:cell}" (debug-print {e} {r}))
+(demo-vla "stamp today into cell {r:cell}" (debug-print "today!" {r}))
+(test-success "Stamp today into cell A1." (debug-print "today!" "a1"))
+
+demo1.vla line 3: test FAILED
+  sentence: Stamp today into cell A1.
+  expected: (debug-print "today!" "a1")
+  got:      (debug-print (date) "a1")</code></pre></div>
+<p>Swap the two rules and the file loads, its proofs passing. This is not hypothetical. For a time the project’s demonstration dialects registered their general <code>put</code> rule before their literal <code>today</code> rule, so that <code>today</code> could be said in English and not in them; their own proofs refused to load them, and nobody noticed until one dialect was wired into a test (the repository’s <code>DO_NOT_README.md</code> tells the story). Order is the contract, and the proofs are how the contract is read.</p>
+<p>A second safeguard is a lint, which names one class of unreachable rule outright. A value slot swallows every operator word it can (§6), so a literal operator word right after one can never be reached:</p>
+<p><strong>Box 11.</strong> The lint, at load.</p>
+<div class="code wrap"><div class="bar"><span></span><button type="button" class="copy">Copy</button></div><pre><code>(demo-vla "zap {e:expr} plus one" (debug-print {e}))
+
+loaded: 1 rule, 0 macros, 0 tests (0 expected fails) from demo4.vla
+WARNING: pattern 'zap {e:expr} plus one': literal 'plus' directly follows a {:expr} slot - the expression will consume it and the rule can never match</code></pre></div>
+<p>A sibling lint warns when a noise word stands right before a slot in a pattern (<code>send an email a {who:expr}</code>): the noise word is stripped from the pattern, so the slot would swallow whatever the sentence leaves in its place.</p>
+<h3 id="proofs">Proofs</h3>
+<p>The proofs of a file are collected as it loads and run only after every rule of the file exists, in file order, against the fully loaded grammar. A proof’s sentence is tokenized, aliased and parsed as one statement at position 1, and nothing but paragraph markers may follow it. A <code>test-success</code> compares the translation with the expected VLA, whitespace collapsed. A <code>test-fail</code> requires a refusal, and requires the refusal to contain the given fragment, compared without case or extra whitespace, so that the wording of a refusal is tested as well as the fact of it. In the add-in, the first failing proof refuses the whole load. The phrasebook is its own regression suite: a vocabulary does not load unless its tests pass.</p>
+<h3 id="the-engine-s-own-eleven">The engine’s own eleven</h3>
+<p>Eleven rules are built into the engine and registered before any phrasebook. They can be neither removed nor overridden.</p>
+<p><strong>Table 6.</strong> The built-in rules, from <code>EnsureInit</code>.</p>
+<div class="scroll"><table><thead><tr><th>Pattern</th><th>Template</th></tr></thead><tbody><tr><td><code>set {v:var} to {e:expr}</code></td><td><code>(set! {v} {e})</code></td></tr><tr><td><code>add {e:expr} to {v:var}</code></td><td><code>(add! {v} {e})</code></td></tr><tr><td><code>increase {v:var} by {e:expr}</code></td><td><code>(add! {v} {e})</code></td></tr><tr><td><code>decrease {v:var} by {e:expr}</code></td><td><code>(set! {v} (- {v} {e}))</code></td></tr><tr><td><code>grow {v:var} by {e:expr}</code></td><td><code>(set! {v} (* {v} (+ 1 {e})))</code></td></tr><tr><td><code>shrink {v:var} by {e:expr}</code></td><td><code>(set! {v} (* {v} (- 1 {e})))</code></td></tr><tr><td><code>append {e:expr} to {v:var}</code></td><td><code>(. {v} add {e})</code></td></tr><tr><td><code>show {e:expr}</code></td><td><code>(msgbox {e})</code></td></tr><tr><td><code>say {e:expr}</code></td><td><code>(msgbox {e})</code></td></tr><tr><td><code>log {e:expr}</code></td><td><code>(debug-print {e})</code></td></tr><tr><td><code>stop</code></td><td><code>(exit-sub)</code></td></tr></tbody></table></div>
+<h3 id="function-words-and-phrases">Function words and phrases</h3>
+<p>A value can contain words that compute: <code>length of cell B2</code>, <code>month of today</code>, <code>sum of range A1:A9</code>. The engine itself knows sixteen: fourteen read with <code>of</code> (<code>length</code>, <code>uppercase</code>, <code>lowercase</code>, <code>absolute</code>, <code>month</code>, <code>year</code>, <code>day</code>, <code>hour</code>, <code>minute</code>, <code>count</code>, <code>first</code>, <code>last</code>, <code>key</code>, <code>value</code>) and two that stand alone (<code>today</code>, which becomes <code>(date)</code>, and <code>now</code>). A phrasebook adds more with <code>&lt;lingua&gt;-function</code>. A one-word head and <code>of</code> becomes a function word; anything longer becomes a <em>phrase</em>, such as <code>standard deviation of {x:value} as {k:sample|population}</code>, which the English file maps to <code>({k}-standard-deviation-of {x})</code>.</p>
+<p>A phrase is held to a strict shape when it loads: fixed words, one hole for a value, a range, a column or a cell, and at most one alternation after the hole. Two phrases may not share the words before their hole. And no word after a phrase’s first may be one of the nineteen that the value and condition grammars read right after a value (the seven operator words <code>plus</code>, <code>minus</code>, <code>times</code>, <code>divided</code>, <code>multiplied</code>, <code>joined</code> and <code>followed</code>, and <code>%</code>, <code>percent</code>, <code>is</code>, <code>does</code>, <code>contains</code>, <code>starts</code>, <code>ends</code>, <code>equals</code>, <code>and</code>, <code>or</code>, <code>for</code>, <code>using</code>), because those grammars would read it first and the phrase could never be completed. Phrases are kept in buckets by their first word, longest first, and tried before any one-word reading (§7).</p>
+<h3 id="carried-macros">Carried macros</h3>
+<p>Every <code>defmacro</code> in a phrasebook is <em>carried</em>. At load it is put through the macro system’s own definition check, and its name must be new across every loaded file: the same name from a second file is refused, as is the same file loaded twice. Its text is then appended, one line a macro, to the end of every program the engine translates, under a comment line:</p>
+<div class="code "><div class="bar"><span>VLA</span><button type="button" class="copy">Copy</button></div><pre><code>; ---- carried by phrasebooks (L4) ----</code></pre></div>
+<p>A translation therefore carries everything it needs to compile, with nothing but the prelude beside it. The cost is that every translation is at least 231 lines longer than its program. A macro that is never called emits nothing, so the VBA pays none of it.</p>
+<h2 id="s5">§5. Statements; or, “The First Word Chooses”</h2>
+<p>The parser proper is <code>ParseStmt</code>. It reads one statement from a position in the token array and returns that statement’s VLA as text, indented to its depth. It does not return a tree. Translation is text all the way to the end of the English side, and §11 explains why that is harmless: the text is read back into forms by the same reader that reads anything else.</p>
+<p><code>ParseStmt</code> tries six things, in this order, and the first that applies is final.</p>
+<ol><li><strong>A paragraph marker</strong> where a sentence should start is refused: a blank line cannot begin a statement.</li><li><strong>A raw VLA form</strong> (§2) is a statement wherever a sentence can stand. It is checked before it is accepted: its head may not define anything (<code>sub</code>, <code>function</code>, <code>defmacro</code>, <code>type</code>, <code>enum</code>, <code>public</code>, <code>private</code> are refused inside a row), its parentheses must balance, and it must compile inside a throwaway procedure, <code>(sub vla-check-probe () &lt;the form&gt;)</code>, with the prelude and every carried macro in force. A raw row that would not compile is refused at Check, with the compiler’s own words, and never reaches a Run.</li><li><strong>A structural sentence</strong>, recognized by its first word, which is code in the engine and not a rule in a phrasebook (Table 7).</li><li><strong>The phrase rules</strong>, in order (§6).</li><li><strong>A call to an action</strong> the program defines: a lone word and a period (<code>Greet.</code>), or a word, <code>with</code>, and named arguments (<code>Greet with who of "Ada".</code>). Every call is recorded and checked against the definitions once the whole program has been read (§9 and §10).</li><li><strong>A refusal</strong>, built from the furthest any rule got (§9).</li></ol>
+<p><strong>Table 7.</strong> The structural sentences, owned by <code>ParseStmt</code> itself.</p>
+<div class="scroll"><table><thead><tr><th>First word</th><th>The sentence</th><th>Its VLA</th></tr></thead><tbody><tr><td><code>If</code></td><td><code>If c, s.</code> or <code>If c:</code> … <code>Otherwise, if c:</code> … <code>Otherwise:</code> … <code>Done.</code></td><td><code>(if c (then …) (elseif c …) (else …))</code></td></tr><tr><td><code>Repeat</code></td><td><code>Repeat n times:</code></td><td><code>(dotimes counter n …)</code></td></tr><tr><td><code>Repeat until</code></td><td><code>Repeat until c:</code></td><td><code>(do-until c …)</code></td></tr><tr><td><code>Count</code></td><td><code>Count k from a to b [step s]:</code>, <code>Count down k from …</code></td><td><code>(for (k a b [s]) …)</code>, the step negated when counting down</td></tr><tr><td><code>While</code></td><td><code>While c:</code></td><td><code>(while c …)</code></td></tr><tr><td><code>For each</code></td><td><code>For each x in e:</code></td><td><code>(for-each (x e) …)</code></td></tr><tr><td><code>Stop</code></td><td><code>Stop the loop.</code> or <code>Stop.</code></td><td><code>(exit-for)</code> or <code>(exit-do)</code>, by the loop it is in; <code>(exit-sub)</code>, or <code>(exit-function)</code> in a value action</td></tr><tr><td><code>Give back</code></td><td><code>Give back e.</code></td><td><code>(return e)</code>, refused outside a value action</td></tr><tr><td><code>Try</code></td><td><code>Try:</code> … <code>If that fails:</code> … <code>Done.</code></td><td>a pair of error labels (Box 13)</td></tr><tr><td><code>When</code></td><td><code>When e is v or w:</code> … <code>When it is x:</code> … <code>Otherwise:</code> …</td><td><code>(select e (case (v w) …) (case (x) …) (case-else …))</code></td></tr><tr><td><code>Create</code></td><td><code>Create a number called n.</code></td><td><code>(dim n Double)</code>; <code>text</code> gives <code>String</code>, <code>value</code> a Variant, <code>list</code> a <code>Collection</code>, <code>lookup</code> a dictionary</td></tr><tr><td><code>Increase</code>, <code>Decrease</code>, <code>Add</code> with <code>%</code></td><td><code>Increase total by 10%.</code></td><td><code>(set! total (* total (+ 1 (/ 10 100))))</code></td></tr><tr><td><code>To</code>, <code>Define</code></td><td>anywhere but the top level</td><td>refused: a definition stands on its own</td></tr><tr><td><code>Done</code>, <code>Otherwise</code></td><td>where no block is open</td><td>refused, naming the misplaced word</td></tr></tbody></table></div>
+<p>A word in the table claims its sentences outright, before any phrase rule is tried, so a phrasebook rule beginning with one of those words could never be reached. That is why the sentence that makes a pivot table begins with <code>Make</code>, and why <code>Create a pivot ...</code> is refused with directions to it. A few of the words claim only a shape: <code>Stop</code> followed by anything but <code>the loop</code> or a period, <code>Increase</code> without a percent, <code>Get</code> without <code>using</code>, all fall through to the phrase rules.</p>
+<p>The percent row is worth a note. <code>Increase total by 10%.</code> read as arithmetic would add a tenth to the total. Read as English it grows the total by ten per cent, which is what everyone means, so the engine says so; and any <code>%</code> blended into a longer amount (<code>Add 10% to total plus 1.</code>) is refused, since it now has two readings and the engine will not pick one.</p>
+<h3 id="blocks">Blocks</h3>
+<p>A colon opens a block. A block closes at <code>Done.</code>, which it consumes; at a blank line, which it leaves for the blocks around it to see, so that one blank line closes every open block; or at a continuation word, <code>Otherwise</code> for <code>If</code> and <code>When it is</code> or <code>Otherwise</code> for <code>When</code>, looked for past blank lines. A comma instead of a colon takes exactly one statement, so <code>If total is 0, stop.</code> needs no <code>Done</code>.</p>
+<p><strong>Box 12.</strong> A program of blocks, read into VLA. The step-tracking lines of §10 are left out of this box, and only of this box.</p>
+<div class="code wrap"><div class="bar"><span></span><button type="button" class="copy">Copy</button></div><pre><code>Set code to cell B1.
+Create a number called rate.
+When code is "A" or "B":
+Set rate to 1.
+When it is "C":
+Set rate to 2.
+Otherwise:
+Set rate to 0.
+Done.
+Try:
+Put 1 divided by rate into cell A1.
+If that fails:
+Show "It failed: " joined with the problem.
+Done.
+Repeat until rate is greater than 3, increase rate by 1.</code></pre></div>
+<div class="code "><div class="bar"><span>VLA</span><button type="button" class="copy">Copy</button></div><pre><code>(dim vla-problem String)
+
+(dim vla-step Long)
+
+(sub main ()
+  (dim code)
+  (on-error goto vla-fail)
+  (at-line 1
+  (set! code (range "b1")))
+  (at-line 2
+  (dim rate Double))
+  (at-line 3
+  (select code
+    (case ("A" "B")
+    (at-line 4
+    (set! rate 1)))
+    (case ("C")
+    (at-line 6
+    (set! rate 2)))
+    (case-else
+    (at-line 8
+    (set! rate 0)))))
+  (at-line 10
+  (on-error goto vla-tryf-1)
+    (at-line 11
+    (set! (range "a1") (/ 1 rate)))
+  (goto vla-tryd-1)
+  (label vla-tryf-1)
+  (set! vla-problem err.description)
+  (resume vla-tryr-1)
+  (label vla-tryr-1)
+  (on-error goto vla-fail)
+    (at-line 13
+    (msgbox (&amp; "It failed: " vla-problem)))
+  (label vla-tryd-1)
+  (on-error goto vla-fail))
+  (at-line 15
+  (do-until (&gt; rate 3) (add! rate 1)))
+  (exit-sub)
+  (label vla-fail)
+  (vla-report-error))</code></pre></div>
+<p>Three things in Box 12 repay a look. <code>code</code> is declared, <code>(dim code)</code>, because a statement assigned it; <code>rate</code> is not, because <code>Create</code> declared it with a type. <em>The problem</em>, inside <code>If that fails:</code>, is a word with a meaning only there: it reads as <code>vla-problem</code>, a string the handler fills from <code>err.description</code>. And the <code>Try</code> is not a construct of VBA, which has none; it is a pair of labels. The handler jumps to <code>vla-tryf-1</code>, saves the message, and then does something that looks pointless: it resumes at <code>vla-tryr-1</code>, the very next line. In VBA, code running inside an error handler cannot trap a second error until the handler is left by <code>Resume</code> or by exiting the procedure. The <code>Resume</code> to the next line leaves the handler, so that the recovery’s own failures go to <code>vla-fail</code> and are reported by step, as everything else is.</p>
+<h3 id="the-program-around-the-statements">The program around the statements</h3>
+<p><code>ParseStmt</code> reads statements. <code>EnglishToVla</code> reads a program: it tokenizes the whole text once, then walks its top-level sentences, and each one is either a definition or a statement of <code>main</code>.</p>
+<ul><li><code>Define threshold as 1000.</code> becomes <code>(const threshold 1000)</code>. Its value must be fixed: a number, a quoted text or an earlier constant.</li><li><code>Use library "alien.vla".</code> becomes an <code>(include "alien.vla")</code>, kept once however often it is said.</li><li><code>When the sheet changes:</code> becomes <code>(sub on:sheet-change () …)</code>, at most one.</li><li><code>When "Go" is clicked:</code> becomes <code>(sub on:click:Go () …)</code>, one a caption; a caption whose identifier would collide with another’s is refused.</li><li><code>To …:</code> defines an action, in one of the four shapes of Table 8.</li><li>Anything else is a statement, and goes into <code>main</code>.</li></ul>
+<p><strong>Table 8.</strong> The four shapes of <code>To</code>, with what they make and how they are called (the strings are from the port’s own test of the frame).</p>
+<div class="scroll"><table><thead><tr><th>Definition</th><th>Makes</th><th>Called as</th></tr></thead><tbody><tr><td><code>To stamp, with row-number of 1 and value of "ok":</code></td><td><code>(sub stamp ((optional row-number Variant 1) (optional value Variant "ok")) …)</code></td><td><code>Stamp with row-number of 2.</code> gives <code>(stamp :row-number 2)</code></td></tr><tr><td><code>To tax of amount:</code></td><td><code>(function tax ((amount Variant)) …)</code></td><td>a value: <code>tax of 100</code> gives <code>(tax 100)</code></td></tr><tr><td><code>To get vat-rate:</code></td><td><code>(function vat-rate () …)</code></td><td>a value word: <code>vat-rate</code> gives <code>(vat-rate)</code></td></tr><tr><td><code>To get commission using sale of 1000 and rate of 5%:</code></td><td><code>(function commission ((optional sale Variant 1000) (optional rate Variant (/ 5 100))) …)</code></td><td>a value: <code>commission using sale of 10</code> gives <code>(commission :sale 10)</code></td></tr></tbody></table></div>
+<p>So <code>Set total to tax of 100 plus vat-rate plus commission using sale of 10.</code> becomes <code>(set! total (+ (+ (tax 100) (vat-rate)) (commission :sale 10)))</code>. A definition adds words to the grammar of the program that makes it, for that translation only: <code>tax of …</code> and <code>vat-rate</code> read as values from the next sentence on, and the phrasebook is never written to. If a program defines an <code>of</code> word that its phrasebook also declares, such as <code>sum of</code>, the program’s own definition answers to <code>sum of</code> and a value in that program, and Check leaves a note saying so. The engine’s own sixteen function words cannot be redefined.</p>
+<h2 id="s6">§6. Inside a rule; or, “A Cut After Every Clause”</h2>
+<p>A rule is tried against the tokens by <code>TryPhrase</code>. Its contract is short enough to state whole, and the Level 4 manual does:</p>
+<blockquote><p>Rules are tried in registration order. Within a rule, items are matched left to right. A word must be that word. A hole consumes one token, one quoted string, one list, or one phrase of a built-in grammar. There is no lookahead and no backtracking inside a rule. The first rule that reaches the end of the sentence wins. There is no second reading.</p></blockquote>
+<p><strong>Box 13.</strong> <code>TryPhrase</code>, in outline. The real one also records the cells and ranges named by the sentences that write rules for the logic engines, which this outline leaves out.</p>
+<div class="code wrap"><div class="bar"><span></span><button type="button" class="copy">Copy</button></div><pre><code>try_phrase(rule, pos):
+    p := pos                                  -- a private cursor; pos moves only on success
+    names, values := [], []
+    for item in rule.items:
+        if item is a slot {n:c} or {n:c=d}:
+            ok, value, p' := CONSUME[c](tokens, p)   -- each category is its own small grammar
+            if not ok:
+                if the slot has a default d:
+                    value, p' := d, p                -- absence is a match; nothing consumed
+                else:
+                    note_fail(p, describe(c), rule)  -- remember how far this rule got
+                    return NO
+            names += n; values += value; p := p'
+        else if item is [w] or [a|b]:                -- optional
+            skip a/an; if tokens[p] matches: p += 1
+        else if item is a|b or stem/suffix:          -- bare alternation
+            skip a/an; if tokens[p] does not match: note_fail(...); return NO
+            p += 1
+        else:                                        -- a literal word
+            skip a/an; if tokens[p] != item: note_fail(p, "'item'", rule); return NO
+            p += 1
+    skip a/an; if tokens[p] != ".": note_fail(p, "'.' to end the sentence", rule); return NO
+    for every var slot's word: check_name(word)      -- only now, after the whole rule matched
+    pos := p + 1
+    return substitute(rule.template, names, values)  -- the template was parsed once, at load</code></pre></div>
+<p>Three details in the outline do real work.</p>
+<p>The cursor is private. A rule that fails has moved nothing, so the next rule starts where this one started. That is all the backtracking there is: back to the beginning of the sentence, to try the next rule.</p>
+<p>A slot is <em>possessive</em>. <code>CONSUME[expr]</code> takes as much as the value grammar of §7 accepts and gives none of it back. If the literal after the slot is then missing, the rule fails; it does not try again with a shorter value. That is the source of the lint in Box 11, and it is what keeps a match linear in the length of the sentence.</p>
+<p>A name is checked after the match, not during it. A <code>var</code> slot accepts any bare word; whether that word may be a name (§8) is asked only once the whole rule has matched, so that a rule that was never going to fit does not complain about a name.</p>
+<h3 id="the-formal-picture">The formal picture</h3>
+<p>Read as formal language theory, a phrasebook is a <em>parsing expression grammar</em> over tokens (Ford, 2004). Rule order is PEG’s ordered choice, <code>/</code>: alternatives are tried in turn and the first success is final. A rule’s items are a PEG sequence, all or nothing. A slot is a greedy, possessive nonterminal, and the shape checks of reference slots are PEG’s syntactic predicates. Written that way:</p>
+<p><strong>Box 14.</strong> A rule, and the statement grammar, as a PEG. <code>A</code> stands for an optional run of the articles <code>a</code> and <code>an</code>.</p>
+<div class="code wrap"><div class="bar"><span></span><button type="button" class="copy">Copy</button></div><pre><code>Statement ← Structural / Rule_1 / Rule_2 / … / Rule_251 / ActionCall
+Rule_k    ← A "make" A "cell" CELL A ("bold" / "italic") A "."
+CELL      ← QUOTED / &amp;CellShaped WORD</code></pre></div>
+<p>What a phrasebook cannot write is the other half of a PEG’s power: a rule cannot name another rule. Its nonterminals are a closed set of built-in categories (Table 5), whose grammars live in the engine. Rules do not recurse.</p>
+<p>The project’s own description, standing decision <code>SD-16</code>, uses the Prolog vocabulary instead: <em>a Definite Clause Grammar with a cut after every clause, on purpose.</em> Each rule is a DCG clause (Pereira and Warren, 1980), and the cut discards every alternative not yet tried the moment a clause succeeds. The two descriptions meet once the holes commit as well, since a Prolog clause would otherwise backtrack into a hole before reaching its cut; the decision requires that too. The decision names what it forbids. A grammar rule written as a clause with a body. A slot that recurses into another rule. Any rule that can succeed by more than one path. Any matcher that re-enters a rule after a slot failed further in. And any use of the Prolog engine that Frazaro ships, or the unifier beneath it, to <em>recognize</em> a sentence. The last clause is there because the temptation is structural: the cheapest way to write a new section of grammar will one day look like a DCG, since the engine is right there, and every section written that way would drop out of the shape check, the refusal and the promise of §15, with no test failing to say so.</p>
+<p>Humboldt wrote that language makes infinite use of finite means. Frazaro makes finite use of finite means, on purpose. What that buys is a set of properties that can be checked rather than hoped for:</p>
+<ul><li><strong>One reading.</strong> Ordered choice cannot be ambiguous: a sentence has at most one parse. It may be the parse of the wrong rule, which is what proofs are for (§4), but it is never two.</li><li><strong>A decidable check.</strong> For context-free grammars in general, whether two grammars accept a common sentence, and whether one grammar is ambiguous, are undecidable. A finite list of patterns with opaque holes has a finite set of shapes, and identical shapes can be found by hashing them (§4).</li><li><strong>A refusal that knows where it stopped.</strong> A deterministic scan always knows how far it got. A backtracking parser, on failure, has abandoned every path it tried and knows only that none worked. The teaching refusal of §9 is a consequence of the parser’s poverty.</li></ul>
+<h3 id="dispatch">Dispatch</h3>
+<p>Trying 251 rules in order for every sentence would be correct and slow. <code>BuildDispatchIndex</code> makes it fast without changing a single answer. Every rule is filed under each token that can <em>begin</em> a match: its first literal; every surface of every branch of a leading alternation; or, when it begins with optionals, their surfaces and then whatever follows them, since an optional is free when absent. A rule whose first required item is a value slot can begin anywhere, so it goes into a <em>universal</em> list that is always tried.</p>
+<p>For a sentence, the parser skips any leading <code>a</code> or <code>an</code>, takes the bucket keyed by the first token, and walks that bucket and the universal list together, merged in ascending rule index. The order of rules is therefore kept by construction, and every rule outside the merge provably could not have matched, since its whole set of first tokens excludes the sentence’s first word. Such a rule’s one observable effect, a near miss recorded at the first word, is simulated, in order, once a gap, so that the wording of a refusal cannot drift because an index exists. The index is thrown away whenever the rule store changes and rebuilt lazily at the next sentence, which during a load means at the next proof.</p>
+<p>The cost of a sentence is then the work of the rules in its bucket and the universal list, each attempt linear in the tokens it examines. Nothing in the matcher is exponential, because nothing in it backtracks.</p>
+<h2 id="s7">§7. Holes that take phrases: values and conditions</h2>
+<p>Two slot categories consume more than one token, <code>expr</code> and <code>cond</code>, each parsed by a small grammar fixed in the engine (<code>ParseExpr</code> and <code>ParseCond</code>). A phrasebook can use them and cannot change them, which is what allows the shape check to treat them as single opaque pieces.</p>
+<h3 id="the-value-grammar">The value grammar</h3>
+<p><strong>Box 15.</strong> The value grammar, read from <code>ParseExpr</code>, <code>ParseSum</code>, <code>ParseProd</code>, <code>ParsePrim</code> and <code>ParsePrimCore</code>.</p>
+<div class="code wrap"><div class="bar"><span></span><button type="button" class="copy">Copy</button></div><pre><code>Expr     ← Sum ( ("joined with" / "followed by") Sum )*            ; (&amp; a b)
+Sum      ← Product ( ("plus" / "minus") Product )*                  ; (+ a b), (- a b)
+Product  ← Postfix ( ("times" / "multiplied by" / "divided by") Postfix )*
+Postfix  ← Primary ( "%" / "percent" )*                             ; each one: (/ x 100)
+Primary  ← Phrase                                 ; a phrasebook's function phrase, longest first
+         / NUMBER / QUOTED
+         / OfWord "of" Primary                     ; length of cell B2, month of today
+         / ValueWord                               ; today, now, a "To get" action
+         / ORDINAL                                 ; third, read as 3
+         / Name "using" Name "of" Expr ("and" Name "of" Expr)*
+         / "item" Expr "of" Primary                ; (vlaitem list n)
+         / ("cell" / "value in cell") Ref          ; (range "b2")
+         / ("cell" / "value") "in column" (Ref / "number" Expr) "row" Expr   ; (cells row col)
+         / Lookup "for" Primary                    ; a lookup made by Create
+         / Name</code></pre></div>
+<p>Three levels of binary operator, each left-associative, and no parentheses at all. A value too tangled to say in one breath is said in two sentences, with a name for the part: a restriction on the writer, and also how an auditor comes to find every intermediate figure named. Each loop restores the cursor when its right operand fails, so an operator word with nothing after it is handed back to the sentence. That is how <code>Repeat 10 times:</code> keeps its <code>times</code>: the product loop reads <code>times</code>, finds <code>:</code> where a value should be, and gives the word back.</p>
+<p><strong>Box 16.</strong> Values, through a one-rule test phrasebook, <code>(peek-vla "peek {e:expr}" (debug-print {e}))</code>, beside the English one.</p>
+<div class="code wrap"><div class="bar"><span></span><button type="button" class="copy">Copy</button></div><pre><code>Peek 2 plus 3 times 4.                             (+ 2 (* 3 4))
+Peek total divided by 2 minus 1.                   (- (/ total 2) 1)
+Peek 15%.                                          (/ 15 100)
+Peek 10 percent percent.                           (/ (/ 10 100) 100)
+Peek "a" joined with "b" followed by c.            (&amp; (&amp; "a" "b") c)
+Peek 1,000,000 times 3.14159.                      (* 1000000 3.14159)
+Peek cell B2.                                      (range "b2")
+Peek cell in column C row 2 plus 1.                (cells (+ 2 1) "c")
+Peek value in column number 2 row k.               (cells k 2)
+Peek item 2 of found-items.                        (vlaitem found-items 2)
+Peek length of cell B2.                            (len (range "b2"))
+Peek month of today.                               (month (date))
+Peek the third.                                    3
+Peek sum of range A1:A9.                           (sum-of (range "a1:a9"))
+Peek standard deviation of range A1:A9 as sample.  (sample-standard-deviation-of (range "a1:a9"))</code></pre></div>
+<p>Two of those deserve a word. <code>cell in column C row 2 plus 1</code> is row 3: <code>row</code> takes a whole value, greedily, because that is what a speaker means by “row two plus one.” To add one to the cell’s value, name the value first. And <code>of</code> binds tighter than any operator, and composes: <code>month of today</code> is <code>(month (date))</code>.</p>
+<p>The order of the alternatives in <code>Primary</code> is significant, as everywhere else. A function phrase is tried before any one-word reading, longest first. <code>&lt;word&gt; of</code> is tried before a value word, so <code>first of results</code> is a function call and never the ordinal <code>first</code>. An ordinal is tried only once those have failed. And a word that begins a reading but is not followed by the rest of it falls back to being a plain name: <code>Peek length.</code> is <code>(debug-print length)</code>, a variable called <code>length</code>.</p>
+<h3 id="the-condition-grammar">The condition grammar</h3>
+<p><strong>Box 17.</strong> The condition grammar, read from <code>ParseCond</code> and <code>ParseCondSimple</code>.</p>
+<div class="code wrap"><div class="bar"><span></span><button type="button" class="copy">Copy</button></div><pre><code>Cond    ← Simple ( ("and" / "or") Simple )*        ; strictly left to right
+Simple  ← RangeContains
+        / Expr "is not empty" / Expr "is empty"
+        / Expr Test Expr
+Test    ← "is greater than or equal to" / "is less than or equal to"
+        / "is at least" / "is at most" / "is greater than" / "is more than" / "is less than"
+        / "does not contain" / "contains" / "starts with" / "ends with" / "is divisible by"
+        / "is not equal to" / "does not equal" / "is not" / "is equal to" / "equals" / "is"</code></pre></div>
+<p>The comparator phrases are tried longest first, so <code>is greater than or equal to</code> is never read as <code>is</code> followed by junk. <code>and</code> and <code>or</code> are read strictly left to right, with no precedence between them and no parentheses, which surprises anyone who has written C:</p>
+<p><strong>Box 18.</strong> Conditions, through the same kind of test rule, <code>(peek-vla "test {c:cond}" (debug-print {c}))</code>.</p>
+<div class="code wrap"><div class="bar"><span></span><button type="button" class="copy">Copy</button></div><pre><code>Test x is 1 and y is 2 or z is 3.        (or (and (= x 1) (= y 2)) (= z 3))
+Test x is 1 or y is 2 and z is 3.        (and (or (= x 1) (= y 2)) (= z 3))
+Test total is at least min.              (&gt;= total min)
+Test name contains "inc".                (positive? (instr 1 name "inc" vbtextcompare))
+Test code starts with "AX".              (= (instr 1 code "AX" vbtextcompare) 1)
+Test name ends with "Ltd".               (= (lcase (right name (len "Ltd"))) (lcase "Ltd"))
+Test n is divisible by 3.                (zero? (mod n 3))
+Test range A1:D50 contains "x".          (positive? (vlafindtext (range "a1:d50") "x" "row"))</code></pre></div>
+<p>The second line of Box 18 is the one to stare at. In most programming languages <code>and</code> binds tighter than <code>or</code>; here neither does, and the condition groups as it is read. The design chose no precedence over a precedence that half of all writers would remember the wrong way round. A condition that mixes the two is better written as two sentences.</p>
+<p>The text tests are case-blind on purpose: <code>contains</code> and <code>starts with</code> compare with VBA’s <code>vbTextCompare</code>, <code>ends with</code> lowers both sides, because a person who writes <code>contains "inc"</code> means Inc. as well. <code>is empty</code> is the prelude’s <code>blank?</code>, true of Empty, of Null and of a text of nothing but spaces.</p>
+<h2 id="s8">§8. What may be a name</h2>
+<p>A name is made in one of three ways: a <code>var</code> slot (<code>Set total to …</code>), a loop (<code>Count k …</code>, <code>For each row …</code>, and <code>Repeat</code>, which makes <code>counter</code>), or a parameter of a <code>To</code> definition. Every one passes <code>CheckName</code>, which refuses four kinds of word:</p>
+<p><strong>Table 9.</strong> What <code>CheckName</code> refuses.</p>
+<div class="scroll"><table><thead><tr><th>Kind</th><th>Examples</th><th>Why</th></tr></thead><tbody><tr><td>a reserved word of VBA</td><td><code>dim</code>, <code>next</code>, <code>return</code>, <code>decimal</code>; 121 in all</td><td>it would not compile</td></tr><tr><td>a word shaped like a cell</td><td><code>b2</code>, <code>fy24</code>, <code>abc1</code></td><td>it would read as a cell to every human who sees it</td></tr><tr><td>a value word</td><td><code>today</code>, <code>now</code>, a <code>To get</code> action</td><td>it already means something</td></tr><tr><td>a name the generated code calls</td><td><code>range</code>, <code>cells</code>, <code>msgbox</code>, <code>len</code>; 42 in all</td><td>the program would shadow its own machinery</td></tr></tbody></table></div>
+<p>The cell-shaped refusal teaches more than it refuses:</p>
+<div class="code wrap"><div class="bar"><span></span><button type="button" class="copy">Copy</button></div><pre><code>Set B2 to 5.
+'b2' is shaped like a cell, so it cannot be a name. To mean cell B2, write the word cell in front of it: 'Put 5 into cell B2.' or 'Set total to cell B2 plus 1.' To keep a value under a name, choose one that is not shaped like a cell, like 'b2-total'. (line 1)</code></pre></div>
+<p>A last check runs over every finished statement: if a bare word shaped like a cell appears anywhere in its VLA outside quotes, the statement is refused the same way, since a cell written without the word <code>cell</code> would otherwise read silently as an empty variable. Every name a procedure assigns is then declared at its top as <code>(dim name)</code>, a Variant, because the module compiles under <code>Option Explicit</code>. A name declared by <code>Create</code> or by a parameter is not declared twice, and a constant made by <code>Define</code> cannot be assigned at all.</p>
+<h2 id="s9">§9. The refusal</h2>
+<p>In most languages the error message is an afterthought. In a controlled language it is the page of the manual that is read most, because a writer finds the edges of the language by walking into them. Frazaro’s refusals have five parts, and every part comes from the parse itself.</p>
+<p><strong>Table 10.</strong> The anatomy of a refusal.</p>
+<div class="scroll"><table><thead><tr><th>Part</th><th>Example</th><th>Comes from</th></tr></thead><tbody><tr><td>What was understood</td><td><code>I understood 'put 1'</code></td><td>the tokens up to the furthest point any rule reached</td></tr><tr><td>What was expected</td><td><code>then I expected one of 'into'/'in'</code></td><td>the description of the item that failed there</td></tr><tr><td>What was found</td><td><code>but found 'onto'.</code></td><td>the token there, or <em>the end of the sentence</em></td></tr><tr><td>What to write</td><td><code>Did you mean: 'put {e:expr} into|in cell {r:cell}' …</code></td><td>the rules that got that far, then rules sharing the first word</td></tr><tr><td>Where</td><td><code>(line 1)</code></td><td>the token’s line</td></tr></tbody></table></div>
+<p>The mechanism is <code>NoteFail</code>. Every rule that fails reports the position at which it failed and what it wanted there. The parser keeps the furthest position, its description, and up to three rules tied at it. <code>BuildParseError</code> writes the sentence from those, and <code>DidYouMean</code> lists the tied rules first, then fills to three with rules whose first word is the sentence’s first word. If no rule got past the first word, the refusal says so, with the size of the grammar; and if the grammar holds only the eleven built-in rules, it says instead that the phrasebook did not load, because that is the only way that can happen.</p>
+<p><strong>Box 19.</strong> Refusals of 0.15.0, verbatim.</p>
+<div class="code wrap"><div class="bar"><span></span><button type="button" class="copy">Copy</button></div><pre><code>Put 1 onto cell A1.
+I understood 'put 1' - then I expected one of 'into'/'in' but found 'onto'. Did you mean: 'put {e:expr} into|in cell {r:cell}'  |  'put {e:expr} into|in range {r:range}'  |  'put {e:expr} into|in column {c:column} row {n:expr}' (line 1)
+
+Make cell A1 purple.
+I understood 'make cell a1' - then I expected one of 'bold'/'italic' but found 'purple'. Did you mean: 'make cell {r:cell} {d:bold|italic}'  |  'make cell {r:cell} {d:red|yellow|black|blue|cyan|green|magenta|white}'  |  'make cell|range {r:range} not {d:bold|italic}' (line 1)
+
+Sort range A1:C50 by column B.
+I understood 'sort range a1:c50 by column b' - then I expected one of 'with'/'without' but found the end of the sentence. Did you mean: 'sort [range] {r:range} by column {c:column} {h:with|without} header [row]'  |  'sort [range] {r:range} by column {c:column} {d:ascending|descending} {h:with|without} header [row]'  |  'sort [range] {r:range} by column {c:column} then [by] column {e:column} {h:with|without} header [row]' (line 1)
+
+Put "x" into cell banana.
+I understood 'put "x" into cell' - then I expected a cell (like B2 or Data!B2 - quotes for a named cell) but found 'banana'. Did you mean: 'put {e:expr} into|in cell {r:cell}'  |  'put {e:expr} into|in cell {r:cell} of sheet {s:sheet}'  |  'put formula {f:text} into|in cell {r:cell}' (line 1)
+
+Put 5 into tally.
+I understood 'put 5 into' - then I expected 'cell' but found 'tally'. Did you mean: 'put {e:expr} into|in cell {r:cell}'  |  'put {e:expr} into|in range {r:range}'  |  'put {e:expr} into|in column {c:column} row {n:expr}' (line 1)
+
+Frobnicate the widgets.
+Don't understand: 'frobnicate widgets.' No loaded sentence starts with 'frobnicate' - press What can I say? on the Frazaro tab to see all 251 sentences this program understands. (line 1)
+
+Add 10% to total plus 1.
+'add 10 % to total plus 1.' mixes % into a longer amount - a plain share works ('Increase total by 10%.' grows it by 10%), and a plain number works, but a blend has two readings and I will not pick one. Compute the amount first ('Set step to ...') and then 'Add step to &lt;name&gt;.' (line 1)</code></pre></div>
+<p>Notice what the refusals quote: the sentence as <em>read</em>, folded and with <code>the</code> gone (<code>'frobnicate widgets.'</code>), because that is what the parser saw, and the rules as <em>written</em>, since a pattern is the most precise description of what would have worked. The sort refusal is a standing decision at work (<code>SD-19</code>): where Excel has two neighboring operations, the sentence must carry the word that decides between them, so a sort without <code>with</code> or <code>without header</code> is refused rather than guessed.</p>
+<p><strong>The voice is the first person.</strong> <em>I understood</em>, <em>I don’t understand</em>. It was chosen after trying the alternative: a tool that says “I don’t understand” invites teaching, and one that says “parse failure” assigns blame. <strong>The wording is tested</strong>: a <code>test-fail</code> proof pins a fragment, and the refusal golden pins whole messages, so a message that drifts stops the phrasebook from loading or the build from passing. And <strong>no message sends anyone to the VBA editor</strong>; a check script refuses any that does.</p>
+<p>Every refusal, at every stage, is raised by id from one catalogue (<code>RaiseMsg "&lt;id&gt;", slot, value, …</code>, standing decision <code>SD-2</code>). At 0.15.0 the catalogue holds 707 messages, 125 of them in the English family and 197 in the VLA family, and the treaty’s oracle 5 holds the port to raise each with the same id, in the same situation, with the same words.</p>
+<h2 id="s10">§10. The frame around your sentences</h2>
+<p>Here is the program of twenty lines that the rest of the paper uses. It is small and does a little of everything: a constant, an action with a parameter, a sheet, a loop, a formula, a branch, a call, a percentage and a format.</p>
+<p><strong>Box 20.</strong> The worked program, as it would sit in column B of a Frazaro sheet, one sentence a row.</p>
+<div class="code wrap"><div class="bar"><span></span><button type="button" class="copy">Copy</button></div><pre><code>Define threshold as 1000.
+
+To greet, with who:
+Show "Hello, " joined with who.
+Done.
+
+Work on sheet "Invoice".
+Set subtotal to 0.
+Count k from 2 to 4:
+Add cell in column B row k to subtotal.
+Done.
+Put subtotal into cell B5.
+Put formula "=B5*1.08" into cell B6.
+If subtotal is greater than threshold:
+Make cell B5 bold.
+Otherwise:
+Greet with who of "small spender".
+Done.
+Increase subtotal by 10%.
+Format cell B6 as dollars.</code></pre></div>
+<p><strong>Box 21.</strong> What <code>EnglishToVla</code> makes of it: the whole program, less the 231 carried macros that follow it.</p>
+<div class="code "><div class="bar"><span>VLA</span><button type="button" class="copy">Copy</button></div><pre><code>(const threshold 1000)
+
+(dim vla-step Long)
+
+(sub greet ((who Variant))
+  (on-error goto vla-fail)
+    (set! vla-step 1)
+    (if (vlatraceon) (then (vlatracestep 1 (vla-step-text 1))))
+    (at-line 4
+    (msgbox (&amp; "Hello, " who)))
+  (exit-sub)
+  (label vla-fail)
+  (vla-report-error))
+
+(sub main ()
+  (dim subtotal)
+  (dim k)
+  (on-error goto vla-fail)
+  (set! vla-step 2)
+  (if (vlatraceon) (then (vlatracestep 2 (vla-step-text 2))))
+  (at-line 7
+  (begin (vlaensuresheet "Invoice") (activate-sheet "Invoice")))
+  (set! vla-step 3)
+  (if (vlatraceon) (then (vlatracestep 3 (vla-step-text 3))))
+  (at-line 8
+  (set! subtotal 0))
+  (set! vla-step 4)
+  (if (vlatraceon) (then (vlatracestep 4 (vla-step-text 4))))
+  (at-line 9
+  (for (k 2 4)
+    (set! vla-step 5)
+    (if (vlatraceon) (then (vlatracestep 5 (vla-step-text 5))))
+    (at-line 10
+    (add! subtotal (cells k "b")))))
+  (set! vla-step 6)
+  (if (vlatraceon) (then (vlatracestep 6 (vla-step-text 6))))
+  (at-line 12
+  (set! (range "b5") subtotal))
+  (set! vla-step 7)
+  (if (vlatraceon) (then (vlatracestep 7 (vla-step-text 7))))
+  (at-line 13
+  (set-formula (range "b6") "=B5*1.08"))
+  (set! vla-step 8)
+  (if (vlatraceon) (then (vlatracestep 8 (vla-step-text 8))))
+  (at-line 14
+  (if (&gt; subtotal threshold)
+    (then
+    (set! vla-step 9)
+    (if (vlatraceon) (then (vlatracestep 9 (vla-step-text 9))))
+    (at-line 15
+    (make-bold (range "b5"))))
+    (else
+    (set! vla-step 10)
+    (if (vlatraceon) (then (vlatracestep 10 (vla-step-text 10))))
+    (at-line 17
+    (greet :who "small spender")))))
+  (set! vla-step 11)
+  (if (vlatraceon) (then (vlatracestep 11 (vla-step-text 11))))
+  (at-line 19
+  (set! subtotal (* subtotal (+ 1 (/ 10 100)))))
+  (set! vla-step 12)
+  (if (vlatraceon) (then (vlatracestep 12 (vla-step-text 12))))
+  (at-line 20
+  (format-as-dollars (range "b6") 2))
+  (exit-sub)
+  (label vla-fail)
+  (vla-report-error))
+
+(sub vla-report-error ()
+  (vlareportstop vla-step (vla-step-text vla-step) err.description))
+
+(function vla-step-text ((byval n Long)) String
+  (select n
+    (case (1) (return "Show \"Hello, \" joined with who. [line 4]"))
+    (case (2) (return "Work on sheet \"Invoice\". [line 7]"))
+    (case (3) (return "Set subtotal to 0. [line 8]"))
+    (case (4) (return "Count k from 2 to 4: [line 9]"))
+    (case (5) (return "Add cell in column B row k to subtotal. [line 10]"))
+    (case (6) (return "Put subtotal into cell B5. [line 12]"))
+    (case (7) (return "Put formula \"=B5*1.08\" into cell B6. [line 13]"))
+    (case (8) (return "If subtotal is greater than threshold: [line 14]"))
+    (case (9) (return "Make cell B5 bold. [line 15]"))
+    (case (10) (return "Greet with who of \"small spender\". [line 17]"))
+    (case (11) (return "Increase subtotal by 10%. [line 19]"))
+    (case (12) (return "Format cell B6 as dollars. [line 20]"))
+    (case-else (return "an unknown step"))))</code></pre></div>
+<p>Take it from the top.</p>
+<p><strong>Constants come first.</strong> <code>Define</code> made <code>(const threshold 1000)</code>, and constants are placed before everything else, because VBA requires every module-level declaration to stand before the first procedure. The compiler checks that rule too, and refuses a <code>dim</code> or <code>const</code> written after a procedure.</p>
+<p><strong>The step counter.</strong> <code>(dim vla-step Long)</code> is one variable for the whole module. Before each statement runs, <code>ParseTracked</code> sets it to that statement’s number, so that when anything fails, the handler knows which sentence was running. Steps are numbered across the whole program in reading order, procedures included: <code>greet</code>’s one statement is step 1.</p>
+<p><strong>The trace hook.</strong> <code>(if (vlatraceon) (then (vlatracestep N (vla-step-text N))))</code> costs one Boolean test when the trace is off, which is always, unless <code>Interpret and Trace</code> or <code>Compile and Trace</code> turned it on. When it is on, each step logs its number and its sentence as written, in the order executed, so a loop’s body appears once a pass. That trace is also how the two runners are compared (§14): two modes, two traces, one diff, and the first step at which they differ has a name.</p>
+<p><strong><code>at-line</code>.</strong> Each statement is wrapped in <code>(at-line L …)</code>, where L is the line of the program it came from. It does nothing at run time. It is a note to the compiler, which writes L into the comment it puts on each VBA line (§13).</p>
+<p><strong>Declarations.</strong> <code>subtotal</code> and <code>k</code> are declared at the top of <code>main</code> because statements assign them; <code>who</code> is not, because it is <code>greet</code>’s parameter. Each procedure has its own scope of names.</p>
+<p><strong>The handler.</strong> <code>(on-error goto vla-fail)</code> first; <code>(exit-sub)</code> last, so that a successful run never falls into the handler; then <code>vla-fail:</code> and a call to <code>vla-report-error</code>, which hands the runtime the step number, that step’s sentence and VBA’s description of the error.</p>
+<p><strong>The step table.</strong> <code>vla-step-text</code> is a <code>select</code> from step numbers to the sentences as written, with their lines. The text is the original line of the program, trimmed, quoted for VLA: the quote marks of <code>"Invoice"</code> became <code>\"Invoice\"</code>.</p>
+<p>Suppose cell B3 held the text <code>n/a</code>. Step 5 would fail adding it to a number, with VBA’s error 13. The handler hands the runtime the step’s text, <code>Add cell in column B row k to subtotal. [line 10]</code>, and VBA’s description, <code>Type mismatch</code>. Run from the ribbon, the add-in then puts back the sheets the run touched, writes <code>Stopped here: Type mismatch</code> beside row 10 of the program on a red ground, selects the row, and opens a message that begins:</p>
+<div class="code wrap"><div class="bar"><span></span><button type="button" class="copy">Copy</button></div><pre><code>The run stopped at line 10:
+Add cell in column B row k to subtotal.
+
+Type mismatch</code></pre></div>
+<p>and goes on to list what it put back.</p>
+<p><strong>The carried macros.</strong> After the program comes the comment <code>; ---- carried by phrasebooks (L4) ----</code> and 231 lines, one macro each. Among them are the definitions of <code>activate-sheet</code>, <code>set-formula</code>, <code>make-bold</code> and <code>format-as-dollars</code>, which this program calls. The prelude defines <code>add!</code>. With the prelude, the text is complete: it compiles with nothing else beside it.</p>
+<p>Before it hands this text on, <code>EnglishToVla</code> makes its last checks. Every recorded call is matched against the actions the program defined: an undefined action is a warning (it may be defined elsewhere), and a call that names a parameter the action lacks, or leaves out one it requires, is a refusal naming both. The sentences that write rules for the logic engines get three checks of their own, about which cells hold which rules.</p>
+<h2 id="s11">§11. VLA in one page</h2>
+<p>VLA is a Lisp in its syntax and VBA in its meaning. A form is a list in parentheses whose first element says what it is. That is nearly the whole grammar.</p>
+<ul><li><strong>Atoms.</strong> A symbol runs to the next space, parenthesis, quote or semicolon. A number is a symbol that the compiler passes through unchanged when it reads as a number. A string is in double quotes, and its only escapes are <code>\"</code> and <code>\\</code>; any other backslash stands for itself, so <code>"C:\Temp"</code> needs no doubling. A <em>raw string</em>, <code>#"…"#</code>, has no escapes at all, and as many <code>#</code> as it needs.</li><li><strong>Comments.</strong> A semicolon runs to the end of the line.</li><li><strong>Keyword arguments.</strong> <code>:name value</code> inside a call becomes VBA’s <code>name:=value</code>.</li><li><strong>Members.</strong> <code>(. obj member arg …)</code> is member access, <code>obj.member(arg, …)</code>. A dotted symbol, <code>err.description</code> or <code>font.bold</code>, is passed through whole.</li><li><strong>Two kinds of assignment,</strong> because VBA has two. <code>(set! x v)</code> is a Let, <code>x = v</code>. <code>(obj-set! x v)</code> is a Set, <code>Set x = v</code>, for an object. VLA makes the writer say which, since VBA would fail at run time on the wrong one.</li><li><strong>Case.</strong> The reader keeps a symbol as written. Every comparison of a head is made on the folded symbol, and VBA ignores case in identifiers anyway, so <code>Range</code>, <code>range</code> and <code>RANGE</code> are one name by the time Excel sees them. Inside a string, case is data.</li></ul>
+<p>The reader, <code>Tokenize</code> and <code>ParseAll</code> in <code>VLA.bas</code> (<code>vla-lang/src/reader.rs</code> in the port), makes one pass of tokens, each with its line, and builds the forms. Every list remembers the line of its opening parenthesis. A list may nest 64 deep, a limit chosen from measurement: the corpus golden nests 10 deep, the English phrasebook 9 and the prelude 6, while VBA’s own stack gives out between 150 and 250 frames of the expander, so every later stage, all of them recursive, is safe below it. A deeper list is refused by name.</p>
+<p>This is why it is harmless that the English side produces text rather than a tree. The text is read back by this reader, and every form in it gets the line it stands on in the program’s VLA. Those lines are what the compiler’s comments report, and what an <code>(at-line …)</code> maps back to English. A list the expander builds has no line of its own, which matters in §13.</p>
+<p>The core forms are catalogued in a head table, <code>VLA_HeadTable.bas</code>: each form’s aliases, its arity, the backend routine that handles it, and whether a formula may hold it. The catalogue is documentation and a source of checks. The dispatch itself is the <code>Select Case</code> of each emitter.</p>
+<h2 id="s12">§12. Expansion; or, “No Gensym, No Eval”</h2>
+<p>The compiler, <code>VlaTranspile</code>, does not read the program alone. It puts the prelude, <code>scripts/prelude.vla</code>, in front of it, joined by a line break, and reads the two as one text; the prelude’s lines are counted as line 0, so a refusal never sends anyone into the prelude by number. Then it makes two passes over the top-level forms.</p>
+<ol><li><strong>Collect.</strong> Every <code>defmacro</code> and <code>defexpand</code> is taken out and defined, wherever it stands. Definitions are order-independent: a program may call a macro defined further down.</li><li><strong>Expand, then emit.</strong> Each remaining top-level form is expanded to a fixed point, and the result is handed to the emitter, one form at a time.</li></ol>
+<h3 id="a-macro-is-a-template">A macro is a template</h3>
+<div class="code "><div class="bar"><span>VLA</span><button type="button" class="copy">Copy</button></div><pre><code>(defmacro (name p1 p2 &amp; rest) "an optional docstring" template ...)</code></pre></div>
+<p>A call <code>(name a1 a2 x y z)</code> is replaced by the template, with every occurrence of <code>p1</code> replaced by the form <code>a1</code>, as written and unevaluated, <code>p2</code> by <code>a2</code>, and <code>rest</code> by the list <code>(x y z)</code>, or spliced in as elements where it stands as an element. Several template forms become one <code>(begin …)</code>. Since VLA.9 a signature may also declare <em>named pieces</em>, <code>(word default)</code>, which a call gives as <code>(word value)</code> after its positional arguments, in any order.</p>
+<p>Substitution follows three rules that matter:</p>
+<ul><li><strong>A list’s head is never substituted.</strong> A parameter standing at the head of a list is refused where the macro is defined (VLA.11). That is why the prelude’s <code>dotimes</code> writes <code>(for (list v 1 n) body)</code> and not <code>(for (v 1 n) body)</code>: <code>list</code> is a primitive computed during substitution, which builds the list <code>(counter 1 3)</code> with the parameter in a value’s place.</li><li><strong><code>quote</code> is data.</strong> Expansion never enters a quoted form.</li><li><strong>Quasiquote shields.</strong> Inside <code>(quasiquote …)</code> a bare symbol is data, and only <code>unquote</code> and <code>unquote-splicing</code> reach the parameters. <code>(symbol a b …)</code> fuses its arguments’ text into one new symbol, which is how a macro builds a name.</li></ul>
+<h3 id="the-order-of-expansion">The order of expansion</h3>
+<p><code>ExpandMacros</code> expands outermost first. At a form whose head names a macro, it substitutes, and looks at the result again, in a loop. It is a hand-made trampoline rather than a recursion, so that a macro which expands into a call of itself costs iterations rather than stack: a <code>(begin …)</code> made by a macro is unwrapped around its last element, the elements before it set aside and recombined at the end. When the head is not a macro, the list is rebuilt with each element expanded in turn. Three limits stop a runaway: 200 levels of nesting, 5,000 links in one chain of expansions, and the form depth of 64 for anything the expansion builds.</p>
+<p><strong>Box 22.</strong> Expansions from the worked program and its kin. Each expanded form follows from its macro’s template, and the VBA each compiles to, in §13 and in the compiled sampler beside it, confirms it.</p>
+<div class="code wrap"><div class="bar"><span></span><button type="button" class="copy">Copy</button></div><pre><code>(make-bold (range "b5"))
+  =&gt;  (set! (. (range "b5") font.bold) true)                     ; make-bold, carried by english.vla
+
+(set-formula (range "b6") "=B5*1.08")
+  =&gt;  (set! (. (range "b6") formula) "=B5*1.08")                 ; set-formula, carried by english.vla
+
+(format-as-dollars (range "b6") 2)
+  =&gt;  (set! (. (range "b6") numberformat) (vlanumberformatcode "dollars" 2))
+
+(add! subtotal (cells k "b"))
+  =&gt;  (set! subtotal (+ subtotal (cells k "b")))                 ; add!, the prelude
+
+(dotimes counter 3 (debug-print counter))
+  =&gt;  (for (counter 1 3) (debug-print counter))                  ; dotimes, by (list v 1 n)
+
+(blank? flag)
+  =&gt;  (= (len (trim (&amp; flag ""))) 0)                             ; blank?, the prelude</code></pre></div>
+<h3 id="no-gensym">No gensym</h3>
+<p>A Lisp macro that introduces a variable of its own risks capturing one of the caller’s. The classic remedies are a generated symbol (<code>gensym</code>), or a hygienic expander that renames bindings behind the writer’s back (Kohlbecker, Friedman, Felleisen and Duba, 1986). VLA uses neither. The prelude’s header states the doctrine:</p>
+<blockquote><p>The caller names every binding (the anti-gensym doctrine) - two uses of a binding template in one procedure that share a name collide at VBA’s own compile step, which is the loud failure this project chooses over a hidden hygiene mechanism.</p></blockquote>
+<p>So <code>swap!</code> is <code>(swap! a b tmp)</code>: the caller supplies the temporary. And a macro is defined once in a compile, whether it comes from the prelude, a phrasebook, an included library or the program; a second definition of a name is refused, naming the first one’s line, so that no expansion depends on the order its definitions stand in.</p>
+<h3 id="computing-while-expanding">Computing while expanding</h3>
+<p>Expansion can compute, within a wall. The primitives (<code>car</code>, <code>cdr</code>, <code>cons</code>, <code>list</code>, <code>null?</code>, <code>eq?</code>, arithmetic such as <code>+expand</code>, text and address operations such as <code>&amp;expand</code> and <code>column-letters-expand</code>) are pure functions of their arguments. <code>formula-expand</code> writes an Excel formula’s text from a VLA expression. <code>each</code> and <code>each-index</code> repeat a template once an element of a list. <code>define</code> names a form for the forms after it. And <code>defexpand</code> defines a function evaluated at expansion time, its calls nested at most 14 deep (half the depth at which Excel’s stack was measured to give out) and counted against a fixed fuel, refused by name past either limit. Every one of them is, in the expander’s own words, “a pure function of its arguments and the source’s literals, never reading a file, a clock or anything two compiles could see differently.” Nothing in the language generates a symbol, evaluates code at compile time beyond those functions, or depends on when or where it runs. That is the determinism wall, and the rest of the system leans on it: the goldens of §1 would be impossible without it.</p>
+<p>The reference carries a tool for watching it happen. <code>VlaExpand</code>, in <code>VLA.bas</code>, prints two views of a form such as <code>(dotimes counter 3 (debug-print counter))</code>: one pass, which replaces each outermost macro call with its template and stops, showing what your template produces; and the fixed point, which is what the emitter sees.</p>
+<h2 id="s13">§13. Emission; or, “VBA Wearing No Parentheses”</h2>
+<p>The emitter is three functions with one <code>Select Case</code> each. <code>EmitTop</code> handles what may stand at a module’s top level. <code>EmitStmt</code> handles a statement. <code>EmitExpr</code> handles a value. Each arm writes text, and the module begins with <code>Option Explicit</code>.</p>
+<p><code>EmitTop</code> accepts a <code>sub</code>, a <code>function</code>, a <code>dim</code>, a <code>const</code>, a <code>type</code>, an <code>enum</code>, a <code>public</code> or <code>private</code> wrapper, a <code>raw</code> string written as it is, and a <code>begin</code> of those. A <code>dim</code> or <code>const</code> after the first procedure is refused, as VBA would refuse it.</p>
+<p>A procedure is written as <code>Public Sub name(params)</code> or <code>Public Function name(params) As type</code>. A parameter is a bare name (ByRef, a Variant), <code>(name type)</code>, <code>(byval name type)</code>, <code>(byref name type)</code>, <code>(optional name type default)</code> or <code>(paramarray name)</code>. A docstring after the parameters is kept as documentation. One optimization is made, and only one: a function whose every parameter is <code>byval</code> and whose body returns a call of itself is compiled into a loop. The self-call rebinds the parameters, through temporaries so that every argument is computed before any parameter changes, and jumps back to the top.</p>
+<p><strong>Box 23.</strong> A tail call, compiled into a loop.</p>
+<div class="code "><div class="bar"><span>VLA</span><button type="button" class="copy">Copy</button></div><pre><code>(function count-down ((byval n Long) (byval acc Long)) Long
+  (if (= n 0)
+    (then (return acc))
+    (else (return (count-down (- n 1) (+ acc n))))))</code></pre></div>
+<div class="code "><div class="bar"><span>VBA</span><button type="button" class="copy">Copy</button></div><pre><code>Public Function count_down(ByVal n As Long, ByVal acc As Long) As Long
+    Dim vla_tco_1 As Variant
+    Dim vla_tco_2 As Variant
+vla_tco:
+    If (n = 0) Then ' vla:2
+        count_down = acc ' vla:3
+        Exit Function
+    Else
+        vla_tco_1 = (n - 1) ' vla:4
+        vla_tco_2 = (acc + n)
+        n = vla_tco_1
+        acc = vla_tco_2
+        GoTo vla_tco
+    End If
+End Function</code></pre></div>
+<p>A ByRef parameter switches it off: a caller may be watching the variable, so the recursion stays real.</p>
+<p><strong>Table 11.</strong> Statements: <code>EmitStmt</code>, arm by arm (the cases are the port’s own tests).</p>
+<div class="scroll"><table><thead><tr><th>VLA</th><th>VBA</th></tr></thead><tbody><tr><td><code>(set! x 1)</code></td><td><code>x = 1</code></td></tr><tr><td><code>(obj-set! x (new Collection))</code></td><td><code>Set x = New Collection</code></td></tr><tr><td><code>(set! (. (range "A1") formula) "=1")</code></td><td><code>Call VlaSetFormula(range("A1"), "=1")</code></td></tr><tr><td><code>(dim y Long)</code>, <code>(dim z (array Long 10))</code></td><td><code>Dim y As Long</code>, <code>Dim z(10) As Long</code></td></tr><tr><td><code>(redim preserve a 5)</code></td><td><code>ReDim Preserve a(5)</code></td></tr><tr><td><code>(if t (then …) (elseif u …) (else …))</code></td><td><code>If t Then</code> … <code>ElseIf u Then</code> … <code>Else</code> … <code>End If</code></td></tr><tr><td><code>(for (i 1 10 2) …)</code></td><td><code>For i = 1 To 10 Step 2</code> … <code>Next i</code></td></tr><tr><td><code>(for-each (c (range "A1:A3")) …)</code></td><td><code>For Each c In range("A1:A3")</code> … <code>Next c</code></td></tr><tr><td><code>(while (&lt; i 3) …)</code>, <code>(do-until done …)</code></td><td><code>Do While (i &lt; 3)</code> … <code>Loop</code>, <code>Do Until done</code> … <code>Loop</code></td></tr><tr><td><code>(select x (case (1 2) …) (case-else …))</code></td><td><code>Select Case x</code>, <code>Case 1, 2</code>, <code>Case Else</code>, <code>End Select</code></td></tr><tr><td><code>(with (range "A1") (set! .value 1))</code></td><td><code>With range("A1")</code>, <code>.value = 1</code>, <code>End With</code></td></tr><tr><td><code>(return v)</code></td><td><code>f = v</code> and <code>Exit Function</code></td></tr><tr><td><code>(on-error goto fail)</code>, <code>(label fail)</code>, <code>(resume next)</code></td><td><code>On Error GoTo fail</code>, <code>fail:</code>, <code>Resume Next</code></td></tr><tr><td><code>(debug-print 1 "a")</code></td><td><code>Debug.Print 1; "a"</code></td></tr><tr><td><code>(f 1)</code>, <code>(f)</code></td><td><code>Call f(1)</code>, <code>Call f</code></td></tr><tr><td><code>(. (range "A1") clearcontents)</code></td><td><code>Call range("A1").clearcontents</code></td></tr><tr><td><code>(raw "' as is")</code></td><td><code>' as is</code></td></tr><tr><td><code>(at-line 90 (set! x 1))</code></td><td><code>x = 1 ' vla:1 src:90</code></td></tr></tbody></table></div>
+<p>The third row is the one exception to “VLA says what VBA says.” Exactly one shape, <code>(set! (. obj formula) v)</code>, is not written as an assignment. It becomes a call of <code>VlaSetFormula</code>, the single place through which both backends write a formula. It inspects the formula’s text before Excel sees it, refuses by name a formula that would reach outside the workbook, and writes the rest through <code>Formula2</code>. The <code>Put formula</code> sentences go through the carried macro <code>set-formula</code>, which is that one shape.</p>
+<h3 id="values">Values</h3>
+<p><code>EmitExpr</code> writes values by a handful of rules.</p>
+<ul><li><strong>Strings</strong> turn VLA’s backslash escapes into VBA’s doubled quote marks.</li><li><strong><code>true</code>, <code>false</code>, <code>nothing</code>, <code>null</code>, <code>empty</code></strong> are written as VBA’s <code>True</code>, <code>False</code>, <code>Nothing</code>, <code>Null</code>, <code>Empty</code>.</li><li><strong>Every operator chain is parenthesized</strong>, whole: <code>(+ 1 2 3)</code> is <code>(1 + 2 + 3)</code>, <code>(and a (not b))</code> is <code>(a And (Not b))</code>, <code>(mod a 2)</code> is <code>(a Mod 2)</code>, and <code>(- x)</code> is <code>(-x)</code>. VLA has no precedence, because a form says its own grouping, and the VBA it writes leaves Excel no precedence to apply. VBA’s operator table is never consulted.</li><li><strong>Calls</strong> are <code>f(args)</code>, with <code>:name value</code> as <code>name:=value</code>. In VBA a function call, an array’s index and an object’s default property are one syntax, so the emitter needs one rule for all three.</li><li><strong>The rest</strong> are small: <code>(new Collection)</code> is <code>New Collection</code>, <code>(array 1 "b")</code> is <code>Array(1, "b")</code>, a quoted list is an <code>Array(…)</code> of its atoms, and <code>(interpolate "Hello {who}" :who name)</code> is the chain <code>"Hello " &amp; name</code>, each hole required to be filled and each value required to fill a hole.</li></ul>
+<p><strong>Box 24.</strong> A sampler of values, compiled. The first two lines are macros of the phrasebook and §12; the rest are core forms.</p>
+<div class="code "><div class="bar"><span>VLA</span><button type="button" class="copy">Copy</button></div><pre><code>(make-bold (range "a1"))
+(set-formula (range "b6") "=B5*1.08")
+(if (or (and (&gt; total 5) (&lt; total 9)) (blank? flag)) (then (debug-print "yes")) (else (debug-print "no")))
+(if (positive? (instr 1 name "inc" vbtextcompare)) (then (debug-print 1)))
+(if (zero? (mod n 3)) (then (debug-print 2)))
+(obj-set! x (new Collection))
+(. x add "one")
+(. (range "a1") copy :destination (range "c1"))
+(set! name (interpolate "Hello {who}, it is {day}" :who "Ada" :day (date)))
+(debug-print (quote (red "two" 3)) (- n) (- n 1 2))</code></pre></div>
+<div class="code "><div class="bar"><span>VBA</span><button type="button" class="copy">Copy</button></div><pre><code>    range("a1").font.bold = True
+    Call VlaSetFormula(range("b6"), "=B5*1.08")
+    If (((total &gt; 5) And (total &lt; 9)) Or (len(trim((flag &amp; ""))) = 0)) Then ' vla:7
+        Debug.Print "yes" ' vla:8
+    Else
+        Debug.Print "no" ' vla:9
+    End If
+    If (instr(1, name, "inc", vbtextcompare) &gt; 0) Then ' vla:10
+        Debug.Print 1 ' vla:10
+    End If
+    If ((n Mod 3) = 0) Then ' vla:11
+        Debug.Print 2 ' vla:11
+    End If
+    Set x = New Collection ' vla:12
+    Call x.add("one") ' vla:13
+    Call range("a1").copy(destination:=range("c1")) ' vla:14
+    name = "Hello " &amp; "Ada" &amp; ", it is " &amp; date() ' vla:15
+    Debug.Print Array("red", "two", 3); (-n); (n - 1 - 2) ' vla:16</code></pre></div>
+<h3 id="names">Names</h3>
+<p><code>SymName</code> makes a VBA identifier of a symbol. A hyphen or a colon becomes an underscore, so <code>vla-step</code> is <code>vla_step</code> and the click handler <code>on:click:Go</code> is <code>on_click_Go</code>. A dot stays, so <code>err.description</code> works. A number passes through. A letter outside ASCII is transliterated by a table over the Latin-1 Supplement and Latin Extended-A, because VBA’s identifiers are ASCII: <code>café</code> becomes <code>cafe</code>, <code>Straße</code> becomes <code>Strasse</code>, <code>Œuvre-Ñ</code> becomes <code>oeuvre_N</code>. A name the table leaves with no plain letter at all, such as <code>Привет</code>, is refused by name rather than guessed at. The repository’s <code>alien.vla</code>, a library written entirely in glyphs, names its one exported procedure in leetspeak for exactly this reason.</p>
+<h3 id="a-quote-s-journey">A quote’s journey</h3>
+<p>A quoted text crosses three quoting conventions on its way, one per language, and comes out where it went in.</p>
+<p><strong>Box 25.</strong> One text, four spellings.</p>
+<div class="code wrap"><div class="bar"><span></span><button type="button" class="copy">Copy</button></div><pre><code>English    Show "She said ""hi"" to C:\Temp".
+Token      "She said "hi" to C:\Temp
+VLA        (msgbox "She said \"hi\" to C:\\Temp")
+VBA        Call msgbox("She said ""hi"" to C:\Temp")</code></pre></div>
+<p>English escapes a quote by doubling it, as VBA does. The token drops the escape and keeps a leading <code>"</code> as its tag. VLA escapes with backslashes, so its backslash is doubled too. VBA doubles the quote again. The step table carries the whole sentence through the same three conversions, and its VBA reads <code>"Show ""She said """"hi"""" to C:\Temp"". [line 1]"</code>.</p>
+<h3 id="the-source-map">The source map</h3>
+<p>Every statement whose form has a line gets a comment on its first VBA line: <code>' vla:N</code>, the line of the program’s VLA it came from, then <code>src:M</code>, the line of the English, when an <code>(at-line M …)</code> encloses it, and <code>vla-row:L</code> for a phrasebook generator’s own row. When VBA stops on a line, the comment says where the line came from, two languages up.</p>
+<p>There is one honest gap, visible in Box 2 and again in Box 26: a statement that a macro wrote has no line, since everything the expander builds carries line 0, and so its VBA has no comment. <code>range("a1").font.bold = True</code> came from <code>make-bold</code>’s template, not from the program’s text, and carries nothing. At run time the step number covers it, since the step was set just before it; in the module’s text, its sentence is the nearest tagged line above it.</p>
+<h3 id="the-worked-program-compiled">The worked program, compiled</h3>
+<p><strong>Box 26.</strong> The VBA of Box 20, from the top through <code>main</code>. The step table that follows is Box 2’s, with twelve cases.</p>
+<div class="code "><div class="bar"><span>VBA</span><button type="button" class="copy">Copy</button></div><pre><code>Option Explicit
+
+Const threshold = 1000
+
+Dim vla_step As Long
+
+Public Sub greet(who As Variant)
+    On Error GoTo vla_fail ' vla:6
+    vla_step = 1 ' vla:7
+    If vlatraceon() Then ' vla:8
+        Call vlatracestep(1, vla_step_text(1)) ' vla:8
+    End If
+    Call msgbox(("Hello, " &amp; who)) ' vla:10 src:4
+    Exit Sub ' vla:11
+vla_fail: ' vla:12
+    Call vla_report_error ' vla:13
+End Sub
+
+Public Sub main()
+    Dim subtotal As Variant ' vla:16
+    Dim k As Variant ' vla:17
+    On Error GoTo vla_fail ' vla:18
+    vla_step = 2 ' vla:19
+    If vlatraceon() Then ' vla:20
+        Call vlatracestep(2, vla_step_text(2)) ' vla:20
+    End If
+    Call vlaensuresheet("Invoice") ' vla:22 src:7
+    Call worksheets("Invoice").activate
+    vla_step = 3 ' vla:23
+    If vlatraceon() Then ' vla:24
+        Call vlatracestep(3, vla_step_text(3)) ' vla:24
+    End If
+    subtotal = 0 ' vla:26 src:8
+    vla_step = 4 ' vla:27
+    If vlatraceon() Then ' vla:28
+        Call vlatracestep(4, vla_step_text(4)) ' vla:28
+    End If
+    For k = 2 To 4 ' vla:30 src:9
+        vla_step = 5 ' vla:31 src:9
+        If vlatraceon() Then ' vla:32 src:9
+            Call vlatracestep(5, vla_step_text(5)) ' vla:32 src:9
+        End If
+        subtotal = (subtotal + cells(k, "b"))
+    Next k
+    vla_step = 6 ' vla:35
+    If vlatraceon() Then ' vla:36
+        Call vlatracestep(6, vla_step_text(6)) ' vla:36
+    End If
+    range("b5") = subtotal ' vla:38 src:12
+    vla_step = 7 ' vla:39
+    If vlatraceon() Then ' vla:40
+        Call vlatracestep(7, vla_step_text(7)) ' vla:40
+    End If
+    Call VlaSetFormula(range("b6"), "=B5*1.08")
+    vla_step = 8 ' vla:43
+    If vlatraceon() Then ' vla:44
+        Call vlatracestep(8, vla_step_text(8)) ' vla:44
+    End If
+    If (subtotal &gt; threshold) Then ' vla:46 src:14
+        vla_step = 9 ' vla:48 src:14
+        If vlatraceon() Then ' vla:49 src:14
+            Call vlatracestep(9, vla_step_text(9)) ' vla:49 src:14
+        End If
+        range("b5").font.bold = True
+    Else
+        vla_step = 10 ' vla:53 src:14
+        If vlatraceon() Then ' vla:54 src:14
+            Call vlatracestep(10, vla_step_text(10)) ' vla:54 src:14
+        End If
+        Call greet(who:="small spender") ' vla:56 src:17
+    End If
+    vla_step = 11 ' vla:57
+    If vlatraceon() Then ' vla:58
+        Call vlatracestep(11, vla_step_text(11)) ' vla:58
+    End If
+    subtotal = (subtotal * (1 + (10 / 100))) ' vla:60 src:19
+    vla_step = 12 ' vla:61
+    If vlatraceon() Then ' vla:62
+        Call vlatracestep(12, vla_step_text(12)) ' vla:62
+    End If
+    range("b6").numberformat = vlanumberformatcode("dollars", 2)
+    Exit Sub ' vla:65
+vla_fail: ' vla:66
+    Call vla_report_error ' vla:67
+End Sub</code></pre></div>
+<p>Everything in the paper can be found in Box 26. The constant stands before the first procedure. <code>vla-step</code> is <code>vla_step</code>. <code>Show</code> is <code>Call msgbox((…))</code>, with two pairs of parentheses: the call’s own, and the operator chain’s. <code>Work on sheet "Invoice"</code> was a <code>begin</code> of two calls, the first tagged because the rule’s template wrote it into the program’s text, the second, <code>activate-sheet</code>’s expansion, untagged. The <code>Count</code> loop is a <code>For</code>. <code>Add … to subtotal</code> is the prelude’s <code>add!</code>, untagged. <code>Put subtotal into cell B5</code> assigns to a range, whose default property is its value. The formula goes through the sink. The <code>If</code> compares with a constant. The call passes <code>who:=</code> by name. <code>Increase subtotal by 10%</code> multiplies by <code>(1 + (10 / 100))</code>. The format is a runtime helper’s code. And the sheet name kept its capital because it was quoted; written bare, <code>Work on sheet Invoice.</code> would have been folded, and a sheet it had to make would be called <code>invoice</code>.</p>
+<h2 id="s14">§14. Two ways to run</h2>
+<p>Everything so far is shared by Frazaro’s two runners. They part at the last step.</p>
+<p><strong>Compile and Run</strong> needs Excel’s permission to touch the VBA project (“Trust access to the VBA project object model”). It runs Check, which translates the program once and marks every row, green <code>OK</code> or a refusal in words; the same translation is then compiled. It copies the runtime into the workbook first, as a module named <code>Frazaro_EN_Runtime</code>: the text of <code>VLA_Runtime.bas</code> above a marker line in that file, the <code>EN_RUNTIME INJECT BOUNDARY</code>, which carries its own license (0BSD) so that the code may stay in the workbook and travel with it. The copy is needed because VBA has no calls between projects: a program compiled into your workbook cannot call a helper that lives only in the locked add-in, and the first standalone run of a compiled program failed at <code>vlacolor</code> for exactly that reason. Then <code>VlaCompileToModule</code> writes the program’s module under its marker line, refusing to overwrite a module that is not its own. The sheets the program names are copied, so that <code>Undo Last Run</code> can put them back. Then <code>main</code> runs, with the stop report armed, and a failing step is reported, and its sheets put back, as §10 showed.</p>
+<p><strong>Interpret and Run</strong>, the ordinary way, writes no code at all. <code>VlaInterpret</code> calls <code>VlaCompileToForms</code>, which is the same reader and the same expander, and stops before the emitter. It registers every <code>sub</code> and <code>function</code> in a table before executing anything, so that a call to a procedure defined later resolves, and then executes <code>main</code>’s forms in a frame of its own. Members are reached late-bound, through VBA’s <code>CallByName</code>. Because nothing is written into the workbook’s VBA project, this is the path that needs no trust setting, and the one that Excel for Mac can run.</p>
+<p>The two are kept honest by the traces of §10, compared step by step, and by the treaty’s oracle 2, the interpreter’s golden report over the corpus, which is inventoried now and will be scored when the port grows a workbook model to run it against.</p>
+<h2 id="s15">§15. What is guaranteed, and what is not</h2>
+<p><strong>Table 12.</strong> The guarantees, and the mechanism behind each.</p>
+<div class="scroll"><table><thead><tr><th>Guarantee</th><th>Kept by</th></tr></thead><tbody><tr><td>The same sentences make the same VBA, on every machine, every time</td><td>no model, no randomness, no clock and no file read while compiling; the expander’s functions pure and fuelled; the port and the reference byte-identical on the corpus (§1)</td></tr><tr><td>A sentence has one reading</td><td>ordered choice (§6); rules of identical shape refused at load (§4)</td></tr><tr><td>A shipped sentence keeps its meaning</td><td>a proof beside every rule, run at every load; a changed template fails its own proof (standing decision <code>SD-4</code>)</td></tr><tr><td>Nothing runs until every sentence has translated</td><td>Check translates the whole program before either runner starts</td></tr><tr><td>Every refusal is in words, and the words are tested</td><td>one catalogue of ids; <code>test-fail</code> proofs; the refusal golden</td></tr><tr><td>Every formula a program writes through <code>.formula</code> passes one inspection</td><td><code>VlaSetFormula</code>, the one sink of both backends (§13)</td></tr></tbody></table></div>
+<p>And the edges, stated plainly.</p>
+<ul><li><strong>A translation is not a run.</strong> <code>Calculemus.</code> translates (§16), and a misspelled action is a warning, not a refusal, because it might be defined elsewhere. And a name that is read but never assigned is never declared, so its mistake surfaces only at run time: the compiled module does not compile under <code>Option Explicit</code>, and the interpreter stops on the missing name.</li><li><strong>The shape check is of shapes, not of languages.</strong> Two rules whose shapes differ can still accept a common sentence; order decides, and only the proofs notice when order has made a rule unreachable (§4).</li><li><strong>Bare references are folded.</strong> <code>Work on sheet Invoice.</code> finds a sheet named Invoice, since Excel ignores case in sheet names, but a sheet it has to make is named <code>invoice</code>. Quote a name whose capitals matter.</li><li><strong>English here has no parentheses,</strong> <code>and</code> and <code>or</code> group left to right, and number words stop at twenty.</li><li><strong>The source map skips what macros wrote.</strong> The step table covers those lines at run time; the module’s comments do not (§13).</li><li><strong>The platform is Windows desktop Excel.</strong> Excel for Mac interprets only; Excel for the web has no VBA.</li></ul>
+<h2 id="s16">§16. Coda: calculemus</h2>
+<p>Leibniz’s sentence, offered to the engine in English, is refused:</p>
+<div class="code wrap"><div class="bar"><span></span><button type="button" class="copy">Copy</button></div><pre><code>Let us calculate.
+Don't understand: 'let us calculate.' No loaded sentence starts with 'let' - press What can I say? on the Frazaro tab to see all 251 sentences this program understands. (line 1)</code></pre></div>
+<p>His Latin does better. <code>Calculemus.</code> is one word and a period, which <code>ParseStmt</code>’s last resort reads as a call to an action of that name:</p>
+<div class="code "><div class="bar"><span>VLA</span><button type="button" class="copy">Copy</button></div><pre><code>(sub main ()
+  (on-error goto vla-fail)
+  (set! vla-step 1)
+  (if (vlatraceon) (then (vlatracestep 1 (vla-step-text 1))))
+  (at-line 1
+  (calculemus))
+  (exit-sub)
+  (label vla-fail)
+  (vla-report-error))</code></pre></div>
+<p>Check accepts it with a warning, <code>'calculemus.' calls 'calculemus', which is not defined in this file - if it is not defined elsewhere, running will fail</code>, and a run would fail, since nobody has said what calculating means. So say it:</p>
+<p><strong>Box 27.</strong> Calculemus, defined.</p>
+<div class="code wrap"><div class="bar"><span></span><button type="button" class="copy">Copy</button></div><pre><code>To calculemus:
+Set x to 2 plus 2.
+Show "Let us calculate: " joined with x.
+Done.
+
+Calculemus.</code></pre></div>
+<div class="code "><div class="bar"><span>VBA</span><button type="button" class="copy">Copy</button></div><pre><code>Public Sub calculemus()
+    Dim x As Variant ' vla:4
+    On Error GoTo vla_fail ' vla:5
+    vla_step = 1 ' vla:6
+    If vlatraceon() Then ' vla:7
+        Call vlatracestep(1, vla_step_text(1)) ' vla:7
+    End If
+    x = (2 + 2) ' vla:9 src:2
+    vla_step = 2 ' vla:10
+    If vlatraceon() Then ' vla:11
+        Call vlatracestep(2, vla_step_text(2)) ' vla:11
+    End If
+    Call msgbox(("Let us calculate: " &amp; x)) ' vla:13 src:3
+    Exit Sub ' vla:14
+vla_fail: ' vla:15
+    Call vla_report_error ' vla:16
+End Sub
+
+Public Sub main()
+    On Error GoTo vla_fail ' vla:19
+    vla_step = 3 ' vla:20
+    If vlatraceon() Then ' vla:21
+        Call vlatracestep(3, vla_step_text(3)) ' vla:21
+    End If
+    Call calculemus ' vla:23 src:6
+    Exit Sub ' vla:24
+vla_fail: ' vla:25
+    Call vla_report_error ' vla:26
+End Sub</code></pre></div>
+<p>Leibniz wanted a language in which any dispute could be settled by calculation. We settled for a language in which any sentence can be refused by one. It is a smaller dream. It runs.</p>
+<h2 id="appendix-a">Appendix A. Where to read the code</h2>
+<p>Every procedure named in this paper is in the public repository, <a href="https://github.com/Spreadsheet-Company/Frazaro/tree/v0.15.0">github.com/Spreadsheet-Company/Frazaro</a>, at the tag <code>v0.15.0</code>. The VBA is the reference; the Rust mirrors it function for function, and its comments name the VBA procedure each function ports.</p>
+<p><strong>Table 13.</strong> The reference and the port, side by side.</p>
+<div class="scroll"><table><thead><tr><th>Stage</th><th>The reference (<code>src/</code>)</th><th>The port</th></tr></thead><tbody><tr><td>Word tables</td><td><code>VLA_English.bas</code>; the name lists of <code>VLA_SentenceEngine.bas</code></td><td><code>core/data/words.vla</code>, <code>names.vla</code> (exported), <code>core/src/english/words.rs</code></td></tr><tr><td>Tokens</td><td><code>EnTokenize</code>, <code>IsWordChar</code></td><td><code>core/src/english/tokenize.rs</code></td></tr><tr><td>Aliases</td><td><code>CanonicalizeStructuralWords</code></td><td><code>matcher.rs</code>, <code>Parser::set_tokens</code></td></tr><tr><td>Rule store</td><td><code>AddPhraseRule</code>, <code>LintRule</code>, <code>ExpandedSignatures</code>, <code>IsSlotTok</code></td><td><code>rules.rs</code>, <code>grammar.rs</code></td></tr><tr><td>Phrasebook loading</td><td><code>EnglishLoadVocabularyText</code>, <code>DispatchVocabForm</code>, <code>RegisterVocabMacro</code></td><td><code>vocab.rs</code></td></tr><tr><td>Matching</td><td><code>TryPhrase</code>, <code>BuildDispatchIndex</code>, <code>NoteFail</code>, <code>BuildParseError</code>, <code>DidYouMean</code>, <code>FormSubstitute</code></td><td><code>matcher.rs</code></td></tr><tr><td>Values and conditions</td><td><code>ParseExpr</code>, <code>ParseSum</code>, <code>ParseProd</code>, <code>ParsePrimCore</code>, <code>ParseCond</code>, <code>CheckName</code></td><td><code>expr.rs</code></td></tr><tr><td>Statements</td><td><code>ParseStmt</code>, <code>ParseBlock</code>, <code>ParseTracked</code>, <code>ValidateRawVla</code>, <code>RunVocabTest</code></td><td><code>stmt.rs</code></td></tr><tr><td>The frame</td><td><code>EnglishToVla</code>, <code>BuildSub</code>, <code>BuildStepInfra</code>, <code>ValidateActionCalls</code></td><td><code>program.rs</code></td></tr><tr><td>Reading VLA</td><td><code>Tokenize</code>, <code>ParseAll</code> in <code>VLA.bas</code></td><td><code>vla-lang/src/reader.rs</code></td></tr><tr><td>Expansion</td><td><code>DefineMacro</code>, <code>ExpandMacros</code>, <code>ExpandOne</code>, <code>Substitute</code>, <code>VlaExpand</code></td><td><code>vla-lang/src/expand.rs</code></td></tr><tr><td>Emission</td><td><code>VlaTranspile</code>, <code>EmitTop</code>, <code>EmitStmt</code>, <code>EmitExpr</code>, <code>EmitFormula</code>, <code>SymName</code>, <code>MapTag</code></td><td><code>core/src/emit/</code></td></tr><tr><td>Running</td><td><code>VlaCompileToModule</code>, <code>VlaInjectRuntime</code> (<code>VLA.bas</code>, <code>VLA_IDE.bas</code>); <code>VlaInterpret</code> (<code>VLA_Interpreter.bas</code>); <code>VlaReportStop</code> (<code>VLA_Runtime.bas</code>)</td><td>none: Excel only</td></tr></tbody></table></div>
+<h2 id="appendix-b">Appendix B. Further reading</h2>
+<p>In the repository: the Level 2 manual (<em>Journeyman: A Grammarian’s Guide to Sentence Templates</em>), for writing rules; Level 3 (<em>Master: A Hacker’s Guide to VLA</em>), for the middle language and its macros; Level 4 (<em>Wizard: A Sorcerer’s Guide to Computational Grammar</em>), for the argument behind §6; <code>DO_NOT_README.md</code>, for the objections; and <code>conformance/README.md</code>, for the treaty.</p>
+<p>Elsewhere:</p>
+<ul><li>Fernando Pereira and David Warren, “Definite Clause Grammars for Language Analysis,” <em>Artificial Intelligence</em> 13 (1980).</li><li>Bryan Ford, “Parsing Expression Grammars: A Recognition-Based Syntactic Foundation,” <em>POPL</em> (2004).</li><li>Tobias Kuhn, “A Survey and Classification of Controlled Natural Languages,” <em>Computational Linguistics</em> 40 (2014).</li><li>Richard Montague, “English as a Formal Language” (1970).</li><li>Eugene Kohlbecker, Daniel Friedman, Matthias Felleisen and Bruce Duba, “Hygienic Macro Expansion,” <em>LISP and Functional Programming</em> (1986).</li><li>Wilhelm von Humboldt, <em>On Language: The Diversity of Human Language-Structure</em> (1836).</li></ul>
+</main>
+
+<script>
+{
+  for (const b of document.querySelectorAll('.code .copy')) {
+    b.addEventListener('click', async () => {
+      const text = b.closest('.code').querySelector('pre').innerText;
+      try {
+        await navigator.clipboard.writeText(text);
+        b.textContent = 'Copied';
+      } catch (e) {
+        b.textContent = 'Select and copy';
+      }
+      setTimeout(() => { b.textContent = 'Copy'; }, 1600);
+    });
+  }
+}
+</script>
+
+</body>
+</html>
