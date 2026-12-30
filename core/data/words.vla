@@ -41,6 +41,7 @@
 (stray-char-hint ")" "a ')' without its form - VLA rows start with '(' at the first character")
 (stray-char-hint "'" "for a spaced sheet name, attach the reference: 'Q1 Data'!A1 - otherwise use straight double quotes \" for text, and names without apostrophes")
 (stray-char-hint "’" "for a spaced sheet name, attach the reference: 'Q1 Data'!A1 - otherwise use straight double quotes \" for text, and names without apostrophes")
+(stray-char-hint "apostrophe-in-word" "it is part of the word '{word}': write the words out in full (do not, cannot, it is), or put a name that has an apostrophe in straight double quotes, like \"Bob's Sheet\"")
 (stray-char-hint "–" "use a plain hyphen - (Word may have autocorrected it)")
 (stray-char-hint "—" "use a plain hyphen - (Word may have autocorrected it)")
 (stray-char-default "remove it, or put it inside \"quotes\" if it is part of a text value")

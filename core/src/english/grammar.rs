@@ -124,6 +124,9 @@ pub struct Grammar {
     pub(super) vocab_macro_names: HashMap<String, String>,
     /// LX5.1: folded surface word to its canonical English spelling.
     keyword_aliases: HashMap<String, String>,
+    /// LE.12: the words the loaded phrasebooks say negate in their own
+    /// language, folded, in the order they were declared.
+    negating: Vec<String>,
     /// Function words read with `of`, folded word to target (`mFnOf`).
     fn_of: HashMap<String, String>,
     /// Value words (`mFnNullary`).
@@ -169,6 +172,7 @@ impl Grammar {
             vocab_macros: Vec::new(),
             vocab_macro_names: HashMap::new(),
             keyword_aliases: HashMap::new(),
+            negating: Vec::new(),
             fn_of: HashMap::new(),
             fn_nullary: HashMap::new(),
             fn_display: Vec::new(),
@@ -221,6 +225,7 @@ impl Grammar {
         self.vocab_macros.clear();
         self.vocab_macro_names.clear();
         self.keyword_aliases.clear();
+        self.negating.clear();
         self.tests_run = 0;
         self.fails_run = 0;
         self.last_load_source.clear();
@@ -280,6 +285,14 @@ impl Grammar {
             .collect();
         out.sort_unstable();
         out
+    }
+
+    /// LE.12: the words the loaded phrasebooks say negate in their own
+    /// language (`(negating-word "nunca")`), in the order they were
+    /// declared. English's own are the reference's table
+    /// (`words::negating_words`), and are not here.
+    pub fn negating_words(&self) -> &[String] {
+        &self.negating
     }
 
     /// `IsFnWord(mFnOf, word)` and `FnTarget`.
@@ -673,6 +686,15 @@ impl Grammar {
     /// VBA `RegisterKeywordAlias` (LX5.1): last write wins.
     pub(super) fn register_keyword_alias(&mut self, surface: &str, canonical: &str) {
         self.keyword_aliases.insert(fold(surface), fold(canonical));
+    }
+
+    /// VBA `RegisterNegatingWord` (LE.12): a word declared twice is kept
+    /// once, where it was first declared.
+    pub(super) fn register_negating_word(&mut self, word: &str) {
+        let word = fold(word);
+        if !self.negating.contains(&word) {
+            self.negating.push(word);
+        }
     }
 
     /// VBA `RegisterFunctionWord` (LX.14): a `-function` directive's

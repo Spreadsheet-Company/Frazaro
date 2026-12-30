@@ -124,7 +124,7 @@
 === refuse-dollar
 REFUSED	1	english-unknown-character	I don't understand the character '$' - write the plain number (or 'Format ... as currency.' for display) (line 1)
 === refuse-apostrophe
-REFUSED	1	english-unknown-character	I don't understand the character ''' - for a spaced sheet name, attach the reference: 'Q1 Data'!A1 - otherwise use straight double quotes " for text, and names without apostrophes (line 1)
+REFUSED	1	english-unknown-character	I don't understand the character ''' - it is part of the word 'Don't': write the words out in full (do not, cannot, it is), or put a name that has an apostrophe in straight double quotes, like "Bob's Sheet" (line 1)
 === refuse-never-closes
 REFUSED	2	english-form-never-closes	this VLA form never closes - 2 '(' still open by the end of the program (line 2)
 === refuse-dash
@@ -133,3 +133,13 @@ REFUSED	1	english-unknown-character	I don't understand the character '—' - use
 REFUSED	3	english-unknown-character	I don't understand the character '+' - write 'plus' for addition (line 3)
 === refuse-paren-mid-row
 REFUSED	1	english-unknown-character	I don't understand the character '(' - a VLA form must begin its row - start the cell with '(' to write VLA, or say it in words (line 1)
+=== refuse-apostrophe-possessive
+REFUSED	1	english-unknown-character	I don't understand the character ''' - it is part of the word 'Bob's': write the words out in full (do not, cannot, it is), or put a name that has an apostrophe in straight double quotes, like "Bob's Sheet" (line 1)
+=== refuse-apostrophe-after-a-word
+REFUSED	1	english-unknown-character	I don't understand the character ''' - it is part of the word 'Smiths'': write the words out in full (do not, cannot, it is), or put a name that has an apostrophe in straight double quotes, like "Bob's Sheet" (line 1)
+=== refuse-apostrophe-curled
+REFUSED	1	english-unknown-character	I don't understand the character '’' - it is part of the word 'Don’t': write the words out in full (do not, cannot, it is), or put a name that has an apostrophe in straight double quotes, like "Bob's Sheet" (line 1)
+=== refuse-apostrophe-later-line
+REFUSED	2	english-unknown-character	I don't understand the character ''' - it is part of the word 'it's': write the words out in full (do not, cannot, it is), or put a name that has an apostrophe in straight double quotes, like "Bob's Sheet" (line 2)
+=== refuse-apostrophe-opens-a-text
+REFUSED	1	english-unknown-character	I don't understand the character ''' - for a spaced sheet name, attach the reference: 'Q1 Data'!A1 - otherwise use straight double quotes " for text, and names without apostrophes (line 1)

@@ -1,7 +1,9 @@
 Attribute VB_Name = "VLA_Messages"
 Option Explicit
 Option Private Module
-Public Const VLA_MESSAGES_VERSION As String = "AXM.11"
+Public Const VLA_MESSAGES_VERSION As String = "LE.12"
+' LE.12 (found at slice 2): english-vocab-negating-word - a phrasebook's
+' (negating-word ...) declaration that names no one word.
 ' AXM.11 (step 2): six under VLA-IDE, what the ribbon's "What changed?"
 ' says when it makes no list. ide-diff-needs-two-workbooks - fewer than
 ' two workbooks are open that it can compare; ide-diff-same-workbook -
@@ -853,6 +855,7 @@ Private Sub AddEntries(ByVal m As Collection)
     AddMsg m, "english-vocab-test-fail-empty-fragment", 5, "VLA-English", "{loc}: a test-fail proof protects the MESSAGE, not just the refusal - give a non-empty fragment"
     AddMsg m, "english-vocab-expansion-not-directive", 5, "VLA-English", "{loc}: a generator's expansion produced '{head}', which is not a vocabulary directive (english-vla/test-success/test-fail/defmacro/english-function, or an override) - check the generator macro's own body"
     AddMsg m, "english-vocab-unrecognized-directive", 5, "VLA-English", "{loc}: unrecognized top-level directive '{head}'"
+    AddMsg m, "english-vocab-negating-word", 5, "VLA-English", "{loc}: a (negating-word ...) declaration names one word that negates in this language, in quotes and without a space, like (negating-word ""nunca"") - write one declaration for each word"
     ' F.10: a phrasebook's own declared preconditions. Every one of
     ' these refuses BEFORE a single rule from the file registers, so a
     ' phrasebook is never half-loaded on the strength of a requirement

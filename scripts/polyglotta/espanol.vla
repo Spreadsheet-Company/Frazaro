@@ -256,6 +256,30 @@
     "Mientras 5 es 5, pon 1 en la barra de estado."
     (while (= 5 5) (set-status-bar 1)))
 
+; LE.12: (negating-word ...) - las palabras de ESTE idioma que niegan,
+; quitan, prohiben o exceptuan. Cuando Frazaro rechaza una oracion y la
+; lee por segunda vez, no quita ninguna de estas palabras ni la lee como
+; otra: "Nunca pon 1 en la barra de estado." menos su primera palabra es
+; la oracion contraria, y ofrecerla seria peor que no ofrecer nada. La
+; tabla del motor es la del ingles (not, never, without, ...); un
+; idioma declara aqui las suyas, una palabra por declaracion, sin
+; acentos, como se escribe el resto de este archivo. "no" ya es de la
+; tabla. "para" queda fuera a proposito: en este archivo es la palabra
+; ordinaria de "envia un correo para ...". "menos" tambien: es la
+; palabra de una resta.
+(negating-word "nunca")
+(negating-word "jamas")
+(negating-word "ni")
+(negating-word "tampoco")
+(negating-word "nada")
+(negating-word "nadie")
+(negating-word "ningun")
+(negating-word "ninguno")
+(negating-word "ninguna")
+(negating-word "sin")
+(negating-word "excepto")
+(negating-word "salvo")
+
 ; ===========================================================================
 ; VOCABULARIO DE MACROS EN ESPANOL - un envoltorio delgado por cada macro de
 ; accion de english.vla, para que un autor de frases en espanol pueda escribir

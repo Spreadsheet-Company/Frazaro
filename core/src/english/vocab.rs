@@ -9,7 +9,8 @@
 //! collected now and run after every rule of the file exists (slice 6d);
 //! `defmacro` is carried into every translation; `<lingua>-function`
 //! declares a function word or phrase; `keyword-alias` a language's own
-//! control-flow word; `requires-` is read from the source text before
+//! control-flow word; `negating-word` a language's own word that negates;
+//! `requires-` is read from the source text before
 //! anything loads; `begin` and `at-row` are wrappers; and any other head
 //! is tried once as a call to a macro the file carries, whose expansion
 //! is dispatched again.
@@ -180,6 +181,16 @@ impl Grammar {
             self.refuse_phrase_word_alias(&surface, &loc())?;
             let canonical = strip_quote_sigil(&cstr(item(flc, 3)?)?);
             self.register_keyword_alias(&surface, &canonical);
+        } else if head == "negating-word" {
+            // LE.12: a language file's own word that negates, takes away,
+            // forbids or takes back (`nunca`), beside the reference's table
+            // of English's. The second reading of a refused sentence takes
+            // none of them out and reads none as another word.
+            let Some(word) = negating_word_of(flc) else {
+                return Err(raise("english-vocab-negating-word", &[("loc", &loc())]));
+            };
+            st.expanded.push((write_datum(fl), row_tag.to_string()));
+            self.register_negating_word(&word);
         } else if head.len() > 9 && head.starts_with("requires-") {
             // F.10: read, checked and refused by the pre-pass; here at top
             // level it passed. Out of an expansion it was never checked.
@@ -388,6 +399,22 @@ pub fn join_forms_text(fl: &List, from_idx: usize) -> String {
 /// VBA `StripQuoteSigil`: a string token's content behind its quote mark.
 pub fn strip_quote_sigil(s: &str) -> String {
     s.strip_prefix('"').unwrap_or(s).to_string()
+}
+
+/// VBA `NegatingWordOf` (LE.12): the one word a `(negating-word "...")`
+/// declaration names, folded, or none where it names no one word: one
+/// argument, in quotes, of the letters the tokenizer makes a word of, the
+/// first of them a letter.
+fn negating_word_of(flc: &List) -> Option<String> {
+    let [_, said] = flc.items.as_slice() else {
+        return None;
+    };
+    let text = said.atom_text()?;
+    let word = fold(text.strip_prefix('"')?);
+    let mut letters = word.bytes();
+    let first = letters.next()?;
+    let rest = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-';
+    (first.is_ascii_lowercase() && letters.all(rest)).then_some(word)
 }
 
 /// VBA `BuildExpandedBlob` (GEXPANDER.0): one line per real directive, an
@@ -1010,6 +1037,38 @@ mod tests {
             ),
             ("form", "a\"b\\c", 0)
         );
+    }
+
+    #[test]
+    fn a_phrasebook_names_its_own_words_that_negate() {
+        let mut g = fresh();
+        assert!(g.negating_words().is_empty());
+        load(
+            &mut g,
+            "(negating-word \"nunca\")\n(negating-word \"Sin\")\n(negating-word \"nunca\")",
+            "v",
+        )
+        .unwrap();
+        // Folded, in the order declared, a word declared twice kept once.
+        assert_eq!(g.negating_words(), ["nunca", "sin"]);
+        // One word a declaration, in quotes, of a word's letters alone.
+        for text in [
+            "(negating-word)",
+            "(negating-word \"nunca\" \"jamas\")",
+            "(negating-word nunca)",
+            "(negating-word \"\")",
+            "(negating-word \"de ninguna manera\")",
+            "(negating-word \"5\")",
+            "(negating-word \"n'est\")",
+            "(negating-word (nunca))",
+        ] {
+            let e = refused(text, "v");
+            assert_eq!(e.id, "english-vocab-negating-word", "{text}");
+            assert!(e.text.contains("names one word that negates"), "{}", e.text);
+        }
+        // And a reset forgets them, as it forgets an alias.
+        g.reset();
+        assert!(g.negating_words().is_empty());
     }
 
     #[test]

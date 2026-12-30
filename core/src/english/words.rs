@@ -316,14 +316,14 @@ mod tests {
         // reserved words joined the same day, and 154 words with LE.12's
         // forty-one that negate; tools/check_data_exports.ps1 holds the same
         // floors on the files.
-        assert!(words_count() >= 154, "{} word entries read", words_count());
+        assert!(words_count() >= 155, "{} word entries read", words_count());
         assert!(names_count() >= 218, "{} name entries read", names_count());
         let t = tables();
         assert_eq!(t.expr_ops.len(), 11);
         assert_eq!(t.expr_op_words.len(), 7);
         assert_eq!(t.noise_words.len(), 4);
         assert_eq!(t.dropped_words.len(), 2);
-        assert_eq!(t.stray_hints.len(), 16);
+        assert_eq!(t.stray_hints.len(), 17);
         assert_eq!(t.number_words.len(), 21);
         assert_eq!(t.ordinal_words.len(), 20);
         assert_eq!(t.color_words.len(), 8);
@@ -363,6 +363,12 @@ mod tests {
         assert_eq!(
             stray_char_hint("@"),
             " - remove it, or put it inside \"quotes\" if it is part of a text value"
+        );
+        // One key is no character: the hint for an apostrophe inside a
+        // word, which the tokenizer asks for by name (LE.12).
+        assert_eq!(
+            stray_char_hint("apostrophe-in-word"),
+            " - it is part of the word '{word}': write the words out in full (do not, cannot, it is), or put a name that has an apostrophe in straight double quotes, like \"Bob's Sheet\""
         );
         assert_eq!(number_word("twenty"), "20");
         assert_eq!(number_word("hundred"), "hundred");

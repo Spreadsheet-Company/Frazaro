@@ -251,6 +251,20 @@
   never true, did no harm when the program ran, and now the program does not
   pass Validate; and a value put into another program's tab by its name,
   which was done, is refused (U.34).
+- **A word with an apostrophe in it is told what to write instead.** `Don't
+  delete sheet Data.` and `Work on Bob's sheet.` were refused with a hint
+  about a sheet's name with a space in it, which says nothing of `Don't`.
+  Now the refusal names the word: `I don't understand the character ''' -
+  it is part of the word 'Don't': write the words out in full (do not,
+  cannot, it is), or put a name that has an apostrophe in straight double
+  quotes, like "Bob's Sheet"`. A curled apostrophe is told the same. An
+  apostrophe that begins a word keeps the hint it had (`LE.12`).
+- **A phrasebook can name the words of its language that negate.** One word
+  a line, `(negating-word "nunca")`, beside `keyword-alias`; the Spanish
+  edition names twelve. Nothing you see uses them yet: they are for the
+  suggestions a refused sentence will be given, none of which may leave such
+  a word out. A phrasebook that names one does not load in 0.15.0 or older
+  (`LE.12`).
 - **Undo Last Run no longer puts old instructions back over new ones.** A
   program that named its own tab after the word "sheet", if only to read a
   cell of it, had the tab copied before the run with the sheets it changes.
@@ -667,7 +681,7 @@
   Three of `bind-expand`'s refusals read differently, and a form that bound a
   second word, refused before, now binds it (VLA.21, VLA.22).
 - **For the crates' users**, what joins the public surface. `frazaro-core`
-  gains five modules. Under `english`: `audit`, the phrasebook audit
+  gains six modules. Under `english`: `audit`, the phrasebook audit
   (`lines`, `report`, `english_audit_phrasebook`, `english_audit_text`);
   `coverage`, which rule each proof fires (`Firings`, `load_counting`,
   `load_chain_counting`, `unproven`, `report`,
@@ -676,9 +690,16 @@
   compared with a phrasebook (`load_chain`, `sentences`, `reading`,
   `Side`, `Kind`, `Change`, `Comparison`, `compare`, `line`, `asked_line`,
   `readings_report`, `english_readings_report`, `recorded`,
-  `compare_recorded`); and `act`, what a row is before a word of it is
-  parsed (`Act`). Under `reflect`: `align`, the rows and columns that
-  moved between two versions of a sheet. One list that may grow grew:
+  `compare_recorded`); `act`, what a row is before a word of it is
+  parsed (`Act`); and `tutor`, a refused sentence read a second time and
+  answered with the sentences one repair away that the grammar reads
+  (`Tutor`, `second_reading`, `Lesson`, `Offer`, `Repair`, `Reading`,
+  `Word`, and its bounds `BUDGET`, `LONGEST`, `MOST` and `REACH`).
+  `english::words` gains `is_negating_word`, `negating_words`,
+  `color_words` and `expr_op_words`, and `english::grammar::Grammar` gains
+  `negating_words`, a loaded phrasebook's own. Under `reflect`: `align`,
+  the rows and columns that moved between two versions of a sheet. One
+  list that may grow grew:
   `reflect::diff::Change` gains `RowAdded`, `RowRemoved`, `ColumnAdded`
   and `ColumnRemoved`. `vla-lang` gains `calc::math`, above. The command
   line program gains two commands, `audit-phrasebook` and

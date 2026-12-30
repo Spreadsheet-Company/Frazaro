@@ -2,6 +2,22 @@ Attribute VB_Name = "VLA_English"
 Option Explicit
 Option Private Module
 Public Const VLA_ENGLISH_VERSION As String = "LE.12"
+' LE.12 (found at slice 2): a phrasebook names its own words that negate,
+' (negating-word "nunca"), one word a declaration. The loader
+' (VLA_SentenceEngine.DispatchVocabForm) hands each to RegisterNegatingWord,
+' which keeps it in mNegatingOwn until the grammar is reset;
+' NegatingOwnInto hands the words back, and NegatesHereInto answers for a
+' word of the table below, a word so declared, or a phrasebook's word for
+' one of the table's (keyword-alias "nicht" "not"). The table stays
+' English's alone, and tools\export_words.ps1 carries it as before. And
+' the words a phrasebook gave a canonical spelling can be listed
+' (KeywordAliasesInto, over mKeywordAliasWords, a Collection being unable
+' to list its keys), as the port lists them. And StrayCharHint holds one
+' hint under a key that is no character, "apostrophe-in-word", which the
+' tokenizer asks for by name. The three that read what a load left are
+' Subs, which no formula in a cell can call. Nothing in the reference asks
+' them yet but TestLe12OwnNegatingWords and TestLe12Seams: the second
+' reading is the port's until the reference has its copy.
 ' LE.12 (slice 2): IsNegatingWord, the words that negate, take away, forbid
 ' or take back. The second reading of a refused sentence (the port's
 ' core\src\english\tutor.rs; the reference's copy follows it) takes none of
@@ -57,6 +73,15 @@ Public mKeywordAlias As Collection ' LX5.1: folded surface word -> canonical
                                    ' English spelling, populated only by a
                                    ' phrasebook's (keyword-alias ...)
                                    ' directive; see CanonicalizeStructuralWords
+Public mNegatingOwn As Collection  ' LE.12: the words the loaded phrasebooks
+                                   ' say negate in their own language, folded,
+                                   ' each its own key, populated only by a
+                                   ' phrasebook's (negating-word ...)
+                                   ' directive; see NegatesHereInto
+Public mKeywordAliasWords As Collection ' LE.12: the surface words of
+                                   ' mKeywordAlias, each once and its own
+                                   ' key, in the order they were first
+                                   ' declared; see KeywordAliasesInto
 
 
 Public Function ExprOpWord(ByVal opSym As String) As String
@@ -172,6 +197,12 @@ Public Function StrayCharHint(ByVal c As String) As String
         Case "(": h = "a VLA form must begin its row - start the cell with '(' to write VLA, or say it in words"
         Case ")": h = "a ')' without its form - VLA rows start with '(' at the first character"
         Case "'", ChrW$(8217): h = "for a spaced sheet name, attach the reference: 'Q1 Data'!A1 - otherwise use straight double quotes "" for text, and names without apostrophes"
+        ' LE.12 (found at slice 2): an apostrophe directly after a letter
+        ' or a digit stands inside a word ("Don't", "Bob's"), and the
+        ' hint above, a spaced sheet's name, is no lesson for it. This
+        ' key is no character: the tokenizer asks for it by name and
+        ' puts the word, as it was written, at {word}.
+        Case "apostrophe-in-word": h = "it is part of the word '{word}': write the words out in full (do not, cannot, it is), or put a name that has an apostrophe in straight double quotes, like ""Bob's Sheet"""
         Case ChrW$(8211), ChrW$(8212): h = "use a plain hyphen - (Word may have autocorrected it)"
         Case Else: h = "remove it, or put it inside ""quotes"" if it is part of a text value"
     End Select
@@ -279,6 +310,100 @@ Public Sub RegisterKeywordAlias(ByVal surface As String, ByVal canonical As Stri
     mKeywordAlias.Remove k
     On Error GoTo 0
     mKeywordAlias.Add VLA_Identity.Fold(canonical), k
+    ' LE.12: and the word itself, kept once, so that the aliases can be
+    ' listed. A word declared again is refused by the collection, its key
+    ' being there, and the refusal is passed over.
+    If mKeywordAliasWords Is Nothing Then Set mKeywordAliasWords = New Collection
+    On Error Resume Next
+    mKeywordAliasWords.Add k, k
+    On Error GoTo 0
+End Sub
+
+' LE.12 (found at slice 2): hands back the words the loaded phrasebooks gave
+' a canonical spelling, and the word each stands for at the same place of
+' the second list, in the order of the words' letters, as the port lists
+' them (Grammar::keyword_aliases). What a word stands for is read under a
+' handler and judged by what came back, never by Err. A Sub: it reads what
+' a load left, and no formula in a cell can call a Sub (SEC.35).
+Public Sub KeywordAliasesInto(ByRef surfaces As Collection, ByRef canonicals As Collection)
+    Set surfaces = New Collection
+    Set canonicals = New Collection
+    If mKeywordAliasWords Is Nothing Then Exit Sub
+    If mKeywordAlias Is Nothing Then Exit Sub
+    Dim w As Variant, word As String, canon As String
+    Dim i As Long, spot As Long
+    For Each w In mKeywordAliasWords
+        word = CStr(w)
+        canon = ""
+        On Error Resume Next
+        canon = mKeywordAlias.Item(word)
+        On Error GoTo 0
+        If Len(canon) > 0 Then
+            spot = 0
+            For i = 1 To surfaces.Count
+                If StrComp(word, CStr(surfaces.Item(i)), vbBinaryCompare) < 0 Then
+                    spot = i
+                    Exit For
+                End If
+            Next i
+            If spot = 0 Then
+                surfaces.Add word
+                canonicals.Add canon
+            Else
+                surfaces.Add word, , spot
+                canonicals.Add canon, , spot
+            End If
+        End If
+    Next w
+End Sub
+
+' LE.12: registers one (negating-word "nunca") entry, the word folded. A
+' word declared twice is kept once: the second Add is refused by the
+' collection, its key being there, and the refusal is passed over.
+Public Sub RegisterNegatingWord(ByVal word As String)
+    Dim k As String
+    k = VLA_Identity.Fold(word)
+    If mNegatingOwn Is Nothing Then Set mNegatingOwn = New Collection
+    On Error Resume Next
+    mNegatingOwn.Add k, k
+    On Error GoTo 0
+End Sub
+
+' LE.12: hands back the words the loaded phrasebooks have declared, in
+' the order they were declared. A Sub, as KeywordAliasesInto is.
+Public Sub NegatingOwnInto(ByRef words As Collection)
+    Set words = New Collection
+    If mNegatingOwn Is Nothing Then Exit Sub
+    Dim v As Variant
+    For Each v In mNegatingOwn
+        words.Add CStr(v)
+    Next v
+End Sub
+
+' LE.12: whether a word negates under the loaded phrasebooks, the word
+' given folded: a word of English's table (IsNegatingWord), a word a
+' phrasebook declared (negating-word), or a phrasebook's word for one of
+' the table's (keyword-alias), which is rewritten to it before a rule is
+' read. What is found is read from the collections' own answers, each
+' asked under a handler, and never from Err. A Sub, as
+' KeywordAliasesInto is.
+Public Sub NegatesHereInto(ByVal w As String, ByRef negates As Boolean)
+    negates = IsNegatingWord(w)
+    If negates Then Exit Sub
+    Dim v As Variant
+    If Not mNegatingOwn Is Nothing Then
+        For Each v In mNegatingOwn
+            If CStr(v) = w Then negates = True: Exit Sub
+        Next v
+    End If
+    If mKeywordAlias Is Nothing Then Exit Sub
+    If mKeywordAlias.Count = 0 Then Exit Sub
+    Dim canon As String
+    canon = ""
+    On Error Resume Next
+    canon = mKeywordAlias.Item(w)
+    On Error GoTo 0
+    If Len(canon) > 0 Then negates = IsNegatingWord(canon)
 End Sub
 
 Public Function IsColorWord(ByVal s As String) As Boolean
@@ -292,8 +417,9 @@ End Function
 ' "except"), forbid ("stop", "avoid") or take back ("undo", "cancel"), as a
 ' person types them: a contraction stands without its apostrophe, which the
 ' tokenizer takes for a quote. English's own, as every table here is; a
-' dialect's are not here. A word too many costs an offer the tutor does not
-' make; a word too few costs an offer that says the opposite.
+' dialect's are its phrasebook's to declare (RegisterNegatingWord, above),
+' and NegatesHereInto reads both. A word too many costs an offer the tutor does
+' not make; a word too few costs an offer that says the opposite.
 Public Function IsNegatingWord(ByVal w As String) As Boolean
     Select Case w
         Case "not", "no", "never", "none", "neither", "nor", "nothing", "nobody", "nowhere", "cannot"

@@ -137,6 +137,51 @@ fn unknown_character(c: char, line: u32) -> TokenizeRefusal {
     }
 }
 
+/// VBA `ApostropheWord` (LE.12): the word an apostrophe stands inside, as
+/// it was written, where the character directly before it is a letter or a
+/// digit (`Don't`, `Bob's`, `Smiths'`): the word's characters before it,
+/// the apostrophe, straight or curled, and the letters after it. A quote
+/// that opens a text and Excel's spaced sheet name begin after no letter.
+fn apostrophe_word(chars: &[char], i: usize) -> Option<String> {
+    let inside =
+        matches!(chars[i], '\'' | '\u{2019}') && i > 0 && chars[i - 1].is_ascii_alphanumeric();
+    if !inside {
+        return None;
+    }
+    let mut start = i;
+    while start > 0 && is_word_char(chars[start - 1]) {
+        start -= 1;
+    }
+    let mut end = i + 1;
+    while end < chars.len() && chars[end].is_ascii_alphabetic() {
+        end += 1;
+    }
+    Some(chars[start..end].iter().collect())
+}
+
+/// The key of the hint for an apostrophe inside a word, which is no
+/// character: `StrayCharHint`'s own, asked for by name.
+const IN_A_WORD: &str = "apostrophe-in-word";
+
+/// The refusal of a character the tokenizer does not read: an apostrophe
+/// inside a word with a hint of its own, the word put at its `{word}`
+/// (`RefuseApostropheInWord`, LE.12), and any other by its character's
+/// hint. The refusal is one, `english-unknown-character`.
+fn unread_character(chars: &[char], i: usize, line: u32) -> TokenizeRefusal {
+    let Some(word) = apostrophe_word(chars, i) else {
+        return unknown_character(chars[i], line);
+    };
+    let ch = chars[i].to_string();
+    let hint = stray_char_hint(IN_A_WORD).replace("{word}", &word);
+    TokenizeRefusal {
+        refusal: raise(
+            "english-unknown-character",
+            &[("char", &ch), ("hint", &hint), ("loc", &line_suf(line))],
+        ),
+        line,
+    }
+}
+
 /// VBA `EnTokenize`.
 pub fn tokenize(text: &str) -> Result<Tokens, TokenizeRefusal> {
     // B5: curly double quotes (Word's autocorrect) are straight quotes.
@@ -377,12 +422,12 @@ pub fn tokenize(text: &str) -> Result<Tokens, TokenizeRefusal> {
                 taken = true;
             }
             if !taken {
-                return Err(unknown_character(c, line_no));
+                return Err(unread_character(&chars, i, line_no));
             }
         } else {
             // B5: an unrecognized character is refused with words, never
             // skipped.
-            return Err(unknown_character(c, line_no));
+            return Err(unread_character(&chars, i, line_no));
         }
     }
     Ok(out)
@@ -588,11 +633,55 @@ mod tests {
             r.refusal.text,
             "I don't understand the character '$' - write the plain number (or 'Format ... as currency.' for display) (line 2)"
         );
-        let r = tokenize("Don't do that.").unwrap_err();
+        // An apostrophe inside a word has a hint of its own, the word named
+        // as it was written (LE.12); the refusal is the one it was.
+        let r = tokenize("Set x to 1.\nDon't do that.").unwrap_err();
+        assert_eq!(r.refusal.id, "english-unknown-character");
+        assert_eq!(r.line, 2);
+        assert_eq!(
+            r.refusal.text,
+            "I don't understand the character ''' - it is part of the word 'Don't': write the words out in full (do not, cannot, it is), or put a name that has an apostrophe in straight double quotes, like \"Bob's Sheet\" (line 2)"
+        );
+        for (text, word, mark) in [
+            ("Work on Bob's sheet.", "Bob's", '\''),
+            ("Work on the Smiths' sheet.", "Smiths'", '\''),
+            ("Don\u{2019}t do that.", "Don\u{2019}t", '\u{2019}'),
+            ("Put 5 into well-known's B2.", "well-known's", '\''),
+            ("Work on the 60's sheet.", "60's", '\''),
+        ] {
+            let r = tokenize(text).unwrap_err();
+            assert_eq!(r.refusal.id, "english-unknown-character", "{text}");
+            assert!(
+                r.refusal.text.starts_with(&format!(
+                    "I don't understand the character '{mark}' - it is part of the word '{word}': "
+                )),
+                "{}",
+                r.refusal.text
+            );
+        }
+        // One that begins a word is the character it was: a text in single
+        // quotes, a spaced sheet's name left open, a curled quote.
+        for text in [
+            "Put 'hello' into B2.",
+            "Put 5 into 'Q1 Data.",
+            "Put \u{2019}hello into B2.",
+            "'tis a sheet.",
+        ] {
+            let r = tokenize(text).unwrap_err();
+            assert_eq!(r.refusal.id, "english-unknown-character", "{text}");
+            assert!(!r.refusal.text.contains("part of the word"), "{text}");
+        }
+        let r = tokenize("Put 'hello' into B2.").unwrap_err();
         assert!(r
             .refusal
             .text
-            .starts_with("I don't understand the character '''"));
+            .starts_with("I don't understand the character ''' - for a spaced sheet name"));
+        // And a spaced sheet's name is read as it was, directly after a
+        // word too: nothing the tokenizer read is refused now.
+        assert_eq!(
+            texts("Put 5 into cell'Q1 Data'!A1."),
+            vec!["put", "5", "into", "cell", "\"'Q1 Data'!A1", "."]
+        );
         let r = tokenize("Set x to 5 \u{2014} done.").unwrap_err();
         assert!(r.refusal.text.contains("use a plain hyphen"));
         let r = tokenize("Set x to 1.\n(begin (set! x").unwrap_err();

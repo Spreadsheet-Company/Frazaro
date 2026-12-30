@@ -221,6 +221,8 @@ REFUSED	-	english-vocab-at-row-arity	english-vocab-at-row-arity line 1: (at-row 
 REFUSED	-	english-vocab-expansion-not-directive	english-vocab-expansion-not-directive line 2: a generator's expansion produced 'sub', which is not a vocabulary directive (english-vla/test-success/test-fail/defmacro/english-function, or an override) - check the generator macro's own body
 === phrasebook english-vocab-unrecognized-directive
 REFUSED	-	english-vocab-unrecognized-directive	english-vocab-unrecognized-directive line 1: unrecognized top-level directive 'frobnicate'
+=== phrasebook english-vocab-negating-word
+REFUSED	-	english-vocab-negating-word	english-vocab-negating-word line 1: a (negating-word ...) declaration names one word that negates in this language, in quotes and without a space, like (negating-word "nunca") - write one declaration for each word
 === phrasebook english-vocab-requires-version-unmet
 REFUSED	-	english-vocab-requires-version-unmet	english-vocab-requires-version-unmet line 1: this phrasebook needs Frazaro 99.0.0 or newer; this is 0.16.0 - upgrade Frazaro, or use a build of the phrasebook written for 0.16.0
 === phrasebook english-vocab-requires-version-malformed

@@ -1,7 +1,28 @@
 Attribute VB_Name = "VLA_SentenceEngine"
 Option Explicit
 Option Private Module
-Public Const VLA_SENTENCEENGINE_VERSION As String = "AXM.14"
+Public Const VLA_SENTENCEENGINE_VERSION As String = "LE.12"
+' LE.12 (found at slice 2): a phrasebook names its own words that negate.
+' DispatchVocabForm reads (negating-word "nunca"), one word a declaration,
+' in quotes, of the letters the tokenizer makes a word of (NegatingWordOf),
+' and hands it to VLA_English.RegisterNegatingWord; any other shape is
+' refused as english-vocab-negating-word, and a reset of the grammar
+' forgets the words as it forgets an alias. The port's loader reads the
+' same form (core\src\english\vocab.rs), and its second reading of a
+' refused sentence takes none of the words out. Nothing else in the
+' reference reads them yet.
+' LE.12 (found at slice 2): an apostrophe inside a word. EnTokenize
+' refuses "Don't" and "Bob's" with a hint of their own, the word named as
+' it was written (ApostropheWord, RefuseApostropheInWord); the refusal is
+' english-unknown-character as before, and an apostrophe that begins a
+' word keeps the hint it had.
+' LE.12 (found at slice 2): three seams of the port's second reading that
+' the reference lacked, none of them read by the reference yet. The place
+' of the statement no rule reads (mUnreadAt, which ParseStmt sets where it
+' raises english-parse-error and EnglishUnreadPlace hands back); the words
+' a block's first line begins with as one list (EnglishBlockOpeners, which
+' OpensBlock reads); and a phrasebook's alias words, listed
+' (VLA_English.KeywordAliasesInto, emptied here with the aliases).
 ' AXM.14 (slice 2): a control that allows a difference. "Cell B9 must be
 ' within 5 of cell C4." and "Cell B9 should be within 5% of cell C4." are
 ' read (ControlWithin, which ControlOfAValue hands "be within"): the
@@ -915,6 +936,14 @@ Private mTokLines() As Long        ' P-TOK: was a Collection - see
                                    ' VLA.bas's own mTokLines for the
                                    ' identical materialize-once shape
 Private mErrLine As Long
+' LE.12 (found at slice 2): where the statement no rule reads began, the
+' place of its first token counted from 1 as every pos here is (and as
+' the port's Parser::unread_at is), or 0 where the last translation was
+' refused for another reason or for none. ParseStmt sets it at the one
+' place english-parse-error is raised; EnglishToVla empties it before it
+' tokenizes, and the readings' fresh state empties it (ReadingsFreshState).
+' A second reading of a block's first line finds the block's body by it.
+Private mUnreadAt As Long
 
 ' Paragraph marker emitted by the tokenizer for blank lines: closes
 ' all open blocks, means nothing at top level. "|" can never be
@@ -1047,6 +1076,7 @@ End Sub
 Public Function EnglishToVla(ByVal text As String) As String
     VLA_Provenance.VlaClosedToCells "EnglishToVla"
     EnsureInit
+    mUnreadAt = 0      ' LE.12: before the tokenizer, which may refuse the text itself
     mSrcLines = Split(Replace(text, vbCrLf, vbLf), vbLf)   ' S3.2
     ' PPROF.0: trans-tokenize, then trans-build (everything below, to
     ' this function's own return line) - see the header comment above
@@ -1684,6 +1714,8 @@ Private Sub EnsureInit()
     mVocabMacros = ""
     Set mVocabMacroNames = New Collection
     Set VLA_English.mKeywordAlias = New Collection
+    Set VLA_English.mKeywordAliasWords = New Collection
+    Set VLA_English.mNegatingOwn = New Collection
     Set mPatForms = New Collection
     Set mPatTexts = New Collection
     Set mPatSigs = New Collection
@@ -2329,6 +2361,34 @@ Private Function StripQuoteSigil(ByVal s As String) As String
     Else
         StripQuoteSigil = s
     End If
+End Function
+
+' LE.12: the one word a (negating-word "...") declaration names, folded,
+' or the empty text where it names no one word: one argument, in quotes,
+' of the letters the tokenizer makes a word of (a to z, a digit, the
+' underscore and the hyphen), the first of them a letter. Each character
+' is judged by its number, so the answer is the same under any Option
+' Compare.
+Private Function NegatingWordOf(ByVal flc As Collection) As String
+    If flc.Count <> 2 Then Exit Function
+    If IsObject(flc.Item(2)) Then Exit Function
+    Dim said As String
+    said = CStr(flc.Item(2))
+    If Left$(said, 1) <> Chr$(34) Then Exit Function
+    Dim w As String
+    w = VLA_Identity.Fold(Mid$(said, 2))
+    If Len(w) = 0 Then Exit Function
+    Dim i As Long
+    For i = 1 To Len(w)
+        Select Case AscW(Mid$(w, i, 1))
+            Case 97 To 122
+            Case 48 To 57, 95, 45
+                If i = 1 Then Exit Function
+            Case Else
+                Exit Function
+        End Select
+    Next i
+    NegatingWordOf = w
 End Function
 
 ' Formats one resolved slot binding for splicing into English text, per
@@ -3723,7 +3783,9 @@ Private Function EnTokenize(ByVal text As String) As String()
             ' over suspenders. Complete-or-refuse: the quote must
             ' close on this line AND be followed by !reference, or
             ' the apostrophe is refused exactly as before (so
-            ' contractions still fail loudly, with the same hint).
+            ' contractions still fail loudly; since LE.12 an
+            ' apostrophe inside a word with a hint of its own, see
+            ' RefuseApostropheInWord).
             qEnd = i + 1
             Do While qEnd <= n
                 rc = Mid$(text, qEnd, 1)
@@ -3761,6 +3823,7 @@ Private Function EnTokenize(ByVal text As String) As String()
             End If
             If qEnd = 0 Then
                 mErrLine = lineNo
+                RefuseApostropheInWord text, i, lineNo
                 VLA_Messages.RaiseMsg "english-unknown-character", "char", c, "hint", StrayCharHint(c), "loc", LineSuf(lineNo)
             End If
         Else
@@ -3770,6 +3833,7 @@ Private Function EnTokenize(ByVal text As String) As String()
             ' dangerous branch. Formula habits get the word to use
             ' instead; the message names the character and its line.
             mErrLine = lineNo
+            RefuseApostropheInWord text, i, lineNo
             VLA_Messages.RaiseMsg "english-unknown-character", "char", c, "hint", StrayCharHint(c), "loc", LineSuf(lineNo)
         End If
     Loop
@@ -3841,6 +3905,51 @@ End Function
 Private Function IsWordChar(ByVal c As String) As Boolean
     IsWordChar = (c Like "[A-Za-z0-9_-]")
 End Function
+
+' LE.12 (found at slice 2): the word an apostrophe stands inside, as it was
+' written, or the empty text where the character at i is no apostrophe or
+' stands inside no word. It stands inside one where the character directly
+' before it is a letter or a digit ("Don't", "Bob's", "Smiths'"): the
+' word's characters before it, the apostrophe, straight or curled, and the
+' letters after it. A quote that opens a text and Excel's spaced sheet name
+' begin after no letter. Each step asks Mid$ for a place inside the text,
+' VBA working out both sides of an And.
+Private Function ApostropheWord(ByRef text As String, ByVal i As Long) As String
+    Dim c As String
+    c = Mid$(text, i, 1)
+    If c <> "'" And c <> ChrW$(8217) Then Exit Function
+    If i < 2 Then Exit Function
+    If Not (Mid$(text, i - 1, 1) Like "[A-Za-z0-9]") Then Exit Function
+    Dim first As Long
+    first = i
+    Do While first > 1
+        If Not IsWordChar(Mid$(text, first - 1, 1)) Then Exit Do
+        first = first - 1
+    Loop
+    Dim past As Long
+    past = i + 1
+    Do While past <= Len(text)
+        If Not (Mid$(text, past, 1) Like "[A-Za-z]") Then Exit Do
+        past = past + 1
+    Loop
+    ApostropheWord = Mid$(text, first, past - first)
+End Function
+
+' LE.12 (found at slice 2): an apostrophe inside a word is refused with a
+' hint of its own, the word named as it was written; any other character
+' is the caller's to refuse, as before. It was told of a spaced sheet's
+' name and of names without apostrophes, which is no lesson for "Don't".
+' The refusal is the one it was, english-unknown-character, so a proof
+' and a golden that name it stand; its hint is VLA_English's, asked for
+' by name, the word put at its {word}.
+Private Sub RefuseApostropheInWord(ByRef text As String, ByVal i As Long, ByVal lineNo As Long)
+    Dim w As String
+    w = ApostropheWord(text, i)
+    If Len(w) = 0 Then Exit Sub
+    Dim hint As String
+    hint = Replace(VLA_English.StrayCharHint("apostrophe-in-word"), "{word}", w)
+    VLA_Messages.RaiseMsg "english-unknown-character", "char", Mid$(text, i, 1), "hint", hint, "loc", LineSuf(lineNo)
+End Sub
 
 ' ---------------------------------------------------------------------
 '  Token access helpers (all total: safe past end of stream)
@@ -3988,6 +4097,14 @@ Public Function EnglishLastErrorLine() As Long
     VLA_Provenance.VlaClosedToCells "EnglishLastErrorLine"
     EnglishLastErrorLine = mErrLine
 End Function
+
+' LE.12 (found at slice 2): where the statement the most recent translation
+' refused as no sentence began (mUnreadAt), counted from 1, or 0. A Sub: it
+' reads what a translation left, and no formula in a cell can call a Sub
+' (SEC.35).
+Public Sub EnglishUnreadPlace(ByRef place As Long)
+    place = mUnreadAt
+End Sub
 
 ' IN.7 (button-click half): the parallel pair naming every
 ' 'When "<caption>" is clicked:' handler the LAST EnglishToVla call
@@ -4955,6 +5072,9 @@ PhraseRules:
         End If
     End If
 
+    ' LE.12: where the statement no rule reads began, for the second
+    ' reading of a block's body on its line.
+    mUnreadAt = pos
     VLA_Messages.RaiseMsg "english-parse-error", "msg", BuildParseError(toks, pos)
 End Function
 
@@ -7993,10 +8113,22 @@ End Function
 ' The words a row that ends with a colon begins with, the engine's own
 ' and no phrasebook's.
 Private Function OpensBlock(ByVal t As String) As Boolean
-    Select Case t
-        Case "if", "otherwise", "repeat", "count", "while", "for", "try", "when", "to"
+    Dim w As Variant
+    For Each w In EnglishBlockOpeners()
+        If t = CStr(w) Then
             OpensBlock = True
-    End Select
+            Exit Function
+        End If
+    Next w
+End Function
+
+' LE.12 (found at slice 2): the words a block's first line begins with, the
+' engine's own and no phrasebook's, in the order the port holds them
+' (OPENERS in core\src\english\act.rs). The one list: OpensBlock reads it,
+' and a second reading reads a sentence's misspelled first word as one of
+' them. It reads nothing and keeps nothing.
+Public Function EnglishBlockOpeners() As Variant
+    EnglishBlockOpeners = Array("if", "otherwise", "repeat", "count", "while", "for", "try", "when", "to")
 End Function
 
 ' The three words a sheet is said with.
@@ -9322,6 +9454,7 @@ End Function
 Private Sub ReadingsFreshState()
     mStepCount = 0
     mErrLine = 0
+    mUnreadAt = 0
     mSrcLines = Empty
     Set mStepTexts = New Collection
     Set mActNames = New Collection
@@ -9596,6 +9729,19 @@ Private Sub DispatchVocabForm(fl As Variant, ByVal startLine As Long, ByVal rowT
         ' phrase is read, so a phrase that uses the word could never match.
         RefusePhraseWordAlias StripQuoteSigil(CStr(flc.Item(2))), ProvLoc(sourceName, startLine, rowTag)
         RegisterKeywordAlias StripQuoteSigil(CStr(flc.Item(2))), StripQuoteSigil(CStr(flc.Item(3)))
+    ElseIf head = "negating-word" Then
+        ' LE.12: (negating-word "nunca") - a language file's own word that
+        ' negates, takes away, forbids or takes back, beside the table
+        ' VLA_English.IsNegatingWord holds for English. The second reading
+        ' of a refused sentence takes none of them out and reads none as
+        ' another word.
+        Dim nwWord As String
+        nwWord = NegatingWordOf(flc)
+        If Len(nwWord) = 0 Then
+            VLA_Messages.RaiseMsg "english-vocab-negating-word", "loc", ProvLoc(sourceName, startLine, rowTag)
+        End If
+        RecordExpandedForm expTexts, expTags, flc, rowTag   ' GEXPANDER.0
+        VLA_English.RegisterNegatingWord nwWord
     ElseIf Len(head) > 9 And Left$(head, 9) = "requires-" Then
         ' F.10: the tag was already read, checked and (if unmet)
         ' refused by the lexical pre-pass, long before this dispatch
@@ -11187,6 +11333,8 @@ Public Sub EnglishResetGrammar()
     mVocabMacros = ""
     Set mVocabMacroNames = New Collection
     Set VLA_English.mKeywordAlias = New Collection     ' LX5.1: no aliases survive a reset
+    Set VLA_English.mKeywordAliasWords = New Collection ' LE.12: nor the list of their words
+    Set VLA_English.mNegatingOwn = New Collection      ' LE.12: nor a phrasebook's words that negate
     mTestsRun = 0                         ' U.10
     mFailsRun = 0
     mLastLoadSource = ""

@@ -729,6 +729,20 @@ with `keyword-alias`:
     (if (= 5 5) (then (set-status-bar 1))))
 ```
 
+A phrasebook also names the words of its language that negate, one word a
+line:
+
+```lisp
+(negating-word "nunca")
+(negating-word "sin")
+```
+
+English's own (`not`, `never`, `without` and their kin) are built in. The
+words are for the suggestions Frazaro will make when it cannot read a
+sentence: no suggestion may leave out such a word, since the sentence
+without it says the opposite. Nothing you see uses them yet. A phrasebook
+that names one does not load in Frazaro 0.15.0 or older.
+
 ### What is honest to say about this today
 
 The mechanism is proven. The coverage is young, and the manual would be

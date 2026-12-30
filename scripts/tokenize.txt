@@ -59,3 +59,14 @@ Set y to 2.
 Set z to 3 + 4.
 === refuse-paren-mid-row
 Set x to (1).
+=== refuse-apostrophe-possessive
+Work on Bob's sheet.
+=== refuse-apostrophe-after-a-word
+Work on the Smiths' sheet.
+=== refuse-apostrophe-curled
+Don’t do that.
+=== refuse-apostrophe-later-line
+Set x to 1.
+Set label to it's.
+=== refuse-apostrophe-opens-a-text
+Put 'hello' into B2.

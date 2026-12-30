@@ -1,6 +1,22 @@
 Attribute VB_Name = "VLA_Tests_Grammar"
 Option Explicit
-Public Const VLA_TESTS_GRAMMAR_VERSION As String = "AXM.14"
+Public Const VLA_TESTS_GRAMMAR_VERSION As String = "LE.12"
+' LE.12 (found at slice 2): three tests, dispatched by VlaSelfTest after
+' TestLe12NegatingWords, each pin the port's own.
+' TestLe12OwnNegatingWords - a phrasebook names its own words that negate,
+' (negating-word "nunca"): kept folded, each once, in their order; a
+' declared word, a phrasebook's word for one of the table's and the
+' table's own all negate (VLA_English.NegatesHereInto); a reset forgets
+' them; and the eight shapes that name no one word are refused as
+' english-vocab-negating-word (core\src\english\vocab.rs holds the same
+' eight). TestLe12ApostropheInAWord - "Don't", "Bob's", "Smiths'" and a
+' curled apostrophe are refused with the hint that names the word, and an
+' apostrophe that begins a word with the hint it had (the token golden
+' holds the same cases whole). TestLe12Seams - the words a block's first
+' line begins with, a phrasebook's alias words listed, and the place of
+' the statement no rule reads, 1 for a sentence and 6 for the body of
+' "If x is 1, ...", as the port's the_reference_s_seams_are_the_port_s
+' holds them.
 ' AXM.14 (slice 2): TestGActSeam holds a control that allows a difference
 ' to its translation (WithinWant: the two values and the difference each
 ' read into its name, then the one call of VlaControlWithin), a percent
@@ -4921,6 +4937,181 @@ Public Sub TestLe12NegatingWords()
         If IsNegatingWord(CStr(w)) Then extra = extra & " [" & CStr(w) & "]"
     Next w
     Report "le.12: a word that negates nothing is none, and the table holds folded words alone", Len(extra) = 0, "taken for one:" & extra
+End Sub
+
+' LE.12 (found at slice 2): a phrasebook names its own words that negate.
+Public Sub TestLe12OwnNegatingWords()
+    Dim loadErr As String, said As String, wrong As String
+    Dim words As Collection
+    Dim w As Variant
+    Dim negates As Boolean
+    EnglishResetGrammar
+    On Error Resume Next
+    Err.Clear
+    EnglishLoadVocabularyText "(negating-word ""nunca"")" & vbLf & "(negating-word ""Sin"")" & vbLf & _
+                              "(negating-word ""nunca"")" & vbLf & "(keyword-alias ""nicht"" ""not"")" & vbLf & _
+                              "(keyword-alias ""si"" ""if"")", "le12-test.vla"
+    If Err.Number <> 0 Then loadErr = Err.Description
+    On Error GoTo 0
+    Report "le.12: a phrasebook that names its own words that negate loads", Len(loadErr) = 0, loadErr
+
+    VLA_English.NegatingOwnInto words
+    For Each w In words
+        said = said & " " & CStr(w)
+    Next w
+    Report "le.12: the words a phrasebook declares are kept folded, each once, in their order", _
+           said = " nunca sin", "got:" & said
+
+    For Each w In Array("nunca", "sin", "nicht", "not", "never")
+        VLA_English.NegatesHereInto CStr(w), negates
+        If Not negates Then wrong = wrong & " " & CStr(w)
+    Next w
+    Report "le.12: a declared word, a phrasebook's word for one of the table's, and the table's own all negate", _
+           Len(wrong) = 0, "do not:" & wrong
+
+    wrong = ""
+    For Each w In Array("si", "nunc", "Nunca", "with", "")
+        VLA_English.NegatesHereInto CStr(w), negates
+        If negates Then wrong = wrong & " [" & CStr(w) & "]"
+    Next w
+    Report "le.12: a phrasebook's word for a word that negates nothing does not negate, nor a word near a declared one", _
+           Len(wrong) = 0, "taken for one:" & wrong
+
+    EnglishResetGrammar
+    VLA_English.NegatingOwnInto words
+    VLA_English.NegatesHereInto "nunca", negates
+    Report "le.12: a reset of the grammar forgets a phrasebook's words that negate", _
+           words.Count = 0 And Not negates, "kept " & words.Count & ", nunca negates: " & negates
+
+    ' One word a declaration, in quotes, of a word's letters alone: the
+    ' port's eight.
+    Le12NegatingRefused "a declaration of no word", "(negating-word)"
+    Le12NegatingRefused "a declaration of two words", "(negating-word ""nunca"" ""jamas"")"
+    Le12NegatingRefused "a word written without its quotes", "(negating-word nunca)"
+    Le12NegatingRefused "the empty text", "(negating-word """")"
+    Le12NegatingRefused "three words in one text", "(negating-word ""de ninguna manera"")"
+    Le12NegatingRefused "a number", "(negating-word ""5"")"
+    Le12NegatingRefused "a word with an apostrophe in it", "(negating-word ""n'est"")"
+    Le12NegatingRefused "a list", "(negating-word (nunca))"
+    EnglishResetGrammar
+End Sub
+
+Private Sub Le12NegatingRefused(ByVal label As String, ByVal phrasebook As String)
+    Dim en As Long, d As String, gotId As String
+    EnglishResetGrammar
+    VLA_Messages.VlaClearLastRaisedMsg
+    On Error Resume Next
+    Err.Clear
+    EnglishLoadVocabularyText phrasebook, "le12-test.vla"
+    en = Err.Number
+    d = Err.Description
+    On Error GoTo 0
+    gotId = VLA_Messages.VlaLastRaisedMsgId()
+    Report "le.12: " & label & " is refused by name", _
+           en <> 0 And gotId = "english-vocab-negating-word" And InStr(1, d, "names one word that negates", vbBinaryCompare) > 0, _
+           "err " & en & " [" & gotId & "] " & d
+End Sub
+
+' LE.12 (found at slice 2): an apostrophe inside a word is refused with a
+' hint of its own, the word named as it was written.
+Public Sub TestLe12ApostropheInAWord()
+    Dim curled As String, plain As String
+    curled = ChrW$(8217)
+    plain = Chr$(39)
+    Le12Apostrophe "a contraction is told its word", "Set x to 1." & vbLf & "Don't do that.", 2, _
+                   Le12InAWord(plain, "Don't", 2)
+    Le12Apostrophe "a possessive is told its word", "Work on Bob's sheet.", 1, Le12InAWord(plain, "Bob's", 1)
+    Le12Apostrophe "an apostrophe after a word's last letter is told the word", "Work on the Smiths' sheet.", 1, _
+                   Le12InAWord(plain, "Smiths'", 1)
+    Le12Apostrophe "a curled apostrophe is told its word", "Don" & curled & "t do that.", 1, _
+                   Le12InAWord(curled, "Don" & curled & "t", 1)
+    Le12Apostrophe "an apostrophe that begins a word keeps the hint it had", "Put 'hello' into B2.", 1, _
+                   "I don't understand the character '" & plain & "' - for a spaced sheet name, attach the reference: " & _
+                   "'Q1 Data'!A1 - otherwise use straight double quotes "" for text, and names without apostrophes (line 1)"
+End Sub
+
+' The refusal an apostrophe inside a word is given: the character, the word
+' as it was written, and the line.
+Private Function Le12InAWord(ByVal mark As String, ByVal word As String, ByVal lineNo As Long) As String
+    Le12InAWord = "I don't understand the character '" & mark & "' - it is part of the word '" & word & _
+                  "': write the words out in full (do not, cannot, it is), or put a name that has an apostrophe " & _
+                  "in straight double quotes, like ""Bob's Sheet"" (line " & lineNo & ")"
+End Function
+
+Private Sub Le12Apostrophe(ByVal label As String, ByVal program As String, ByVal wantLine As Long, ByVal want As String)
+    Dim en As Long, d As String, gotId As String, tokens As String, gotLine As Long
+    VLA_Messages.VlaClearLastRaisedMsg
+    On Error Resume Next
+    Err.Clear
+    tokens = VLA_SentenceEngine.EnglishTokenReport(program)
+    en = Err.Number
+    d = Err.Description
+    On Error GoTo 0
+    gotId = VLA_Messages.VlaLastRaisedMsgId()
+    gotLine = VLA_SentenceEngine.EnglishLastErrorLine()
+    Report "le.12: " & label, _
+           en <> 0 And gotId = "english-unknown-character" And gotLine = wantLine And d = want, _
+           "err " & en & " [" & gotId & "] line " & gotLine & ": " & d
+End Sub
+
+' LE.12 (found at slice 2): the three seams of the port's second reading
+' that the reference holds a copy of, each to the port's own value.
+Public Sub TestLe12Seams()
+    Dim loadErr As String, said As String, readErr As String, v As String
+    Dim surfaces As Collection, canonicals As Collection
+    Dim i As Long, place As Long
+
+    said = Join(VLA_SentenceEngine.EnglishBlockOpeners(), " ")
+    Report "le.12: the words a block's first line begins with are the port's nine, in its order", _
+           said = "if otherwise repeat count while for try when to", "got: " & said
+
+    EnglishResetGrammar
+    On Error Resume Next
+    Err.Clear
+    EnglishLoadVocabularyText "(keyword-alias ""si"" ""while"")" & vbLf & "(keyword-alias ""es"" ""is"")" & vbLf & _
+                              "(keyword-alias ""si"" ""if"")", "le12-test.vla"
+    If Err.Number <> 0 Then loadErr = Err.Description
+    On Error GoTo 0
+    Report "le.12: a phrasebook of three aliases loads", Len(loadErr) = 0, loadErr
+    VLA_English.KeywordAliasesInto surfaces, canonicals
+    said = ""
+    For i = 1 To surfaces.Count
+        said = said & " " & CStr(surfaces.Item(i)) & "=" & CStr(canonicals.Item(i))
+    Next i
+    Report "le.12: a phrasebook's words for the engine's are listed once each, in the order of their letters, the last declaration kept", _
+           said = " es=is si=if", "got:" & said
+
+    Le12UnreadPlace "a sentence no rule reads is left at its first word", "Frobnicate the thing.", "english-parse-error", 1
+    Le12UnreadPlace "a block's body no rule reads is left at the body's first word", _
+                    "If x is 1, frobnicate the thing.", "english-parse-error", 6
+    Le12UnreadPlace "and so it is under a phrasebook's own words for the block's", _
+                    "Si x es 1, frobnicate the thing.", "english-parse-error", 6
+    Le12UnreadPlace "a sentence the tokenizer refuses leaves no place", "Set x to $5.", "english-unknown-character", 0
+
+    On Error Resume Next
+    Err.Clear
+    v = EnglishToVla("Set x to 1.")
+    If Err.Number <> 0 Then readErr = Err.Description
+    On Error GoTo 0
+    VLA_SentenceEngine.EnglishUnreadPlace place
+    Report "le.12: a sentence the grammar reads leaves no place", Len(readErr) = 0 And place = 0, "place " & place & " " & readErr
+
+    EnglishResetGrammar
+    VLA_English.KeywordAliasesInto surfaces, canonicals
+    Report "le.12: a reset of the grammar forgets the list of a phrasebook's words", surfaces.Count = 0, "kept " & surfaces.Count
+End Sub
+
+Private Sub Le12UnreadPlace(ByVal label As String, ByVal program As String, ByVal wantId As String, ByVal wantPlace As Long)
+    Dim en As Long, gotId As String, v As String, place As Long
+    VLA_Messages.VlaClearLastRaisedMsg
+    On Error Resume Next
+    Err.Clear
+    v = EnglishToVla(program)
+    en = Err.Number
+    On Error GoTo 0
+    gotId = VLA_Messages.VlaLastRaisedMsgId()
+    VLA_SentenceEngine.EnglishUnreadPlace place
+    Report "le.12: " & label, en <> 0 And gotId = wantId And place = wantPlace, "err " & en & " [" & gotId & "] place " & place
 End Sub
 
 ' LE.11: "What can I say?"'s rows with english.vla loaded. No header rows:

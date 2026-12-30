@@ -289,6 +289,8 @@ hello
 (mk-sub)
 === phrasebook english-vocab-unrecognized-directive
 (frobnicate 1)
+=== phrasebook english-vocab-negating-word
+(negating-word "nunca jamas")
 === phrasebook english-vocab-requires-version-unmet
 (requires-version "99.0.0")
 === phrasebook english-vocab-requires-version-malformed

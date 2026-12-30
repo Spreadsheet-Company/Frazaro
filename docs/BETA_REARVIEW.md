@@ -72137,6 +72137,186 @@ now carries one summary paragraph per engine and points here.*
     (`Put 5 to B2.`, `to` before a cell being some rule's word for that
     place): answered with nothing in both slices, and a class the corpus does
     not make.
+  **The five things found at the second slice, built 2026-12-28 at the
+  owner's word, passed in the owner's Excel and committed 2026-12-29 at the
+  owner's word.** Built in an isolated copy over `6d15d77`. Main moved three
+  times under the work, by other sittings' commits (`ed2af20`, `27532cc`,
+  `6d15d77`), and twice more before the commit (`ea905fc`: SEC.33's closing
+  line, origin merged, SEC.35's record and AXM.11's button; then `b5c04ef`,
+  the release's bump), and the copy was brought up each time, the version
+  lines of the two modules both touched merged by hand. Each came in at its
+  Found's cost or under it.
+  - *A dialect's own words that negate.* A phrasebook names them, one word
+    a declaration: `(negating-word "nunca")`, in quotes, of a word's letters
+    alone (a to z, a digit, the underscore and the hyphen, a letter first),
+    folded, a word named twice kept once, and kept until the grammar is
+    reset. Both loaders read it (the port's `vocab.rs`, `negating_word_of`;
+    the reference's `DispatchVocabForm`, `NegatingWordOf`) and both keep it
+    (the port's `Grammar::negating_words`; the reference's
+    `VLA_English.mNegatingOwn`, read by `NegatingOwnInto` and
+    `NegatesHereInto`, which are Subs, since a public Function that reads
+    what a load left fails `SEC.35`'s check even in a private module). Any
+    other shape is refused by name, `english-vocab-negating-word`: "{loc}: a
+    (negating-word ...) declaration names one word that negates in this
+    language, in quotes and without a space, like (negating-word "nunca") -
+    write one declaration for each word". Eight shapes are pinned in each
+    implementation's tests, and `(negating-word "nunca jamas")` is a case of
+    the refusal golden, whose floor is 124. The second reading's words that
+    negate are the table, a loaded phrasebook's own, and a phrasebook's
+    alias for a word of the table (`(keyword-alias "nicht" "not")`); the
+    corpus's three classes of a word that negates put in make one of each
+    phrasebook's own words too. The Spanish phrasebook names twelve:
+    `nunca`, `jamas`, `ni`, `tampoco`, `nada`, `nadie`, `ningun`, `ninguno`,
+    `ninguna`, `sin`, `excepto` and `salvo`. `no` is the table's own; `para`
+    (`envia un correo para ...`) and `menos`, the word of a subtraction, are
+    left out, as the file's comment says in Spanish. The members are the
+    owner's to keep or strike. With them the three classes make 754, 696 and
+    580 near misses in the Spanish edition, where they made 58 each, and
+    none of the 1,890 read a second time is answered with a sentence. With
+    the declarations passed over, by a switch made for the measure and taken
+    out, 1,450 were answered with the sentence less the word, 1,421 of them
+    alone, and the corpus's law, which reads the same words, stopped on the
+    first (`Nunca pon la formula "=B2*2" en la celda B3.`). No near miss of
+    English's corpus is answered otherwise. It is a step in `EDITION-VOCAB`'s
+    direction, the item not claimed. The other dialect files name none, each
+    its author's to write. The lint's directive shapes and the coverage
+    check's heads are left as they were: the first would split a form of one
+    argument, and the second reads `english_expanded.vla`, which names none.
+  - *The reference holds the port's three seams.* Where the statement no
+    rule reads began: `mUnreadAt`, set where `ParseStmt` raises
+    `english-parse-error`, emptied before the tokenizer and by the readings'
+    fresh state, and handed back by `EnglishUnreadPlace`, a token's place
+    counted from 1 as both engines count it, 0 for none. The words a block's
+    first line begins with, as one list: `EnglishBlockOpeners`, the port's
+    `OPENERS` in its order, which `OpensBlock` now reads. And a phrasebook's
+    alias words listed, each once, in the order of their letters, the last
+    declaration of a word kept: `VLA_English.KeywordAliasesInto`, over
+    `mKeywordAliasWords`, since a Collection lists no keys. They are pinned
+    alike, by `the_reference_s_seams_are_the_port_s` and `TestLe12Seams`.
+    Nothing of the reference reads them yet but its test; the module that
+    will is the third slice's.
+  - *A sentence longer than the bound.* A statement of more than `LONGEST`
+    words is read for the words the phrasebook does not hold, each read as
+    a word within reach of it, one sentence asked a word; nothing is moved,
+    taken out, added or joined. The 20 near misses it was found at, each a
+    `Write in ... that ...` sentence of more than 32 words, are now answered
+    with their proven sentence alone: 3 of a first word misspelled, 8 of a
+    later word and 9 of a value's word. No other answer of either corpus
+    moves. Of English's 11,649 near misses, 11,063 are shown their sentence
+    and 9,873 alone, where 11,043 and 9,853 were; the most a sentence asks
+    is 24, as before. Beside it, the value grammar's words (`plus`, `minus`
+    and their kin) are held words, read as no other word, since a long
+    sentence's `plus` was read as a misspelled `blue`; that moves no corpus
+    answer either.
+  - *An apostrophe inside a word.* `Don't delete sheet Data.` is refused as
+    before, `english-unknown-character`, with a hint of its own: "I don't
+    understand the character ''' - it is part of the word 'Don't': write the
+    words out in full (do not, cannot, it is), or put a name that has an
+    apostrophe in straight double quotes, like "Bob's Sheet" (line 1)". An
+    apostrophe is inside a word where a letter or a digit stands directly
+    before it, straight or curled, and the word shown is the word's
+    characters before it, the apostrophe and the letters after it (`Bob's`,
+    `Smiths'`, `Don’t`). An apostrophe that begins a word, a text in single
+    quotes or Excel's quoted sheet name, keeps the hint it had. The hint is
+    a row of the word tables under a key that is no character,
+    `apostrophe-in-word` (`StrayCharHint`; `core/data/words.vla`, 155
+    entries, and `check_data_exports`' floor with it), the word put at its
+    `{word}` by both tokenizers (the port's `unread_character` over
+    `apostrophe_word`, the reference's `RefuseApostropheInWord` over
+    `ApostropheWord`). Two designs were weighed. (a) A refusal of its own,
+    `english-apostrophe-in-word`: built first and set aside when nineteen
+    tests failed on `english.vla`'s own proof, `(test-fail "Set label to
+    don't." "I don't understand the character")`, whose change would move
+    the phrasebook's bytes and every build golden's stamp; it also moves the
+    readings golden's row of the same sentence. (b) The id kept and the hint
+    its own: built. The token fixture gains five cases (a possessive, an
+    apostrophe after a word's last letter, a curled one, one on a later
+    line, one that opens a text). The token golden is the port's
+    prediction, one line changed (`Don't`'s) and ten added, kept beside the
+    tree for the owner's writing to be compared with. The hint's words are
+    the owner's to keep or strike: they say "a name", and for a text (`Set
+    label to don't.`) the quotes they lead to are what the text wants as
+    well.
+  - *A rule's word for a place read as another's.* A rule's word bound to
+    the place after it (`to` before a cell) is read as another word within
+    reach that stands before the same kind of place in some rule, and as no
+    other word: `Put 5 to B2.` is answered `Put 5 in B2.`, `Copy A1 in B2.`
+    `Copy A1 to B2.`, and `Clear color to C4.` `Clear color of C4.` `Put 5
+    from B2.` and `Copy A1 from B2.` are answered with nothing, `from` being
+    out of reach, and so is `Copy A1 into B2.`, `into` being `to` with two
+    letters before it, which the second slice's rule of the front forbids.
+    A word at any distance was tried and set aside: it turns `Copy A1 from
+    B2.` into `Copy A1 to B2.`, the copy the other way. The corpus gains a
+    class, a place's word exchanged for another's, made from every proven
+    sentence by each other word that stands before the same place. In
+    English it makes 1,416 near misses, 21 of them sentences the grammar
+    reads as written; 219 are answered with their sentence alone and 7 among
+    two or three (the class's floor, 226), 1 among more, and 1,161 with
+    nothing. Seven are answered with a sentence not their own, none turned
+    around, each named in the test under a ceiling (`STRAYED`): `Set remote
+    into B2 of sheet Data.` and two of its kin answered `Put remote into B2
+    of ...`, a read of a cell offered as a write to it, which the person's
+    `into` says too; `Add a bottom border around B5:D5.` and its kin
+    answered with `bottom` taken out; and `Add a border in B2:D4.` and `Add
+    a border of B2:D4.` answered `Add a border to B2:D4.` Without the rule
+    the class had 2 answered alone and 12 with a sentence not their own. The
+    Spanish edition makes 180, 2 answered alone and 178 with nothing. Every
+    word of two letters is within reach of every other, so a dialect's
+    short words for two places stand one change apart wherever both stand
+    before the same place; how far the rule reaches is the owner's to keep
+    or narrow.
+  *Checked.* In the isolated copy: the workspace built, formatted, linted
+  with and without `c-abi`, and tested, 1,217 tests, the second reading's
+  twenty among them; `run_checks`, 64 of 64, `check_corpus_grows` skipping
+  there for want of a release's tag. In the tree, beside the uncommitted work of other sittings: the door
+  built, the English tests, 118, and `run_checks`, 63 of 64, `check_corpus_grows`
+  passing on the tree's history; the one failure is `check_version_twin`'s, over
+  the owner's own uncommitted release version in `VLA.bas` (0.16.0, the
+  workspace 0.15.0), which no file of this touches. The reference's half, the
+  loader's arm, the tokenizer's hint, the three seams and three tests with
+  their helpers, was compiled first at the owner's pass, which was green;
+  it was read line by line before it, every name it calls found where it is
+  called.
+  *The owner's pass, 2026-12-29,* in the tree beside the uncommitted work of
+  other sittings: `VlaProfileAll`, pure 3,448 of 3,448 and host 578 of 578;
+  the token golden written as predicted, byte for byte; the refusal golden's
+  126 cases all refused and written as predicted but for three spellings of
+  the release in two lines, `english-vocab-requires-version-unmet`'s and
+  `english-vocab-requires-unknown-namespace`'s, which said the owner's
+  0.16.0 of `VLA.bas` where the port said the workspace's 0.15.0; the
+  release's bump (`b5c04ef`) landed before the commit and spells the three
+  so, and the owner's writing is what is committed;
+  `Don't delete sheet Data.` refused at Validate Instructions with the hint,
+  word for word; and the instrument's nine sentences answering as
+  predicted. Before the commit, the copy brought up to `ea905fc` and again
+  to `b5c04ef`: each time the door built, the English tests, 118, and
+  `run_checks`, 64 of 64. The owner's
+  word: "If everything looks good, commit". The points the build's message
+  put to the owner (the twelve words, the directive's name and its one word
+  a declaration, the hint's words, the id kept, the place rule's reach and
+  the bound's rule) were not ruled on, and stand as built until they are.
+  *Found at the five, unminted, each with its cost.*
+  - *A rule's word said through a phrasebook's alias is no word of the rule
+    to the second reading.* `Make cell B2 nicht bold kindly.`, `nicht` the
+    German dialect's word for `not`, is answered with nothing: the person's
+    word is matched as written and fills no shape. Read through the alias
+    table where a sentence is fitted to a rule: `~hours`, measured on both
+    corpora.
+  - *`Copy A1 into B2.` and `Sort A2:C50 on column B.` are answered with
+    nothing,* the first by the rule of the front, the second since no
+    rule's `on` stands before a column. Each is a spelling the phrasebook
+    could grant, as `G-PARAPHRASE` granted others: `~hours` a rule, with the
+    cascade of its goldens.
+  - *A verb's word can be read as another verb's.* `Set remote into B2 ...`
+    is answered with `Put`, a read of a cell offered as a write to it, by a
+    respelling the first slice allows, which the new class showed. Holding
+    a sentence's first word to the verbs of its own direction: `~hours`,
+    measured, and a judgment of which verbs are kin.
+  - *A phrasebook that names its words that negate does not load in an
+    older add-in,* which says only that it does not know the directive.
+    `(requires-version "0.16.0")` in `espanol.vla`, once the three version
+    strings say 0.16.0 (they do since `b5c04ef`) and not before, or the
+    edition refuses itself: minutes, at the release.
   `~weeks`, both implementations. *Depends on:* nothing. *Pays into:* `SD-37`;
   `LX.8`; `LE.7`; `AXM.6`; `G-WORDORDER`; the EDITION line, each edition
   tutored by its own phrasebook.

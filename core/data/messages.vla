@@ -166,6 +166,7 @@
 (message english-vocab-test-fail-empty-fragment 5 "VLA-English" "{loc}: a test-fail proof protects the MESSAGE, not just the refusal - give a non-empty fragment")
 (message english-vocab-expansion-not-directive 5 "VLA-English" "{loc}: a generator's expansion produced '{head}', which is not a vocabulary directive (english-vla/test-success/test-fail/defmacro/english-function, or an override) - check the generator macro's own body")
 (message english-vocab-unrecognized-directive 5 "VLA-English" "{loc}: unrecognized top-level directive '{head}'")
+(message english-vocab-negating-word 5 "VLA-English" "{loc}: a (negating-word ...) declaration names one word that negates in this language, in quotes and without a space, like (negating-word \"nunca\") - write one declaration for each word")
 (message english-vocab-requires-version-unmet 5 "VLA-English" "{loc}: this phrasebook needs Frazaro {wanted} or newer; this is {have} - upgrade Frazaro, or use a build of the phrasebook written for {have}")
 (message english-vocab-requires-version-malformed 5 "VLA-English" "{loc}: '{wanted}' is not a version - a (requires-version ...) declaration takes a plain MAJOR.MINOR.PATCH number in quotes, like (requires-version \"0.5.2\")")
 (message english-vocab-requires-missing-value 5 "VLA-English" "{loc}: this (requires-{namespace} ...) declaration names no value - it takes exactly one, in quotes, like (requires-{namespace} \"...\"); a bare word is not one")
