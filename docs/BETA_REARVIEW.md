@@ -4573,8 +4573,9 @@ under the owner's standing word for this review.*
   is left in `Err` and raised nowhere. The test's own reader of a cell took
   a number there for a formula Excel had not taken, until it was mended that
   morning: reading (b)'s first half, now measured. Whether a procedure that
-  ships reads `Err` after a cell's write in that way is not yet read from
-  the code. *What is left.* M is the one reading left for the three faults
+  ships reads `Err` after a cell's write in that way was read from the code
+  that afternoon: six places do (Found 7, below). *What is left.* M is the
+  one reading left for the three faults
   and is still unmeasured: `VlaCellCallerSteps True` asks it and is expected
   to end Excel. Until it is asked the test stays out of the suite's list,
   where it would run after the scratch builds, and is run by the instrument;
@@ -4595,6 +4596,99 @@ under the owner's standing word for this review.*
   name before the probes are run. Whether a cell can call a Private Function
   that only one module holds is still probe 2's to say, and
   `tools\check_sec35_cell_callers.ps1` counts public ones alone.
+
+  *Found 7, the scan of `Err`'s readers (2026-12-28, at the owner's word,
+  "run the Err scan, report what it finds"; read from the code as committed
+  that day, run in no Excel, no code changed; unminted).* The measurement
+  above is all that is measured: a statement that writes a cell under `On
+  Error Resume Next` is left with 40040 in `Err` where the write made a
+  refused cell calculate. What follows is that fact carried, by reading, to
+  every statement of the modules that ship which reads `Err` after something
+  that can make Excel calculate. *The count.* 164 statements read `Err` in
+  the 31 modules that ship. 70 stand in a handler that only a raise in the
+  procedure's own statements reaches, and a number left by a cell's
+  calculation raises nothing there, so those are not touched. Of the 94 that
+  read it in line, 65 follow nothing that changes a workbook, and two that a
+  first pass named are clear when read (`PersistPhrasebookPath`,
+  `VlaRawConsentRecordWorkbook`). *The places that are touched, the most
+  easily reached first.* (1) `VLA_Interpreter.TryRuntimeHelper`, the tier
+  that asks `Application.Run` for a runtime helper with no native `Case` and
+  then reads `Err.Number`. Of the 91 public procedures above the inject
+  boundary 51 have a native `Case`, and four of the rest change a workbook:
+  `VlaEnsureSheet` (`Work on sheet X.` where X is new), `VlaMoveColumn`,
+  `VlaDeleteBlankRows` and `VlaTrimSheet`. A number found there is said as
+  `interp-runtime-helper-call-failed`, the Run stopped though the helper did
+  its work. Whether a number crosses `Application.Run` is not measured. (2)
+  `VLA_Runtime.NameNewSheet`, above the inject boundary, so under both
+  buttons and in an exported program: it names the new sheet, reads
+  `Err.Number`, and on any number deletes the sheet and refuses with
+  `rt-sheet-excel-refused`. Its callers are `VlaAddSheetAt` and
+  `VlaCopySheet`, so a sheet just added or copied would be taken away again
+  and the sentence refused for another cell's reason. (3)
+  `VLA_Runtime.RemoveQuietly`, which deletes a sheet and takes any number
+  for Excel's refusal: `VlaDeleteSheet` would say a sheet was not deleted
+  when it was. (4) `VLA_Runtime.VlaOpenWorkbook`, which opens, reads
+  `Err.Number` and raises it again: the workbook would be open and the
+  program told the open failed, and here the cells that calculate are the
+  opened workbook's own, so a file someone is sent is enough. (5)
+  `VLA_IDE.MarkMadeSheets`, which names a marker sheet and on any number
+  deletes it: Undo would then leave a sheet the Run made (`U.36`). (6)
+  `VLA_IDE.RemoveSnapshotSheets`, which would name a sheet it did remove as
+  left behind. (7) Reached only through procedures that have returned, and
+  so perhaps shielded, which is not measured: `ExecStmtTrapped`, the
+  console's `VlaCliRun`, which would say Failed, and the two dispatchers of
+  `VLA_Events`, a line in the Immediate window and no more. *Clear:* Check
+  (`DoCheck`); the two sinks, which read a cell back and never `Err`; and
+  the emitter, which writes no read of `Err` into a program. *What it
+  takes.* An open workbook with a cell that fails in VBA as it calculates,
+  and that calculates during the statement: a volatile cell (`NOW()`,
+  `RAND()`, `INDIRECT`), a cell that reads what the statement changes, or a
+  cell of the workbook being opened. Microsoft's page on calculation, read
+  that day, says a volatile function is calculated at every recalculation,
+  and lists what starts one beyond a cell's edit: rows, columns or cells
+  inserted or deleted, a defined name added, changed or deleted, a
+  worksheet renamed or moved among the others, rows filtered, hidden or
+  shown, and a workbook opened. So the four helpers of (1), which name a
+  sheet, move a column and delete rows and columns, stand on that list,
+  and so do the two places that name a sheet, (2) and (5), and the open,
+  (4). A sheet added or deleted is not on it: the two places that delete
+  one, (3) and (6), stand on a cell that reads the deleted sheet, or on a
+  delete's starting a recalculation, which the page does not say and no
+  one measured. Since this build a cell that names a closed entry is such
+  a cell,
+  and a workbook with no macro can hold one. *Not measured, and it decides
+  how old this is:* whether a function of a person's own that fails leaves
+  its number the same way, which would make every place above older than the
+  guard and the guard only the nearest way to it; whether a worksheet
+  function of Frazaro's that answers with a refusal it handled leaves one;
+  whether a number outlasts a procedure's end. An instrument like
+  `VlaCellCallerSteps` would say all three in about a quarter of an hour of
+  the owner's. *The shape of a fix, unbuilt:* each of the five places that
+  read it directly judges by what happened (the sheet's name, the sheet
+  gone, the workbook among the open ones) or by a handler, and never by a
+  number that may be another's; the four helpers get native `Case`s, each a
+  row of `GRAMMAR_SINCE.md` and a line of `MostArgsOf`. About a day with its
+  host tests, and the owner's pass. `AXM.11`'s list, built the same day,
+  reads `Err` after no write.
+
+  *Found 8, by the same reading (unminted): a command hands a cell's formula
+  to Excel to evaluate, and no cell is calling then.* The command that
+  solves an `OPTIMIZE` cell (`VLA_Optimize.VlaOptimizeCell`: the ribbon's
+  Optimize Selected Cell, and a program's sentence under the interpreter)
+  evaluates the arguments of the cell's formula by `Worksheet.Evaluate`
+  (`EvaluateArg`), the one place in the modules that ship which evaluates a
+  text. Under a command `Application.Caller` should be no range: Microsoft's
+  table of what it returns, read that day, names neither `Evaluate` nor a
+  ribbon's button, and its last row answers the `#REF!` error for any caller
+  it does not describe. Then a closed entry named in an argument, directly
+  or through a defined name, would pass the guard and run. A cell that reads
+  `=OPTIMIZE(<the reader of a file>("..."), A1:B2)` shows `#VALUE!`, and at
+  the command the file's text would become the rules' text; an entry that
+  changes something would run with the workbook's argument. It takes the
+  person running that command on that cell. Read from the code and the
+  table, run in no Excel. The shape of a fix: a mark in `VLA_Provenance` set
+  around the two evaluations and given back on every way out, which the
+  guard honors as it honors a cell. About an hour, and the owner's pass.
 
 ---
 
