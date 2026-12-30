@@ -343,20 +343,28 @@ one left-to-right scan.
 The restriction of Section 6 makes three properties *provable*, where a
 more generous parser could only hope for them.
 
-### The loader can prove that two rules do not overlap
+### The loader can prove that no two rules have the same shape
 
 Every choice, option and spelling in a pattern can be expanded, because
 there are finitely many. The loader does so for every rule, and compares.
 Two rules that can present the same shape are refused at load.
 
-For context-free grammars in general this question has no algorithm.
-Whether two such grammars can ever accept the same sentence is
+For context-free grammars in general the question of overlap has no
+algorithm. Whether two such grammars can ever accept the same sentence is
 undecidable, and so is whether one grammar is ambiguous. A grammar
 written as a DCG can only be tested for overlap. A grammar written as
-finite patterns can be checked for it.
+finite patterns can at least have every shape listed and compared.
 
-Each built-in grammar is a single opaque placeholder to this check. That
-is safe because a phrasebook cannot change what the placeholder accepts.
+The loader's overlap check is about shapes, not sentences. Each built-in
+grammar is a single opaque placeholder to it, and so is every other
+category: a shape records `{expr}` or `{cell}`, and the check never looks
+inside. Two rules of different shapes can therefore still fit one
+sentence. The shipped phrasebook's `put today into|in [cell] {r:cell}`
+and `put {e:expr} into|in [cell] {r:cell}` both fit `Put today into cell
+D1.`, and since the expression grammar reads `today` as the date, both
+translate it alike. The loader takes both, and the earlier one reads the
+sentence (Level 2, Section 11). Where two such rules would translate a
+sentence differently, their order decides what it means.
 
 ### A refusal can say how far the reading got
 
