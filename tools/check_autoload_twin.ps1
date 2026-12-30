@@ -34,7 +34,13 @@ What is checked always, reading files alone:
      file by a pattern; the console's history and the install folder are
      among those named; and each install writes the uninstaller's record
      anew, so that an older Setup's "delete the folder with everything in
-     it" is not kept by an upgrade.
+     it" is not kept by an upgrade. The uninstall's closing line, which
+     says what of a person's own was left (installer\closing.iss), is
+     included once and called once, with the two folders it looks in, at
+     the uninstall's last step; its file calls nothing that writes,
+     deletes or runs; and it knows as Frazaro's own every file the script
+     installs into those folders or deletes there by name, so that a file
+     of Frazaro's is never told to a person as theirs.
   4. installer\autoload_test.iss includes it and can change nothing: no
      section that installs, no call that writes, deletes or runs.
   5. src\VLA_IDE.bas defines the same five; the two procedures that are
@@ -74,6 +80,7 @@ if ($Root -eq '') { $Root = Split-Path -Parent $PSScriptRoot }
 $casesFile = Join-Path $Root 'scripts\autoload.txt'
 $ruleFile  = Join-Path $Root 'installer\autoload.iss'
 $issFile   = Join-Path $Root 'installer\Frazaro.iss'
+$closingFile = Join-Path $Root 'installer\closing.iss'
 $testFile  = Join-Path $Root 'installer\autoload_test.iss'
 $buildFile = Join-Path $Root 'installer\build_installer.ps1'
 $ideFile   = Join-Path $Root 'src\VLA_IDE.bas'
@@ -271,6 +278,74 @@ if ($namesFolder -ne 1) {
 # the whole folder: an upgrade that kept that record would still make it.
 if ((Count-Matches $issCode '(?i)^\s*UninstallLogMode\s*=\s*overwrite\s*$') -ne 1) {
     $failures.Add('installer\Frazaro.iss does not say UninstallLogMode=overwrite once: an upgrade would keep an older Setup''s record, which deletes the install folder with everything in it')
+}
+# The closing line (2026-12-28): since the narrower delete a person's own
+# files stay in the folder, and Setup's last words are the same whether the
+# folder went or stayed, so the uninstall's last box says which files it
+# left and where. It is said once, after Setup's own last words, which is
+# the step usDone, about the folder Setup installed into and the person's
+# folder of Frazaro's.
+$closingCode = Get-CodeLines (Read-Text $closingFile) 'iss'
+if ((Count-Matches $issCode '^\s*#include\s+"closing\.iss"\s*$') -ne 1) {
+    $failures.Add('installer\Frazaro.iss does not include "closing.iss" exactly once: an uninstall that leaves a person''s files would say nothing of them')
+}
+if ((Count-Matches $closingCode '^procedure ClosingSay\(') -ne 1) {
+    $failures.Add('installer\closing.iss does not define procedure ClosingSay once')
+}
+$sayCall = "ClosingSay(ExpandConstant('{app}'), ExpandConstant('{userappdata}\Frazaro'));"
+$sayStep = ''
+$sayUnder = ''
+$sayCount = 0
+$sayAsWritten = 0
+foreach ($line in $issCode) {
+    if ($line -match 'CurUninstallStep\s*=\s*(us\w+)') { $sayStep = $Matches[1] }
+    if ($line -match 'ClosingSay\s*\(') {
+        $sayCount++
+        if ($line.Trim() -ceq $sayCall) { $sayAsWritten++ }
+        $sayUnder = $sayStep
+    }
+}
+if ($sayCount -ne 1 -or $sayAsWritten -ne 1) {
+    $failures.Add("installer\Frazaro.iss does not call the closing line once, as '$sayCall': the folder Setup installed into and the person's folder of Frazaro's are the two it looks in")
+} elseif ($sayUnder -cne 'usDone') {
+    $failures.Add("installer\Frazaro.iss calls the closing line under '$sayUnder', not under usDone: it is said after Setup's own last words, when everything the uninstall removes is gone")
+}
+# It reads names and says them, and nothing more.
+if ((Count-Matches $closingCode '(?i)\b(Reg\w+|DeleteFile|DelTree|RemoveDir|RenameFile|FileCopy|Exec|ShellExec\w*|ExecAsOriginalUser|SaveStringToFile|SaveStringsToFile|SaveStringsToUTF8File|CreateDir|ForceDirectories|SetIni\w+|DeleteIni\w+|CreateOleObject|CreateShellLink)\s*\(') -gt 0) {
+    $failures.Add('installer\closing.iss calls something that writes, deletes or runs: the closing line reads the names of files and says them, and changes nothing')
+}
+# What it calls a person's own is every file in the two folders that is
+# not Frazaro's, so it must know Frazaro's: each file the script installs
+# into one of the two, and each it deletes there by name. A name missing
+# from its list is a file of Frazaro's told to a person as theirs, on the
+# day an uninstall cannot remove it.
+$closingAll = $closingCode -join "`n"
+$ownSection = ''
+foreach ($line in $issCode) {
+    if ($line -match '^\s*\[(\w+)\]\s*$') { $ownSection = $Matches[1]; continue }
+    $ownPlace = ''
+    if ($ownSection -eq 'Files' -and $line -match '(?i)\bDestDir\s*:\s*"([^"]*)"') {
+        $ownFolder = $Matches[1]
+        $ownName = ''
+        if ($line -match '(?i)\bDestName\s*:\s*"([^"]*)"') {
+            $ownName = $Matches[1]
+        } elseif ($line -match '(?i)\bSource\s*:\s*"([^"]*)"') {
+            $ownName = ($Matches[1] -split '[\\/]')[-1]
+        }
+        $ownPlace = "$ownFolder\$ownName"
+    } elseif ($ownSection -eq 'UninstallDelete' -and $line -match '(?i)\bType\s*:\s*files\b') {
+        if ($line -match '(?i)\bName\s*:\s*"([^"]*)"') { $ownPlace = $Matches[1] }
+    }
+    if ($ownPlace -eq '') { continue }
+    $ownRest = ''
+    foreach ($ownHead in @('{app}\', '{userappdata}\Frazaro\')) {
+        if ($ownPlace.StartsWith($ownHead, [StringComparison]::OrdinalIgnoreCase)) { $ownRest = $ownPlace.Substring($ownHead.Length) }
+    }
+    # A place outside the two folders is one the closing line never looks in.
+    if ($ownRest -eq '') { continue }
+    if (-not $closingAll.Contains("'" + $ownRest.ToLowerInvariant() + "'")) {
+        $failures.Add("installer\closing.iss does not know '$ownRest', which installer\Frazaro.iss names under [$ownSection]: the closing line would tell a person that a file of Frazaro's is their own. Write the name, in small letters, into ClosingOwnInApp or ClosingOwnInProfile")
+    }
 }
 
 # ---- 4. the test program ----

@@ -8,7 +8,8 @@
 ; the same folder. The uninstall asks for Excel to be closed first
 ; ([Code], CurUninstallStepChanged). It deletes no file it does not name:
 ; a file a person put in the folder stays, and the folder with it
-; ([UninstallDelete]).
+; ([UninstallDelete]), and the uninstall's last box then says which files
+; it left and where (closing.iss, included below).
 ;
 ; Also auto-registers the add-in with Excel via the OPEN/OPENn
 ; mechanism under HKCU\...\Excel\Options -- the same registry entry the
@@ -144,6 +145,11 @@ Type: dirifempty; Name: "{userappdata}\Frazaro"
 // entry, and an uninstall took the file and left the entry behind.
 #include "autoload.iss"
 
+// SEC.33, the closing line: what of a person's own an uninstall left in
+// Frazaro's folder, said once as it ends. It reads names and changes
+// nothing.
+#include "closing.iss"
+
 // The add-in as Excel's list names it, and Excel's own folder of add-ins,
 // where Excel writes an entry as a file name alone.
 function FrazaroAddin(): String;
@@ -193,5 +199,13 @@ begin
     SetArrayLength(Ops, 0);
     AutoLoadUninstallOps(FrazaroAddin(), ExcelAddinsFolder(), GetEnv('TEMP'), Ops);
     AutoLoadRun(Ops);
+  end
+  else if CurUninstallStep = usDone then
+  begin
+    // The uninstall is over and Setup has said its own last words, which
+    // are the same whether the folder went or stayed. Where files of the
+    // person's own are still in it, this says which and where; where none
+    // are, it says nothing.
+    ClosingSay(ExpandConstant('{app}'), ExpandConstant('{userappdata}\Frazaro'));
   end;
 end;

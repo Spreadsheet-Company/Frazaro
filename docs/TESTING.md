@@ -185,8 +185,8 @@ table/pivot/sheet). The interpreter side is self-cleaning
 (`VerifyReportInterpreter` deletes-and-recreates the `Output` sheet
 itself); the compile side is not.
 
-12. Trigger the compile-backend run (ribbon "Run", or Immediate window
-    `EnglishIdeRun`).
+12. Trigger the compile-backend run (the ribbon's **Compile and Run**,
+    or Immediate window `EnglishIdeRun`).
 13. Expect: no error dialog - `instructions.txt` compiles and runs clean.
 14. Immediate window: `? VerifyReport()`
 15. Expect: `0 failed`, then `True` (same Boolean-return convention as
@@ -233,21 +233,23 @@ add-in failing **Debug > Compile** with "Variable not defined," only
 visible once something outside the dev workbook actually loads it.
 
 19. In the dev workbook's Immediate window: `VlaBuildAddin`.
-20. Expect the "Add-in built" message box, naming `Frazaro.xlam` next to
-    the dev workbook, with no phrasebook-audit or ribbon-injection
-    failure noted in it.
+20. Expect a message box that begins `2 edition(s) built, 0 failed.`,
+    with `Frazaro_English.xlam` and `Frazaro_Espanol.xlam` next to the
+    dev workbook and no phrasebook-audit or ribbon-injection failure
+    noted in it.
 21. Open a genuinely new, blank Excel workbook - not the dev workbook,
     no prior `VlaDevReload` state.
-22. Load `Frazaro.xlam` as an add-in for that session (open the file
-    directly, or install it via Add-ins) so the **Frazaro** ribbon tab
-    appears.
-23. Click **Set Up Workspace** (Program group). Expect a workspace sheet
-    to appear and activate, no error.
+22. Load `Frazaro_English.xlam` as an add-in for that session (open
+    the file directly, or install it via Add-ins) so the **Frazaro**
+    ribbon tab appears.
+23. Click **New Frazaro** (IDE group). Expect a sheet named *Frazaro* to
+    appear and activate, no error.
 24. Type a trivial one-line program into it, e.g. `Put 1 into cell A1.`
-25. Click **Compile Instructions** (Compiler group). Expect no VBA
-    runtime-error dialog and cell A1 to actually hold `1` - proves the
-    compile backend works standalone, with only the shipped module list.
-26. Click **Interpret Instructions** (Interpreter group) on the same
+25. Click **Compile and Run** (Compiler group). Expect no VBA
+    runtime-error dialog and cell A1 of the *Output* sheet, which the run
+    makes, to actually hold `1` - proves the compile backend works
+    standalone, with only the shipped module list.
+26. Click **Interpret and Run** (Interpreter group) on the same
     program. Expect the same - no crash, same resulting value - proving
     the interpreter backend works standalone too.
 

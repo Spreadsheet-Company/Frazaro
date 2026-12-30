@@ -539,10 +539,12 @@
     in it, so a phrasebook or a script you had put beside the add-in went
     with it. The uninstaller now removes what Setup installed and the
     console's history, and the folder only when nothing else is in it. A
-    file of yours stays where it is. The uninstaller says "Frazaro was
-    successfully removed" either way, so look in that folder if you kept
-    files there. Installing this version over an older one is enough to
-    get this: you do not need to uninstall first.
+    file of yours stays where it is, and the uninstaller then ends with
+    one more box, which names the folder and the files it left there.
+    Delete the folder yourself when you no longer need them. Where it
+    left nothing of yours there is no such box. Installing this version
+    over an older one is enough to get this: you do not need to uninstall
+    first.
   - *The standalone copy.* The ribbon's *Uninstall Frazaro* asks once and
     says what goes: the entry, the file, your phrasebook approvals and the
     console's command history on this PC. Excel may still show the name,

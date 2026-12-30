@@ -3812,8 +3812,9 @@ first.*
   "Frazaro was successfully removed from your computer.", and the folder
   stays with their files. Inno Setup counts a folder that it was to
   remove if empty, and found full, as no failure (`Removed all? Yes` in
-  its log), so nothing tells the person that files were left. A line that
-  says so would be code in the uninstaller and is not built.
+  its log), so nothing told the person that files were left. A line that
+  says so is code in the uninstaller and was not built with the narrower
+  delete: it is the closing line, below.
 
   *Tried, in a Setup of the trial's own and nowhere else.* The trial
   reads `[Files]`, `[UninstallDelete]` and the mode out of `Frazaro.iss`
@@ -3878,6 +3879,129 @@ first.*
   what was removed/left sounds like good UX", which is the line *What a
   person sees* leaves unbuilt; and "maybe the scripts folder should be
   renamed to frazaro-scripts just to be safe?", a question.
+
+  **The closing line, built 2026-12-28 at the owner's word ("Yes, go
+  ahead with the closing line and the stale button labels"); the owner's
+  hand test passed on 2026-12-29, and it was committed then.** Where an
+  uninstall leaves files of a person's own, it now ends with one more
+  box, after Setup's own last words:
+
+      Frazaro left your own files where they were.
+
+      This folder still holds 2 files that Frazaro did not install:
+      C:\Users\you\AppData\Roaming\Frazaro
+
+          my_phrasebook.vla
+          scripts\mine.vla
+
+      Delete the folder yourself when you no longer need them.
+
+  Where it leaves nothing of a person's it says nothing, and Setup's words
+  stand alone as before. The code is `installer/closing.iss`, which
+  `Frazaro.iss` includes and calls at `usDone`, the uninstall's last step.
+  It reads the names of files and says them: no file, folder or registry
+  value is written, deleted or run from it.
+
+  *Its rules, each tried.* (a) A person's own is every file under the
+  folder that is not Frazaro's: the three files Setup installs, the
+  history and the lock file that `[UninstallDelete]` names, and the
+  uninstaller's own three. One of those still standing is a file the
+  uninstall could not remove, which Setup's words say for themselves
+  ("Some elements could not be removed."); the line never calls it the
+  person's. (b) Two folders are looked in, the folder Setup installed into
+  and `%APPDATA%\Frazaro`, which are one unless Setup was sent elsewhere
+  by `/DIR=`; where one holds the other, the outer one is looked in and no
+  file is said twice. (c) The advice to delete the folder is given for
+  `%APPDATA%\Frazaro` alone, a folder that is there for Frazaro and
+  nothing else, and only where it is the one folder named: a folder named
+  with `/DIR=` may be the person's own, with everything else they keep in
+  it. (d) The first eight files are named, a folder's own before those of
+  the folders in it, and the rest counted ("and 3 more"). (e) The look
+  ends after 5,000 files and folders, and the count is then said as a
+  floor ("at least 4999 files"), so that a folder of a person's own
+  holding a disk's worth does not hold the uninstaller. A link to a folder
+  elsewhere is not followed. (f) A silent uninstall is shown no box, as
+  Setup shows it none of its own, and the same lines go into its log where
+  one was asked for (`/LOG`). (g) Whatever goes wrong in it is written to
+  the log and no more: the uninstall has finished by then.
+
+  *Three places where the words differ from the ones the owner approved,
+  each for a case those words did not cover:* one file is said in the
+  singular ("your own file where it was", "1 file", "when you no longer
+  need it"); a folder named with `/DIR=` is listed without the advice to
+  delete it; and a count cut short reads "at least". The box's title is
+  "Uninstall", where Setup's own two read "Frazaro Uninstall": a script's
+  box takes that title, as the box that asks for Excel to be closed does.
+
+  *Tried, in Setups of the trial's own and nowhere else.* The trial's
+  Setups now carry one piece of `[Code]`: they include the same
+  `closing.iss` and call it at the step and with the folders that
+  `Frazaro.iss` calls it with, the person's folder standing in as before.
+  Nothing of `autoload.iss` is in them, and the file is first read for any
+  call that writes, deletes or runs. What the line says is read from each
+  uninstaller's log. Twenty-two silent cases, the fifteen of the narrower
+  delete among them, each now also held to what the line says or to its
+  saying nothing: a person's three files named and the advice given; one
+  file, in the singular; eleven files, eight named and "and 3 more";
+  5,200 files, "at least 4999" (the uninstaller's own files are gone by
+  that step, or the count would be lower); `/DIR=` with a workbook and a
+  `history.txt` of the person's own in that folder, both named and no
+  advice; a person's file in the profile's folder alone, with the advice;
+  files in both, two parts and no advice; `/DIR=` to a folder inside the
+  profile's, one part and no file twice; the add-in held open by another
+  program, so that the uninstall cannot delete it (`Removed all? No`), the
+  person's file named and the add-in not; the add-in alone left so,
+  nothing said; and a control, the line with its list of Frazaro's own
+  names put out, which calls the add-in the person's. *And one case as a
+  person runs it, with its boxes,* on a desktop of the trial's own making
+  that is never shown, so that no window came up on the owner's screen: a
+  helper there pressed each box, and Setup's log gave the three in their
+  order, the question (Yes), "… was successfully removed from your
+  computer." (OK), then the closing line, word for word (OK). So the order
+  read in Inno Setup's source holds on the version installed. The first
+  such run found the third box's title: the helper looked for Setup's and
+  left the box waiting, and a second helper answered it. Twenty-three of
+  twenty-three. The real script compiled through `build_installer.ps1` in
+  a scratch copy over a copy of the owner's add-in of 15:02, `BUILT AND
+  SIGNED`, its own gate passing its 106 cases.
+
+  *Held by* `tools/check_autoload_twin.ps1`, three rules more: the script
+  includes `closing.iss` once and calls it once, with those two folders,
+  under `usDone`; the file calls nothing that writes, deletes or runs; and
+  it knows every file the script installs into the two folders or deletes
+  there by name, so that a file Setup begins to install cannot be told to
+  a person as their own. Broken fourteen ways more in copies given by
+  `-Root`, the check named each in its words; a file installed outside the
+  two folders leaves it quiet, as it should. No floor moves.
+
+  *The owner's hand test, 2026-12-29,* with that scratch build, on the
+  owner's PC and with Excel closed: installed, two files of the owner's
+  put in `%APPDATA%\Frazaro`, `my_phrasebook.vla` and `scripts\mine.vla`,
+  and the uninstaller run as a person runs it. After Setup's two boxes
+  came the third, titled "Uninstall", saying the line word for word with
+  the folder's own path, and the uninstall left the two files and
+  nothing else (the readings "closing before" and "closing round 1" in
+  `target\show_install.txt`). With the two taken away, a second install
+  and uninstall left no folder ("closing round 2"), where the line finds
+  nothing to name. The owner's word: "If everything looks good, commit".
+  *Not tried:* an installer built in the repository with the line, which
+  the release's build is the first to be; and a silent uninstall's log,
+  `/DIR=`, more than eight files and a file that could not be removed,
+  which the trial alone ran. *Not said by it:* a folder left standing
+  with nothing in it but an empty folder of a person's own, which holds
+  no file.
+
+  *Beside it, at the same word, the stale names of `docs/TESTING.md`:*
+  Pass 6 named three buttons the ribbon no longer has (**Set Up
+  Workspace**, **Compile Instructions**, **Interpret Instructions**), a
+  group it no longer has (Program), a file `Frazaro.xlam` that the build
+  no longer writes and a message box by words it no longer says, and
+  Pass 4 a button "Run". Each
+  now reads as `VlaRibbonXml` and `VlaBuildAddin` have it: **New
+  Frazaro** (IDE), **Compile and Run** (Compiler), **Interpret and Run**
+  (Interpreter), `Frazaro_English.xlam` and `2 edition(s) built, 0
+  failed.`; and step 25 says where the 1 lands, the *Output* sheet a run
+  makes. `IN.16`'s Found 4 is the same button of Pass 4.
 
 *`SEC.34` — what building `SEC.26` left unmeasured, minted 2026-11-28
 under the owner's standing word for this review.*
