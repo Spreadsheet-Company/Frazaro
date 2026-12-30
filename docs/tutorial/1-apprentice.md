@@ -1008,6 +1008,13 @@ The first `When` names the thing being examined. The ones after it say `it`.
 `is empty` counts a cell holding only spaces as empty. The text tests
 ignore capitals.
 
+Two values are compared as a formula in a cell compares them. Two numbers
+are equal where they are equal to fifteen significant digits, so a cell
+that holds `=0.1+0.2` is 0.3. Two texts are equal whatever their
+capitals, so `"Paid"` is `"PAID"`. And a number is never the text of its
+digits: the number 5 is not the text `"5"`, as `=5="5"` is FALSE in a
+cell.
+
 Conditions join with `and` and `or`:
 
 ```text
@@ -1718,13 +1725,11 @@ Two numbers are compared as a formula in a cell compares them. They are
 equal where they are equal to fifteen significant digits, which is all the
 precision Excel keeps. A cell that holds `=0.1+0.2` shows 0.3 and is not
 quite 0.3: the two differ in their seventeenth digit. To a control the two
-are equal, as they are to `=A1=A2` in a cell. An `If` is stricter. It
-compares two numbers to the last digit, as VBA does.
+are equal, as they are to `=A1=A2` in a cell and to an `If` (Lesson 12).
 
 Two texts are compared as a cell compares them, too: capitals are set
 aside. `Cell G1 must equal "paid".` holds where the cell says `Paid` or
-`PAID`, as `=G1="paid"` is TRUE in a cell. An `If` is stricter here as
-well. It compares two texts capital for capital.
+`PAID`, as `=G1="paid"` is TRUE in a cell, and as an `If` holds it.
 
 A whole range or a whole column can be searched for a text, with `contain`
 and `not contain`:

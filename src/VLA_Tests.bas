@@ -1,6 +1,10 @@
 Attribute VB_Name = "VLA_Tests"
 Option Explicit
 Public Const VLA_TESTS_VERSION As String = "AXM.14"
+' AXM.14 (slice 3): eleven pins of a condition that an If, an Otherwise
+' if, a While or an Until makes hold it to the form a control's
+' comparison has, the operator over the order VlaCompare gives the two
+' values, (> (vlacompare l r) 0) where it was (> l r).
 ' AXM.14 (a half): TestCompare holds a number half way between two numbers
 ' of fifteen digits to the one further from 0, six pins, and the counts of
 ' scripts\compare.txt as it is written again, 341 pairs and 165 of them
@@ -1488,11 +1492,11 @@ Private Sub TestEnglishCore()
     chainP = "If x is 1:" & vbLf & "  Log ""one""." & vbLf & vbLf & _
              "Otherwise, if x is 2:" & vbLf & "  Log ""two""." & vbLf & vbLf & _
              "Otherwise:" & vbLf & "  Log ""many""."
-    AssertEnglish "otherwise-if becomes elseif", chainP, "(elseif (= x 2)"
+    AssertEnglish "otherwise-if becomes elseif", chainP, "(elseif (= (vlacompare x 2) 0)"
     AssertEnglish "chain keeps its final else", chainP, "(else"
     AssertEnglish "one-line otherwise-if branch", _
                   "If x is 1:" & vbLf & "  Log ""one""." & vbLf & vbLf & _
-                  "Otherwise, if x is 2, log ""two"".", "(elseif (= x 2)"
+                  "Otherwise, if x is 2, log ""two"".", "(elseif (= (vlacompare x 2) 0)"
     Dim whenP As String
     whenP = "When region is ""North"":" & vbLf & "  Log ""cold""." & vbLf & vbLf & _
             "When it is ""South"" or ""East"":" & vbLf & "  Log ""warm""." & vbLf & vbLf & _
@@ -1501,7 +1505,7 @@ Private Sub TestEnglishCore()
     AssertEnglish "when values join with or", whenP, "(case (""South"" ""East"")"
     AssertEnglish "when chain catch-all", whenP, "(case-else"
     AssertEnglish "repeat until is do-until", _
-                  "Repeat until fuel is 0, decrease fuel by 1.", "(do-until (= fuel 0)"
+                  "Repeat until fuel is 0, decrease fuel by 1.", "(do-until (= (vlacompare fuel 0) 0)"
     AssertEnglish "stop inside repeat-until picks Exit Do", _
                   "Repeat until fuel is 0, stop the loop.", "(exit-do)"
 
@@ -1584,7 +1588,7 @@ Private Sub TestEnglishCore()
     AssertEnglish "to-of defines a Function", fnP, "(function tax ((amount Variant))"
     AssertEnglish "give back is return", fnP, "(return (* amount 0.08))"
     AssertEnglish "the new word composes in Set", fnP, "(set! fee (tax 100))"
-    AssertEnglish "the new word composes in a condition", fnP, "(if (> (tax 50) 3)"
+    AssertEnglish "the new word composes in a condition", fnP, "(if (> (vlacompare (tax 50) 3) 0)"
     AssertEnglish "function instrumentation exits as Function", fnP, "(exit-function)"
     AssertEnglish "bare Stop inside a function exits the Function", _
         "To probe of x:" & vbLf & "  Stop." & vbLf & "  Give back x.", "(exit-function)"
@@ -1598,7 +1602,7 @@ Private Sub TestEnglishCore()
 
     ' B5: the prim's "number" branch - computed columns as VALUES.
     AssertEnglish "column-number cell in a condition", _
-        "If cell in column number 3 row k is 5, log ""hit"".", "(= (cells k 3) 5)"
+        "If cell in column number 3 row k is 5, log ""hit"".", "(= (vlacompare (cells k 3) 5) 0)"
     ' Blessed after this golden's maiden failure: the row expression
     ' is greedy - "row 2 plus 1" IS row 3 (the lettered form always
     ' bound the same way). Arithmetic on the VALUE names it first.
@@ -1607,7 +1611,7 @@ Private Sub TestEnglishCore()
 
     ' B5.2: "value in ..." - the honest synonym for reading cells.
     AssertEnglish "value in column composes in a condition", _
-        "If value in column number 3 row k is 5, log ""hit"".", "(= (cells k 3) 5)"
+        "If value in column number 3 row k is 5, log ""hit"".", "(= (vlacompare (cells k 3) 5) 0)"
     AssertEnglish "value in cell reads the cell", _
         "Set v to value in cell B2.", "(set! v (range ""b2""))"
 
@@ -1640,7 +1644,7 @@ Private Sub TestEnglishCore()
     AssertEnglish "using-call emits named arguments", useP, "(tax :income 50000 :rate 20)"
     AssertEnglish "omitted parameters take defaults (and get is call sugar)", useP, "(tax :income 800)"
     AssertEnglish "the and-collision resolves by parameter lookahead", useP, _
-        "(> (tax :income 5000 :rate 10) 400)"
+        "(> (vlacompare (tax :income 5000 :rate 10) 400) 0)"
     AssertEnglish "required parameters emit plain", _
         "To ship using weight and speed of 9:" & vbLf & "  Give back weight times speed." & vbLf & vbLf & _
         "Set x to ship using weight of 2.", "(function ship ((weight Variant) (optional speed Variant 9))"
@@ -1732,7 +1736,7 @@ Private Sub TestEnglishCore()
            "If answer is 42, log ""yes""."
     AssertEnglish "get-nullary defines a Function", nulP, "(function answer ()"
     AssertEnglish "nullary name is a value in Set", nulP, "(set! x (answer))"
-    AssertEnglish "nullary name composes in a condition", nulP, "(= (answer) 42)"
+    AssertEnglish "nullary name composes in a condition", nulP, "(= (vlacompare (answer) 42) 0)"
     ' Blessed after this pin's maiden failure: Get is VBA-reserved,
     ' so "To get:" was NEVER definable - CheckName refuses it with
     ' the hyphenate-it guidance, correctly. What the sugar gate must
@@ -1803,7 +1807,7 @@ Private Sub TestEnglishCore()
     AssertEnglish "V3: the keyed read composes in a condition", _
         "Create a lookup called prices." & vbLf & _
         "If prices for ""x"" is greater than 5, log ""big"".", _
-        "(> (vladictget prices ""x"") 5)"
+        "(> (vlacompare (vladictget prices ""x"") 5) 0)"
     AssertEnglish "V3: the key binds tightly, reads chain in arithmetic", _
         "Create a lookup called prices." & vbLf & "Set p to prices for a plus prices for b.", _
         "(+ (vladictget prices a) (vladictget prices b))"
@@ -1823,7 +1827,7 @@ Private Sub TestEnglishCore()
         "Create a lookup called prices." & vbLf & _
         "For each pair in prices:" & vbLf & _
         "If value of pair is greater than 200, log key of pair.", _
-        "(> (vlapairvalue pair) 200)"
+        "(> (vlacompare (vlapairvalue pair) 200) 0)"
     AssertEnglish "V3.1: pair accessors compose in arithmetic (one-liner walk)", _
         "Create a lookup called prices." & vbLf & _
         "For each pair in prices, log value of pair times 10.", _
@@ -7441,7 +7445,7 @@ Private Sub TestLx13CellShapedNames()
     ' no Put: that is a phrasebook rule, and its cases wait for
     ' english.vla below.
     AssertEnglish "lx.13: a bare cell in a condition is the cell", _
-        "Set total to 1." & vbLf & "If A1 is 5, log ""five"".", "(if (= (range ""a1"") 5)"
+        "Set total to 1." & vbLf & "If A1 is 5, log ""five"".", "(if (= (vlacompare (range ""a1"") 5) 0)"
     AssertEnglish "lx.13: a bare cell in arithmetic is the cell", _
         "Set total to fy24 times 2.", "(set! total (* (range ""fy24"") 2))"
     AssertEnglish "lx.13: a bare cell in a block's sentence is the cell", _

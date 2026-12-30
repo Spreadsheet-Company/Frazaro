@@ -1282,10 +1282,12 @@ mod tests {
     fn conditions_read_as_the_reference_reads_them() {
         const IF: &str = "(x-vla \"check {c:cond}\" (if {c} 1))";
         let t = |s: &str| translate(IF, s).unwrap();
-        assert_eq!(t("Check x is 5."), "(if (= x 5) 1)");
+        // One of the six operators asks the order a cell's formula holds of
+        // the two values (AXM.14, the third slice); an idiom is its own.
+        assert_eq!(t("Check x is 5."), "(if (= (vlacompare x 5) 0) 1)");
         assert_eq!(
             t("Check x is at least 5 and y is not empty."),
-            "(if (and (>= x 5) (not (blank? y))) 1)"
+            "(if (and (>= (vlacompare x 5) 0) (not (blank? y))) 1)"
         );
         assert_eq!(
             t("Check name contains \"z\" or name starts with \"a\"."),
@@ -1335,18 +1337,21 @@ mod tests {
     fn the_statement_forms_read_as_the_reference_reads_them() {
         let g = Grammar::new(PRELUDE);
         let t = |s: &str| g.translate_sentence(s).unwrap();
-        assert_eq!(t("If x is 5, show x."), "(if (= x 5) (then (msgbox x)))");
+        assert_eq!(
+            t("If x is 5, show x."),
+            "(if (= (vlacompare x 5) 0) (then (msgbox x)))"
+        );
         assert_eq!(
             t("Repeat 3 times, log counter."),
             "(dotimes counter 3 (debug-print counter))"
         );
         assert_eq!(
             t("Repeat until n is 0, set n to n minus 1."),
-            "(do-until (= n 0) (set! n (- n 1)))"
+            "(do-until (= (vlacompare n 0) 0) (set! n (- n 1)))"
         );
         assert_eq!(
             t("While n is less than 3, add 1 to n."),
-            "(while (< n 3) (add! n 1))"
+            "(while (< (vlacompare n 3) 0) (add! n 1))"
         );
         assert_eq!(
             t("Count i from 1 to 10, log i."),

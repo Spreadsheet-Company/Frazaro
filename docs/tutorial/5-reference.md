@@ -473,8 +473,7 @@ A control's test holds what the same test holds in a cell's formula.
 Between two numbers, those that are equal to fifteen significant digits
 are equal, so a cell that holds `=0.1+0.2` equals 0.3. Between two texts,
 capitals are set aside, so `Paid` equals `PAID` and `apple` stands before
-`Banana`. Under `If` (R6) two numbers are compared to the last digit and
-two texts capital for capital.
+`Banana`. A condition under `If` (R6) compares the same way.
 
 `be within` allows a difference. `<difference>` is a value, a number, a
 name or a cell, and the control holds where the two values are no further
@@ -682,11 +681,11 @@ spaces as empty.
 `If column C does not contain "x", …`
 
 `(0.16.0)` A control (R4, *Checking*) makes the same tests after `must`
-or `should`, and the same two of a range or a column. A control compares
-as a cell's formula does, two numbers to fifteen significant digits and
-two texts with capitals set aside, where a condition compares two numbers
-to the last digit and two texts capital for capital. `be within`, which
-allows a difference, is a control's alone.
+or `should`, and the same two of a range or a column. A condition and a
+control compare two values as a cell's formula does: two numbers to
+fifteen significant digits, two texts with capitals set aside, and a
+number never equal to a text. `be within`, which allows a difference, is
+a control's alone.
 
 ### Joining
 

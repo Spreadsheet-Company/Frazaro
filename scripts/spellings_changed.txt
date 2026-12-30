@@ -38,5 +38,54 @@
 # tools\check_corpus_grows.ps1 holds this file's shape on every push, and
 # its `line` rows to the program. tools\spellings_lib.ps1 reads it.
 #
-# The file begins with 0.16.0, whose comparison with v0.15.0 needs no row:
-# no meaning was changed on purpose, and no spelling has been retired.
+# The file begins with 0.16.0. Its comparison with v0.15.0 holds one
+# change of meaning made on purpose, a condition that compares as a
+# cell's formula compares (AXM.14), and no spelling has been retired.
+
+since v0.15.0
+because An If, an Otherwise if, a While and an Until compare two values as a control does, as a formula in a cell compares them (AXM.14, the third slice, the owner's ruling): each of the six comparisons of order asks VlaCompare, so 0.1 + 0.2 equals 0.3, two texts are compared with their capitals set aside, and a number is not the text of its digits.
+at "If median of lph-values is more than 5, put "above" into cell H1. [line 1430]"
+  then: (if (> (median-of lph-values) 5) (then (set! (range "h1") "above"))))
+  now:  (if (> (vlacompare (median-of lph-values) 5) 0) (then (set! (range "h1") "above"))))
+at "If standard deviation of lph-values as the population is less than 2, put "narrow" into cell H6. [line 1436]"
+  then: (if (< (population-standard-deviation-of lph-values) 2) (then (set! (range "h6") "narrow"))))
+  now:  (if (< (vlacompare (population-standard-deviation-of lph-values) 2) 0) (then (set! (range "h6") "narrow"))))
+at "If grand is greater than 40: [line 43]"
+  then: (if (> grand 40)
+  now:  (if (> (vlacompare grand 40) 0)
+at "If grand is at least 45, make cell C4 yellow. [line 53]"
+  then: (if (>= grand 45) (then (set-fill-color (range "c4") vbyellow))))
+  now:  (if (>= (vlacompare grand 45) 0) (then (set-fill-color (range "c4") vbyellow))))
+at "If cell in column number 5 row 2 is 20, set num-col-check to "yes". [line 69]"
+  then: (if (= (cells 2 5) 20) (then (set! num-col-check "yes"))))
+  now:  (if (= (vlacompare (cells 2 5) 20) 0) (then (set! num-col-check "yes"))))
+at "If value in column number 5 row 3 is 30, set value-word-check to "ok". [line 71]"
+  then: (if (= (cells 3 5) 30) (then (set! value-word-check "ok"))))
+  now:  (if (= (vlacompare (cells 3 5) 30) 0) (then (set! value-word-check "ok"))))
+at "While countdown is greater than 0: [line 83]"
+  then: (while (> countdown 0)
+  now:  (while (> (vlacompare countdown 0) 0)
+at "If search-row is 3, stop the loop. [line 112]"
+  then: (if (= search-row 3) (then (exit-for))))))
+  now:  (if (= (vlacompare search-row 3) 0) (then (exit-for))))))
+at "If counter is greater than 2, append counter times 100 to found-items. [line 121]"
+  then: (if (> counter 2) (then (. found-items add (* counter 100)))))))
+  now:  (if (> (vlacompare counter 2) 0) (then (. found-items add (* counter 100)))))))
+at "If grand is greater than 100: [line 132]"
+  then: (if (> grand 100)
+  now:  (if (> (vlacompare grand 100) 0)
+at "Set verdict to "huge". [line 133]"
+  then: (elseif (> grand 40)
+  now:  (elseif (> (vlacompare grand 40) 0)
+at "Repeat until fuel is 0: [line 156]"
+  then: (do-until (= fuel 0)
+  now:  (do-until (= (vlacompare fuel 0) 0)
+at "If tax of 50 is greater than 3: [line 192]"
+  then: (if (> (tax 50) 3)
+  now:  (if (> (vlacompare (tax 50) 3) 0)
+at "If prices for "bx-2" is greater than 200, set price-verdict to "steep". [line 272]"
+  then: (if (> (vladictget prices "bx-2") 200) (then (set! price-verdict "steep"))))
+  now:  (if (> (vlacompare (vladictget prices "bx-2") 200) 0) (then (set! price-verdict "steep"))))
+at "If value of pair is greater than 200, set pair-trace to pair-trace joined with key of pair. [line 275]"
+  then: (if (> (vlapairvalue pair) 200) (then (set! pair-trace (& pair-trace (vlapairkey pair))))))))
+  now:  (if (> (vlacompare (vlapairvalue pair) 200) 0) (then (set! pair-trace (& pair-trace (vlapairkey pair))))))))

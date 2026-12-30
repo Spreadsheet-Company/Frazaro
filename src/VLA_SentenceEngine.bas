@@ -1,7 +1,21 @@
 Attribute VB_Name = "VLA_SentenceEngine"
 Option Explicit
 Option Private Module
-Public Const VLA_SENTENCEENGINE_VERSION As String = "LE.12"
+Public Const VLA_SENTENCEENGINE_VERSION As String = "AXM.14"
+' AXM.14 (slice 3): an If compares as a control does (the owner's ruling
+' at the first slice's pass). CondForm, the one writer of a comparison,
+' writes one of the six operators over the order the runtime's
+' VlaCompare gives the two values, (> (vlacompare l r) 0) where it wrote
+' (> l r), for a condition wherever one is read: an If and its Otherwise
+' if, a While, an Until, and each side of an and or an or. So two
+' numbers a cell's formula holds equal are equal to an If, 0.1 + 0.2 and
+' 0.3 among them; two texts are compared with their capitals set aside,
+' as a cell's = compares them; and a number beside a text is the lesser
+' and never its equal, under both backends, where a compiled If held a
+' number equal to the text of its digits and stopped on any other text.
+' An idiom (contains, starts with, is empty, is divisible by) is as it
+' was. ControlCondForm, a control's own writing of the six, is gone: a
+' control and a condition are written by the one function.
 ' LE.12 (found at slice 2): a phrasebook names its own words that negate.
 ' DispatchVocabForm reads (negating-word "nunca"), one word a declaration,
 ' in quotes, of the letters the tokenizer makes a word of (NegatingWordOf),
@@ -8001,6 +8015,12 @@ End Function
 ' The condition over a left value and a right one. DF1 (dogfood pass):
 ' the idiomatic conditions read through the P-layer's predicates, so the
 ' generated VLA says (blank? x), (zero? (mod x n)), (positive? (instr ...)).
+' AXM.14: one of the six operators is asked of the order the runtime's
+' VlaCompare gives the two values, which between two numbers is the order
+' a cell's formula holds, equal to fifteen digits being equal, and
+' between two texts that order too, capitals set aside. A control
+' compared so from the item's first slice, and an If and its kin from
+' its third, which wrote the operator over the two values until then.
 Private Function CondForm(ByVal i As Long, ByVal l As String, ByVal r As String) As String
     Select Case CondIdiom(i)
         Case "nblank": CondForm = "(not (blank? " & l & "))"
@@ -8010,20 +8030,8 @@ Private Function CondForm(ByVal i As Long, ByVal l As String, ByVal r As String)
         Case "starts": CondForm = "(= (instr 1 " & l & " " & r & " vbtextcompare) 1)"
         Case "ends": CondForm = "(= (lcase (right " & l & " (len " & r & "))) (lcase " & r & "))"
         Case "divisible": CondForm = "(zero? (mod " & l & " " & r & "))"
-        Case Else: CondForm = "(" & CondOp(i) & " " & l & " " & r & ")"
+        Case Else: CondForm = "(" & CondOp(i) & " (vlacompare " & l & " " & r & ") 0)"
     End Select
-End Function
-
-' AXM.14: the condition as a control makes it. One of the six operators
-' is asked of the order the runtime's VlaCompare gives the two values,
-' which between two numbers is the order a cell's formula holds, equal to
-' fifteen digits being equal; an idiom is the condition's own.
-Private Function ControlCondForm(ByVal i As Long, ByVal l As String, ByVal r As String) As String
-    If Len(CondOp(i)) = 0 Then
-        ControlCondForm = CondForm(i, l, r)
-    Else
-        ControlCondForm = "(" & CondOp(i) & " (vlacompare " & l & " " & r & ") 0)"
-    End If
 End Function
 
 ' A condition's phrase as it is said after must or should, by one rule:
@@ -8392,7 +8400,7 @@ Private Sub ControlOfAValue(toks() As String, ByVal start As Long, ByVal m As Lo
     End If
     reads = "(set! " & CONTROL_LEFT & " " & l & ") (set! " & CONTROL_RIGHT & " " & r & ")"
     said = CondSaid(hit)
-    cond = ControlCondForm(hit, CONTROL_LEFT, CONTROL_RIGHT)
+    cond = CondForm(hit, CONTROL_LEFT, CONTROL_RIGHT)
     endPos = p
 End Sub
 

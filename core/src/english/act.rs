@@ -360,9 +360,9 @@ impl<'g> Parser<'g> {
     }
 
     /// VBA `ControlOfAValue`: a value, the modal, a comparison and its
-    /// value. The comparison is a control's own writing of it (AXM.14,
-    /// `Comparison::control_form`): two numbers are compared as a cell's
-    /// formula compares them. Or (slice 2) a value, the modal, "be within",
+    /// value. The comparison is written as a condition writes it (AXM.14,
+    /// `Comparison::form`): two numbers are compared as a cell's formula
+    /// compares them. Or (slice 2) a value, the modal, "be within",
     /// the difference allowed, "of" and a value (`control_within`).
     fn control_of_a_value(
         &mut self,
@@ -451,7 +451,7 @@ impl<'g> Parser<'g> {
         Ok(Checked {
             reads: format!("(set! {CONTROL_LEFT} {l}) (set! {CONTROL_RIGHT} {r})"),
             said: c.said.to_string(),
-            cond: c.control_form(CONTROL_LEFT, CONTROL_RIGHT),
+            cond: c.form(CONTROL_LEFT, CONTROL_RIGHT),
             compares: true,
             within: None,
             end: p,
@@ -879,7 +879,7 @@ mod tests {
                         &of_values("(range \"a1\")", right),
                         modal,
                         c.said,
-                        &c.control_form(CONTROL_LEFT, CONTROL_RIGHT)
+                        &c.form(CONTROL_LEFT, CONTROL_RIGHT)
                     ),
                     "{modal} {phrase}"
                 );
@@ -892,15 +892,15 @@ mod tests {
         assert_eq!(after_modal("is"), "be");
     }
 
-    /// AXM.14: in a control, one of the six operators is asked of the order
-    /// a cell's formula holds of the two values, the runtime's `VlaCompare`,
-    /// and an idiom is the condition's own; an `If` writes the operator
-    /// over the two values, as it did.
+    /// AXM.14: one of the six operators is asked of the order a cell's
+    /// formula holds of the two values, the runtime's `VlaCompare`, and an
+    /// idiom is its own form; in a control from the first slice, and in an
+    /// `If`, a `While` and an `Until` from the third.
     #[test]
-    fn a_control_s_operator_compares_as_a_cell_does() {
+    fn an_operator_compares_as_a_cell_does() {
         let said_as = |said: &str| {
             let c = COMPARISONS.iter().find(|c| c.said == said).unwrap();
-            (c.form("l", "r"), c.control_form("l", "r"))
+            c.form("l", "r")
         };
         for (said, op) in [
             ("equals", "="),
@@ -913,16 +913,34 @@ mod tests {
         ] {
             assert_eq!(
                 said_as(said),
-                (format!("({op} l r)"), format!("({op} (vlacompare l r) 0)")),
+                format!("({op} (vlacompare l r) 0)"),
                 "{said}"
             );
         }
-        let idiom = "(positive? (instr 1 l r vbtextcompare))".to_string();
-        assert_eq!(said_as("contains"), (idiom.clone(), idiom));
+        assert_eq!(
+            said_as("contains"),
+            "(positive? (instr 1 l r vbtextcompare))"
+        );
         // Every operator's row, and no idiom's.
         for c in COMPARISONS {
-            let through = c.control_form("l", "r").contains("(vlacompare l r)");
+            let through = c.form("l", "r").contains("(vlacompare l r)");
             assert_eq!(through, !c.op.is_empty(), "{}", c.said);
+        }
+        // A condition wherever one is read: an If and its Otherwise if, a
+        // While, an Until, and two joined by a word.
+        let g = english();
+        for (sentence, form) in [
+            (
+                "If cell A1 equals 5, log 1.",
+                "(if (= (vlacompare (range \"a1\") 5) 0) (then (debug-print 1)))",
+            ),
+            (
+                "If cell A1 is at most cell B1 and cell C1 is not \"paid\", log 1.",
+                "(if (and (<= (vlacompare (range \"a1\") (range \"b1\")) 0) \
+                 (<> (vlacompare (range \"c1\") \"paid\") 0)) (then (debug-print 1)))",
+            ),
+        ] {
+            assert_eq!(g.translate_sentence(sentence).unwrap(), form, "{sentence}");
         }
     }
 
@@ -1244,7 +1262,7 @@ mod tests {
         );
         assert_eq!(
             t("If Summary!B9 equals GL!C4, log 1."),
-            "(if (= (range \"summary!b9\") (range \"gl!c4\")) (then (debug-print 1)))"
+            "(if (= (vlacompare (range \"summary!b9\") (range \"gl!c4\")) 0) (then (debug-print 1)))"
         );
         assert_eq!(
             t("Put 5 into Summary!B9."),

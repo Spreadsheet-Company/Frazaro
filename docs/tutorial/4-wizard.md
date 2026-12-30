@@ -589,12 +589,14 @@ Three decisions, with their reasons.
   phrases from the same table, and the form after a modal is made from the
   form after a subject by one rule: `is` to `be`, `equals` to `equal`,
   `does not contain` to `not contain`. A comparison granted to one is
-  granted to the other. They differ in one thing, how two values are
-  compared. A control checks figures a person reads in cells, so it asks
-  what a formula in a cell would answer: two numbers that are equal to
+  granted to the other. And the two compare alike: each asks what a
+  formula in a cell would answer, so two numbers that are equal to
   fifteen significant digits are equal, and so are two texts that differ
-  only in their capitals. An `If` compares them as VBA does, to the last
-  digit and capital for capital.
+  only in their capitals. A control checks figures a person reads in
+  cells, and an `If` decides by them. A test that saw a difference the
+  cell does not show would decide by a digit nobody can see, and a
+  program whose `If` and control disagreed about the same two cells
+  could not be read at all.
 - **A difference is a number.** `be within 5 of` and `be within 5% of` are
   the one thing a control says that an `If` does not. The percent is a
   percent of the value after `of`, the figure the other is held to.

@@ -29,7 +29,8 @@ use crate::printer::write_datum;
 /// VBA `CondPhrases` (AXM.2): a comparison a condition makes between a
 /// value and the value after it. One table, read by `If` and its kin
 /// (`ParseCondSimple`) and by a control (`ParseControl`), so that a
-/// comparison granted to one is granted to the other.
+/// comparison granted to one is granted to the other, and written by one
+/// writer ([`Comparison::form`]), so that the two compare alike (AXM.14).
 pub(super) struct Comparison {
     /// The phrase as a condition says it: "is at least".
     pub said: &'static str,
@@ -75,7 +76,14 @@ impl Comparison {
         self.kind == "blank" || self.kind == "nblank"
     }
 
-    /// VBA `CondForm`: the condition over a left value and a right one.
+    /// VBA `CondForm`: the condition over a left value and a right one. One
+    /// of the six operators is asked of the order the runtime's `VlaCompare`
+    /// gives the two values (AXM.14): between two numbers the order a cell's
+    /// formula holds, equal to fifteen digits being equal, and between two
+    /// texts that order too, capitals set aside. A control compared so from
+    /// the item's first slice and an `If` and its kin from its third, which
+    /// wrote the operator over the two values until then. An idiom is its
+    /// own form.
     pub fn form(&self, l: &str, r: &str) -> String {
         match self.kind {
             "nblank" => format!("(not (blank? {l}))"),
@@ -85,20 +93,8 @@ impl Comparison {
             "starts" => format!("(= (instr 1 {l} {r} vbtextcompare) 1)"),
             "ends" => format!("(= (lcase (right {l} (len {r}))) (lcase {r}))"),
             "divisible" => format!("(zero? (mod {l} {r}))"),
-            _ => format!("({} {l} {r})", self.op),
+            _ => format!("({} (vlacompare {l} {r}) 0)", self.op),
         }
-    }
-
-    /// VBA `ControlCondForm` (AXM.14): the condition as a control makes it.
-    /// One of the six operators is asked of the order the runtime's
-    /// `VlaCompare` gives the two values, which between two numbers is the
-    /// order a cell's formula holds, equal to fifteen digits being equal;
-    /// an idiom is the condition's own.
-    pub fn control_form(&self, l: &str, r: &str) -> String {
-        if self.op.is_empty() {
-            return self.form(l, r);
-        }
-        format!("({} (vlacompare {l} {r}) 0)", self.op)
     }
 
     /// The phrase as a control says it after `must` or `should`.

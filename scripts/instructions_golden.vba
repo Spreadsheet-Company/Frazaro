@@ -782,7 +782,7 @@ Public Sub check_phrases()
     If vlatraceon() Then ' vla:605
         Call vlatracestep(851, vla_step_text(851)) ' vla:605
     End If
-    If (application.worksheetfunction.median(lph_values) > 5) Then ' vla:607 src:1430
+    If (vlacompare(application.worksheetfunction.median(lph_values), 5) > 0) Then ' vla:607 src:1430
         range("h1") = "above" ' vla:607 src:1430
     End If
     vla_step = 852 ' vla:608
@@ -814,7 +814,7 @@ Public Sub check_phrases()
     If vlatraceon() Then ' vla:629
         Call vlatracestep(857, vla_step_text(857)) ' vla:629
     End If
-    If (application.worksheetfunction.stdev_p(lph_values) < 2) Then ' vla:631 src:1436
+    If (vlacompare(application.worksheetfunction.stdev_p(lph_values), 2) < 0) Then ' vla:631 src:1436
         range("h6") = "narrow" ' vla:631 src:1436
     End If
     Exit Sub ' vla:632
@@ -947,7 +947,7 @@ Public Sub main()
     If vlatraceon() Then ' vla:737
         Call vlatracestep(17, vla_step_text(17)) ' vla:737
     End If
-    If (grand > 40) Then ' vla:739 src:43
+    If (vlacompare(grand, 40) > 0) Then ' vla:739 src:43
         vla_step = 18 ' vla:741 src:43
         If vlatraceon() Then ' vla:742 src:43
             Call vlatracestep(18, vla_step_text(18)) ' vla:742 src:43
@@ -980,7 +980,7 @@ Public Sub main()
     If vlatraceon() Then ' vla:763
         Call vlatracestep(23, vla_step_text(23)) ' vla:763
     End If
-    If (grand >= 45) Then ' vla:765 src:53
+    If (vlacompare(grand, 45) >= 0) Then ' vla:765 src:53
         range("c4").interior.color = vbyellow
     End If
     vla_step = 24 ' vla:766
@@ -1050,7 +1050,7 @@ Public Sub main()
     If vlatraceon() Then ' vla:815
         Call vlatracestep(36, vla_step_text(36)) ' vla:815
     End If
-    If (cells(2, 5) = 20) Then ' vla:817 src:69
+    If (vlacompare(cells(2, 5), 20) = 0) Then ' vla:817 src:69
         num_col_check = "yes" ' vla:817 src:69
     End If
     vla_step = 37 ' vla:818
@@ -1062,7 +1062,7 @@ Public Sub main()
     If vlatraceon() Then ' vla:823
         Call vlatracestep(38, vla_step_text(38)) ' vla:823
     End If
-    If (cells(3, 5) = 30) Then ' vla:825 src:71
+    If (vlacompare(cells(3, 5), 30) = 0) Then ' vla:825 src:71
         value_word_check = "ok" ' vla:825 src:71
     End If
     vla_step = 39 ' vla:826
@@ -1119,7 +1119,7 @@ Public Sub main()
     If vlatraceon() Then ' vla:867
         Call vlatracestep(49, vla_step_text(49)) ' vla:867
     End If
-    Do While (countdown > 0) ' vla:869 src:83
+    Do While (vlacompare(countdown, 0) > 0) ' vla:869 src:83
         vla_step = 50 ' vla:870 src:83
         If vlatraceon() Then ' vla:871 src:83
             Call vlatracestep(50, vla_step_text(50)) ' vla:871 src:83
@@ -1202,7 +1202,7 @@ Public Sub main()
         If vlatraceon() Then ' vla:927 src:111
             Call vlatracestep(65, vla_step_text(65)) ' vla:927 src:111
         End If
-        If (search_row = 3) Then ' vla:929 src:112
+        If (vlacompare(search_row, 3) = 0) Then ' vla:929 src:112
             Exit For ' vla:929 src:112
         End If
     Next search_row
@@ -1226,7 +1226,7 @@ Public Sub main()
         If vlatraceon() Then ' vla:943 src:120
             Call vlatracestep(69, vla_step_text(69)) ' vla:943 src:120
         End If
-        If (counter > 2) Then ' vla:945 src:121
+        If (vlacompare(counter, 2) > 0) Then ' vla:945 src:121
             Call found_items.add((counter * 100)) ' vla:945 src:121
         End If
     Next counter
@@ -1256,13 +1256,13 @@ Public Sub main()
     If vlatraceon() Then ' vla:963
         Call vlatracestep(74, vla_step_text(74)) ' vla:963
     End If
-    If (grand > 100) Then ' vla:965 src:132
+    If (vlacompare(grand, 100) > 0) Then ' vla:965 src:132
         vla_step = 75 ' vla:967 src:132
         If vlatraceon() Then ' vla:968 src:132
             Call vlatracestep(75, vla_step_text(75)) ' vla:968 src:132
         End If
         verdict = "huge" ' vla:970 src:133
-    ElseIf (grand > 40) Then
+    ElseIf (vlacompare(grand, 40) > 0) Then
         vla_step = 76 ' vla:972 src:132
         If vlatraceon() Then ' vla:973 src:132
             Call vlatracestep(76, vla_step_text(76)) ' vla:973 src:132
@@ -1328,7 +1328,7 @@ Public Sub main()
     If vlatraceon() Then ' vla:1021
         Call vlatracestep(87, vla_step_text(87)) ' vla:1021
     End If
-    Do Until (fuel = 0) ' vla:1023 src:156
+    Do Until (vlacompare(fuel, 0) = 0) ' vla:1023 src:156
         vla_step = 88 ' vla:1024 src:156
         If vlatraceon() Then ' vla:1025 src:156
             Call vlatracestep(88, vla_step_text(88)) ' vla:1025 src:156
@@ -1438,7 +1438,7 @@ vla_tryd_2: ' vla:1090 src:176
     If vlatraceon() Then ' vla:1109
         Call vlatracestep(106, vla_step_text(106)) ' vla:1109
     End If
-    If (tax(50) > 3) Then ' vla:1111 src:192
+    If (vlacompare(tax(50), 3) > 0) Then ' vla:1111 src:192
         vla_step = 107 ' vla:1113 src:192
         If vlatraceon() Then ' vla:1114 src:192
             Call vlatracestep(107, vla_step_text(107)) ' vla:1114 src:192
@@ -1619,7 +1619,7 @@ vla_tryd_3: ' vla:1148 src:219
     If vlatraceon() Then ' vla:1251
         Call vlatracestep(144, vla_step_text(144)) ' vla:1251
     End If
-    If (vladictget(prices, "bx-2") > 200) Then ' vla:1253 src:272
+    If (vlacompare(vladictget(prices, "bx-2"), 200) > 0) Then ' vla:1253 src:272
         price_verdict = "steep" ' vla:1253 src:272
     End If
     vla_step = 145 ' vla:1254
@@ -1636,7 +1636,7 @@ vla_tryd_3: ' vla:1148 src:219
         If vlatraceon() Then ' vla:1263 src:274
             Call vlatracestep(147, vla_step_text(147)) ' vla:1263 src:274
         End If
-        If (vlapairvalue(pair) > 200) Then ' vla:1265 src:275
+        If (vlacompare(vlapairvalue(pair), 200) > 0) Then ' vla:1265 src:275
             pair_trace = (pair_trace & vlapairkey(pair)) ' vla:1265 src:275
         End If
     Next pair

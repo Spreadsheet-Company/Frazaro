@@ -153,13 +153,22 @@
     the precision Excel keeps. A cell that holds `=0.1+0.2` equals 0.3 to a
     control, as it does to `=A1=A2` in a cell. A number that stands exactly
     half way between two numbers of fifteen digits counts as the one
-    further from 0, as Excel counts it. An `If` still compares two numbers
-    to the last digit, as VBA does. (`AXM.14`.)
+    further from 0, as Excel counts it. (`AXM.14`.)
   - *Two texts are compared as a formula in a cell compares them, too:*
     capitals are set aside. `Cell G1 must equal "paid".` holds where G1
     says `Paid` or `PAID`, as `=G1="paid"` is TRUE in a cell, and `apple`
-    stands before `Banana`. An `If` still compares two texts capital for
-    capital. (`AXM.14`.)
+    stands before `Banana`. (`AXM.14`.)
+  - *An `If` compares two values as a control does*, and so do
+    *Otherwise, if*, `While`, and `Repeat until`. `If cell A1 equals cell
+    A2, …` is true where A1 holds `=0.1+0.2` and A2 holds 0.3, and `If
+    cell G1 is "paid", …` is true where G1 says `Paid`. A number is never
+    the text of its digits: where H1 holds the number 5, `If cell H1 is
+    "5", …` is false, as `=H1="5"` is FALSE in a cell. *Compile and Run*
+    held those two equal, where *Interpret and Run* did not; now both say
+    false. And a text beside a number no longer stops a compiled run in
+    VBA's words, `Type mismatch`: `If cell G1 is 5, …` is false where G1
+    says `Paid`. The text tests, `contains`, `starts with`, `ends with`,
+    and `is divisible by` are as they were. (`AXM.14`.)
   - *A control can allow a difference.* `Cell B9 must be within 5 of cell
     C4.` holds where the two cells are no more than 5 apart. `Cell B9
     should be within 5% of cell C4.` holds where they are no more than 5

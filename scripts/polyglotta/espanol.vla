@@ -254,13 +254,13 @@
 
 (test-success
     "Si 5 es 5, pon 1 en la barra de estado."
-    (if (= 5 5) (then (set-status-bar 1))))
+    (if (= (vlacompare 5 5) 0) (then (set-status-bar 1))))
 (test-success
     "Repetir 3 veces, pon 1 en la barra de estado."
     (dotimes counter 3 (set-status-bar 1)))
 (test-success
     "Mientras 5 es 5, pon 1 en la barra de estado."
-    (while (= 5 5) (set-status-bar 1)))
+    (while (= (vlacompare 5 5) 0) (set-status-bar 1)))
 
 ; LE.12: (negating-word ...) - las palabras de ESTE idioma que niegan,
 ; quitan, prohiben o exceptuan. Cuando Frazaro rechaza una oracion y la
@@ -1012,7 +1012,7 @@
     (set! (range "b14") (suma-de ventas)))
 (test-success
     "Si la suma de ventas es 10, pon 1 en la barra de estado."
-    (if (= (suma-de ventas) 10) (then (set-status-bar 1))))
+    (if (= (vlacompare (suma-de ventas) 10) 0) (then (set-status-bar 1))))
 (test-fail
     "Pon la suma de la region en la celda B10."
     "then I expected a range")

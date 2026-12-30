@@ -423,8 +423,8 @@ mod tests {
         // built-in rule's firing is counted and is no phrasebook rule's; and
         // a form with no rule in it is the report's structural proof.
         let text = "(english-vla \"glow cell {r:cell}\" (debug-print {r}))\n\
-                    (test-success \"If 1 is 1, glow cell B2.\" (if (= 1 1) (then (debug-print \"b2\"))))\n\
-                    (test-success \"If 1 is 1, show 5.\" (if (= 1 1) (then (msgbox 5))))\n\
+                    (test-success \"If 1 is 1, glow cell B2.\" (if (= (vlacompare 1 1) 0) (then (debug-print \"b2\"))))\n\
+                    (test-success \"If 1 is 1, show 5.\" (if (= (vlacompare 1 1) 0) (then (msgbox 5))))\n\
                     (test-success \"Create a number called total.\" (dim total Double))";
         let (g, firings) = load_chain_counting(PRELUDE, &[("phrasebook", text)]).unwrap();
         let glow = g.prelude_count() + 1;

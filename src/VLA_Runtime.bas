@@ -10,6 +10,12 @@ Option Explicit
 ' it travels with the code it licenses; tools/check_spdx.ps1 fails if
 ' it ever drifts below the boundary.
 Public Const VLA_RUNTIME_VERSION As String = "AXM.14"
+' AXM.14 (slice 3): VlaCompare reads each of its two values once, into
+' names of its own, before it compares: an If now asks it too, and hands
+' it the place its sentence names, vlacompare(range("a1"), 5), which VBA
+' hands as the cell itself. Read once, a cell is asked for its value one
+' time where it was asked up to three, and no value is given to either
+' argument, which would write it into the cell.
 ' AXM.14 (a half): a number that stands exactly half way between two
 ' numbers of fifteen digits goes to the one further from 0 in a
 ' comparison, where it went to the even digit. Excel's own = holds
@@ -501,8 +507,8 @@ End Function
 '  0.3." (the owner's check in Excel, 2026-12-28). A control's comparison
 '  is VlaCompare's now, which the sentence engine writes around the two
 '  sides: (= (vlacompare l r) 0) for "equal", (<= (vlacompare l r) 0) for
-'  "at most", and so on for the six operators (ControlCondForm). An If
-'  still compares by VBA's own operators.
+'  "at most", and so on for the six operators (CondForm). An If, a
+'  While and an Until compare so too, from the item's third slice.
 '
 '  CompareNumbers is the rule, and pure: the twin of compare_numbers in
 '  the language's evaluator (vla-lang/src/calc/eval.rs), which Excel's
@@ -526,23 +532,32 @@ End Function
 ' VBA holds them, and no numbers to this rule; nothing as 0 beside a
 ' number and as the empty text beside a text. Handed what is no single
 ' value it stops as VBA's comparison does: a control asks VlaComparable
-' first. Pure.
+' first, and an If does not. A cell handed as itself is read once for
+' what it holds (slice 3): a control hands the two values it has read,
+' and an If hands the place its sentence names, "If cell B2 is more than
+' 5". Pure: it reads its two arguments and writes nothing.
 Public Function VlaCompare(ByVal leftValue As Variant, ByVal rightValue As Variant) As Long
-    If CompareAsNumber(leftValue) Then
-        If CompareAsNumber(rightValue) Then
-            VlaCompare = CompareNumbers(CDbl(leftValue), CDbl(rightValue))
+    Dim l As Variant, r As Variant
+    ' Into two names of this function's own, which hold nothing yet. A
+    ' value given to a name that holds a cell would be written into the
+    ' cell, so neither argument is ever given one.
+    l = leftValue
+    r = rightValue
+    If CompareAsNumber(l) Then
+        If CompareAsNumber(r) Then
+            VlaCompare = CompareNumbers(CDbl(l), CDbl(r))
             Exit Function
         End If
     End If
-    If VarType(leftValue) = vbString Then
-        If VarType(rightValue) = vbString Then
-            VlaCompare = StrComp(leftValue, rightValue, vbTextCompare)
+    If VarType(l) = vbString Then
+        If VarType(r) = vbString Then
+            VlaCompare = StrComp(l, r, vbTextCompare)
             Exit Function
         End If
     End If
-    If leftValue = rightValue Then
+    If l = r Then
         VlaCompare = 0
-    ElseIf leftValue < rightValue Then
+    ElseIf l < r Then
         VlaCompare = -1
     Else
         VlaCompare = 1

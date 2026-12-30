@@ -1,6 +1,10 @@
 Attribute VB_Name = "VLA_Tests_Grammar"
 Option Explicit
-Public Const VLA_TESTS_GRAMMAR_VERSION As String = "LE.12"
+Public Const VLA_TESTS_GRAMMAR_VERSION As String = "AXM.14"
+' AXM.14 (slice 3): TestGActSeam's table of the twenty comparisons holds
+' an If to the form it holds a control to, one list of forms where there
+' were two; and three pins of a condition, the Spanish edition's among
+' them, move to it, (= (vlacompare l r) 0) where it was (= l r).
 ' LE.12 (found at slice 2): three tests, dispatched by VlaSelfTest after
 ' TestLe12NegatingWords, each pin the port's own.
 ' TestLe12OwnNegatingWords - a phrasebook names its own words that negate,
@@ -4902,7 +4906,7 @@ Public Sub TestLx14Spanish()
         AssertEnglish "lx.14 spanish: la suma de la region, where a value goes", _
             "Pon la suma de la region B2:B9 en la celda B10.", "(set! (range ""b10"") (suma-de (range ""b2:b9"")))"
         AssertEnglish "lx.14 spanish: el promedio de a value, in a condition", _
-            "Si el promedio de ventas es 10, pon 1 en la barra de estado.", "(if (= (promedio-de ventas) 10)"
+            "Si el promedio de ventas es 10, pon 1 en la barra de estado.", "(if (= (vlacompare (promedio-de ventas) 10) 0)"
         Dim ln As Long
         Dim why As String
         why = VlaIdeSheetRefusal(TryEnglish("own sheets: in Spanish", "Trabaja en la hoja ""Frazaro""."), "Frazaro", ln)
@@ -5358,7 +5362,7 @@ End Sub
 
 Public Sub TestGActSeam()
     Dim loadErr As String, v As String, tail As String, rightSide As String, twoReads As String
-    Dim saidList As Variant, saidAfter As Variant, formList As Variant, controlList As Variant, modals As Variant
+    Dim saidList As Variant, saidAfter As Variant, controlList As Variant, modals As Variant
     Dim i As Long, k As Long
     On Error Resume Next
     EnglishResetGrammar
@@ -5382,7 +5386,7 @@ Public Sub TestGActSeam()
     AssertEnglish "axm.2 seam: must inside a longer word is that word", _
                   "Set must-have to 5.", "(set! must-have 5)"
     AssertEnglish "axm.2 seam: a colon inside a row opens nothing", _
-                  "If total is 5: log 1. Done.", "(if (= total 5)"
+                  "If total is 5: log 1. Done.", "(if (= (vlacompare total 5) 0)"
     AssertClaim "a control claims its sentence", "Cell B9 must equal cell C4.", "a control"
     AssertClaimRefusal "a question claims its sentence", "Show cell A1?", "a question", "ends with a question mark"
     AssertClaimRefusal "a topic line claims its sentence", "About sheet Invoices:", "a topic line", "ends with a colon"
@@ -5451,10 +5455,10 @@ Public Sub TestGActSeam()
 
     ' The law of the one table: a comparison a condition makes, a control
     ' makes. The twenty are written out here, the phrase as If says it, as
-    ' it stands after must or should, its form over a left value L and a
-    ' right one R as an If makes it, and its form as a control makes it
-    ' (AXM.14): an idiom the same, and one of the six operators asked of
-    ' the order a cell's formula holds of the two (the runtime's
+    ' it stands after must or should, and its form over a left value L and
+    ' a right one R, one form whether an If or a control makes it (AXM.14,
+    ' the third slice): an idiom its own, and one of the six operators
+    ' asked of the order a cell's formula holds of the two (the runtime's
     ' VlaCompare).
     saidList = Array("is not empty", "is empty", "is greater than or equal to", "is less than or equal to", _
                      "is at least", "is at most", "is greater than", "is more than", "is less than", _
@@ -5464,11 +5468,6 @@ Public Sub TestGActSeam()
                       "be at least", "be at most", "be greater than", "be more than", "be less than", _
                       "not contain", "contain", "start with", "end with", "be divisible by", _
                       "not be equal to", "not equal", "not be", "be equal to", "equal", "be")
-    formList = Array("(not (blank? L))", "(blank? L)", "(>= L R)", "(<= L R)", "(>= L R)", "(<= L R)", _
-                     "(> L R)", "(> L R)", "(< L R)", "(zero? (instr 1 L R vbtextcompare))", _
-                     "(positive? (instr 1 L R vbtextcompare))", "(= (instr 1 L R vbtextcompare) 1)", _
-                     "(= (lcase (right L (len R))) (lcase R))", "(zero? (mod L R))", _
-                     "(<> L R)", "(<> L R)", "(<> L R)", "(= L R)", "(= L R)", "(= L R)")
     controlList = Array("(not (blank? L))", "(blank? L)", "(>= (vlacompare L R) 0)", "(<= (vlacompare L R) 0)", _
                         "(>= (vlacompare L R) 0)", "(<= (vlacompare L R) 0)", "(> (vlacompare L R) 0)", _
                         "(> (vlacompare L R) 0)", "(< (vlacompare L R) 0)", "(zero? (instr 1 L R vbtextcompare))", _
@@ -5486,7 +5485,7 @@ Public Sub TestGActSeam()
             rightSide = "5"
         End If
         AssertEnglish "axm.2 table: If ... " & saidList(i), "If cell A1 " & saidList(i) & tail & ", log 1.", _
-                      "(if " & Replace(Replace(formList(i), "L", "(range ""a1"")"), "R", "5") & " (then (debug-print 1)))"
+                      "(if " & Replace(Replace(controlList(i), "L", "(range ""a1"")"), "R", "5") & " (then (debug-print 1)))"
         For k = 0 To 1
             AssertEnglish "axm.2 table: " & modals(k) & " " & saidAfter(i), _
                           "Cell A1 " & modals(k) & " " & saidAfter(i) & tail & ".", _
@@ -5618,7 +5617,7 @@ Public Sub TestGActSeam()
                   "Put Summary!B9 into cell A1.", "(set! (range ""a1"") (range ""summary!b9""))"
     AssertEnglish "axm.2 sheet!cell: on both sides of a condition", _
                   "If Summary!B9 equals GL!C4, log 1.", _
-                  "(if (= (range ""summary!b9"") (range ""gl!c4"")) (then (debug-print 1)))"
+                  "(if (= (vlacompare (range ""summary!b9"") (range ""gl!c4"")) 0) (then (debug-print 1)))"
     AssertEnglish "axm.2 sheet!cell: still a place", _
                   "Put 5 into Summary!B9.", "(set! (range ""summary!b9"") 5)"
     AssertEnglish "axm.2 sheet!cell: a word with a bang and no cell after it stays the word it was", _

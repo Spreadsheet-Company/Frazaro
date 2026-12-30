@@ -605,7 +605,7 @@
     (set! vla-step 851)
     (if (vlatraceon) (then (vlatracestep 851 (vla-step-text 851))))
     (at-line 1430
-    (if (> (median-of lph-values) 5) (then (set! (range "h1") "above"))))
+    (if (> (vlacompare (median-of lph-values) 5) 0) (then (set! (range "h1") "above"))))
     (set! vla-step 852)
     (if (vlatraceon) (then (vlatracestep 852 (vla-step-text 852))))
     (at-line 1431
@@ -629,7 +629,7 @@
     (set! vla-step 857)
     (if (vlatraceon) (then (vlatracestep 857 (vla-step-text 857))))
     (at-line 1436
-    (if (< (population-standard-deviation-of lph-values) 2) (then (set! (range "h6") "narrow"))))
+    (if (< (vlacompare (population-standard-deviation-of lph-values) 2) 0) (then (set! (range "h6") "narrow"))))
   (exit-sub)
   (label vla-fail)
   (vla-report-error))
@@ -737,7 +737,7 @@
   (set! vla-step 17)
   (if (vlatraceon) (then (vlatracestep 17 (vla-step-text 17))))
   (at-line 43
-  (if (> grand 40)
+  (if (> (vlacompare grand 40) 0)
     (then
     (set! vla-step 18)
     (if (vlatraceon) (then (vlatracestep 18 (vla-step-text 18))))
@@ -763,7 +763,7 @@
   (set! vla-step 23)
   (if (vlatraceon) (then (vlatracestep 23 (vla-step-text 23))))
   (at-line 53
-  (if (>= grand 45) (then (set-fill-color (range "c4") vbyellow))))
+  (if (>= (vlacompare grand 45) 0) (then (set-fill-color (range "c4") vbyellow))))
   (set! vla-step 24)
   (if (vlatraceon) (then (vlatracestep 24 (vla-step-text 24))))
   (at-line 54
@@ -815,7 +815,7 @@
   (set! vla-step 36)
   (if (vlatraceon) (then (vlatracestep 36 (vla-step-text 36))))
   (at-line 69
-  (if (= (cells 2 5) 20) (then (set! num-col-check "yes"))))
+  (if (= (vlacompare (cells 2 5) 20) 0) (then (set! num-col-check "yes"))))
   (set! vla-step 37)
   (if (vlatraceon) (then (vlatracestep 37 (vla-step-text 37))))
   (at-line 70
@@ -823,7 +823,7 @@
   (set! vla-step 38)
   (if (vlatraceon) (then (vlatracestep 38 (vla-step-text 38))))
   (at-line 71
-  (if (= (cells 3 5) 30) (then (set! value-word-check "ok"))))
+  (if (= (vlacompare (cells 3 5) 30) 0) (then (set! value-word-check "ok"))))
   (set! vla-step 39)
   (if (vlatraceon) (then (vlatracestep 39 (vla-step-text 39))))
   (at-line 72
@@ -867,7 +867,7 @@
   (set! vla-step 49)
   (if (vlatraceon) (then (vlatracestep 49 (vla-step-text 49))))
   (at-line 83
-  (while (> countdown 0)
+  (while (> (vlacompare countdown 0) 0)
     (set! vla-step 50)
     (if (vlatraceon) (then (vlatracestep 50 (vla-step-text 50))))
     (at-line 84
@@ -927,7 +927,7 @@
     (set! vla-step 65)
     (if (vlatraceon) (then (vlatracestep 65 (vla-step-text 65))))
     (at-line 112
-    (if (= search-row 3) (then (exit-for))))))
+    (if (= (vlacompare search-row 3) 0) (then (exit-for))))))
   (set! vla-step 66)
   (if (vlatraceon) (then (vlatracestep 66 (vla-step-text 66))))
   (at-line 114
@@ -943,7 +943,7 @@
     (set! vla-step 69)
     (if (vlatraceon) (then (vlatracestep 69 (vla-step-text 69))))
     (at-line 121
-    (if (> counter 2) (then (. found-items add (* counter 100)))))))
+    (if (> (vlacompare counter 2) 0) (then (. found-items add (* counter 100)))))))
   (set! vla-step 70)
   (if (vlatraceon) (then (vlatracestep 70 (vla-step-text 70))))
   (at-line 123
@@ -963,13 +963,13 @@
   (set! vla-step 74)
   (if (vlatraceon) (then (vlatracestep 74 (vla-step-text 74))))
   (at-line 132
-  (if (> grand 100)
+  (if (> (vlacompare grand 100) 0)
     (then
     (set! vla-step 75)
     (if (vlatraceon) (then (vlatracestep 75 (vla-step-text 75))))
     (at-line 133
     (set! verdict "huge")))
-    (elseif (> grand 40)
+    (elseif (> (vlacompare grand 40) 0)
     (set! vla-step 76)
     (if (vlatraceon) (then (vlatracestep 76 (vla-step-text 76))))
     (at-line 136
@@ -1021,7 +1021,7 @@
   (set! vla-step 87)
   (if (vlatraceon) (then (vlatracestep 87 (vla-step-text 87))))
   (at-line 156
-  (do-until (= fuel 0)
+  (do-until (= (vlacompare fuel 0) 0)
     (set! vla-step 88)
     (if (vlatraceon) (then (vlatracestep 88 (vla-step-text 88))))
     (at-line 157
@@ -1109,7 +1109,7 @@
   (set! vla-step 106)
   (if (vlatraceon) (then (vlatracestep 106 (vla-step-text 106))))
   (at-line 192
-  (if (> (tax 50) 3)
+  (if (> (vlacompare (tax 50) 3) 0)
     (then
     (set! vla-step 107)
     (if (vlatraceon) (then (vlatracestep 107 (vla-step-text 107))))
@@ -1251,7 +1251,7 @@
   (set! vla-step 144)
   (if (vlatraceon) (then (vlatracestep 144 (vla-step-text 144))))
   (at-line 272
-  (if (> (vladictget prices "bx-2") 200) (then (set! price-verdict "steep"))))
+  (if (> (vlacompare (vladictget prices "bx-2") 200) 0) (then (set! price-verdict "steep"))))
   (set! vla-step 145)
   (if (vlatraceon) (then (vlatracestep 145 (vla-step-text 145))))
   (at-line 273
@@ -1263,7 +1263,7 @@
     (set! vla-step 147)
     (if (vlatraceon) (then (vlatracestep 147 (vla-step-text 147))))
     (at-line 275
-    (if (> (vlapairvalue pair) 200) (then (set! pair-trace (& pair-trace (vlapairkey pair))))))))
+    (if (> (vlacompare (vlapairvalue pair) 200) 0) (then (set! pair-trace (& pair-trace (vlapairkey pair))))))))
   (set! vla-step 148)
   (if (vlatraceon) (then (vlatracestep 148 (vla-step-text 148))))
   (at-line 277

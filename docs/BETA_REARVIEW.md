@@ -29673,6 +29673,95 @@ moved and what was built.
   pair of that size equal. Where that begins is not measured, no pair
   between 1E+307 and 9.99999999999999E+307 having been asked, so (4)'s
   greatest numbers stay a finding, measured further and not ruled.
+  **The third slice, an `If` that compares as a control does, built
+  2026-12-28 at the owner's word; the owner's Excel pass green and committed
+  2026-12-29.** His words at the first slice's pass, "proceed with the
+  slice(s) that makes `if` compare as a control does", at the second's,
+  "commit before proceeding with slice 3", and at its own, "Hand tests pass;
+  commit the half and slice 3".
+  *What was built.* One writer of a comparison where there were two.
+  `CondForm` in the reference and `Comparison::form` in the port write one
+  of the six operators over the order `VlaCompare` gives the two values, `(>
+  (vlacompare l r) 0)` where they wrote `(> l r)`, for a condition wherever
+  one is read: an `If`, an *Otherwise, if*, a `While`, an `Until`, and each
+  side of an `and` or an `or`. `ControlCondForm` and `control_form`, a
+  control's own writing of the six since the first slice, are gone, so a
+  control and a condition can no longer come apart. An idiom, `contains`,
+  `starts with`, `ends with`, `is empty` and `is divisible by`, is its own
+  form as before.
+  *What it changes for a person.* Two numbers a cell's formula holds equal
+  are equal to an `If`, a cell that holds `=0.1+0.2` beside 0.3 among them,
+  and a `While` that counts to ten times that cell stops at 3, where it ran
+  to 4. Two texts are compared with their capitals set aside. A number
+  beside a text is the lesser and never its equal under both backends, as
+  `=5="5"` is FALSE in a cell: a compiled `If cell H1 is "5"` held the
+  number 5 equal to the text, VBA comparing a text with any value as two
+  texts, where the interpreter, comparing two Variants, did not; and a
+  compiled `If cell G1 is 5` stopped on a text in G1 in VBA's words, `Type
+  mismatch`, where it now says no. An empty cell is 0 and the empty text, as
+  it was. An error value still stops an `If` as VBA's comparison does, since
+  an `If` asks `VlaComparable` nothing.
+  *The runtime.* `VlaCompare` reads each of its two values once, into names
+  of its own, before it compares: a control hands it the two values it has
+  read, and an `If` hands it the place its sentence names,
+  `vlacompare(range("a1"), 5)`, which VBA hands as the cell itself. Read
+  once, a cell is asked for its value one time where the first slice's
+  function asked it up to three times, and no value is ever given to the
+  argument, which would be written into the cell. A cell of several cells is
+  a list, which stops the comparison as before.
+  *Judged here, the owner's to overturn:* a comparison in a phrasebook's own
+  template or macro is the phrasebook's and stays VBA's, `set-formula-rows`'
+  `(>= b a)` among them, since a rule's body is the author's VLA and no
+  sentence's condition. And every test of a loop is now a call of the
+  runtime's: a loop of a million steps makes a million calls more.
+  *What moved.* The phrasebook's twelve proofs of a condition and the
+  Spanish edition's three, each to the form the door now writes, with the
+  crate's copy of `english.vla`; the translate golden's fifteen rows of a
+  condition with its copy in `vla-lang/testdata/`, and the emitted golden's
+  fifteen lines, `If (vlacompare(grand, 40) > 0) Then` where it said `If
+  (grand > 40) Then`, the port's prediction until `? VlaGoldens()` writes
+  them; the readings golden's twelve rows, the port's prediction until `?
+  VlaWriteReadingsGolden()`; the three build goldens and six reflect goldens
+  by their stamp alone. Of the program v0.15.0 shipped, fifteen rows are
+  translated otherwise and fifteen are new, each a row of
+  `scripts/spellings_changed.txt` under `since v0.15.0` and one `because`
+  line, the rows `tools/spellings_kept.ps1 -RowsTo` wrote; the check then
+  says *30 rows accepted as changed on purpose, and no other sentence the
+  release read is read differently or refused*. No phrasebook reading moved
+  by its rules: the condition is the engine's.
+  *What holds it.* In the port, `an_operator_compares_as_a_cell_does` (the
+  twenty by the one writer, and an `If` with two joined conditions through
+  the grammar), the law of the one table, and four pins of `stmt.rs`,
+  `act.rs` and `coverage.rs`. In the reference, `TestGActSeam`'s table of
+  the twenty holds an `If` to the control's list, one list now; eleven pins
+  of `VLA_Tests.bas` and three of `VLA_Tests_Grammar.bas` move; and
+  `TestIfComparesAsACellHost`, in the host suite after
+  `TestControlsWithinHost`, runs an `If`, a `While` and two texts beside
+  numbers over real cells under the interpreter and compiled, as *Compile
+  and Run* runs it, each held to Excel's own formula about the same cells.
+  *Measured without Excel.* The fourteen moved pins of the two test modules,
+  asked of the door: each holds. The reference's `CondForm` under VBScript,
+  over the twenty comparisons: the door's form of each. `VlaCompare` under
+  VBScript over a stand-in cell handed as itself: 46 answers right, each
+  cell read once and written never; the first slice's function, a control,
+  read a cell up to three times. The 341 pairs: right. *Measured in Excel,
+  2026-12-29, at the owner's pass:* both suites green, the moved pins and
+  `TestIfComparesAsACellHost` among them, so the compiled `If` hands VBA's
+  `Range` to `VlaCompare` and is answered as a cell's formula answers; the
+  goldens `? VlaGoldens()` and `? VlaWriteReadingsGolden()` wrote, the
+  translate golden, the emitted, the interpreter's and the readings, each
+  the port's prediction byte for byte (`fc.exe /b`); the owner's two
+  exports of the phrasebook, `english_expanded.vla` moving by its stamp and
+  the twelve proofs and `english_coverage.txt` by nothing; and his three
+  rows in a new workbook, an `If` over `=0.1+0.2` beside 0.3, over `Paid`
+  beside `"paid"` and over the number 5 beside the text `"5"`, the same three
+  cells under *Interpret and Run* and under *Compile and Run*.
+  *Committed on the release's bump.* The bump (`b5c04ef`) and `LE.12`'s
+  founds (`b5db72e`) were committed while this slice waited for its pass, so
+  the three build goldens and six reflect goldens it moves were written
+  again by a door of 0.16.0, their stamp saying the release and the
+  phrasebook's new digest; the half and this slice each make the change they
+  made at their first base.
 - ⬜ **AXM.15 — a control over many cells: `every`, `no`, `some`, `at most
   N`, `at least N` and `exactly one`, then reconciliation (Stages 1.2 and
   1.4).** *Minted 2026-12-28 at the owner's word ("mint tolerances,

@@ -1,6 +1,15 @@
 Attribute VB_Name = "VLA_Tests_Host"
 Option Explicit
-Public Const VLA_TESTS_HOST_VERSION As String = "AXM.11"
+Public Const VLA_TESTS_HOST_VERSION As String = "AXM.14"
+' AXM.14 (slice 3): TestIfComparesAsACellHost, dispatched after
+' TestControlsWithinHost, holds on two scratch workbooks that an If and a
+' While compare as a cell's formula compares, under the interpreter and
+' compiled as Compile and Run compiles: a cell that holds =0.1+0.2
+' equals one that holds 0.3, two spellings of a word that differ in
+' their capitals alone are one, a number is not the text of its digits
+' and stands before it, a text beside a number neither stops a compiled
+' run nor equals it, and an empty cell is 0, each held to Excel's own
+' formula about the same cells.
 ' AXM.11 (step 2): TestWhatChangedHost, dispatched after
 ' TestUndoMadeSheetsHost, holds "What changed?" on two versions of a small
 ' ledger, saved to the temporary folder and compared through the door the
@@ -579,6 +588,7 @@ Public Function VlaSelfTestHost() As Boolean
     TestControlsHost
     TestCompareAsACellHost
     TestControlsWithinHost
+    TestIfComparesAsACellHost
     TestRefusedRowKeepsViewHost
     TestSheetHelpersHost
     TestUndoRosterHost
@@ -7436,6 +7446,152 @@ failed:
     SheetCloseAll wb, Nothing, Nothing, priorWb
     On Error GoTo 0
 End Sub
+
+' ---------------------------------------------------------------------
+'  AXM.14 (slice 3): an If compares as a control does, and so as a
+'  cell's formula compares. On a scratch workbook: a cell that holds
+'  =0.1+0.2 beside one that holds 0.3, two spellings of a word that
+'  differ in their capitals alone, a number beside the text of its
+'  digits, the number beside the text written in quotes, a text beside
+'  a number, an empty cell beside 0, and a While that counts while the
+'  count is less than ten times the first cell. Excel's own formulas
+'  about the same cells are asked first; then the program is run through
+'  the interpreter, and then compiled, as Compile and Run compiles and
+'  runs it, on a second workbook. Each If writes its word where Excel's
+'  formula says TRUE and only there, and the While stops where Excel's
+'  formula says the count is no longer less. AS.6-guarded, as
+'  TestSheetHelpersHost is.
+' ---------------------------------------------------------------------
+Private Sub TestIfComparesAsACellHost()
+    Dim priorWb As Workbook
+    Set priorWb = ActiveWorkbook
+    Dim wb As Workbook, wb2 As Workbook
+    Dim d As String
+    Dim vlaSrc As String
+    Dim vba As String
+    Dim stopped As String
+    Dim sentences As String
+    Dim excelSays As String
+    On Error GoTo failed
+
+    Set wb = SheetScratchWorkbook()
+    excelSays = IfComparesCells(wb.Worksheets("Alpha"))
+    CheckV "if compares: Excel's own formulas about the cells", excelSays, "True,True,False,True,True,False,False,False"
+    Report "if compares: where VBA's own = holds the first two cells apart", _
+           Not (wb.Worksheets("Alpha").Range("A1").Value = wb.Worksheets("Alpha").Range("A2").Value), _
+           "it holds them equal"
+
+    sentences = "Go to sheet Alpha." & vbCrLf & _
+                "If cell A1 equals cell A2, put ""equal"" into cell B1." & vbCrLf & _
+                "If cell G1 is cell G2, put ""same"" into cell B2." & vbCrLf & _
+                "If cell H1 is cell H2, put ""equal"" into cell B3." & vbCrLf & _
+                "If cell H1 is less than cell H2, put ""before"" into cell B4." & vbCrLf & _
+                "If cell I1 is 0, put ""zero"" into cell B5." & vbCrLf & _
+                "If cell H1 is ""5"", put ""equal"" into cell B7." & vbCrLf & _
+                "If cell G1 is 5, put ""equal"" into cell B8." & vbCrLf & _
+                "Create a number called n." & vbCrLf & _
+                "While n is less than cell A1 times 10, add 1 to n." & vbCrLf & _
+                "Put n into cell B6."
+
+    ' --- through the interpreter --------------------------------------------
+    vlaSrc = SheetSentencesVla(sentences, d)
+    Report "if compares: the program translates", Len(d) = 0, d
+    Report "if compares: each If and the While ask the order a cell's formula holds", _
+           InStr(1, vlaSrc, "(if (= (vlacompare (range ""a1"") (range ""a2"")) 0)", vbBinaryCompare) > 0 _
+           And InStr(1, vlaSrc, "(while (< (vlacompare n (* (range ""a1"") 10)) 0)", vbBinaryCompare) > 0, _
+           "it begins: " & Left$(vlaSrc, 300)
+    SheetAct wb, vlaSrc, d
+    CheckV "if compares: under the interpreter each If and the While decide as Excel's formulas do", _
+           d & "|" & IfComparesGot(wb), "|" & IfComparesWant(excelSays)
+
+    ' --- compiled, as Compile and Run compiles and runs it ------------------
+    Set wb2 = SheetScratchWorkbook()
+    excelSays = IfComparesCells(wb2.Worksheets("Alpha"))
+    vlaSrc = SheetCompiledVla(sentences, d)
+    Report "if compares: the program translates for a compile", Len(d) = 0, d
+    vba = VLA.VlaTranspile(vlaSrc)
+    Report "if compares: compiled, an If hands VlaCompare the cells themselves", _
+           InStr(1, vba, "vlacompare(range(""a1""), range(""a2"")) = 0", vbTextCompare) > 0 _
+           And InStr(1, vba, "Sub main()", vbBinaryCompare) > 0, "it begins: " & Left$(vba, 300)
+    If InStr(1, vba, "Sub main()", vbBinaryCompare) > 0 Then
+        DropParityScratch "VLA_Scratch_IfCompares"
+        VLA.VlaCompileToModule vlaSrc, "VLA_Scratch_IfCompares", ThisWorkbook
+        wb2.Activate
+        VLA_Runtime.VlaArmStopReport True
+        Application.Run "'" & ThisWorkbook.Name & "'!VLA_Scratch_IfCompares.main"
+        stopped = VLA_Runtime.VlaStopReport()
+        VLA_Runtime.VlaArmStopReport False
+        DropParityScratch "VLA_Scratch_IfCompares"
+        CheckV "if compares: compiled, each If and the While decide as Excel's formulas do", _
+               stopped & "|" & IfComparesGot(wb2), "|" & IfComparesWant(excelSays)
+    End If
+
+    SheetCloseAll wb, wb2, Nothing, priorWb
+    Exit Sub
+failed:
+    d = Err.Description
+    Report "if compares: unexpected error", False, d
+    On Error Resume Next
+    VLA_Runtime.VlaArmStopReport False
+    DropParityScratch "VLA_Scratch_IfCompares"
+    SheetCloseAll wb, wb2, Nothing, priorWb
+    On Error GoTo 0
+End Sub
+
+' The cells the test reads, on one sheet, and Excel's own answers about
+' them, the formulas of column J, as True and False joined by commas.
+Private Function IfComparesCells(ByVal ws As Worksheet) As String
+    ws.Range("A1").Formula = "=0.1+0.2"
+    ws.Range("A2").Value = 0.3
+    ws.Range("G1").Value = "Paid"
+    ws.Range("G2").Value = "PAID"
+    ws.Range("H1").Value = 5
+    ws.Range("H2").Value = "'5"
+    ws.Range("J1").Formula = "=A1=A2"
+    ws.Range("J2").Formula = "=G1=G2"
+    ws.Range("J3").Formula = "=H1=H2"
+    ws.Range("J4").Formula = "=H1<H2"
+    ws.Range("J5").Formula = "=I1=0"
+    ws.Range("J6").Formula = "=3<A1*10"
+    ws.Range("J7").Formula = "=H1=""5"""
+    ws.Range("J8").Formula = "=G1=5"
+    ws.Calculate
+    IfComparesCells = ws.Range("J1").Value & "," & ws.Range("J2").Value & "," & ws.Range("J3").Value & "," & _
+                      ws.Range("J4").Value & "," & ws.Range("J5").Value & "," & ws.Range("J6").Value & "," & _
+                      ws.Range("J7").Value & "," & ws.Range("J8").Value
+End Function
+
+' What the program writes where it decides as Excel's formulas decide:
+' each If's word where its formula says TRUE, and the count the While
+' stops at, 3 where Excel holds 3 no less than ten times the first cell.
+Private Function IfComparesWant(ByVal excelSays As String) As String
+    Dim says() As String
+    says = Split(excelSays, ",")
+    If UBound(says) <> 7 Then
+        IfComparesWant = "(Excel gave no eight answers: " & excelSays & ")"
+        Exit Function
+    End If
+    IfComparesWant = IfComparesWord(says(0), "equal") & "," & IfComparesWord(says(1), "same") & "," & _
+                     IfComparesWord(says(2), "equal") & "," & IfComparesWord(says(3), "before") & "," & _
+                     IfComparesWord(says(4), "zero") & "," & IIf(says(5) = "True", "4", "3") & "," & _
+                     IfComparesWord(says(6), "equal") & "," & IfComparesWord(says(7), "equal")
+End Function
+
+' An If's word where Excel's formula said TRUE, and nothing where it did not.
+Private Function IfComparesWord(ByVal said As String, ByVal word As String) As String
+    If said = "True" Then IfComparesWord = word
+End Function
+
+' What the program wrote, B1 to B8 of Alpha, joined by commas.
+Private Function IfComparesGot(ByVal wb As Workbook) As String
+    Dim i As Long
+    Dim r As String
+    For i = 1 To 8
+        If i > 1 Then r = r & ","
+        r = r & SheetCellText(wb, "Alpha", "B" & i)
+    Next
+    IfComparesGot = r
+End Function
 
 ' A Run's snapshot through its door: "" where it was taken, and why not
 ' otherwise. A handler and no reading of Err after the call, since a
