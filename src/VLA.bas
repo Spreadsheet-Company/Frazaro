@@ -20,7 +20,7 @@ Option Private Module
 ' signal (see SD-14 for what each of the three numbers means from here)
 ' and a deliberate homage to John McCarthy's LISP 1.5 Programmer's Manual,
 ' this project's own most direct ancestor in spirit.
-Public Const VLA_RELEASE_VERSION As String = "0.15.0"
+Public Const VLA_RELEASE_VERSION As String = "0.16.0"
 Public Const VLA_CORE_VERSION As String = "VLA.24"
 ' VLA.24: A WORD TOLD FROM A TEXT, A NUMBER AND A LIST. (word? x), the
 ' thirty-first primitive: true when x resolves to a word, an atom that is no
