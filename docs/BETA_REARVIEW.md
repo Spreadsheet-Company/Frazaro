@@ -72455,6 +72455,9 @@ now carries one summary paragraph per engine and points here.*
   put to the owner (the twelve words, the directive's name and its one word
   a declaration, the hint's words, the id kept, the place rule's reach and
   the bound's rule) were not ruled on, and stand as built until they are.
+  *The owner's ruling, 2026-12-29: "Keep negating-word as the directive's
+  name."* The name ships in 0.16.0, and every later release reads it; the
+  other points stand as built, unruled.
   *Found at the five, unminted, each with its cost.*
   - *A rule's word said through a phrasebook's alias is no word of the rule
     to the second reading.* `Make cell B2 nicht bold kindly.`, `nicht` the
