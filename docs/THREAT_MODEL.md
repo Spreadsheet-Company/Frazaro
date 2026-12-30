@@ -266,8 +266,12 @@ interpreter reaches it: the emitter refuses the call at transpile
 program ever calls it. What it does:
 - it reads the named cell's own formula, which must be one call to an
   `OPTIMIZE` function;
-- it evaluates that call's arguments with `Worksheet.Evaluate`, the
-  expressions the cell already evaluates on every recalculation;
+- it reads that call's arguments from their text and evaluates none
+  (since `SEC.35`'s Found 8): a text in quotes, a cell or a range by its
+  address, a Table, or a defined name whose formula is an address; any
+  other argument is refused. Before, it handed them to
+  `Worksheet.Evaluate`, where no cell was calling and the guard let a
+  closed function through;
 - it runs `OPTIMIZE`, and writes one new sheet of values.
 
 It overwrites nothing, and it never writes a formula: every text value

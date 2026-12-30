@@ -1,6 +1,10 @@
 Attribute VB_Name = "VLA_Tests_Host"
 Option Explicit
-Public Const VLA_TESTS_HOST_VERSION As String = "AXM.14"
+Public Const VLA_TESTS_HOST_VERSION As String = "SEC.35"
+' SEC.35 (Found 8): VlaCellCallerSteps gains steps 9a and 9b: an OPTIMIZE
+' cell whose first argument names a closed entry, and Optimize Selected
+' Cell run on it as a command, which refuses the argument without
+' evaluating it, so that the guard counts nothing.
 ' AXM.14 (slice 3): TestIfComparesAsACellHost, dispatched after
 ' TestControlsWithinHost, holds on two scratch workbooks that an If and a
 ' While compare as a cell's formula compares, under the interpreter and
@@ -8708,6 +8712,25 @@ Public Sub VlaCellCallerSteps(Optional ByVal afterAScratchBuild As Boolean = Fal
     StepSay "9 ran: Err " & CStr(errNumber) & said & ", B1 holds " & CellShows(ws.Range("B1")) & _
             ", C1 shows [" & CellShows(ws.Range("C1")) & "]"
     StepSay "9 ends: the guard counted " & CStr(VLA_Provenance.VlaCellRefusals() - countBefore)
+
+    StepCell "9a an OPTIMIZE cell whose rules name a closed entry", ws.Range("D1"), _
+             "=" & book & "OPTIMIZE(" & book & "VlaCellRefusals(), B2:C3)"
+
+    StepSay "9b begins: Optimize Selected Cell reads that cell's first argument, as a command does"
+    countBefore = VLA_Provenance.VlaCellRefusals()
+    said = ""
+    On Error Resume Next
+    Err.Clear
+    VLA_Optimize.VlaOptimizeCell ws.Range("D1")
+    errNumber = Err.Number
+    If errNumber <> 0 Then said = " (" & Left$(Err.Description, 140) & ")"
+    On Error GoTo 0
+    f = FreeFile
+    Open stepsFile For Append As #f
+    Print #f, "          back from the command"
+    Close #f
+    StepSay "9b ran: Err " & CStr(errNumber) & said
+    StepSay "9b ends: the guard counted " & CStr(VLA_Provenance.VlaCellRefusals() - countBefore)
 
     StepSay "10 begins: the scratch workbook is closed"
     Application.DisplayAlerts = False

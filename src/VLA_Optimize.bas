@@ -1,6 +1,13 @@
 Attribute VB_Name = "VLA_Optimize"
 Option Explicit
 Public Const VLA_OPTIMIZE_VERSION As String = "SEC.35"
+' SEC.35 (Found 8): the command reads the arguments of the OPTIMIZE cell
+' it solves from their text, and no longer hands Excel the text to
+' evaluate: a text in quotes, a cell or a range by its address, a Table,
+' or a defined name that stands for a cell or a range by its address.
+' Anything else is refused with the way round it, a cell of its own, so a
+' function the text names, the add-in's own among them, never runs while
+' no cell is calling (ReadArg, OptimizeArgShapeOf, ArgByName).
 ' SEC.35: a formula in a cell of any open workbook can call a public
 ' Function of this module by its name. These are not for cells, and each
 ' asks VLA_Provenance.VlaClosedToCells first: VlaOptimizeCell,
@@ -869,8 +876,8 @@ Private Function CommandFormulaText(ByVal cell As Range) As String
 End Function
 
 ' The rules' text, as the cell's first argument gives it: a quoted text
-' unquoted as written, anything else evaluated on the cell's sheet - one
-' cell's value, or a value.
+' unquoted as written, or the value of the one cell the argument names,
+' read from its text and never evaluated (SEC.35, Found 8).
 Private Function CommandRulesText(ByVal cell As Range, ByVal argText As String, ByVal cellName As String) As String
     If IsOneTextLiteral(argText) Then
         CommandRulesText = Replace(Mid$(argText, 2, Len(argText) - 2), """""", """")
@@ -878,7 +885,13 @@ Private Function CommandRulesText(ByVal cell As Range, ByVal argText As String, 
     End If
     Dim obj As Object
     Dim v As Variant
-    EvaluateArg cell, argText, cellName, "first argument", obj, v
+    Dim shapeKind As Long
+    ReadArg cell, argText, cellName, "first argument", obj, v, shapeKind
+    If shapeKind = 0 Then
+        CommandArgRefused cellName, "first argument", argText, "the command reads the rules from a text in " & _
+            "quotes, a cell or a name for one, and evaluates no formula - put it in a cell of its own and " & _
+            "refer to that cell"
+    End If
     If Not obj Is Nothing Then
         If TypeName(obj) <> "Range" Then
             CommandArgRefused cellName, "first argument", argText, "it is not text or a cell"
@@ -903,33 +916,316 @@ Private Function CommandTableArg(ByVal cell As Range, ByVal argText As String, B
                                  ByVal cellName As String) As Range
     Dim obj As Object
     Dim v As Variant
-    EvaluateArg cell, argText, cellName, "argument " & i, obj, v
+    Dim shapeKind As Long
+    ReadArg cell, argText, cellName, "argument " & i, obj, v, shapeKind
     If TypeName(obj) <> "Range" Then
         CommandArgRefused cellName, "argument " & i, argText, "it is not a range or a Table"
     End If
     Set CommandTableArg = obj
 End Function
 
-' One argument evaluated on the cell's own sheet: a range in obj, or else
-' a value in v. Excel's Evaluate reads at most 255 characters and says
-' nothing clear past them, so a longer argument is refused with the way
-' round it.
-Private Sub EvaluateArg(ByVal cell As Range, ByVal argText As String, ByVal cellName As String, _
-                        ByVal which As String, ByRef obj As Object, ByRef v As Variant)
-    If Len(argText) > 255 Then
-        CommandArgRefused cellName, which, argText, "Excel evaluates at most 255 characters of an " & _
-            "argument - put it in a cell of its own and refer to that cell"
-    End If
+' One argument of the OPTIMIZE cell, read from its text with nothing
+' evaluated (SEC.35, Found 8): a cell, a range or a Table in obj, or a
+' text in quotes in v. Excel is never handed the text to evaluate, so no
+' function it names runs while no cell is calling. A sheet, a range or a
+' name that is not there is refused here; an argument that is none of
+' these comes back as shapeKind 0 with nothing read, for its caller to
+' refuse in its own words.
+Private Sub ReadArg(ByVal cell As Range, ByVal argText As String, ByVal cellName As String, _
+                    ByVal which As String, ByRef obj As Object, ByRef v As Variant, _
+                    ByRef shapeKind As Long)
+    Dim shapeSheet As String, shapeRest As String
+    Dim sh As Worksheet
     Set obj = Nothing
-    On Error Resume Next
-    Set obj = cell.Worksheet.Evaluate(argText)
-    If Err.Number <> 0 Then
-        Err.Clear
-        Set obj = Nothing
-        v = cell.Worksheet.Evaluate(argText)
-    End If
-    On Error GoTo 0
+    OptimizeArgShapeOf argText, shapeKind, shapeSheet, shapeRest
+    Select Case shapeKind
+    Case 1
+        v = shapeRest
+    Case 2
+        Set sh = ArgSheet(cell, shapeSheet)
+        If sh Is Nothing Then
+            CommandArgRefused cellName, which, argText, "this workbook has no sheet named " & shapeSheet
+        End If
+        Set obj = RangeOrNothing(sh, shapeRest)
+        If obj Is Nothing Then
+            CommandArgRefused cellName, which, argText, "it is no cell or range of this workbook"
+        End If
+    Case 3
+        Set obj = ArgByName(cell, shapeSheet, shapeRest)
+        If obj Is Nothing Then
+            CommandArgRefused cellName, which, argText, "it names no Table of this workbook, and no name " & _
+                "that stands for a cell or a range by its address"
+        End If
+    End Select
 End Sub
+
+' SEC.35, Found 8: what an argument of an OPTIMIZE cell is, read from its
+' text alone, so that the command need never hand Excel the text to
+' evaluate. shapeKind 1: a text in quotes, its value in shapeRest. 2: a
+' cell or a range by its address, in shapeRest, of the sheet in
+' shapeSheet (empty for the cell's own). 3: a name, a Table's with its
+' brackets or a defined one, in shapeRest, of the sheet in shapeSheet
+' where it names one. 0: anything else - a formula, a function, a number,
+' another workbook. A Sub, and pure.
+Public Sub OptimizeArgShapeOf(ByVal argText As String, ByRef shapeKind As Long, _
+                              ByRef shapeSheet As String, ByRef shapeRest As String)
+    Dim t As String, body As String
+    Dim i As Long, bang As Long
+    shapeKind = 0
+    shapeSheet = ""
+    shapeRest = ""
+    t = Trim$(argText)
+    If Len(t) = 0 Then Exit Sub
+    If IsOneTextLiteral(t) Then
+        shapeRest = Replace(Mid$(t, 2, Len(t) - 2), """""", """")
+        shapeKind = 1
+        Exit Sub
+    End If
+    body = t
+    If Left$(t, 1) = "'" Then
+        i = 2
+        Do While i <= Len(t)
+            If Mid$(t, i, 1) = "'" Then
+                If Mid$(t, i + 1, 1) <> "'" Then Exit Do
+                i = i + 2
+            Else
+                i = i + 1
+            End If
+        Loop
+        If i > Len(t) Then Exit Sub
+        If Mid$(t, i + 1, 1) <> "!" Then Exit Sub
+        shapeSheet = Replace(Mid$(t, 2, i - 2), "''", "'")
+        body = Mid$(t, i + 2)
+    Else
+        bang = InStr(1, t, "!")
+        If bang > 0 Then
+            shapeSheet = Left$(t, bang - 1)
+            body = Mid$(t, bang + 1)
+            If Not IsBareSheetName(shapeSheet) Then
+                shapeSheet = ""
+                Exit Sub
+            End If
+        End If
+    End If
+    If InStr(1, shapeSheet, "[") > 0 Or InStr(1, shapeSheet, "]") > 0 Or Len(body) = 0 Then
+        shapeSheet = ""
+        Exit Sub
+    End If
+    If IsPlainAddress(body) Then
+        shapeRest = body
+        shapeKind = 2
+    ElseIf IsNameReference(body) Then
+        shapeRest = body
+        shapeKind = 3
+    Else
+        shapeSheet = ""
+    End If
+End Sub
+
+' Whether a text is the address of a cell or a range and nothing else: a
+' cell (B2, $B$2), two cells (B2:C9), two columns (B:C) or two rows (2:9).
+' Pure.
+Private Function IsPlainAddress(ByVal s As String) As Boolean
+    Dim parts() As String
+    Dim c1 As Boolean, r1 As Boolean, c2 As Boolean, r2 As Boolean
+    If Len(s) = 0 Then Exit Function
+    parts = Split(s, ":")
+    If UBound(parts) = 0 Then
+        If AddressPart(parts(0), c1, r1) Then IsPlainAddress = c1 And r1
+    ElseIf UBound(parts) = 1 Then
+        If Not AddressPart(parts(0), c1, r1) Then Exit Function
+        If Not AddressPart(parts(1), c2, r2) Then Exit Function
+        IsPlainAddress = (c1 = c2) And (r1 = r2)
+    End If
+End Function
+
+' One side of an address: an optional $, up to three letters, an optional
+' $, then up to seven digits; the letters or the digits may be left out,
+' never both. Pure.
+Private Function AddressPart(ByVal p As String, ByRef hasCol As Boolean, ByRef hasRow As Boolean) As Boolean
+    Dim i As Long, letters As Long, digits As Long
+    Dim ch As String
+    hasCol = False
+    hasRow = False
+    i = 1
+    If Mid$(p, i, 1) = "$" Then i = i + 1
+    Do While i <= Len(p)
+        ch = Mid$(p, i, 1)
+        If (ch >= "A" And ch <= "Z") Or (ch >= "a" And ch <= "z") Then
+            letters = letters + 1
+            i = i + 1
+        Else
+            Exit Do
+        End If
+    Loop
+    If letters > 3 Then Exit Function
+    If letters > 0 Then
+        If Mid$(p, i, 1) = "$" Then i = i + 1
+    End If
+    Do While i <= Len(p)
+        ch = Mid$(p, i, 1)
+        If ch >= "0" And ch <= "9" Then
+            digits = digits + 1
+            i = i + 1
+        Else
+            Exit Do
+        End If
+    Loop
+    If i <= Len(p) Then Exit Function
+    If digits > 7 Then Exit Function
+    If letters = 0 And digits = 0 Then Exit Function
+    hasCol = (letters > 0)
+    hasRow = (digits > 0)
+    AddressPart = True
+End Function
+
+' Whether a text is a name and nothing else, perhaps with a Table's
+' brackets after it: a letter, an underscore or a backslash first, then
+' letters, digits, underscores, periods and backslashes, and where a
+' bracket opens, brackets to the end that hold no parenthesis and no
+' double quote (an apostrophe escaping the character after it). Pure.
+Private Function IsNameReference(ByVal s As String) As Boolean
+    Dim i As Long, bracketDepth As Long
+    Dim ch As String
+    If Len(s) = 0 Then Exit Function
+    ch = Left$(s, 1)
+    If Not (IsNameLetter(ch) Or ch = "_" Or ch = "\") Then Exit Function
+    i = 2
+    Do While i <= Len(s)
+        ch = Mid$(s, i, 1)
+        If ch = "[" Then Exit Do
+        If Not (IsNameLetter(ch) Or (ch >= "0" And ch <= "9") Or ch = "_" Or ch = "." Or ch = "\") Then Exit Function
+        i = i + 1
+    Loop
+    If i > Len(s) Then
+        IsNameReference = True
+        Exit Function
+    End If
+    If Right$(s, 1) <> "]" Then Exit Function
+    Do While i <= Len(s)
+        ch = Mid$(s, i, 1)
+        If ch = "(" Or ch = ")" Or ch = """" Then Exit Function
+        If ch = "'" Then
+            i = i + 1
+        ElseIf ch = "[" Then
+            bracketDepth = bracketDepth + 1
+        ElseIf ch = "]" Then
+            bracketDepth = bracketDepth - 1
+            If bracketDepth < 0 Then Exit Function
+        End If
+        i = i + 1
+    Loop
+    IsNameReference = (bracketDepth = 0)
+End Function
+
+' A letter of a name: A to Z in either case, or any character past ASCII.
+Private Function IsNameLetter(ByVal ch As String) As Boolean
+    If Len(ch) = 0 Then Exit Function
+    IsNameLetter = (ch >= "A" And ch <= "Z") Or (ch >= "a" And ch <= "z") Or AscW(ch) < 0 Or AscW(ch) > 127
+End Function
+
+' Whether a sheet's name stands in a reference with no quotes around it:
+' letters, digits, underscores and periods. Pure.
+Private Function IsBareSheetName(ByVal s As String) As Boolean
+    Dim i As Long
+    Dim ch As String
+    If Len(s) = 0 Then Exit Function
+    For i = 1 To Len(s)
+        ch = Mid$(s, i, 1)
+        If Not (IsNameLetter(ch) Or (ch >= "0" And ch <= "9") Or ch = "_" Or ch = ".") Then Exit Function
+    Next i
+    IsBareSheetName = True
+End Function
+
+' The sheet an argument names, or the cell's own where it names none;
+' Nothing where the cell's workbook has no worksheet of that name.
+Private Function ArgSheet(ByVal cell As Range, ByVal shapeSheet As String) As Worksheet
+    Dim sh As Worksheet
+    If Len(shapeSheet) = 0 Then
+        Set ArgSheet = cell.Worksheet
+        Exit Function
+    End If
+    For Each sh In cell.Worksheet.Parent.Worksheets
+        If StrComp(sh.Name, shapeSheet, vbTextCompare) = 0 Then
+            Set ArgSheet = sh
+            Exit Function
+        End If
+    Next sh
+End Function
+
+' A range of a sheet by a text read first as an address or a Table's
+' reference, or Nothing where Excel finds no such range. Excel reads the
+' text as a reference here and evaluates nothing.
+Private Function RangeOrNothing(ByVal sh As Worksheet, ByVal addressText As String) As Range
+    On Error GoTo notFound
+    Set RangeOrNothing = sh.Range(addressText)
+    Exit Function
+notFound:
+    Set RangeOrNothing = Nothing
+End Function
+
+' The Table or the defined name an argument names, as its range, or
+' Nothing. A Table is found among the workbook's Tables by its name and
+' its brackets read by Excel on the Table's own sheet; a defined name is
+' taken only where its formula, read as text and never evaluated, is the
+' address of a cell or a range in this workbook.
+Private Function ArgByName(ByVal cell As Range, ByVal shapeSheet As String, ByVal shapeRest As String) As Range
+    Dim sh As Worksheet
+    Dim lo As ListObject
+    Dim nm As Name
+    Dim tableBase As String, nameRefers As String, refersSheet As String, refersRest As String
+    Dim bracketAt As Long, refersKind As Long
+    bracketAt = InStr(1, shapeRest, "[")
+    tableBase = shapeRest
+    If bracketAt > 0 Then tableBase = Left$(shapeRest, bracketAt - 1)
+    If Len(shapeSheet) = 0 Then
+        For Each sh In cell.Worksheet.Parent.Worksheets
+            For Each lo In sh.ListObjects
+                If StrComp(lo.Name, tableBase, vbTextCompare) = 0 Then
+                    Set ArgByName = RangeOrNothing(sh, shapeRest)
+                    Exit Function
+                End If
+            Next lo
+        Next sh
+    End If
+    If bracketAt > 0 Then Exit Function
+    Set nm = DefinedName(cell, shapeSheet, tableBase)
+    If nm Is Nothing Then Exit Function
+    nameRefers = nm.RefersTo
+    If Left$(nameRefers, 1) <> "=" Then Exit Function
+    OptimizeArgShapeOf Mid$(nameRefers, 2), refersKind, refersSheet, refersRest
+    If refersKind <> 2 Then Exit Function
+    Set sh = ArgSheet(cell, refersSheet)
+    If sh Is Nothing Then Exit Function
+    Set ArgByName = RangeOrNothing(sh, refersRest)
+End Function
+
+' The defined name an argument names: the sheet's own first (the sheet
+' named, or else the cell's), then the workbook's; or Nothing.
+Private Function DefinedName(ByVal cell As Range, ByVal shapeSheet As String, ByVal nameText As String) As Name
+    Dim sh As Worksheet
+    Dim nm As Name
+    Dim nameAlone As String
+    Set sh = ArgSheet(cell, shapeSheet)
+    If sh Is Nothing Then Exit Function
+    For Each nm In sh.Names
+        nameAlone = nm.Name
+        If InStrRev(nameAlone, "!") > 0 Then nameAlone = Mid$(nameAlone, InStrRev(nameAlone, "!") + 1)
+        If StrComp(nameAlone, nameText, vbTextCompare) = 0 Then
+            Set DefinedName = nm
+            Exit Function
+        End If
+    Next nm
+    If Len(shapeSheet) > 0 Then Exit Function
+    For Each nm In cell.Worksheet.Parent.Names
+        If InStr(1, nm.Name, "!") = 0 Then
+            If StrComp(nm.Name, nameText, vbTextCompare) = 0 Then
+                Set DefinedName = nm
+                Exit Function
+            End If
+        End If
+    Next nm
+End Function
 
 Private Sub CommandArgRefused(ByVal cellName As String, ByVal which As String, ByVal argText As String, _
                               ByVal why As String)

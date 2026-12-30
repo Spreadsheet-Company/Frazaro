@@ -86,6 +86,11 @@ form's question, VlaACellIsCalling, is that rule over Application.Caller
 and nothing else. And a Function that calls the guard anywhere calls it
 FIRST: after an On Error Resume Next its refusal would be swallowed.
 
+WHAT IS CHECKED, rule 3b - a module that ships hands Excel no text to
+evaluate (Evaluate, ExecuteExcel4Macro): a function closed to cells that
+the text named would run with no cell calling (SEC.35, Found 8). The
+command that solves an OPTIMIZE cell reads its arguments from their text.
+
 WHAT IS CHECKED, rule 4 - Option Private Module stands in every module that
 ships, except where a worksheet function lives (it must stay in Excel's
 lists) and the modules of $notPrivate, each with its reason. By Microsoft's
@@ -133,7 +138,7 @@ give: a step a human runs, and CI's ratchets job.
 Usage:  powershell -File tools\check_sec35_cell_callers.ps1 [-ShowAll] [-Strict]
         -SrcDir <folder>  reads another folder's modules (a broken copy,
                           to see this script fail)
-        -Control          breaks a copy of src\ eleven ways, one at a
+        -Control          breaks a copy of src\ twelve ways, one at a
                           time, and requires each to fail by name
 Exit code: 0 if every rule holds; 1 otherwise.
 #>
@@ -270,7 +275,7 @@ $sheetTypes      = @('range', 'worksheet', 'workbook', 'listobject', 'shape', 'c
 $localSheetTypes = @($sheetTypes | Where-Object { $_ -ne 'object' -and $_ -ne 'variant' })
 
 # ---------------------------------------------------------------------------
-#  -Control: this script's own proof. A copy of src\ broken eleven ways.
+#  -Control: this script's own proof. A copy of src\ broken twelve ways.
 # ---------------------------------------------------------------------------
 if ($Control) {
     $self = $MyInvocation.MyCommand.Path
@@ -315,6 +320,9 @@ if ($Control) {
            Old = "    If Not VlaCallerIsACell(TypeName(Application.Caller)) Then Exit Sub`r`n"
            New = "    On Error Resume Next`r`n    If Not VlaCallerIsACell(TypeName(Application.Caller)) Then Exit Sub`r`n"
            Want = 'the guard holds an error handler' }
+        @{ Name = 'a text handed Excel to evaluate'; File = 'VLA_Identity.bas'; Append = $true
+           New = "`r`nPublic Sub FoldEvaluated(ByVal s As String)`r`n    Debug.Print Application.Evaluate(s)`r`nEnd Sub`r`n"
+           Want = 'VLA_Identity.FoldEvaluated hands Excel a text to evaluate' }
     )
     $bad = New-Object System.Collections.Generic.List[string]
     Write-Output '=== SEC.35 CELL CALLERS: the control ==='
@@ -888,6 +896,20 @@ if (-not $askProc -or $askProc.Kind -ne 'Function') {
     $body = @($askProc.Raw | Where-Object { $_.Trim().Length -gt 0 -and -not $_.TrimStart().StartsWith("'") })
     if ($body.Count -ne 1 -or $body[0].Trim() -cne 'VlaACellIsCalling = VlaCallerIsACell(TypeName(Application.Caller))') {
         Add-Failure "the silent form's question, VlaACellIsCalling, is no longer the guard's rule over TypeName(Application.Caller) and nothing else"
+    }
+}
+# ---------------------------------------------------------------------------
+#  Rule 3b: a module that ships hands Excel no text to evaluate.
+# ---------------------------------------------------------------------------
+$rxEvaluate = New-Object regex '\bEvaluate\s*\(|\bExecuteExcel4Macro\b', $ci
+foreach ($evalModule in $shipNames) {
+    foreach ($evalProc in $modules[$evalModule].Procs) {
+        foreach ($evalLine in $evalProc.Code) {
+            if ($rxEvaluate.IsMatch($evalLine)) {
+                Add-Failure "$($evalProc.Module).$($evalProc.Name) hands Excel a text to evaluate, where a function closed to cells that the text names would run with no cell calling (SEC.35, Found 8)"
+                break
+            }
+        }
     }
 }
 if ($shipNames -notcontains 'VLA_Provenance') { Add-Failure "VLA_Provenance is not in VLA_Build.bas's mods array: an add-in built from this tree would ship without the guard" }

@@ -4689,6 +4689,46 @@ under the owner's standing word for this review.*
   table, run in no Excel. The shape of a fix: a mark in `VLA_Provenance` set
   around the two evaluations and given back on every way out, which the
   guard honors as it honors a cell. About an hour, and the owner's pass.
+  *Built 2026-12-29 at the owner's word ("Proceed with fixing Found 8"),
+  first as a mark the guard honored while the command evaluated
+  (`VLA_Provenance.VlaEvaluateAsACell`). The owner's pass that evening
+  stopped it: step 9b of `VlaCellCallerSteps` never came back from the
+  command, the steps' file ending on "9b begins", and the mark stayed held,
+  so the next closed entry run in that session, `VlaSelfTestsAll` from
+  `VlaProfileAll`, was refused (`Run-time error '5'`, in the guard's words).
+  A refusal raised inside a function that `Evaluate` calls from VBA does not
+  come back as a cell's refusal does, and a mark left held refuses
+  everything after it: the gate was neither visible nor reversible. *Built
+  again that evening, passed by the owner and committed:* the command no
+  longer hands Excel an argument's text to evaluate. `VLA_Optimize.ReadArg`
+  reads it from the text alone, by `OptimizeArgShapeOf` (a `Sub`, pure): a
+  text in quotes, a cell or a range by its address with or without its
+  sheet, a Table by its name with its brackets, or a defined name whose
+  formula, read as text, is an address. Anything else is read as nothing and
+  refused by its caller in its own words: the rules with the way round it
+  the command already gave for a long argument, a cell of its own, and a
+  table argument as no range or Table, the words `TestOptimizeCommandHost`
+  pins. So no function an argument names runs while no cell is calling, and
+  nothing is kept. The mark is gone and `VLA_Provenance` is as committed.
+  The check's new rule 3b refuses any text a module that ships hands Excel
+  to evaluate (`Evaluate`, `ExecuteExcel4Macro`), and its control breaks a
+  copy twelve ways. *What it costs:* an argument that is a formula, a
+  dynamic name or another workbook's range was evaluated before and is
+  refused now; the cell's own `=OPTIMIZE(...)` computes as before. *The
+  owner's pass:* `VlaProfileAll`, `pure PASS (3470/3470), host PASS
+  (578/578)`, the twenty-two readings of `TestOptimizeArgShape` among them
+  (seventeen more had run green under Windows Script Host from the module's
+  own text); `? TestDSLs()`, `3203 passed, 0 failed`,
+  `TestOptimizeCommandHost` among them, the command's own run over a cell's
+  rules and a Table and `=OPTIMIZE(A1,5)` refused as no range or Table; and
+  `VlaCellCallerSteps`, every step returned, 9b refusing the rules (`Err 5`,
+  the command's own words) with the guard counting 0, and step 11's 103
+  closed entries refused from cells. One run of `VlaProfileAll` that
+  evening, before those three, stopped after `sec.20: the test's own
+  workbook is made`, inside the open of a new empty workbook, with no crash,
+  hang or error report in Windows' log; each run after it, in a fresh
+  session, was green, and the owner took it for a fluke. *Held by no test:*
+  a defined name standing for a cell.
 
 ---
 

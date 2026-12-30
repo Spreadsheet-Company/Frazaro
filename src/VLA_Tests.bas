@@ -1,6 +1,10 @@
 Attribute VB_Name = "VLA_Tests"
 Option Explicit
-Public Const VLA_TESTS_VERSION As String = "AXM.14"
+Public Const VLA_TESTS_VERSION As String = "SEC.35"
+' SEC.35 (Found 8): TestOptimizeArgShape, dispatched after
+' TestCellCallerRule, holds how the command that solves an OPTIMIZE cell
+' reads an argument from its text: a text in quotes, an address, a name,
+' and every formula refused, so that it never hands Excel one to evaluate.
 ' AXM.14 (slice 3): eleven pins of a condition that an If, an Otherwise
 ' if, a While or an Until makes hold it to the form a control's
 ' comparison has, the operator over the order VlaCompare gives the two
@@ -819,6 +823,7 @@ Public Function VlaSelfTest() As Boolean
     TestRunStops
     TestSec8Provenance
     TestCellCallerRule
+    TestOptimizeArgShape
     TestSec11Digest
     TestSec9PhrasebookPaths
     TestResolveCheck
@@ -14651,6 +14656,51 @@ Private Sub TestCellCallerRule()
     If Err.Number <> 0 Then d = Err.Description
     On Error GoTo 0
     Report "sec.35: the guard passes this suite, which no cell began", Len(d) = 0, "refused: " & d
+End Sub
+
+' ---------------------------------------------------------------------
+'  SEC.35, Found 8: the command that solves an OPTIMIZE cell reads its
+'  arguments from their text and never hands Excel the text to evaluate,
+'  so a function the text names never runs while no cell is calling. This
+'  holds the reading, VLA_Optimize.OptimizeArgShapeOf: a text in quotes, an
+'  address with or without its sheet, a name with or without a Table's
+'  brackets, and everything else refused, step 9b's formula of
+'  VlaCellCallerSteps among them.
+' ---------------------------------------------------------------------
+Private Sub TestOptimizeArgShape()
+    ArgShapeIs "a text in quotes", """x + y <= 3""", 1, "", "x + y <= 3"
+    ArgShapeIs "a text with a quote in it", """say """"hi""""""", 1, "", "say ""hi"""
+    ArgShapeIs "a cell", "A1", 2, "", "A1"
+    ArgShapeIs "a range, fixed", "$B$2:$C$9", 2, "", "$B$2:$C$9"
+    ArgShapeIs "two columns", "B:C", 2, "", "B:C"
+    ArgShapeIs "two rows", "3:5", 2, "", "3:5"
+    ArgShapeIs "a range of another sheet", "Sheet2!A1:B4", 2, "Sheet2", "A1:B4"
+    ArgShapeIs "a range of a sheet whose name needs quotes", "'My ''own'' sheet'!D4", 2, "My 'own' sheet", "D4"
+    ArgShapeIs "a Table", "Table1", 3, "", "Table1"
+    ArgShapeIs "a Table with its brackets", "Costs[[#Headers],[Unit Price]]", 3, "", _
+               "Costs[[#Headers],[Unit Price]]"
+    ArgShapeIs "a defined name", "Rules", 3, "", "Rules"
+    ArgShapeIs "a name of a sheet", "Sheet1!Rules", 3, "Sheet1", "Rules"
+    ArgShapeIs "a function of the add-in's, as step 9b names it", "'VLA.xlsm'!VlaCellRefusals()", 0, "", ""
+    ArgShapeIs "a function that reads a file", "VlaReadFile(""C:\x.txt"")", 0, "", ""
+    ArgShapeIs "a formula", "A1&A2", 0, "", ""
+    ArgShapeIs "a function of Excel's", "INDIRECT(""A1"")", 0, "", ""
+    ArgShapeIs "a range of another workbook", "[Book2.xlsx]Sheet1!A1", 0, "", ""
+    ArgShapeIs "a range of another workbook, quoted", "'[Book2.xlsx]Sheet1'!A1", 0, "", ""
+    ArgShapeIs "a number", "5", 0, "", ""
+    ArgShapeIs "half an address", "A1:B", 0, "", ""
+    ArgShapeIs "a Table's brackets that call", "Table1[Col](1)", 0, "", ""
+    ArgShapeIs "nothing", "", 0, "", ""
+End Sub
+
+' One reading of OptimizeArgShapeOf, its kind, its sheet and its rest.
+Private Sub ArgShapeIs(ByVal label As String, ByVal argText As String, ByVal wantKind As Long, _
+                       ByVal wantSheet As String, ByVal wantRest As String)
+    Dim gotKind As Long
+    Dim gotSheet As String, gotRest As String
+    VLA_Optimize.OptimizeArgShapeOf argText, gotKind, gotSheet, gotRest
+    CheckV "sec.35 optimize argument: " & label, CStr(gotKind) & "|" & gotSheet & "|" & gotRest, _
+           CStr(wantKind) & "|" & wantSheet & "|" & wantRest
 End Sub
 
 Public Sub CheckFrags(ByVal name As String, ByVal text As String, frags As Variant)

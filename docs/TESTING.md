@@ -135,7 +135,13 @@ action needed there beyond them being in place at the expected path.
    Excel ends, the file's last line names the step. Its last line in
    the Immediate window is its verdict, `SEC.35 STEPS: every step
    returned`, under the test's eight `PASS` lines (2026-12-28: every
-   step returned, 102 closed entries refused from cells). Until the
+   step returned, 102 closed entries refused from cells). Since
+   2026-12-29 (`SEC.35`'s Found 8) two steps come before the scratch
+   workbook is closed: 9a writes an `OPTIMIZE` cell whose rules name a
+   closed entry, and 9b runs *Optimize Selected Cell* on it as a
+   command, which should refuse the first argument as no text, cell,
+   range, Table or name, the guard counting nothing, since nothing ran.
+   Until the
    faults' cause is measured, two rules: `? VlaSelfTests()` is not
    run while a workbook whose cells call into `VLA.xlsm` is open,
    which is what ended Excel on 2026-12-28; and `VlaCellCallerSteps

@@ -404,7 +404,11 @@
   program refuse a formula: the cell shows `#VALUE!`, and nothing is read or
   changed. Frazaro's worksheet functions, `SQL`, `DATALOG`, `PROLOG`,
   `OPTIMIZE`, `OPTIMIZE_STATUS` and `OPTIMIZE_VIOLATIONS`, answer as before,
-  and so do the ribbon, the console and your programs. Present in every
+  and so do the ribbon, the console and your programs. *Optimize Selected
+  Cell* now reads the arguments of the cell it solves from their text and
+  evaluates none: a text in quotes, a cell, a range, a Table, or a name for
+  one. Rules written as a formula are refused, with the way round it: put
+  the formula in a cell of its own and refer to that cell. Present in every
   version before this one, and still open, below, for two ways that are not
   yet measured (SEC.35).
 - **Git can say what changed in a workbook.** `git diff` of an `.xlsx` says
